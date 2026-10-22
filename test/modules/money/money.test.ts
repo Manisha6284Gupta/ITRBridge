@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   addMoney,
   fromPaise,
+  magnitude,
   moneySign,
   negate,
   parseAmount,
   parseAmountAt,
   ParseAmountError,
+  splitMoney,
   toPaise,
 } from '../../../src/modules/money/money';
 
@@ -142,5 +144,35 @@ describe('fromPaise', () => {
   it('refuses a non-safe-integer paise value', () => {
     expect(() => fromPaise(2 ** 53)).toThrow(RangeError);
     expect(() => fromPaise(0.5)).toThrow(RangeError);
+  });
+});
+
+describe('safe-paise boundary', () => {
+  it('accepts exactly the safe limit and refuses one paisa beyond it', () => {
+    expect(toPaise('90071992547409.91')).toBe(Number.MAX_SAFE_INTEGER);
+    expect(() => toPaise('90071992547409.92')).toThrow(RangeError);
+    expect(() => toPaise('-90071992547409.92')).toThrow(RangeError);
+  });
+
+  it('formats the safe limits and negative zero without a sign leak', () => {
+    expect(fromPaise(Number.MAX_SAFE_INTEGER)).toBe('90071992547409.91');
+    expect(fromPaise(-Number.MAX_SAFE_INTEGER)).toBe('-90071992547409.91');
+    expect(fromPaise(-0)).toBe('0.00');
+  });
+});
+
+describe('magnitude', () => {
+  it('strips the sign and keeps the paise-exact format', () => {
+    expect(magnitude('-1.25')).toBe('1.25');
+    expect(magnitude('1.25')).toBe('1.25');
+    expect(magnitude('0.00')).toBe('0.00');
+  });
+});
+
+describe('splitMoney', () => {
+  it('splits without losing a paisa', () => {
+    expect(splitMoney('0.01', [0.5, 0.5])).toEqual(['0.00', '0.01']);
+    expect(splitMoney('100.00', [0.33, 0.33, 0.34])).toEqual(['33.00', '33.00', '34.00']);
+    expect(splitMoney('-1.00', [0.5, 0.5])).toEqual(['-0.50', '-0.50']);
   });
 });

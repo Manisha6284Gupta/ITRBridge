@@ -6,15 +6,16 @@
 
 **Architecture:** One npm package in the repo root (`itrbridge-core`), organized **modules / section-plugins / form-manifests / core** per `Docs/ITRBridge-architecture.md`. Engine (slabs/regimes/CG/interest/gates), parsers (pdf.js, SheetJS, mapped Prefill), core compiler (skeleton walker + per-schedule plugins + summaries pass + L1/L2/L3). Oracle cross-check: itr-wala's `tax_engine.py` runs locally via child_process; its expected values are snapshotted into `test/golden/cases.json` once and committed so `npm test` never requires Python.
 
-**Tech Stack:** Node ≥ 20 · TypeScript 5 (strict) · vitest · ajv@6 (draft-04) · pdfjs-dist · xlsx (SheetJS) · child_process (oracle only, dev-time).
+**Tech Stack:** Node ≥ 20 · TypeScript 7 (strict) · vitest · ajv@6 (draft-04) · pdfjs-dist · SheetJS CE 0.20.3 (official CDN tarball; npm `xlsx` is frozen at 0.18.5) · child_process (oracle only, dev-time).
 
-**Spec:** `Docs/ITRBridge-master-blueprint-v2.md` (§2 scope, §3 architecture, §4 ground truths, §5 validation doctrine, §7 build order). **Module law (binding on every task):** `Docs/ITRBridge-architecture.md` — plugin contract, folder law, per-form schema matrix. Evidence: `Research/direct-upload-verification.md`; extracted utility source at `Research/cbdt-utility/u2024/src/dist/main/main.js`.
+**Spec:** `Docs/ITRBridge-master-blueprint-v2.md` (§2 scope, §3 architecture, §4 ground truths, §5 validation doctrine, §7 build order). **Module law (binding on every task):** `Docs/ITRBridge-architecture.md` — plugin contract, folder law, per-form schema matrix. Evidence: `Research/direct-upload-verification.md`; extracted utility source stays local-only (git-ignored `Research/cbdt-utility/`) — never committed.
 
 ## Global Constraints
 
 - Money = integer paise everywhere; floats prohibited in the engine/parsers; all rates are integer basis-points (per 10,000). Tax totals round per s.288A/288B (nearest ₹10); interest per Rule 119A — the oracle bakes both in.
 - All `CreationInfo` is emitted as defaults (`SWCreatedBy: "-"` …) — the ITD utility re-stamps it at import.【spec §4】
 - Every outgoing string passes the ASCII sanitizer (`/\u00A0/→space` + non-ASCII strip) before hashing/shipping.【research §2Q3】
+- **One contract home:** cross-module contract types (`NormalizedIncome`, `TaxResult`, `CGResult`/`CGRow`, `Form16Summary`, `BrokerRow`/`BrokerSegment`, fragment carriers, `Fragments`, `SectionTotals`) live only in `src/modules/types/` (arch §3). Engine-local helpers stay in `modules/engine`; never declare a second copy anywhere.
 - Engine constants (slabs, rates, SW IDs, schema filenames) live in config modules — never inline where they'd survive an ITD patch.【spec §3】
 - Official schemas fetched once into `data/cbdt/`: base https://www.incometax.gov.in/iec/foportal/sites/default/files/ + `2026-06/ITR-1_2026_Main_V1.1.json`, `2026-08/ITR-2_2026_Main_V1.2.json`, `2026-07/ITR-3_2026_Main_V1.1.json`, `2026-07/ITR-4_2026_Main_V1.1.json`.
 - TallyBridge files are **copied** (Point 8 option A); the TallyBridge repo is never modified.
@@ -82,7 +83,7 @@ Case manifest (committed with `cases.json` — later tasks consume these ids):
 
 ### Task 5: Old-vs-New computation + 87A + surcharge + cess
 
-**Files:** Create `src/modules/engine/types.ts`, `src/modules/engine/compute.ts`, `test/modules/engine/compute.test.ts`.
+**Files:** Extend `src/modules/types/index.ts` with `NormalizedIncome` + `TaxResult`, create `src/modules/engine/compute.ts`, `test/modules/engine/compute.test.ts`.
 
 **Interfaces:**
 `NormalizedIncome = { salary: number; dividend: number; houseProperty: number; otherIncome: number; agricultural: number; deductionsOld: Record<string, number>; specialPlus: { stcg111a: number; ltcg112a: number; ltcg112: number }; capitalLossBf: number; bflLoss: number; presumptive: { applicable: boolean; section?: '44AD'|'44ADA'; turnover: number; profit: number; cashShare: number } }`
@@ -105,7 +106,7 @@ Case manifest (committed with `cases.json` — later tasks consume these ids):
 
 ### Task 6: Capital gains buckets (111A / 112A / 112)
 
-**Files:** Create `src/modules/engine/capitalGains.ts`, `test/modules/engine/capitalGains.test.ts`.
+**Files:** Extend `src/modules/types/index.ts` with `CGResult` + `CGRow`, create `src/modules/engine/capitalGains.ts`, `test/modules/engine/capitalGains.test.ts`.
 
 **Interfaces:** `type CGResult = { stcg111aTax: number; ltcg112aTax: number; ltcg112Tax: number; breakup: CGRow[] }`; `computeCG(rows: CGRow[]): CGResult`, `CGRow = { kind: '111a'|'112a'|'112'; sale: number; cost: number; expenses: number }` (loss = negative net value, passes through).
 
@@ -142,7 +143,7 @@ Checks: 112A exemption ₹1,25,000 applied across aggregated gains (not per row)
 
 ### Task 9: Broker P&L parser (Option A copy + extension)
 
-**Files:** Copy the full `broker.ts` dependency closure so the copy compiles standalone (imports verified on disk): `normalize/broker.ts` → `src/modules/parsers/broker.ts`; `io/detect.ts` (normalizeHeader), `io/readFile.ts` (Table), `io/profiles.ts` (Profile + loader), `normalize/errors.ts` → `src/modules/parsers/io/`; locally redefine the `BrokerRow`/`BrokerSegment` fields (drop the `@tallybridge/contracts` import). Copy `src/shapes/brokerStatement.ts` (drop its `../vouchers/broker` import; carve the used parts). Copy `data/profiles/brokers/*.yaml` → `data/profiles/`, `data/fixtures/broker/*.xlsx` → `test/fixtures/broker/`; add `scripts/build-profiles.mjs` (yaml → `src/modules/parsers/profiles.gen.json`) and `test/modules/parsers/broker.test.ts`.
+**Files:** Copy the full `broker.ts` dependency closure so the copy compiles standalone (imports verified on disk): `normalize/broker.ts` → `src/modules/parsers/broker.ts`; `io/detect.ts` (normalizeHeader), `io/readFile.ts` (Table), `io/profiles.ts` (Profile + loader), `normalize/errors.ts` → `src/modules/parsers/io/`; declare the `BrokerRow`/`BrokerSegment` contract fields in `src/modules/types/index.ts` (drop the `@tallybridge/contracts` import). Copy `src/shapes/brokerStatement.ts` (drop its `../vouchers/broker` import; carve the used parts). Copy `data/profiles/brokers/*.yaml` → `data/profiles/`, `data/fixtures/broker/*.xlsx` → `test/fixtures/broker/`; add `scripts/build-profiles.mjs` (yaml → `src/modules/parsers/profiles.gen.json`) and `test/modules/parsers/broker.test.ts`.
 
 **Interfaces:** copied signature verbatim: `normalizeBroker(table: Table, profile: Profile, options?): BrokerRow[]`. NEW plan-owned code in this task: `tableFromWorkbook(workbook: Workbook): { table: Table; warnings: string[] }` (SheetJS multi-tab detection feeding the copied matcher) and `deriveTurnover(rows: BrokerRow[]): { fno: number; intraday: number }` (feeds Task 8). Extended `BrokerRow` gains `isin?: string; buyDate?: string; sellDate?: string` (undefined when absent, never `null`).
 
@@ -152,7 +153,7 @@ Checks: 112A exemption ₹1,25,000 applied across aggregated gains (not per row)
 
 ### Task 10: Form 16 parser (pdf.js)
 
-**Files:** Create `src/modules/parsers/form16.ts`, `test/modules/parsers/form16.test.ts`, `test/fixtures/form16/` (founder provides ≥2 anonymized PDFs in Task step 3; generated fixture PDFs not allowed — real docs only).
+**Files:** Extend `src/modules/types/index.ts` with `Form16Summary`; create `src/modules/parsers/form16.ts`, `test/modules/parsers/form16.test.ts`, `test/fixtures/form16/` (founder provides ≥2 anonymized PDFs in Task step 3; generated fixture PDFs not allowed — real docs only).
 
 **Interfaces:** `parseForm16(buf: ArrayBuffer): Promise<Form16Summary>`; `Form16Summary = { employerName, pan, fy: '2025-26', grossSalary, exemptAllowances: number, stdDedCalculated, tds: number, salaryByQuarter: number[] }` — engine `salary` feeds net taxable (gross − exemptAllowances; std deduction applied in the engine; Task 5 consumes both). Fixture-dependent tests are `skipWhen`-guarded on file presence (founder supplies the PDFs; suite stays green without them).
 
@@ -175,7 +176,7 @@ Whitelist = only keys with a mapping. Contract: camelCase Prefill keys map to **
 
 **Files:** Create `src/core/skeleton.ts`, `test/core/skeleton.test.ts`.
 
-**Interfaces:** `buildSkeleton(schemaJsonObject, form: 'ITR-1'|'ITR-2'|'ITR-3'|'ITR-4'): object` — draft-04 `$ref` traversal walks every property under `{ITR: {ITR<digit>: {…}}}`, instantiates: object → `{}`; array → `[]`; enum → first enum member; numeric → `0`; string → `""`; boolean → `false`; adds every `required` key. Empirical rule (CivicTaxes + utility templates in `Research/cbdt-utility/u2024/src/dist/main/main.js` @ `assets/js/upload…`): **totals-only files import blank ⇒ full skeleton discipline is mandatory**.
+**Interfaces:** `buildSkeleton(schemaJsonObject, form: 'ITR-1'|'ITR-2'|'ITR-3'|'ITR-4'): object` — draft-04 `$ref` traversal walks every property under `{ITR: {ITR<digit>: {…}}}`, instantiates: object → `{}`; array → `[]`; enum → first enum member; numeric → `0`; string → `""`; boolean → `false`; adds every `required` key. Empirical rule (CivicTaxes + utility templates in the local-only, git-ignored `Research/cbdt-utility/u2024/src/dist/main/main.js` @ `assets/js/upload…`): **totals-only files import blank ⇒ full skeleton discipline is mandatory**.
 
 - [ ] **Step 1:** Record fetched URL + sha256 for each schema in `data/cbdt/MANIFEST` (schemas already downloaded 22 Oct 2026; commit MANIFEST). Test: skeleton of ITR-1 schema == deep-equals frozen golden file `test/golden/itr1-skeleton.json` (first run writes it; founder spot-checks against the utility's `uploaditr1` template before it's frozen).
 - [ ] **Step 2:** FAIL → implement traversal (≈ 80 lines; one algorithm the tests don't determine — this block is allowed) → PASS. Commit: `feat(core): schema-driven full skeleton`.

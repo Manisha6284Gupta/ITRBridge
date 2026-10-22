@@ -48,7 +48,7 @@ Plan/amendments only after a dispatched reviewer has opined AND the points were 
 
 ## Where things live
 
-- Schemas: `data/cbdt/` · Oracle: `test/golden/cases.json` + scripts · Utility context: `Research/cbdt-utility/`
+- Schemas: `data/cbdt/` · Oracle: `test/golden/cases.json` + scripts · Utility context: `Research/cbdt-utility/` (local-only, git-ignored)
   · Competition: `Research/competition-2026-10.md` · Plans: `docs/superpowers/plans/`
 - Founder-gated human inputs Form 16 fixtures (Task 10), golden reviews (Tasks 4/12/20) — never substitute with
   generated fixtures.

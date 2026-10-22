@@ -6,6 +6,6 @@ dist/
 *.exe
 *.zip
 *.msi
-# Research: extracted-utility build output + extraction tooling (regenerable; not research text)
-Research/cbdt-utility/u2024/src/dist/
+# Research tooling/vendor trees stay local — only evidence notes are tracked.
+Research/cbdt-utility/
 Research/.tools/

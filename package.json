@@ -3,6 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "vitest run",
     "oracle:sync": "node scripts/build-golden.mjs"
@@ -16,6 +19,6 @@
   "dependencies": {
     "ajv": "^6.15.0",
     "pdfjs-dist": "^6.4.299",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }
