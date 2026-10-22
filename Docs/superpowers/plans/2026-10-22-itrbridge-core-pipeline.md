@@ -70,12 +70,12 @@ Values (AY 2026-27 new regime): 0–4L nil; 4–8L 5%; 8–12L 10%; 12–16L 15%
 
 ### Task 4: Oracle sync (itr-wala snapshot = source of expected values)
 
-**Files:** Create `scripts/build-golden.mjs`, `scripts/oracle_run.py` (thin wrapper), `test/golden/cases.json` (committed), `test/oracle.spec.ts` (skipped without Python).
+**Files:** Create `scripts/build-golden.mjs`, `scripts/oracle_run.py` (thin wrapper), `test/golden/cases.json` (committed), `test/golden/load.ts` (rupees→paise at load), `test/oracle.spec.ts` (skipped without Python).
 
 **Interfaces:** `npm run oracle:sync` — wrapper imports `tax_engine.py` (`C:\AI\learning\itr-wala\skills\itr-wala\scripts\`) and calls `compute(inp, today)` (public entry, tax_engine.py L752 — verify signature at implementation; no changes to itr-wala), writes `cases.json`. **Determinism contract (mandatory):** every case pins `financial_year: "2025-26"`, `purpose: "return"`, explicit `filing_date` and `due_date`, and the wrapper passes a fixed `today` per case (never the `date.today()` default) — otherwise 234A/B and belated-state drift by snapshot day. Stored values state their unit (rupees from the oracle → ×100 paise once, at load). Python missing/path missing → warn, keep file untouched; launch via `python` or `py -3` (no `python3` on Windows). vitest `oracle.spec.ts` = `describe.skipIf(!hasPython)` recompute comparison.
 
 Case manifest (committed with `cases.json` — later tasks consume these ids):
-`simple_salary_12.5L`, `salary_12.75L_zero_tax`, `exactly_12L_full_rebate`, `just_over_12L_marginal_87a`, `surcharge_band_jump`, `cg_112a_at_exemption`, `cg_112a_boundary_plus1`, `fno_presumptive_cash_share`, `agri_under_5k`, + salary bands × regimes to ≥30 total.
+`simple_salary_12.5L`, `salary_12.75L_zero_tax`, `exactly_12L_full_rebate`, `just_over_12L_marginal_87a`, `surcharge_band_jump`, `cg_112a_at_exemption`, `cg_112a_boundary_plus1`, `presumptive_44ad_income`, `presumptive_44ada_income`, + salary bands × regimes to ≥30 total (41 generated: adds age slabs, CG buckets, deductions, 234A/B/C, VDA/winnings, house property, family pension, s.89). **Not oracle cases:** `fno_presumptive_cash_share` (oracle models no turnover/cash share) and `agri_under_5k` (oracle models no agricultural income) — both stay as Task 8 gate/rule tests with hand expectations; no golden value exists for them.
 
 - [ ] **Step 1:** `node scripts/build-golden.mjs` produces `cases.json` + manifest.
 - [ ] **Step 2:** Commit: `test(golden): snapshot itr-wala oracle values (+ manifest)`.
