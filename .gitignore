@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.superpowers/
+.playwright-mcp/
+*.asar
+*.exe
+*.zip
+*.msi
+# Research: extracted-utility build output + extraction tooling (regenerable; not research text)
+Research/cbdt-utility/u2024/src/dist/
+Research/.tools/

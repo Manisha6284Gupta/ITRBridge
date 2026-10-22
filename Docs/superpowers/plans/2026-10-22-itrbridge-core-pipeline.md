@@ -1,0 +1,304 @@
+# ITRBridge Core Pipeline (Engine → Parsers → Compiler) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Headless TypeScript pipeline that turns draft documents (Form 16 PDF, broker P&L Excel, ITD Prefill.json) into a CBDT-schema-valid ITR-1/2/3/4 JSON for AY 2026-27 that passes all three validation layers — before any UI work (UI = later plan).
+
+**Architecture:** One npm package in the repo root (`itrbridge-core`), organized **modules / section-plugins / form-manifests / core** per `Docs/ITRBridge-architecture.md`. Engine (slabs/regimes/CG/interest/gates), parsers (pdf.js, SheetJS, mapped Prefill), core compiler (skeleton walker + per-schedule plugins + summaries pass + L1/L2/L3). Oracle cross-check: itr-wala's `tax_engine.py` runs locally via child_process; its expected values are snapshotted into `test/golden/cases.json` once and committed so `npm test` never requires Python.
+
+**Tech Stack:** Node ≥ 20 · TypeScript 5 (strict) · vitest · ajv@6 (draft-04) · pdfjs-dist · xlsx (SheetJS) · child_process (oracle only, dev-time).
+
+**Spec:** `Docs/ITRBridge-master-blueprint-v2.md` (§2 scope, §3 architecture, §4 ground truths, §5 validation doctrine, §7 build order). **Module law (binding on every task):** `Docs/ITRBridge-architecture.md` — plugin contract, folder law, per-form schema matrix. Evidence: `Research/direct-upload-verification.md`; extracted utility source at `Research/cbdt-utility/u2024/src/dist/main/main.js`.
+
+## Global Constraints
+
+- Money = integer paise everywhere; floats prohibited in the engine/parsers; all rates are integer basis-points (per 10,000). Tax totals round per s.288A/288B (nearest ₹10); interest per Rule 119A — the oracle bakes both in.
+- All `CreationInfo` is emitted as defaults (`SWCreatedBy: "-"` …) — the ITD utility re-stamps it at import.【spec §4】
+- Every outgoing string passes the ASCII sanitizer (`/\u00A0/→space` + non-ASCII strip) before hashing/shipping.【research §2Q3】
+- Engine constants (slabs, rates, SW IDs, schema filenames) live in config modules — never inline where they'd survive an ITD patch.【spec §3】
+- Official schemas fetched once into `data/cbdt/`: base https://www.incometax.gov.in/iec/foportal/sites/default/files/ + `2026-06/ITR-1_2026_Main_V1.1.json`, `2026-08/ITR-2_2026_Main_V1.2.json`, `2026-07/ITR-3_2026_Main_V1.1.json`, `2026-07/ITR-4_2026_Main_V1.1.json`.
+- TallyBridge files are **copied** (Point 8 option A); the TallyBridge repo is never modified.
+- No server, no DB, no CI requirement; commits only. Windows dev box; PowerShell-safe commands.
+
+## Review Focus
+
+1. **Non-ASCII corruption**: ₹, curly quotes, NBSP in names/fields must survive into valid JSON (sanitized), never break bytes — test in Task 23.
+2. **Silent Prefill drop**: any camelCase key we don't map must surface loudly, not vanish — test in Task 11.
+3. **Paise drift**: gross salary vs component sums; net-tax mismatch of ₹1 must fail — tests in Task 2/9.
+4. **Form mis-selection**: user has both CG and F&O → must hard-error ("needs review"), never silently file ITR-1 — test in Task 8.
+5. **112A boundary**: exactly ₹1,25,000 with no loss stays in **ITR-1/ITR-4** (112A no-loss carve-out; aggregate `LTCG112A` node); ₹1,25,001 or any capital loss → ITR-2 — tests in Task 6 (engine), Task 8 (gates), Task 16 (plugin writer).
+
+---
+
+### Task 1: Repo scaffold (full folder law)
+
+**Files:** `package.json`, `tsconfig.json`, `vitest.config.ts`, `.gitignore`, `src/index.ts`, plus the whole §3 tree of `Docs/ITRBridge-architecture.md`: `src/modules/{types,money,engine,parsers}/` placeholders, `src/sections/` with `_contract.ts` (contract only — plugin folders arrive in Tasks 13–19), `src/forms/` with the 4 manifest files exporting `plugins: []` (composition data only), `src/core/`, mirrored `test/` dirs, `scripts/`, `data/` (cbdt/ already populated).
+
+**Interfaces:** `src/index.ts` empty; `_contract.ts` types compile with no plugins registered; manifests are pure arrays — zero logic lives in `forms/`.
+
+- [ ] **Step 1:** `git init`; write `package.json` (name `itrbridge-core`, scripts: `test` → `vitest run`, `oracle:sync` → `node scripts/build-golden.mjs`), `tsconfig.json` (strict, ESM; `src/modules`, `src/sections`, `src/forms`, `src/core` on the path; **relative imports only** — tsconfig `paths` aliases are not resolved at runtime without a bundler), `vitest.config.ts` (include `test/**/*.{test,spec}.ts`, `passWithNoTests: true`), `.gitignore` (`node_modules`, `dist`; `Research/` binaries — `*.asar`, `*.exe`, `*.zip`, `*.msi` — ignored; `data/`, `test/golden/`, Research text committed).
+- [ ] **Step 2:** `npm i -D typescript vitest @types/node js-yaml` ; `npm i ajv@6 pdfjs-dist xlsx` (js-yaml = Task 9's `build-profiles.mjs`).
+- [ ] **Step 3:** `tsc --noEmit` clean on contract + manifests; `npm test` → PASS with 0 tests (suite loads).
+- [ ] **Step 4:** Commit: `chore: scaffold folder law (modules/sections/forms/core)`.
+
+### Task 2: Money helpers (copied from TallyBridge + paise adapter)
+
+**Files:** Create `src/modules/money/money.ts` (copy of `C:\AI\project\TallyBridge\packages\engine\src\normalize\money.ts`), `test/modules/money/money.test.ts`.
+
+**Interfaces:** copied string API verbatim — `parseAmount(cell: string): string` (decimal string; blank **throws** `ParseAmountError`, never a silent 0), `addMoney(a: string, b: string): string`, `negate`, `magnitude`, `moneySign`, `splitMoney`, `parseAmountUnits(cell, scale, allowFloatNoise): bigint`. NEW in this task: `toPaise(amount: string): number`, `fromPaise(paise: number): string` — the only bridge between parser decimal strings and engine integer paise.
+
+- [ ] **Step 1:** Tests: reuse TallyBridge's money cases verbatim (Indian grouping `1,23,456.78`, decimal-comma, parenthesized/leading/trailing minus, blank throws, float-noise reject/allow semantics); adapter: `toPaise("1,23,456.78") === 12345678`, `toPaise("-0.01") === -1`, round-trip `fromPaise(toPaise(x)) === x`.
+- [ ] **Step 2:** `npx vitest run test/modules/money/money.test.ts` → FAIL (file absent).
+- [ ] **Step 3:** Copy file verbatim (BigInt core, all exports unchanged), add the two adapter functions on top of `parseAmountUnits` — no behavior change to the copied API.
+- [ ] **Step 4:** Same vitest run → PASS.
+- [ ] **Step 5:** Commit: `feat(modules/money): copy paise-exact core + paise adapter`.
+
+### Task 3: Engine constants for AY 2026-27
+
+**Files:** Create `src/modules/engine/constants.ts`, `test/modules/engine/constants.test.ts`.
+
+**Interfaces** (money in paise, rates in integer basis-points — per Global Constraints):
+`NEW_REGIME_SLABS_AY26: Slab[]`, `OLD_REGIME_SLABS: Slab[]` (age keyed), `STD_DED_NEW = 7500000`, `STD_DED_OLD = 5000000`, `REBATE87A_NEW = { incomeLe: 120000000, max: 6000000 }`, `REBATE87A_OLD = { incomeLe: 50000000, max: 1250000 }`, `SURCHARGE_NEW: [thresholdPaise, bp][] = [[50000000, 1000], [100000000, 1500], [200000000, 2500]]` (new-regime max 25%), `SURCHARGE_OLD` = same plus `[500000000, 3700]` (the 37% > ₹5 Cr band exists only in the old regime) — special-rate income capped at 1500 bp in the new regime (ported in Task 5), `CESS_BP = 400`, `CG = { LTCG112A_EXEMPT: 12500000, LTCG112A_BP: 1250, STCG111A_BP: 2000, LTCG112_BP: 1250 }`. `type Slab = { upto: number | null; rateBp: number }`.
+
+Values (AY 2026-27 new regime): 0–4L nil; 4–8L 5%; 8–12L 10%; 12–16L 15%; 16–20L 20%; 20–24L 25%; >24L 30% (paise thresholds). Old regime: 2.5L/3L/5L exemption (age) then 5/20/30%.
+
+- [ ] **Step 1:** Test asserts each table's exact numbers and type invariants (`upto` monotonic ascending, last `null`, thresholds at paise scale).
+- [ ] **Step 2:** vitest → FAIL.
+- [ ] **Step 3:** Implement constants module (no logic).
+- [ ] **Step 4:** vitest → PASS. Commit: `feat(engine): AY 2026-27 rate cards (paise + basis-points)`.
+
+### Task 4: Oracle sync (itr-wala snapshot = source of expected values)
+
+**Files:** Create `scripts/build-golden.mjs`, `scripts/oracle_run.py` (thin wrapper), `test/golden/cases.json` (committed), `test/oracle.spec.ts` (skipped without Python).
+
+**Interfaces:** `npm run oracle:sync` — wrapper imports `tax_engine.py` (`C:\AI\learning\itr-wala\skills\itr-wala\scripts\`) and calls `compute(inp, today)` (public entry, tax_engine.py L752 — verify signature at implementation; no changes to itr-wala), writes `cases.json`. **Determinism contract (mandatory):** every case pins `financial_year: "2025-26"`, `purpose: "return"`, explicit `filing_date` and `due_date`, and the wrapper passes a fixed `today` per case (never the `date.today()` default) — otherwise 234A/B and belated-state drift by snapshot day. Stored values state their unit (rupees from the oracle → ×100 paise once, at load). Python missing/path missing → warn, keep file untouched; launch via `python` or `py -3` (no `python3` on Windows). vitest `oracle.spec.ts` = `describe.skipIf(!hasPython)` recompute comparison.
+
+Case manifest (committed with `cases.json` — later tasks consume these ids):
+`simple_salary_12.5L`, `salary_12.75L_zero_tax`, `exactly_12L_full_rebate`, `just_over_12L_marginal_87a`, `surcharge_band_jump`, `cg_112a_at_exemption`, `cg_112a_boundary_plus1`, `fno_presumptive_cash_share`, `agri_under_5k`, + salary bands × regimes to ≥30 total.
+
+- [ ] **Step 1:** `node scripts/build-golden.mjs` produces `cases.json` + manifest.
+- [ ] **Step 2:** Commit: `test(golden): snapshot itr-wala oracle values (+ manifest)`.
+- [ ] **Step 3:** `npx vitest run` → suite stays green. All later engine tests consume this file.
+
+### Task 5: Old-vs-New computation + 87A + surcharge + cess
+
+**Files:** Create `src/modules/engine/types.ts`, `src/modules/engine/compute.ts`, `test/modules/engine/compute.test.ts`.
+
+**Interfaces:**
+`NormalizedIncome = { salary: number; dividend: number; houseProperty: number; otherIncome: number; agricultural: number; deductionsOld: Record<string, number>; specialPlus: { stcg111a: number; ltcg112a: number; ltcg112: number }; capitalLossBf: number; bflLoss: number; presumptive: { applicable: boolean; section?: '44AD'|'44ADA'; turnover: number; profit: number; cashShare: number } }`
+(dividend split out — surcharge tiers exclude it; exempt allowances arrive pre-netted via `salary` from Task 10; ONE house property head, net may be negative; `presumptive` feeds ITR-4.)
+`computeBothRegimes(income: NormalizedIncome, opts: { age: 18|60|80; filedLate?: boolean }): { old: TaxResult; new: TaxResult; selected: 'old'|'new'; reasonCode: string }` — `TaxResult = { taxableTotal, slabTax, specialTaxTotal, rebate87a, surcharge, cess, total }`.
+
+**Port-checklist (oracle = executable spec — port each behavior, golden values prove them):**
+- 87A new regime: relief = `min(slabTax, max(0, slabTax + specialTax − (TI − 12L)))` when TI > 12L (tax_engine.py L399); rebate offsets **slab tax only** (L396); max ₹60,000. Old regime: TI ≤ 5L → ₹12,500 and **excludes the 112A head** (engine L405–410).
+- Surcharge: tiers 1000/1500/2500/3700 bp; dividend excluded from the >1Cr/2Cr/5Cr tier tests; dividend+CG special-rate tax capped 15% under the new regime (clause (e)); exclusive-basis tier logic (rates-fy2025-26.md L66–77, engine L516–548).
+- Basic-exemption absorption order (which income soaks the nil band): port engine's permutation rules (tax_engine.py L428–437).
+- Presumptive: cash receipts > 5% of turnover drop the 44AD cap ₹3 Cr → ₹2 Cr (spec §4). 44AE out of engine scope (no oracle support; form-selector L14).
+- s.288A/288B nearest-₹10 tax rounding; Rule 119A in Task 7.
+- Belated lock: `filedLate` ⇒ new regime forced (s.115BAC(6)).
+- Agricultural ≤ ₹5,000: enter total income per the oracle's interplay rules.
+
+- [ ] **Step 1:** Checklist-behavior tests + golden totals from `test/golden/cases.json` (Task 4 ids): `simple_salary_12.5L`, `salary_12.75L_zero_tax`, `exactly_12L_full_rebate`, `just_over_12L_marginal_87a`, `surcharge_band_jump` — assert `total` equality to golden values.
+- [ ] **Step 2:** vitest → FAIL.
+- [ ] **Step 3:** Implement slab walker (new/old), 87A per formula both regimes, surcharge per tiers + carve-outs, absorption orders, 288A/288B, belated lock — integer math only.
+- [ ] **Step 4:** vitest → PASS. Commit: `feat(engine): both-regime computation (oracle-ported)`.
+
+### Task 6: Capital gains buckets (111A / 112A / 112)
+
+**Files:** Create `src/modules/engine/capitalGains.ts`, `test/modules/engine/capitalGains.test.ts`.
+
+**Interfaces:** `type CGResult = { stcg111aTax: number; ltcg112aTax: number; ltcg112Tax: number; breakup: CGRow[] }`; `computeCG(rows: CGRow[]): CGResult`, `CGRow = { kind: '111a'|'112a'|'112'; sale: number; cost: number; expenses: number }` (loss = negative net value, passes through).
+
+Checks: 112A exemption ₹1,25,000 applied across aggregated gains (not per row); review-focus boundary case `112a == ₹1,25,000 → tax 0`, `112a == ₹1,25,001 → tax on ₹1`. Rounding on the boundary: **oracle values are authoritative** (Task 4) — if a hand-written expectation conflicts, update the hand test, never the math.
+
+- [ ] **Step 1:** Boundary tests + aggregation test (two rows 62,50,000 paise each, no exemption clipping per-row) + loss-row case (negative net flows through; netting direction oracle-validated).
+- [ ] **Step 2:** FAIL → implement bucket rates from constants → PASS. Commit: `feat(engine): CG special rates`.
+
+### Task 7: Interest 234A/B/C
+
+**Files:** Create `src/modules/engine/interest.ts`, `test/modules/engine/interest.test.ts`.
+
+**Interfaces:** `computeInterest(args: { filingDate?: Date; dueDate: Date; taxDue(paise): number; tds(paise): number; selfAssess: { date: Date; amount }[] }): { a234: number; b234: number; c234: number }`. Rates: 1 %/month; 44AD-filers' 234C installments per itr-wala reference (values from reference doc; oracle re-checks).
+
+- [ ] **Step 1:** Tests: filed on due date → all 0; one month late → 234A positive; 234B positive (interest **stops** at payment dates); 234C instalment-shortfall positive (0.5%/0.75% presumptive chunks per the rates doc). Rule 119A semantics from rates-fy2025-26.md (payment-date stop, floor-100) — oracle re-checks via golden.
+- [ ] **Step 2:** FAIL → implement (month counting = whole-month floor) → PASS. Commit: `feat(engine): interest 234A/B/C`.
+
+### Task 8: Form eligibility gates (Point 2)
+
+**Files:** Create `src/modules/engine/gates.ts`, `test/modules/engine/gates.test.ts`.
+
+**Interfaces:** `selectForm(income: NormalizedIncome & { fnoTurnover: number; intradayTurnover: number; capitalGains: CGResult; hpCount: number; disqualifiers?: string[] }): { form: 'ITR-1'|'ITR-2'|'ITR-3'|'ITR-4'; reasons: string[] } | { error: string[] }` (`disqualifiers` = UI/manual answers only derivable by asking: foreign assets/RSU held, directorship, unlisted shares, 194N; `hpCount` = house-property count, manual input — >1 HP disqualifies ITR-1/4).
+
+**Ordered cascade (verbatim form-selector.md decision procedure — stop at first hit):**
+1. Any B/F loss (`bflLoss`, `capitalLossBf`) ⇒ not ITR-1/4.
+2. `fnoTurnover + intradayTurnover` ≥ ₹1 Cr ⇒ error (audit — out of scope).
+3. Business head present (`presumptive.applicable`, `fnoTurnover > 0`, `intradayTurnover > 0`): presumptive-eligible AND total income ≤ ₹50L AND no ITR-4 disqualifier (111A / non-112A CG / capital loss / foreign / directorship / unlisted) ⇒ **ITR-4**; anything else ⇒ **ITR-3** (intraday = speculative business; F&O = non-speculative).
+4. No business: any ITR-1 disqualifier (`bflLoss` without a business head — CYLA business buckets never fire on ITR-1/4; any 111A STCG; gains other than the 112A carve-out; any capital loss, current or B/F incl. `capitalLossBf`; `hpCount > 1`; total income > ₹50L; `disqualifiers[]` non-empty) ⇒ **ITR-2**.
+5. Else **ITR-1**.
+112A carve-out applies ONLY when 112A total ≤ ₹1,25,000 (12,500,000 paise) AND no capital loss — those users stay in ITR-1/ITR-4, never needlessly pushed to ITR-2 (form-selector L23/L85).
+
+- [ ] **Step 1:** Table-driven tests: salary-only ≤50L (ITR-1); salary-only >50L (ITR-2 fall-through); 112A exactly ₹1,25,000 (ITR-1) vs ₹1,25,001 (ITR-2); any 111A (ITR-2); capital loss current or B/F (ITR-2); **B/F business loss, no business (ITR-2 — never falls to ITR-1)**; **`hpCount` = 2 (ITR-2)**; intraday-only (ITR-3); F&O presumptive-eligible (ITR-4); F&O + 111A (ITR-3); both CG + F&O (ITR-3 — legal: ITR-3 covers everything ITR-2 does).
+- [ ] **Step 2:** FAIL → implement cascade → PASS. Commit: `feat(engine): form selector gates (form-selector cascade)`.
+
+### Task 9: Broker P&L parser (Option A copy + extension)
+
+**Files:** Copy the full `broker.ts` dependency closure so the copy compiles standalone (imports verified on disk): `normalize/broker.ts` → `src/modules/parsers/broker.ts`; `io/detect.ts` (normalizeHeader), `io/readFile.ts` (Table), `io/profiles.ts` (Profile + loader), `normalize/errors.ts` → `src/modules/parsers/io/`; locally redefine the `BrokerRow`/`BrokerSegment` fields (drop the `@tallybridge/contracts` import). Copy `src/shapes/brokerStatement.ts` (drop its `../vouchers/broker` import; carve the used parts). Copy `data/profiles/brokers/*.yaml` → `data/profiles/`, `data/fixtures/broker/*.xlsx` → `test/fixtures/broker/`; add `scripts/build-profiles.mjs` (yaml → `src/modules/parsers/profiles.gen.json`) and `test/modules/parsers/broker.test.ts`.
+
+**Interfaces:** copied signature verbatim: `normalizeBroker(table: Table, profile: Profile, options?): BrokerRow[]`. NEW plan-owned code in this task: `tableFromWorkbook(workbook: Workbook): { table: Table; warnings: string[] }` (SheetJS multi-tab detection feeding the copied matcher) and `deriveTurnover(rows: BrokerRow[]): { fno: number; intraday: number }` (feeds Task 8). Extended `BrokerRow` gains `isin?: string; buyDate?: string; sellDate?: string` (undefined when absent, never `null`).
+
+- [ ] **Step 1:** Tests: every copied fixture → rows parse with paise exactness; Zerodha P&L with ISIN columns fills `isin`+dates; fixture without ISIN leaves fields undefined; `deriveTurnover` totals match fixture ground truth.
+- [ ] **Step 2:** FAIL → copy + extend + wire SheetJS + `node scripts/build-profiles.mjs` → PASS.
+- [ ] **Step 3:** Commit: `feat(parsers): copy TallyBridge broker engine (Option A)`.
+
+### Task 10: Form 16 parser (pdf.js)
+
+**Files:** Create `src/modules/parsers/form16.ts`, `test/modules/parsers/form16.test.ts`, `test/fixtures/form16/` (founder provides ≥2 anonymized PDFs in Task step 3; generated fixture PDFs not allowed — real docs only).
+
+**Interfaces:** `parseForm16(buf: ArrayBuffer): Promise<Form16Summary>`; `Form16Summary = { employerName, pan, fy: '2025-26', grossSalary, exemptAllowances: number, stdDedCalculated, tds: number, salaryByQuarter: number[] }` — engine `salary` feeds net taxable (gross − exemptAllowances; std deduction applied in the engine; Task 5 consumes both). Fixture-dependent tests are `skipWhen`-guarded on file presence (founder supplies the PDFs; suite stays green without them).
+
+- [ ] **Step 1:** Fixtures drop → test asserts `grossSalary` matches PDF Part-B section 6 within paise parity and `tds` matches Schedule-TDS totals.
+- [ ] **Step 2:** FAIL → implement with pdf.js text-layer + column snapshot; fallback = populate `warnings[]` (later UI) when reading order ambiguous. Never guess a total.
+- [ ] **Step 3:** PASS + commit: `feat(parsers): form16 via pdf.js`.
+
+### Task 11: Prefill.json mapper
+
+**Files:** Create `src/modules/parsers/prefill.ts`, `data/prefill-map.json`, `test/modules/parsers/prefill.test.ts`. Prefill also carries identity/payment/loss payloads → this task declares the carrier fragment types in `modules/types`: `TaxPaymentsFrag` (advance/SS rows → taxes plugin, Task 17), `LossFrag` (B/F loss rows → lossoffset plugin, Task 18), `IdentityFrag` (PAN/name/bank → identity plugin, Task 13).
+
+**Interfaces:** `mapPrefill(json: unknown): { mapped: Partial<NormalizedIncome>; fragments: { identity?: IdentityFrag; taxPayments?: TaxPaymentsFrag; loss?: LossFrag }; unknownKeys: string[]; ok: boolean }`.
+
+Whitelist = only keys with a mapping. Contract: camelCase Prefill keys map to **PascalCase filing-schema paths** (e.g. `pan` → `…TaxPayerInfo.Pan`); any Prefill key not whitelisted → `unknownKeys` (surfaced in UI later) — never silently dropped (review-focus 2).
+
+- [ ] **Step 1:** Test: sample prefill fixture → assert mapped entries correct and an unmapped `OtherIncomePayments` style key lands in `unknownKeys`.
+- [ ] **Step 2:** FAIL → implement table-driven mapper → PASS. Commit: `feat(parsers): prefill mapper with loud unknown-keys`.
+
+### Task 12: Core — skeleton walker (full-skeleton discipline)
+
+**Files:** Create `src/core/skeleton.ts`, `test/core/skeleton.test.ts`.
+
+**Interfaces:** `buildSkeleton(schemaJsonObject, form: 'ITR-1'|'ITR-2'|'ITR-3'|'ITR-4'): object` — draft-04 `$ref` traversal walks every property under `{ITR: {ITR<digit>: {…}}}`, instantiates: object → `{}`; array → `[]`; enum → first enum member; numeric → `0`; string → `""`; boolean → `false`; adds every `required` key. Empirical rule (CivicTaxes + utility templates in `Research/cbdt-utility/u2024/src/dist/main/main.js` @ `assets/js/upload…`): **totals-only files import blank ⇒ full skeleton discipline is mandatory**.
+
+- [ ] **Step 1:** Record fetched URL + sha256 for each schema in `data/cbdt/MANIFEST` (schemas already downloaded 22 Oct 2026; commit MANIFEST). Test: skeleton of ITR-1 schema == deep-equals frozen golden file `test/golden/itr1-skeleton.json` (first run writes it; founder spot-checks against the utility's `uploaditr1` template before it's frozen).
+- [ ] **Step 2:** FAIL → implement traversal (≈ 80 lines; one algorithm the tests don't determine — this block is allowed) → PASS. Commit: `feat(core): schema-driven full skeleton`.
+
+### Task 13: Plugin contract + registry + first plugin (identity)
+
+**Files:** Fill `src/sections/_contract.ts` (Task 1 stub), create `src/core/registry.ts`, `src/sections/identity/` (index.ts + rules.ts; no skeleton files — the Task 12 walker owns structure), fill `src/forms/*.manifest.ts` as real arrays, `test/core/registry.test.ts`, `test/core/write-permit.test.ts`, `test/sections/identity/`.
+
+**Interfaces:** `SectionPlugin` per architecture §4 — `schemaRef: Partial<Record<FormKey, string[]>>` where each entry is a **node path**: a def name or dotted path inside the form object (e.g. `PartB_TTI.Refund` — verified: ITR-2/3 keep `Refund`/`TaxPaid` inside `PartB_TTI`; ITR-1/4 have them as direct form-object children). `registerPlugins(list)` builds a per-plugin write-permit table from `schemaRef` (registry side-table; the Task 12 walker stays pure) + `manifestFor(form)`. identity schemaRefs (verified from schemas): ITR-1/4 → `PersonalInfo`, `FilingStatus`, `Verification`, `CreationInfo`, `Form_ITRx`, `Refund`, `TaxReturnPreparer`; ITR-2/3 → `PartA_GEN1` (holds PersonalInfo+FilingStatus), `Verification`, `CreationInfo`, `Form_ITRx`, `PartB_TTI.Refund`, `TaxReturnPreparer`. Fed by `IdentityFrag` (Task 11) — zero engine numbers. The `Refund` subtree is user bank/refund fields only — `TaxPaid` belongs to core summaries (Task 20), never to identity.
+
+- [ ] **Step 1:** Tests: registry resolves each manifest to the declared plugin order; identity map() fills only its own paths; **write-permit test** — registry-side path-permit table (built at `registerPlugins`), walker stays pure — no plugin writes outside its per-form `schemaRef`; **manifest-coverage test** — gates' consumed fragments ⊆ selected form's remaining plugin schemaRefs.
+- [ ] **Step 2:** FAIL → implement contract + registry + identity plugin → PASS.
+- [ ] **Step 3:** Commit: `feat(core+sections): plugin contract, registry, identity`.
+
+### Task 14: Plugins — salary · houseProperty · otherSources (base incomes)
+
+**Files:** `src/sections/{salary,houseProperty,otherSources}/` (index.ts + rules.ts each), mirrored tests.
+
+**Interfaces (per-form schemaRefs from the arch §5 matrix):** salary — ITR-1/4: salary block inside `ITR1_IncomeDeductions`/`IncomeDeductions` + `TDSonSalaries` rows + `ScheduleEA10_13A` HRA worksheet; ITR-2/3: `ScheduleS` + `ScheduleTDS1`. houseProperty — ITR-1/4: HP block in the same defs; ITR-2/3: `ScheduleHP`. otherSources — ITR-1/4: OS block; ITR-2/3: `ScheduleOS` (+ 111A pass-through from `specialPlus`). Every map() returns `sectionTotals { head, grossThisSection }`; unmapped fragment keys → `leftovers[]` (loud). salary `rules.ts` owns: TDS-per-employer ≤ salary head; salary-TDS cross-check (Form 16 TDS vs `TDSonSalaries`/`ScheduleTDS1` rows).
+
+- [ ] **Step 1:** Tests: per-form fill table (4 forms × 3 plugins) from frozen fragment fixtures; TDS rows from Task 10's `Form16Summary`; leftovers loud.
+- [ ] **Step 2:** FAIL → implement three plugins → PASS.
+- [ ] **Step 3:** Commit: `feat(sections): salary / houseProperty / otherSources (per-form defs)`.
+
+### Task 15: Plugin — deductions (chapter VIA)
+
+**Files:** `src/sections/deductions/`, mirrored tests.
+
+**Interfaces:** ITR-1/4 → `UsrDeductUndChapVIA` inside `ITR1_IncomeDeductions`/`IncomeDeductions` + 80C/80D/80G/80GGC/80DD/80U/80E/80EE/80EEA/80EEB defs; ITR-2/3 → `ScheduleVIA` + the same 80* defs. **`Schedule80GGA` is absent in ITR-4** (verified) — per-form list excludes it. Plugin-scoped rules (batch 1): 80C effective-cap ₹1.5L, 80D tier caps, 80G/80GGC/80GGA ≤ 10% AGI variants — values oracle-pinned where computable.
+
+- [ ] **Step 1:** Tests: per-form fill + each rule ≥1 positive / ≥1 negative fixture.
+- [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(sections): deductions plugin`.
+
+### Task 16: Plugin — capGains (all four forms)
+
+**Files:** `src/sections/capGains/` (+ `classifyCG.ts`), mirrored tests.
+
+**Interfaces:** ITR-1/4 → aggregate `LTCG112A` node (`TotSaleCnsdrn` / `TotCstAcqisn` / `LongCap112A` columns — verified; the schema has NO exempt field, the ₹1,25,000 exemption is engine math — the "112A ≤ ₹1,25,000 no-loss stays ITR-1/4" headline keeps its writer); ITR-2/3 → `Schedule112A` ISIN-wise rows + `ScheduleCGFor23`; `ScheduleVDA` def exists but is v1-cut (skeleton-empty, never mapped). `classifyCG(row: BrokerRow): CGRow | { business: 'intraday'|'fno' }` — listed-equity ST → 111a; LT → 112a; other LT → 112; intraday → business (never CG); losses pass as negative nets. Plugin writes only; the math stays in Task 6's engine and must match it.
+
+- [ ] **Step 1:** Tests: classification table (ST/LT/other/intraday/loss); aggregate-writer vs ISIN-row-writer per form; 112A boundary rides on Task 6's engine tests (no new math).
+- [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(sections): capGains plugin (+ classifier)`.
+
+### Task 17: Plugins — tdsTcs · taxes
+
+**Files:** `src/sections/{tdsTcs,taxes}/`, mirrored tests.
+
+**Interfaces:** tdsTcs (non-salary TDS + TCS — the def is `ScheduleTCS` in all four forms, verified): ITR-1/4 → `TDSonOthThanSals` + `ScheduleTDS3Dtls` + `ScheduleTCS`; ITR-2/3 → `ScheduleTDS2` + `ScheduleTDS3` (taxpayer-deducted — v1 rule: skeleton-empty rows, never fabricated) + `ScheduleTCS`. taxes: ITR-1 → `TaxPayments` (advance/SS rows from `TaxPaymentsFrag` — ITR-1 is the only form with it and without `ScheduleIT`, verified); ITR-2/3/4 → `ScheduleIT`; exempt-income per form (`ExemptIncAgriOthUs10` in 1, `ScheduleEI` in 2/3, `TaxExmpIntIncDtls` in 4). `ScheduleEA10_13A` belongs to salary (Task 14) — noted, never duplicated.
+
+- [ ] **Step 1:** Tests: per-form variant matrix (esp. `TaxPayments` vs `ScheduleIT`); TDS3-empty assertion; a payment row with no plugin target → `leftovers[]`, not silence.
+- [ ] **Step 2:** FAIL → implement both → PASS. Commit: `feat(sections): tdsTcs + taxes plugins`.
+
+### Task 18: Plugin — lossoffset (CYLA/BFLA/CFL, ITR-2/3) + engine loss blame
+
+**Files:** `src/sections/lossoffset/`, mirrored tests; `LossFrag` shape finalized in `modules/types`; **new pure export** `placeBFLossesBucketed(...)` in `modules/engine/` (a new function, not a change — Task 5's `compute` signature stays frozen, oracle re-validates placement).
+
+**Interfaces:** `LossFrag = { cylaBuckets: { head: 'Salary'|'HP'|'STCG20Per'|'STCG30Per'|'STCGAppRate'|'LTCG12_5Per'|'OthSrcExclRaceHorse'|'BusProfExclSpecProf'|'SpeculativeInc'|'SpecifiedInc'; currentYear: number }[]; bfla: same-bucket row[]; cfl: { head: string; fromAY: string; amount: number }[] }` — heads ARE the real `ScheduleCYLA` property names (verified; ITR-3 adds the three business buckets). DTAA (`STCGDTAARate`/`LTCGDTAARate`/`IncOSDTAA`) and racehorse buckets deliberately unmapped — resident-only v1, no racehorse income (comment in code). `placeBFLossesBucketed` emits per-head/per-bucket placement (oracle-validated); map() writes `ScheduleCYLA`/`ScheduleBFLA`/`ScheduleCFL` rows — `ScheduleCFL` has eight AY columns; a scalar cannot fill them.
+
+- [ ] **Step 1:** Tests: bucket-row fill from `LossFrag`; 8-AY column placement; a CFL row older than available columns → loud error.
+- [ ] **Step 2:** FAIL → implement engine extension + plugin → PASS. Commit: `feat(engine+sections): binned loss placement + lossoffset plugin`.
+
+### Task 19: Plugins — businessPresumptive (ITR-3/4) · businessBooks (ITR-3)
+
+**Files:** `src/sections/{businessPresumptive,businessBooks}/`, mirrored tests.
+
+**Interfaces:** businessPresumptive: ITR-3 → presumptive columns inside `PARTA_PL` + `ITR3ScheduleBP` set-off block; ITR-4 → `ScheduleBP` + `PersumptiveInc44AD` (44ADA/44AE blocks skeleton-empty v1). businessBooks (ITR-3 only): `ITR3ScheduleBP` + `PARTA_PL` (F&O/speculative turnover) + `PARTA_OI`; `PARTA_BS` stays skeleton-only (spec §2: no accounts summary). `ScheduleDPM/DOA/DEP/DCG/GST/ICDS/ESR/IF/TPSA/10AA` = skeleton-empty v1. Cash-share > 5% cap-drop honored from `presumptive.cashShare`.
+
+- [ ] **Step 1:** Tests: presumptive fill per form; books def list; skeleton-empty assertions for every cut def.
+- [ ] **Step 2:** FAIL → implement both → PASS. Commit: `feat(sections): business plugins`.
+
+### Task 20: Core summaries pass (single owner of shared computed blocks)
+
+**Files:** `src/core/summaries.ts`, `test/core/summaries.test.ts`, `test/core/reconciliation.test.ts`; committed `test/golden/itr1-populated.json` (first run writes; founder reviews, then frozen).
+
+**Interfaces:** `applySummaries(form, sectionTotals[], engine: { tax: TaxResult & CGResult; interest: { a234: number; b234: number; c234: number } }, skeleton): object` — writes the blocks NO plugin owns: `ITR1_IncomeDeductions`/`IncomeDeductions` head-total rows (`GrossTotIncome`, `GrossTotIncomeIncLTCG112A`, `TotalIncome`), `PartB-TI` + `PartB_TTI` (exact names — hyphen TI, underscore TTI, verified; ITR-2/3 only — no `PartB_*` defs exist in ITR-1/4, their counterparts are `TaxComputation`/`ITR1_TaxComputation`), `TaxComputation`/`ITR1_TaxComputation` incl. `IntrstPay` (fed by the interest param), and `TaxPaid` (ITR-1/4 direct form-object child; ITR-2/3 → `PartB_TTI.TaxPaid`) derived as TaxesPaid = TDS/TCS sectionTotals + `TaxPaymentsFrag` rows + interest 234A/B/C (totals computed, never typed — spec §5). Core reconciliation rules born here (never in a plugin — removal invariant #1): section sums ↔ block totals ↔ PartB ↔ engine results — paise drift re-checked against review-focus 3 (a ₹1 mismatch fails).
+
+- [ ] **Step 1:** Test: full populated ITR-1 golden deep-equals (walker + plugins + summaries, the first complete compile); reconciliation rule positive/negative per mismatch path.
+- [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(core): summaries + reconciliation single-owner`.
+
+### Task 21: Layer 1 — ajv draft-04 gatekeeper
+
+**Files:** Create `src/core/validateSchemaL1.ts`, `test/core/L1.test.ts`.
+
+**Interfaces:** `validateSchemaL1(compiled: object, schema: object): { pass: boolean; errors: { path: string; message: string }[] }`.
+
+- [ ] **Step 1:** Test: Task 12 skeleton alone must FAIL — root-level `required` is undefined in the schemas (verified), so rejects arrive as draft-04 `pattern`/enum/empty-string constraint failures; assert those error kinds; Task 20's populated golden must PASS against the official ITR-1 schema.
+- [ ] **Step 2:** FAIL → implement with `new Ajv({ schemaId: 'http://json-schema.org/draft-04/schema#' })` + `$ref` resolution check → PASS. Commit: `feat(core): L1 schema gate`.
+
+### Task 22: Layer 2 — rule wiring (plugin rules + core rules)
+
+**Files:** Create `src/core/L2.ts`, `test/core/L2.test.ts`.
+
+**Interfaces:** `runL2(form, compiled, plugins): { violations: { id; path; message }[] }` — aggregates each plugin's `rules.ts` (registry-wrapped, path-permitted, scoped to its own block) + Task 20 reconciliation + core batch: Verification-block completeness; cash > ₹2,00,000 itemization rule; rent→HRA handoff. Plugin rule checks may never cross blocks (write-permit applies to rules too).
+
+- [ ] **Step 1:** Tests: aggregation ordered by path; core batch rules ≥1 positive/negative each; a plugin rule attempting a cross-block check fails the build check.
+- [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(core): L2 wiring (plugin rules + core batch)`.
+
+### Task 23: Layer 3 — utility-template conformance + ASCII sanitizer
+
+**Files:** Create `src/core/asciiSanitizer.ts`, `src/core/validateTemplateL3.ts`, `test/core/ascii.test.ts`, `test/core/templateL3.test.ts`; template extraction = Step 1.
+
+**Interfaces:** `sanitizeForUtility(d: object): object` (string walk: `\u00A0`→`" "`, strip `[^\x20-\x7E]`; a string that would empty after strip → error, never a silently blanked field); `validateTemplateL3(compiled, template): { pass; errors }` where `template` = the utility's mapping files — **real filenames are lowercase** `uploaditr1..4_<AY>.json`, living inside `Research/cbdt-utility/u2024/resources/app.asar` (520 MB; the extracted `u2024/src/dist/main/assets/js/` does NOT hold them). Pass criterion: every non-total leaf path in `compiled` exists in the template key-tree, or is in `data/cbdt/templates/totals-ok.json` (data module, committed). Canonical order locks here: map → summaries → **sanitize** → L1 → L2 → L3.
+
+- [ ] **Step 1:** Extract templates from the asar (`npx @electron/asar extract`) into `data/cbdt/templates/` (commit the JSONs). The encrypted 2026 container makes the AY-2024 templates the forced fallback — they prove the *mechanism* (TODO pinned: regenerate exact AY-2026 key-trees from a v1.2.5 unlock).
+- [ ] **Step 2:** ASCII test: `sanitizeForUtility({ nam: "Rāmeš ₹" })` → non-ASCII stripped, empty-field case errors; NBSP → `" "`.
+- [ ] **Step 3:** FAIL → implement both → PASS. Commit: `feat(core): L3 conformance + sanitizer`.
+
+### Task 24: End-to-end compile + full pipeline test
+
+**Files:** Create `src/core/orchestrator.ts`, `test/core/e2e.test.ts`, `test/fixtures/e2e/` (broker xlsx + prefill.json + form16.pdf per form scenario).
+
+**Interfaces:** `type LayerResult = { pass: boolean; errors: string[] }`; `compilePipeline(inputs: { form16?: ArrayBuffer; broker?: Workbook; prefill?: object; manual?: Partial<NormalizedIncome>; disqualifiers?: string[] }): Promise<{ json: object; runs: { L1: LayerResult; L2: LayerResult[]; L3: LayerResult[]; selectedForm; regime; reasons } }>` — `disqualifiers` are the UI Q&A feeding Task 8's gate. Orchestrator order (locked): parse → engine → gates → selectForm → dueDate (no-business → 2026-07-31, presumptive → 2026-08-31) → computeInterest → manifest → walker → plugin maps → summaries (receives interest `{a234, b234, c234}` from Task 7's output) → sanitize → L1 → L2 → L3; pinned `today` under test.
+
+- [ ] **Step 1:** E2E test: 4 scenarios (ITR-1 salaried + small 112A; ITR-2 CG-only; ITR-3 F&O trader; ITR-4 presumptive) → assert `L1.pass && L2 clean` per scenario. L3 in e2e = **mechanism smoke** (the skeleton shape against the AY-2024 template; exact AY-2026 leaf-tree = pinned TODO); the real door remains the founder-led utility import (definition of done).
+- [ ] **Step 2:** FAIL → wire all prior core + section tasks (error path hard-fails as `"manual_review_needed"` report-object, never a wrong-filled JSON; review-focus 4). → PASS.
+- [ ] **Step 3:** Commit: `feat(core): end-to-end pipeline (3 layers)`.
+- [ ] **Step 4:** Full `npx vitest run` clean → final commit (empty): `chore: pipeline green`.
+
+---
+
+## Notes for implementers
+
+- Oracle (`scripts/build-golden.mjs`) never auto-commits engine behavior — golden values come from itr-wala runs **with the founder reviewed them** once; after that, tests fail on drift and a new review gates every change.
+- No new runtime deps beyond spec'd ones. Zig beyond ESM. `prefill-map.json` initially covers top ~40 prefill keys (PAN, name, address, TDS, interest, dividend) — mapping table grows with user data; **no silent `null`**.
+- When an expected engine value conflicts with a hand-written test (Task 6 rounding note), **the oracle wins** — update the hand test rather than the engine math.
+- Every commit lands green (`npx vitest run`).
+- Folder law is binding (architecture doc §3): every file lives in `modules/|sections/|forms/|core/` (+`data/`,`test/`,`scripts/`); manifests are pure data; plugins write only inside their per-form `schemaRef`; tests mirror `src/` 1:1 (`test/<area>/<name>.test.ts`).

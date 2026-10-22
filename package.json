@@ -1,0 +1,21 @@
+{
+  "name": "itrbridge-core",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "oracle:sync": "node scripts/build-golden.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "js-yaml": "^5.5.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  },
+  "dependencies": {
+    "ajv": "^6.15.0",
+    "pdfjs-dist": "^6.4.299",
+    "xlsx": "^0.18.5"
+  }
+}

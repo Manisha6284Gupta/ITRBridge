@@ -1,0 +1,24 @@
+// src/sections/_contract.ts — the SectionPlugin contract (architecture §4).
+// Plugin folders arrive in Tasks 13–19; nothing registers yet.
+import type { Fragments, NormalizedIncome, SectionTotals } from '../modules/types';
+
+export type FormKey = 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4';
+
+export interface Rule {
+  id: string;
+  check(json: object): string | null;
+}
+
+export interface SectionPlugin {
+  id: string;
+  forms: FormKey[]; // verified at build time vs schemas (per form)
+  // Per-form write permit — same plugin owns differently-named defs in different forms (§5).
+  // Entries are node paths — a def name or dotted path inside the form object (e.g. `PartB_TTI.Refund`).
+  schemaRef: Partial<Record<FormKey, string[]>>;
+  map(
+    form: FormKey,
+    income: NormalizedIncome & { fragments: Fragments },
+    into: object,
+  ): { sectionTotals: SectionTotals; leftovers: string[] };
+  rules?: Rule[]; // scoped ONLY to this plugin's own block
+}
