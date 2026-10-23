@@ -1,0 +1,34 @@
+id: zerodha
+bridge: broker
+shape: broker
+label: Zerodha
+match:
+  required:
+    - ["Symbol", "Tradingsymbol", "Trading Symbol"]
+    - ["Realised P&L", "Realized P&L", "Realised Pnl", "Realized Pnl"]
+  filename: ["zerodha", "console"]
+columns:
+  Symbol: symbol
+  Tradingsymbol: symbol
+  Trading Symbol: symbol
+  ISIN: isin
+  Segment: segment
+  Quantity: qty
+  Buy Date: buy_date
+  Entry Date: buy_date
+  Sell Date: sell_date
+  Exit Date: sell_date
+  Buy Value: buy_value
+  Sell Value: sell_value
+  Brokerage: brokerage
+  Taxes and Charges: taxes
+  Realised P&L: pnl
+  Realized P&L: pnl
+  Realised Pnl: pnl
+  Realized Pnl: pnl
+segments:
+  column: Segment
+  map:
+    EQ: EQ_DELIVERY
+    FNO: FNO
+  default: OTHER

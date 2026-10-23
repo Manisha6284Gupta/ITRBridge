@@ -1,0 +1,47 @@
+id: upstox
+bridge: broker
+shape: broker_statement
+label: Upstox
+match:
+  required:
+    - ["Scrip Name", "Symbol"]
+    - ["Buy Amt", "Buy Amount"]
+    - ["Sell Amt", "Sell Amount"]
+    - ["Total PL", "Total P&L"]
+  filename: ["upstox"]
+statement:
+  - kind: trades
+    segment: EQ_DELIVERY
+    match:
+      required:
+        - ["Scrip Name"]
+        - ["Buy Amt"]
+        - ["Sell Amt"]
+        - ["Total PL"]
+    columns:
+      Symbol: symbol
+      ISIN: isin
+      Qty: qty
+      "Buy Date": buy_date
+      "Buy Amt": buy_value
+      "Sell Date": sell_date
+      "Sell Amt": sell_value
+      "Total PL": pnl
+  - kind: charges
+    match:
+      required:
+        - ["Description"]
+        - ["Amount"]
+    columns:
+      Description: label
+      Amount: amount
+ignore:
+  - Scrip Code
+  - Scrip Opt
+  - Buy Rate
+  - Sell Rate
+  - Days
+  - Short Term
+  - Long Term
+  - Speculation
+  - Turn Over

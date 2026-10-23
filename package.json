@@ -8,7 +8,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "oracle:sync": "node scripts/build-golden.mjs"
+    "oracle:sync": "node scripts/build-golden.mjs",
+    "profiles:build": "node scripts/build-profiles.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

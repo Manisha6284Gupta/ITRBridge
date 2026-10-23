@@ -1,0 +1,65 @@
+id: angel
+bridge: broker
+shape: broker_statement
+label: Angel One
+match:
+  required:
+    - ["Scrip Name", "ISIN"]
+    - ["Buy Value"]
+    - ["Sell Value"]
+    - ["Charges and Statutory Levies", "Total Charges and Statutory Levies"]
+  filename: ["angel"]
+statement:
+  - kind: skip
+    sheet: ["Summary", "P&L Summary (All Summary)"]
+    reason: "the statement's own summary (opening/closing balance, tax totals)"
+  - kind: skip
+    sheet: ["Non trade charges", "Non Trade Charges"]
+    reason: "DP, AMC, pledge and interest charges are outside the trading P&L"
+  - kind: skip
+    sheet: ["Dividend Report"]
+    reason: "dividend income is outside the trading P&L"
+  - kind: trades
+    segment: EQ_DELIVERY
+    match:
+      required:
+        - ["Scrip Name"]
+        - ["Buy Value"]
+        - ["Sell Value"]
+        - ["Net Profit/Loss"]
+    columns:
+      ISIN: isin
+      "Scrip Name": symbol
+      Qty: qty
+      "Buy Date": buy_date
+      "Sell Date": sell_date
+      "Buy Value": buy_value
+      "Sell Value": sell_value
+      "Charges and Statutory Levies": brokerage
+      STT: taxes
+      "Net Profit/Loss": pnl
+  - kind: trades
+    segment: EQ_INTRADAY
+    match:
+      required:
+        - ["Scrip Name"]
+        - ["Buy Value"]
+        - ["Sell Value"]
+        - ["Taxable P&L"]
+    columns:
+      ISIN: isin
+      "Scrip Name": symbol
+      Qty: qty
+      "Buy Value": buy_value
+      "Sell Value": sell_value
+      "Charges and Statutory Levies": brokerage
+      STT: taxes
+      "Taxable P&L": pnl
+ignore:
+  - Avg Buy Price
+  - Avg Sell Price
+  - Cost Of Acquisition
+  - Long term taxable income
+  - Short term taxable income
+  - Purchase Type
+  - Type of instrument

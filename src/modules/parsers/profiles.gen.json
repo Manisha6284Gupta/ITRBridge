@@ -1,0 +1,309 @@
+[
+  {
+    "id": "angel",
+    "bridge": "broker",
+    "shape": "broker_statement",
+    "label": "Angel One",
+    "match": {
+      "required": [
+        [
+          "Scrip Name",
+          "ISIN"
+        ],
+        [
+          "Buy Value"
+        ],
+        [
+          "Sell Value"
+        ],
+        [
+          "Charges and Statutory Levies",
+          "Total Charges and Statutory Levies"
+        ]
+      ],
+      "filename": [
+        "angel"
+      ]
+    },
+    "statement": [
+      {
+        "kind": "skip",
+        "sheet": [
+          "Summary",
+          "P&L Summary (All Summary)"
+        ],
+        "reason": "the statement's own summary (opening/closing balance, tax totals)"
+      },
+      {
+        "kind": "skip",
+        "sheet": [
+          "Non trade charges",
+          "Non Trade Charges"
+        ],
+        "reason": "DP, AMC, pledge and interest charges are outside the trading P&L"
+      },
+      {
+        "kind": "skip",
+        "sheet": [
+          "Dividend Report"
+        ],
+        "reason": "dividend income is outside the trading P&L"
+      },
+      {
+        "kind": "trades",
+        "segment": "EQ_DELIVERY",
+        "match": {
+          "required": [
+            [
+              "Scrip Name"
+            ],
+            [
+              "Buy Value"
+            ],
+            [
+              "Sell Value"
+            ],
+            [
+              "Net Profit/Loss"
+            ]
+          ]
+        },
+        "columns": {
+          "ISIN": "isin",
+          "Scrip Name": "symbol",
+          "Qty": "qty",
+          "Buy Date": "buy_date",
+          "Sell Date": "sell_date",
+          "Buy Value": "buy_value",
+          "Sell Value": "sell_value",
+          "Charges and Statutory Levies": "brokerage",
+          "STT": "taxes",
+          "Net Profit/Loss": "pnl"
+        }
+      },
+      {
+        "kind": "trades",
+        "segment": "EQ_INTRADAY",
+        "match": {
+          "required": [
+            [
+              "Scrip Name"
+            ],
+            [
+              "Buy Value"
+            ],
+            [
+              "Sell Value"
+            ],
+            [
+              "Taxable P&L"
+            ]
+          ]
+        },
+        "columns": {
+          "ISIN": "isin",
+          "Scrip Name": "symbol",
+          "Qty": "qty",
+          "Buy Value": "buy_value",
+          "Sell Value": "sell_value",
+          "Charges and Statutory Levies": "brokerage",
+          "STT": "taxes",
+          "Taxable P&L": "pnl"
+        }
+      }
+    ],
+    "ignore": [
+      "Avg Buy Price",
+      "Avg Sell Price",
+      "Cost Of Acquisition",
+      "Long term taxable income",
+      "Short term taxable income",
+      "Purchase Type",
+      "Type of instrument"
+    ]
+  },
+  {
+    "id": "groww",
+    "bridge": "broker",
+    "shape": "broker",
+    "label": "Groww",
+    "match": {
+      "required": [
+        [
+          "Stock Name"
+        ],
+        [
+          "P&L",
+          "Pnl"
+        ]
+      ],
+      "filename": [
+        "groww"
+      ]
+    },
+    "columns": {
+      "Stock Name": "symbol",
+      "Transaction Type": "segment",
+      "Quantity": "qty",
+      "Buy Value": "buy_value",
+      "Sell Value": "sell_value",
+      "Charges": "brokerage",
+      "P&L": "pnl",
+      "Pnl": "pnl"
+    },
+    "ignore": [
+      "Trade Date"
+    ],
+    "segments": {
+      "column": "Transaction Type",
+      "map": {
+        "DELIVERY": "EQ_DELIVERY",
+        "INTRADAY": "EQ_INTRADAY",
+        "FNO": "FNO"
+      },
+      "default": "OTHER"
+    }
+  },
+  {
+    "id": "upstox",
+    "bridge": "broker",
+    "shape": "broker_statement",
+    "label": "Upstox",
+    "match": {
+      "required": [
+        [
+          "Scrip Name",
+          "Symbol"
+        ],
+        [
+          "Buy Amt",
+          "Buy Amount"
+        ],
+        [
+          "Sell Amt",
+          "Sell Amount"
+        ],
+        [
+          "Total PL",
+          "Total P&L"
+        ]
+      ],
+      "filename": [
+        "upstox"
+      ]
+    },
+    "statement": [
+      {
+        "kind": "trades",
+        "segment": "EQ_DELIVERY",
+        "match": {
+          "required": [
+            [
+              "Scrip Name"
+            ],
+            [
+              "Buy Amt"
+            ],
+            [
+              "Sell Amt"
+            ],
+            [
+              "Total PL"
+            ]
+          ]
+        },
+        "columns": {
+          "Symbol": "symbol",
+          "ISIN": "isin",
+          "Qty": "qty",
+          "Buy Date": "buy_date",
+          "Buy Amt": "buy_value",
+          "Sell Date": "sell_date",
+          "Sell Amt": "sell_value",
+          "Total PL": "pnl"
+        }
+      },
+      {
+        "kind": "charges",
+        "match": {
+          "required": [
+            [
+              "Description"
+            ],
+            [
+              "Amount"
+            ]
+          ]
+        },
+        "columns": {
+          "Description": "label",
+          "Amount": "amount"
+        }
+      }
+    ],
+    "ignore": [
+      "Scrip Code",
+      "Scrip Opt",
+      "Buy Rate",
+      "Sell Rate",
+      "Days",
+      "Short Term",
+      "Long Term",
+      "Speculation",
+      "Turn Over"
+    ]
+  },
+  {
+    "id": "zerodha",
+    "bridge": "broker",
+    "shape": "broker",
+    "label": "Zerodha",
+    "match": {
+      "required": [
+        [
+          "Symbol",
+          "Tradingsymbol",
+          "Trading Symbol"
+        ],
+        [
+          "Realised P&L",
+          "Realized P&L",
+          "Realised Pnl",
+          "Realized Pnl"
+        ]
+      ],
+      "filename": [
+        "zerodha",
+        "console"
+      ]
+    },
+    "columns": {
+      "Symbol": "symbol",
+      "Tradingsymbol": "symbol",
+      "Trading Symbol": "symbol",
+      "ISIN": "isin",
+      "Segment": "segment",
+      "Quantity": "qty",
+      "Buy Date": "buy_date",
+      "Entry Date": "buy_date",
+      "Sell Date": "sell_date",
+      "Exit Date": "sell_date",
+      "Buy Value": "buy_value",
+      "Sell Value": "sell_value",
+      "Brokerage": "brokerage",
+      "Taxes and Charges": "taxes",
+      "Realised P&L": "pnl",
+      "Realized P&L": "pnl",
+      "Realised Pnl": "pnl",
+      "Realized Pnl": "pnl"
+    },
+    "segments": {
+      "column": "Segment",
+      "map": {
+        "EQ": "EQ_DELIVERY",
+        "FNO": "FNO"
+      },
+      "default": "OTHER"
+    }
+  }
+]

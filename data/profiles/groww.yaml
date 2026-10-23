@@ -1,0 +1,27 @@
+id: groww
+bridge: broker
+shape: broker
+label: Groww
+match:
+  required:
+    - ["Stock Name"]
+    - ["P&L", "Pnl"]
+  filename: ["groww"]
+columns:
+  Stock Name: symbol
+  Transaction Type: segment
+  Quantity: qty
+  Buy Value: buy_value
+  Sell Value: sell_value
+  Charges: brokerage
+  P&L: pnl
+  Pnl: pnl
+ignore:
+  - Trade Date
+segments:
+  column: Transaction Type
+  map:
+    DELIVERY: EQ_DELIVERY
+    INTRADAY: EQ_INTRADAY
+    FNO: FNO
+  default: OTHER

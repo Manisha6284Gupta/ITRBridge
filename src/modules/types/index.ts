@@ -119,6 +119,24 @@ export interface CGResult {
   breakup: Array<CGRow & { net: number }>;
 }
 
+/** Broker P&L row (Task 9 copy). Money fields are decimal strings, paise-exact at the boundary. */
+export type BrokerSegment = 'EQ_DELIVERY' | 'EQ_INTRADAY' | 'FNO' | 'OTHER';
+
+export interface BrokerRow {
+  symbol: string;
+  segment: BrokerSegment;
+  qty: string;
+  buy_value: string;
+  sell_value: string;
+  brokerage: string;
+  taxes: string;
+  pnl: string;
+  /** Extended in Task 9: undefined when the file has no such column (never null). */
+  isin?: string;
+  buyDate?: string;
+  sellDate?: string;
+}
+
 export interface Fragments {
   [key: string]: unknown;
 }
