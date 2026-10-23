@@ -146,15 +146,36 @@ export interface Form16Summary {
   fy: string;
   /** Part B 1(d): gross salary total. */
   grossSalary: number;
-  /** Part B 2(h): total exemption claimed under section 10. */
-  exemptAllowances: number;
-  /** Part B 16(ia): the standard deduction printed on the certificate. */
+  /** Part B 2(h): total exemption claimed under section 10 (printed total). */
+  exemptTotal: number;
+  /** Part B 2(b)+2(c)+2(d): gratuity + commuted pension + leave encashment — exempt in BOTH regimes. */
+  exemptRetirement?: number;
+  /** Part B 2(a)+2(e)+2(g): LTA + HRA + other allowances — old-regime-only deductions. */
+  exemptAllowances?: number;
+  /** Part B 16(iii): professional tax (old-regime deduction). */
+  professionalTax?: number;
+  /** Part B 16(ia): the standard deduction printed on the certificate (informational; the engine applies its own). */
   stdDedCalculated: number;
+  /** Part B 10(f): employer NPS 80CCD(2) deductible amount (both regimes, engine caps). */
+  employerNps?: number;
+  /** Part B Chapter VI-A deductible amounts that the engine consumes (old regime). */
+  deductionsOld: {
+    '80c'?: number;
+    '80ccd_1b'?: number;
+    '80d'?: number;
+    '80g'?: number;
+    '80tta_ttb'?: number;
+    other?: number;
+  };
+  /** Part B 7(a): house-property income already offered for TDS (assembly decides treatment). */
+  reportedHouseProperty?: number;
+  /** Part B 7(b): other-sources income already offered for TDS (assembly decides treatment). */
+  reportedOtherSources?: number;
   /** Part A tax-deducted total; undefined when the document carries no Part A. */
   tds?: number;
   /** Part A amount paid/credited per quarter (Q1..Q4), paise; [] without Part A. */
   salaryByQuarter: number[];
-  /** Non-fatal findings (missing Part A, cross-check drift). Never a guessed total. */
+  /** Non-fatal findings (missing Part A, unreadable lines, cross-check drift). Never a guessed total. */
   warnings: string[];
 }
 

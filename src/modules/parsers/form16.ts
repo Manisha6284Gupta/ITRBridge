@@ -1,8 +1,11 @@
 // Task 10: Form 16 (Part A + Part B) parser over the pdf.js text layer.
 // Layouts differ between TRACES and payroll generators, so extraction is
 // anchor-driven: find the printed label cell, then read the money in its
-// column/row. A missing required field throws (never a guessed total); a
-// missing optional section (Part A TDS/quarterly salary) is a loud warning.
+// nearest row (rightmost money cell = the deductible column where a generator
+// prints gross + deductible). Part B feeds the engine contract: the section-10
+// exemption SPLIT (retirement vs old-regime allowances), s.16(iii), 80CCD(2)
+// and the Chapter VI-A claims. Cross-checks against the form's own printed
+// totals warn loudly on drift; a missing required field throws. Never a guess.
 import { toPaise } from '../money/money';
 import type { Form16Summary } from '../types';
 import { NormalizeError } from './io/errors';
@@ -66,6 +69,32 @@ function labelLine(lines: Line[], pattern: RegExp): { index: number; label: Cell
     if (label) return { index, label };
   }
   return null;
+}
+
+/**
+ * Money for a printed row whose label may wrap across cells/lines: the money
+ * row nearest the label (±2 lines, same page), rightmost money cell on it
+ * (Chapter VI-A prints Gross then Deductible — the deductible is rightmost).
+ */
+function labelAmount(lines: Line[], pattern: RegExp): number | undefined {
+  const hit = labelLine(lines, pattern);
+  if (!hit) return undefined;
+  const page = lines[hit.index].page;
+  const candidates: Array<{ line: Line; distance: number; below: boolean }> = [];
+  for (let i = Math.max(0, hit.index - 2); i <= Math.min(lines.length - 1, hit.index + 2); i += 1) {
+    if (lines[i].page !== page) continue;
+    if (lines[i].cells.some((cell) => isMoney(cell.text))) {
+      candidates.push({ line: lines[i], distance: Math.abs(i - hit.index), below: i > hit.index });
+    }
+  }
+  if (candidates.length === 0) return undefined;
+  // Wrapped labels can put the code/amount row below the first label line and
+  // an unrelated row above; on an equal distance the row BELOW wins.
+  candidates.sort((a, b) => a.distance - b.distance || Number(b.below) - Number(a.below));
+  const cells = candidates[0].line.cells
+    .filter((cell) => isMoney(cell.text))
+    .sort((a, b) => a.x - b.x);
+  return moneyPaise(cells[cells.length - 1].text);
 }
 
 /** The employer's printed name: the first text row under its label, left column. */
@@ -132,8 +161,8 @@ function grossSalaryPaise(lines: Line[]): number {
   return [...values][0];
 }
 
-/** Part B 2(h): total exemption claimed under section 10. */
-function exemptAllowancesPaise(lines: Line[]): number {
+/** Part B 2(h): total exemption claimed under section 10 (the printed total). */
+function exemptTotalPaise(lines: Line[]): number {
   for (const [index, line] of lines.entries()) {
     if (!line.cells.some((cell) => cell.text === '(h)')) continue;
     const window = [lines[index - 1], line, lines[index + 1], lines[index + 2]]
@@ -158,10 +187,58 @@ function stdDeductionPaise(lines: Line[]): number {
   throw new NormalizeError('Form 16: the standard deduction was not found.');
 }
 
-interface PartA {
-  tds?: number;
-  salaryByQuarter: number[];
+interface Section10 {
+  /** 2(a) LTA, 2(e) HRA, 2(g) other: old-regime-only allowances. */
+  allowances?: number;
+  /** 2(b)+2(c)+2(d): gratuity + commuted pension + leave encashment (both regimes). */
+  retirement?: number;
+  total: number;
   warnings: string[];
+}
+
+/**
+ * Section 10 split. The engine needs retirement exemptions (both regimes) apart
+ * from allowances (old only); a missing part is a warning, never an inference.
+ */
+function section10(lines: Line[], warnings: string[]): Section10 {
+  const total = exemptTotalPaise(lines);
+  const parts = {
+    lta: labelAmount(lines, /travel concession or assistance/i),
+    gratuity: labelAmount(lines, /death-cum-retirement gratuity/i),
+    commuted: labelAmount(lines, /commuted value of pension/i),
+    leave: labelAmount(lines, /cash equivalent of leave salary encashment/i),
+    hra: labelAmount(lines, /house rent allowance/i),
+    other: labelAmount(lines, /total amount of any other exemption under section 10/i),
+  };
+  const retirementParts = [parts.gratuity, parts.commuted, parts.leave];
+  let retirement: number | undefined;
+  if (retirementParts.every((value): value is number => value !== undefined)) {
+    retirement = retirementParts[0] + retirementParts[1] + retirementParts[2];
+  } else {
+    warnings.push(
+      'Section 10 retirement-exemption lines (10(10)/10(10A)/10(10AA)) could not all be read - retirement exemptions stay unavailable; confirm the certificate.',
+    );
+  }
+  let allowances: number | undefined;
+  if (retirement !== undefined) {
+    allowances = total - retirement;
+    if (allowances < 0) {
+      warnings.push('Section 10 retirement exemptions exceed the printed exemption total - confirm the certificate.');
+      allowances = undefined;
+    }
+  }
+  const all = [parts.lta, parts.hra, parts.other];
+  if (all.some((value) => value === undefined)) {
+    warnings.push('Section 10 allowance lines (10(5)/10(13A)/other) could not all be read - confirm the certificate.');
+  } else if (retirement !== undefined) {
+    const composed = (parts.lta as number) + (parts.hra as number) + (parts.other as number) + retirement;
+    if (composed !== total) {
+      warnings.push(
+        `Section 10 line items (${composed} paise) do not match the printed exemption total (${total} paise) - confirm the certificate.`,
+      );
+    }
+  }
+  return { allowances, retirement, total, warnings };
 }
 
 /**
@@ -169,8 +246,7 @@ interface PartA {
  * deposited); the following "Total (Rs.)" row sums them. The printed column
  * order is the assumption; anything else is a warning, not a guess.
  */
-function partA(lines: Line[]): PartA {
-  const warnings: string[] = [];
+function partA(lines: Line[]): { tds?: number; salaryByQuarter: number[]; warnings: string[] } {
   const quarters: number[][] = [];
   let total: number[] | undefined;
   for (const line of lines) {
@@ -184,44 +260,110 @@ function partA(lines: Line[]): PartA {
     }
   }
   if (quarters.length !== 4 || quarters.some((amounts) => amounts.length < 3) || total === undefined) {
-    warnings.push(
-      'Part A summary was not found (or not readable): TDS and quarterly salary are unavailable - attach the employer Part A certificate to claim the tax credit.',
-    );
-    return { salaryByQuarter: [], warnings };
+    return {
+      salaryByQuarter: [],
+      warnings: [
+        'Part A summary was not found (or not readable): TDS and quarterly salary are unavailable - attach the employer Part A certificate to claim the tax credit.',
+      ],
+    };
   }
-  return {
-    tds: total[1],
-    salaryByQuarter: quarters.map((amounts) => amounts[0]),
-    warnings,
-  };
+  return { tds: total[1], salaryByQuarter: quarters.map((amounts) => amounts[0]), warnings: [] };
 }
 
 /**
  * Parse a Form 16 PDF into the contract summary. `buf` may be the full
  * certificate (Part A + Part B) or a Part B-only annexure; the latter yields
- * no TDS/quarterly salary and a warning.
+ * no TDS/quarterly salary and a warning. Part B line items are cross-checked
+ * against the form's own printed totals; drift is a warning, never silence.
  */
 export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
   const lines = await readLines(buf);
-  const parts = partA(lines);
+  const warnings: string[] = [];
+
+  const section10Result = section10(lines, warnings);
+  const partsA = partA(lines);
+  warnings.push(...partsA.warnings);
+
+  const professionalTax = labelAmount(lines, /tax on employment under section 16\s*\(iii\)/i);
+  if (professionalTax === undefined) {
+    warnings.push('Section 16(iii) professional tax could not be read - confirm the certificate.');
+  }
+  const employerNps = labelAmount(lines, /contribution by employer to pension/i);
+  if (employerNps === undefined) {
+    warnings.push('Section 80CCD(2) employer NPS could not be read - confirm the certificate.');
+  }
+
+  // Chapter VI-A: the engine consumes the deductible amounts. 80C+80CCC+80CCD(1)
+  // share one statutory bucket, so they sum into '80c'.
+  const ded = {
+    c80: labelAmount(lines, /life insurance premia/i),
+    ccc: labelAmount(lines, /certain pension funds/i),
+    ccd1: labelAmount(lines, /contribution by taxpayer to pension scheme/i),
+    ccd1b: labelAmount(lines, /notified pension scheme/i),
+    d80: labelAmount(lines, /health insurance premia/i),
+    g80: labelAmount(lines, /donations to certain funds/i),
+    tta: labelAmount(lines, /interest on deposits in savings account/i),
+    other: labelAmount(lines, /total of amount deductible under any other provision/i),
+  };
+  const deductionsOld: Form16Summary['deductionsOld'] = {};
+  const c80Parts = [ded.c80, ded.ccc, ded.ccd1];
+  if (c80Parts.some((value) => value !== undefined)) {
+    const sum = c80Parts.reduce<number>((total, value) => total + (value ?? 0), 0);
+    if (sum > 0) deductionsOld['80c'] = sum;
+  }
+  if ((ded.ccd1b ?? 0) > 0) deductionsOld['80ccd_1b'] = ded.ccd1b;
+  if ((ded.d80 ?? 0) > 0) deductionsOld['80d'] = ded.d80;
+  if ((ded.g80 ?? 0) > 0) deductionsOld['80g'] = ded.g80;
+  if ((ded.tta ?? 0) > 0) deductionsOld['80tta_ttb'] = ded.tta;
+  if ((ded.other ?? 0) > 0) deductionsOld.other = ded.other;
+
+  const chapterTotal = labelAmount(lines, /aggregate of deductible amount under chapter vi-a/i);
+  if (chapterTotal !== undefined) {
+    const composed = Object.values(deductionsOld).reduce<number>((total, value) => total + (value ?? 0), 0)
+      + (employerNps ?? 0);
+    if (composed !== chapterTotal) {
+      warnings.push(
+        `Chapter VI-A line items (${composed} paise) do not match the printed aggregate (${chapterTotal} paise) - confirm the certificate.`,
+      );
+    }
+  }
+
+  const reportedHouseProperty = labelAmount(lines, /income \(or admissible loss\) from house property reported/i);
+  const reportedOtherSources = labelAmount(lines, /income under the head other sources offered for tds/i);
+  const reportedTotal = labelAmount(lines, /total amount of other income reported by the employee/i);
+  if (reportedTotal !== undefined
+    && reportedHouseProperty !== undefined
+    && reportedOtherSources !== undefined
+    && reportedHouseProperty + reportedOtherSources !== reportedTotal) {
+    warnings.push(
+      `Part B other-income lines (${reportedHouseProperty + reportedOtherSources} paise) do not match the printed total (${reportedTotal} paise) - confirm the certificate.`,
+    );
+  }
+
   const summary: Form16Summary = {
     employerName: employerName(lines),
     pan: employeePan(lines),
     fy: financialYear(lines),
     grossSalary: grossSalaryPaise(lines),
-    exemptAllowances: exemptAllowancesPaise(lines),
+    exemptTotal: section10Result.total,
     stdDedCalculated: stdDeductionPaise(lines),
-    salaryByQuarter: parts.salaryByQuarter,
-    warnings: parts.warnings,
+    deductionsOld,
+    salaryByQuarter: partsA.salaryByQuarter,
+    warnings,
   };
-  if (parts.tds !== undefined) summary.tds = parts.tds;
-  const quarterSum = parts.salaryByQuarter.reduce((sum, value) => sum + value, 0);
-  if (quartersReadable(parts) && quarterSum !== summary.grossSalary) {
+  if (section10Result.retirement !== undefined) summary.exemptRetirement = section10Result.retirement;
+  if (section10Result.allowances !== undefined) summary.exemptAllowances = section10Result.allowances;
+  if (professionalTax !== undefined) summary.professionalTax = professionalTax;
+  if (employerNps !== undefined) summary.employerNps = employerNps;
+  if (reportedHouseProperty !== undefined) summary.reportedHouseProperty = reportedHouseProperty;
+  if (reportedOtherSources !== undefined) summary.reportedOtherSources = reportedOtherSources;
+  if (partsA.tds !== undefined) summary.tds = partsA.tds;
+
+  const quarterSum = partsA.salaryByQuarter.reduce((sum, value) => sum + value, 0);
+  if (partsA.salaryByQuarter.length === 4 && quarterSum !== summary.grossSalary) {
     summary.warnings.push(
       `Part A paid/credited total (${quarterSum} paise) differs from the Part B gross salary (${summary.grossSalary} paise) - confirm the certificate.`,
     );
   }
   return summary;
 }
-
-const quartersReadable = (parts: PartA): boolean => parts.salaryByQuarter.length === 4;

@@ -34,10 +34,18 @@ describe.skipIf(!existsSync(CLEARTAX))('parseForm16 — ClearTax sample (Part A 
       pan: 'ATOPM4017E',
       fy: '2021-22',
       grossSalary: 255_798_300,
+      exemptTotal: 18_015_000,
+      exemptRetirement: 0,
       exemptAllowances: 18_015_000,
+      professionalTax: 240_000,
       stdDedCalculated: 5_000_000,
+      employerNps: 0,
+      reportedHouseProperty: 0,
+      reportedOtherSources: 0,
       tds: 48_374_000,
     });
+    // HRA is the only section-10 exemption; 80C is the only Chapter VI-A claim.
+    expect(summary.deductionsOld).toEqual({ '80c': 15_000_000 });
     expect(summary.salaryByQuarter).toEqual([76_257_800, 57_150_600, 59_246_300, 63_143_600]);
     expect(summary.warnings).toEqual([]);
   });
@@ -51,11 +59,21 @@ describe.skipIf(!existsSync(TRACES))('parseForm16 — TRACES Part B sample (AY 2
       pan: 'BYMPS1122K',
       fy: '2018-19',
       grossSalary: 310_760_000,
-      exemptAllowances: 188_193_300,
+      exemptTotal: 188_193_300,
+      // 2(b) 13,94,481 + 2(d) 3,00,000 retirement; 2(a) 96,000 + 2(g) 91,452 allowances.
+      exemptRetirement: 169_448_100,
+      exemptAllowances: 18_745_200,
+      professionalTax: 80_000,
       stdDedCalculated: 4_000_000,
+      employerNps: 0,
+      reportedHouseProperty: 0,
+      reportedOtherSources: 0,
     });
+    expect(summary.deductionsOld).toEqual({ '80c': 5_613_900 });
     expect(summary.tds).toBeUndefined();
     expect(summary.salaryByQuarter).toEqual([]);
     expect(summary.warnings.some((warning) => /Part A/i.test(warning))).toBe(true);
+    // No section-10 / Chapter VI-A drift warnings: the line items reconcile.
+    expect(summary.warnings.some((warning) => /do not match/i.test(warning))).toBe(false);
   });
 });
