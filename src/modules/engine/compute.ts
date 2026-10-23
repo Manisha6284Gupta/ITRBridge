@@ -502,6 +502,13 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
   if (mixedPresumptive && total - pos(income.tds ?? 0) - pos(income.tcs ?? 0) >= 1_000_000) {
     warnings.push('Mixed presumptive and other income: the engine uses a statutory March-only interpretation for s.234C. AY 2026-27 official utility calculation components charge early-quarter interest on other income. Reconcile instalment interest with the selected official return utility or a CA before using the final payable/refund or regime savings.');
   }
+  if (income.presumptive.applicable && income.presumptive.profit > 0) {
+    if (!singlePresumptive) {
+      warnings.push('Presumptive section not supplied: using quarterly advance-tax instalments. Confirm eligibility and set presumptive_section to 44AD or 44ADA for the single March instalment. 44AE is unsupported.');
+    } else if (income.presumptive.section === undefined) {
+      warnings.push('Legacy FY 2025-26 presumptive-only input: retaining the single March instalment. Confirm 44AD/44ADA eligibility and record presumptive_section.');
+    }
+  }
   if (!isNew && filedLate) {
     warnings.push(`Belated return (${L.belated}): the old regime CANNOT be opted - ${L.regimeElection} requires the choice in a return filed by the ${L.onTimeReturn} due date. Old-regime figures are informational only.`);
   }

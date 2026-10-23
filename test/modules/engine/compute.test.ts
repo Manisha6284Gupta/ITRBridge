@@ -75,6 +75,26 @@ describe('computeBothRegimes — ported behaviours', () => {
     presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
   };
 
+  it('business income without a presumptive section warns about the quarterly instalments', () => {
+    const r = computeBothRegimes(
+      { ...base, salary: 1_000_000, presumptive: { applicable: true, turnover: 0, profit: 500_000, cashShare: 0 } },
+      { age: 18 },
+    );
+    const note = 'Presumptive section not supplied: using quarterly advance-tax instalments. Confirm eligibility and set presumptive_section to 44AD or 44ADA for the single March instalment. 44AE is unsupported.';
+    expect(r.new.warnings).toContain(note);
+    expect(r.old.warnings).toContain(note);
+  });
+
+  it('presumptive-only legacy input without a section warns to record the section', () => {
+    const r = computeBothRegimes(
+      { ...base, presumptive: { applicable: true, turnover: 0, profit: 500_000, cashShare: 0 } },
+      { age: 18 },
+    );
+    expect(r.new.warnings).toContain(
+      'Legacy FY 2025-26 presumptive-only input: retaining the single March instalment. Confirm 44AD/44ADA eligibility and record presumptive_section.',
+    );
+  });
+
   it('new regime burns unused basic exemption in fixed order 111A → 112A → 112', () => {
     // salary ₹1,50,000 → new slab ₹75,000; unused BE ₹3,25,000.
     // Fixed order: 111A ₹2,00,000 fully absorbed; 112A (after its ₹1.25L
