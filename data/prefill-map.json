@@ -1,0 +1,63 @@
+{
+  "version": "2026-10-23",
+  "source": "Derived from data/prefill/itr{1..4}_2024.json (the official Common Offline Utility's prefill key maps, extracted from the AY-2024 asar). Targets are ITRBridge contract fields; the mapper interprets them. AY-2024 is the available fallback for AY 2026-27 keys (same caveat as the L3 templates).",
+  "fyEnd": "2026-03-31",
+  "bindings": [
+    { "path": "personalInfo.pan", "target": "identity.pan" },
+    { "path": "personalInfo.dob", "target": "identity.dob" },
+    { "path": "personalInfo.assesseeName.firstName", "target": "identity.name.first" },
+    { "path": "personalInfo.assesseeName.middleName", "target": "identity.name.middle" },
+    { "path": "personalInfo.assesseeName.surNameOrOrgName", "target": "identity.name.last" },
+    { "path": "personalInfo.address.residenceNo", "target": "identity.address.residenceNo" },
+    { "path": "personalInfo.address.residenceName", "target": "identity.address.residenceName" },
+    { "path": "personalInfo.address.roadOrStreet", "target": "identity.address.roadOrStreet" },
+    { "path": "personalInfo.address.localityOrArea", "target": "identity.address.localityOrArea" },
+    { "path": "personalInfo.address.cityOrTownOrDistrict", "target": "identity.address.cityOrTownOrDistrict" },
+    { "path": "personalInfo.address.stateCode", "target": "identity.address.stateCode" },
+    { "path": "personalInfo.address.countryCode", "target": "identity.address.countryCode" },
+    { "path": "personalInfo.address.pinCode", "target": "identity.address.pinCode" },
+    { "path": "personalInfo.address.emailAddress", "target": "identity.email" },
+    { "path": "personalInfo.address.mobileNo", "target": "identity.mobile" },
+    { "path": "form26as.scheduleOS.incOthThanOwnRaceHorse.DividendOthThan22e", "target": "income.dividend" },
+    { "path": "form26as.scheduleOS.incOthThanOwnRaceHorse.intrstFrmOthers", "target": "income.interest" },
+    { "path": "form26as.intrstFrmTermDeposit", "target": "income.interest" },
+    { "path": "form24q.usrDeductUndChapVIAType.section80C", "target": "deductions.80c" },
+    { "path": "form24q.usrDeductUndChapVIAType.section80CCC", "target": "deductions.80c" },
+    { "path": "form24q.usrDeductUndChapVIAType.section80CCDEmployeeOrSE", "target": "deductions.80c" },
+    { "path": "form24q.usrDeductUndChapVIAType.section80CCD1B", "target": "deductions.80ccd_1b" },
+    { "path": "form24q.usrDeductUndChapVIAType.section80E", "target": "deductions.80e" },
+    { "path": "form24q.usrDeductUndChapVIAType.section80D", "target": "deductions.80d" },
+    { "path": "form24q.usrDeductUndChapVIAType.section80TTA", "target": "deductions.80tta_ttb" },
+    { "path": "form24q.usrDeductUndChapVIAType.section80TTB", "target": "deductions.80tta_ttb" },
+    { "path": "form24q.schedule80G.TotalDonationsUs80G", "target": "deductions.80g" },
+    {
+      "rows": ["bankAccountDtls.addtnlBankDetails[]", "lastFiledITR.bankAccountDtls.addtnlBankDetails[]"],
+      "target": "identity.banks",
+      "fields": { "bankName": "bankName", "accountNumber": "bankAccountNo", "ifsc": "ifsccode" }
+    },
+    {
+      "rows": ["form26as.taxPayments.taxPayment[]"],
+      "target": "taxPayments",
+      "fields": { "date": "dateDep", "amount": "amt", "bsrCode": "bsrCode", "serial": "srlNoOfChaln" }
+    },
+    {
+      "rows": ["form26as.tdsOnSalaries.tdsOnSalary[]"],
+      "target": "tdsSalary",
+      "fields": { "tan": "employerOrDeductorOrCollectDetl.tan", "amount": "totalTDSSal" }
+    },
+    {
+      "rows": ["form26as.tdsOnOthThanSals.tdSonOthThanSal[]"],
+      "target": "tdsOther",
+      "fields": {
+        "tan": "employerOrDeductorOrCollectDetl.tan",
+        "amount": "taxDeductCreditDtls.taxClaimedOwnHands",
+        "amountFallback": "taxDeductCreditDtls.taxDeductedOwnHands"
+      }
+    },
+    {
+      "rows": ["form26as.scheduleTCS.tcs[]"],
+      "target": "tcs",
+      "fields": { "tan": "employerOrDeductorOrCollectDetl.tan", "amount": "amtTCSClaimedThisYear" }
+    }
+  ]
+}

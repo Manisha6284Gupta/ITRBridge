@@ -1,0 +1,72 @@
+{
+  "personalInfo": {
+    "pan": "ABCDE1234F",
+    "assesseeName": { "firstName": "RAVI", "middleName": "K", "surNameOrOrgName": "SHARMA" },
+    "dob": "1990-01-15",
+    "address": {
+      "residenceNo": "12",
+      "residenceName": "Lotus Apartments",
+      "roadOrStreet": "MG Road",
+      "localityOrArea": "Kothrud",
+      "cityOrTownOrDistrict": "PUNE",
+      "stateCode": "27",
+      "countryCode": "91",
+      "pinCode": "411001",
+      "emailAddress": "ravi@example.com",
+      "mobileNo": "9876543210"
+    }
+  },
+  "bankAccountDtls": {
+    "addtnlBankDetails": [
+      { "bankName": "HDFC BANK", "bankAccountNo": "123456789012", "ifsccode": "HDFC0001234" }
+    ]
+  },
+  "form26as": {
+    "tdsOnSalaries": {
+      "tdsOnSalary": [
+        {
+          "employerOrDeductorOrCollectDetl": { "tan": "MUMM12345A", "employerOrDeductorOrCollecterName": "ACME PVT LTD" },
+          "incChrgSal": 950000,
+          "totalTDSSal": 75000
+        }
+      ]
+    },
+    "tdsOnOthThanSals": {
+      "tdSonOthThanSal": [
+        {
+          "employerOrDeductorOrCollectDetl": { "tan": "MUMB54321B" },
+          "taxDeductCreditDtls": { "taxDeductedOwnHands": 12500, "taxClaimedOwnHands": 12000 },
+          "grossAmount": 100000
+        }
+      ]
+    },
+    "scheduleTCS": {
+      "tcs": [
+        { "employerOrDeductorOrCollectDetl": { "tan": "MUMC11111C" }, "amtTCSClaimedThisYear": 3000 }
+      ]
+    },
+    "taxPayments": {
+      "taxPayment": [
+        { "bsrCode": "6390340", "dateDep": "2025-09-15", "srlNoOfChaln": "01139", "amt": 25000 },
+        { "bsrCode": "6390340", "dateDep": "2026-07-20", "srlNoOfChaln": "09999", "amt": 5000 }
+      ]
+    },
+    "scheduleOS": {
+      "incOthThanOwnRaceHorse": { "DividendOthThan22e": 8000, "intrstFrmOthers": 2000 }
+    },
+    "intrstFrmTermDeposit": 15000
+  },
+  "form24q": {
+    "usrDeductUndChapVIAType": {
+      "section80C": 120000,
+      "section80CCC": 10000,
+      "section80CCD1B": 30000,
+      "section80E": 0,
+      "section80D": 22000,
+      "section80TTA": 5000,
+      "section80TTB": 0
+    },
+    "schedule80G": { "TotalDonationsUs80G": 0 }
+  },
+  "unknownSection": { "mysteryKey": 1 }
+}

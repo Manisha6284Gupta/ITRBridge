@@ -138,8 +138,7 @@ export interface BrokerRow {
   sellDate?: string;
 }
 
-/** Form 16 summary (Task 10). All money is integer paise; warnings are loud, never guesses. */
-export interface Form16Summary {
+/** Form 16 summary (Task 10). All money is integer paise; warnings are loud, never guesses. */export interface Form16Summary {
   employerName: string;
   /** Employee (deductee) PAN. */
   pan: string;
@@ -179,6 +178,62 @@ export interface Form16Summary {
   salaryByQuarter: number[];
   /** Non-fatal findings (missing Part A, unreadable lines, cross-check drift). Never a guessed total. */
   warnings: string[];
+}
+
+/** Identity fields carried by prefill/manual input (Task 11; filled into ITR PersonalInfo by Task 13). */
+export interface IdentityFrag {
+  pan?: string;
+  name?: { first: string; middle?: string; last: string };
+  dob?: string;
+  email?: string;
+  mobile?: string;
+  address?: {
+    residenceNo?: string;
+    residenceName?: string;
+    roadOrStreet?: string;
+    localityOrArea?: string;
+    cityOrTownOrDistrict?: string;
+    stateCode?: string;
+    countryCode?: string;
+    pinCode?: string;
+  };
+  banks?: Array<{ bankName?: string; accountNumber: string; ifsc: string }>;
+}
+
+/**
+ * Tax payments carried by prefill/manual input (Task 11 → taxes plugin, Task 17).
+ * The filing schema's TaxPayment requires bsrCode/date/amount/serial; rows missing
+ * bsrCode/serial are display-only and Task 17 must never fabricate them.
+ */
+export interface TaxPaymentsFrag {
+  rows: Array<{
+    kind: 'advance' | 'selfAssessment';
+    date: string;
+    amount: number;
+    bsrCode?: string;
+    serial?: string;
+    source: 'prefill' | 'manual';
+  }>;
+}
+
+/**
+ * Non-salary TDS/TCS rows from prefill (Task 11). Salary TDS is comparison-only
+ * (head 'salary'; Task 14 owns TDSonSalaries/ScheduleTDS1 from Form16Summary) —
+ * Task 17 writes only head 'other' rows into ScheduleTDS2/ScheduleTCS.
+ */
+export interface TdsTcsFrag {
+  rows: Array<{
+    kind: 'tds' | 'tcs';
+    head: 'salary' | 'other';
+    deductorTan?: string;
+    amount: number;
+    source: 'prefill' | 'manual';
+  }>;
+}
+
+/** Brought-forward loss rows (Task 11 carrier; shape finalized in Task 18). */
+export interface LossFrag {
+  rows: Array<{ head: string; amount: number; source: 'prefill' | 'manual' }>;
 }
 
 export interface Fragments {
