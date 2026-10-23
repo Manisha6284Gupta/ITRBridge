@@ -65,6 +65,11 @@ export interface NormalizedIncome {
   // --- regime-agnostic extras ---
   /** Exempt agricultural income; must be ≤ ₹5,000 (engine computes no partial integration). */
   agricultural: number;
+  /** TDS/TCS credits — mixed-presumptive warning condition only (Task 11 TaxPaymentsFrag later). */
+  tds?: number;
+  tcs?: number;
+  /** Raw self-occupied home-loan interest (paise) — drives the HP warning notes; never math. */
+  hpSelfOccInterest?: number;
   /** Carry-forward business loss — Task 8 gates only (engine does no c/f math). */
   bflLoss: number;
   /** Carry-forward capital loss — Task 8 gates only. */
@@ -85,6 +90,8 @@ export interface TaxResult {
   cess: number;
   /** s.288B: nearest ₹10, half-up (= 1,000 paise). */
   total: number;
+  /** Oracle warnings for this regime, verbatim and in emission order (never silently dropped). */
+  warnings: string[];
 }
 
 export type RegimeOutcome = {

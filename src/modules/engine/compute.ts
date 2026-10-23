@@ -23,6 +23,7 @@ import {
   NPS_80CCD2_BP,
   CAP_57IIA,
   CG,
+  SECTION_LABELS_FY26 as L,
   type Slab,
 } from './constants';
 
@@ -65,6 +66,10 @@ function round10r(p: number): number {
   return Math.floor((p + 500) / 1_000) * 1_000;
 }
 
+/** Oracle display formatting for warning amounts: whole rupees, western thousands (Python f"{n:,}"). */
+function fmtRs(p: number): string {
+  return (rupeeRound(p) / 100).toLocaleString('en-US');
+}
 /**
  * Display-station rounding: the oracle keeps raw floats through the pipeline
  * and rounds to whole rupees only at the output fields (round(slab_tax),
@@ -119,6 +124,9 @@ function validate(income: NormalizedIncome): void {
   assertMoney(income.agricultural, 'agricultural');
   assertMoney(income.capitalLossBf, 'capitalLossBf');
   assertMoney(income.bflLoss, 'bflLoss');
+  assertMoney(income.tds ?? 0, 'tds');
+  assertMoney(income.tcs ?? 0, 'tcs');
+  assertMoney(income.hpSelfOccInterest ?? 0, 'hpSelfOccInterest');
   assertMoney(income.specialPlus.stcg111a, 'specialPlus.stcg111a');
   assertMoney(income.specialPlus.ltcg112a, 'specialPlus.ltcg112a');
   assertMoney(income.specialPlus.ltcg112, 'specialPlus.ltcg112');
@@ -190,6 +198,7 @@ function applySurcharge(
   slabs: Slab[],
   taxableTotal: number,
   exclIncome: number,
+  warnings: string[],
 ): { gross: number; relief: number } {
   const { rateBp, belowBp, threshold, measure } = tier;
   const apply = (slabAmt: number, cap15Amt: number, restAmt: number, rBp: number): number => {
@@ -206,6 +215,9 @@ function applySurcharge(
   const restTax = buckets.filter((b) => !b.cap15).reduce((a, b) => a + b.tax, 0);
   const slabSideTax = pos(after - cgTax - restTax);
   const surchargeRaw = apply(slabSideTax, cgTax, restTax, rateBp) - after;
+  if (dividends > 0 && rateBp > SURCHARGE_CAP_SPECIAL_BP) {
+    warnings.push('Surcharge: dividend income attributed top-slab tax for the 15% surcharge cap (approximation; verify for incomes above 2 crore).');
+  }
 
   // Marginal relief: the taxpayer's mix recomputed AT the threshold. Total
   // tiers shrink every bucket by its IN-TI amount (oracle L560-561, NOT by the
@@ -236,30 +248,58 @@ function applySurcharge(
   // Gross and relief are returned RAW; the display fold happens once at the
   // TaxResult boundary (round each separately, like the oracle's two fields).
   if (totalWithSurcharge > taxAtThr + excess) {
+    if (buckets.some((b) => b.inTi > 0) && slabIncome > 0) {
+      warnings.push('Surcharge marginal relief computed on a proportional income mix at the threshold - cross-check with the portal utility.');
+    }
     return { gross: surchargeRaw, relief: Math.min(totalWithSurcharge - (taxAtThr + excess), surchargeRaw) };
   }
   return { gross: surchargeRaw, relief: 0 };
 }
 
-function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: RegimeKey): TaxResult {
+function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: RegimeKey, filedLate: boolean): TaxResult {
   const isNew = regime === 'new';
   const slabs = isNew ? NEW_REGIME_SLABS_AY26 : OLD_REGIME_SLABS[age];
   const basicExemption = slabs[0].upto ?? 0;
+  // Oracle warning channel (tax_engine.py): strings appended per regime in
+  // compute order, verified verbatim by the golden sweep.
+  const warnings: string[] = [];
 
   // Salary head: input is gross net of both-regime exempt-retirement amounts.
   // Exempt allowances (s.16) are an OLD-regime-only subtraction — the new
   // regime taxes them again (golden hra_exempt_old proves the split).
   const exemptAllowances = isNew ? 0 : pos(income.salaryExemptAllowances ?? 0);
+  if (isNew && pos(income.salaryExemptAllowances ?? 0) > 0) {
+    warnings.push('New regime: HRA/LTA and other exempt allowances ignored (not available). Retirement exemptions (gratuity, leave encashment, commuted pension) stay exempt - those belong in salary.exempt_retirement, applied in both regimes.');
+  }
   const base = pos(income.salary - exemptAllowances);
   const std = Math.min(isNew ? STD_DED_NEW : STD_DED_OLD, base);
   const ptax = isNew ? 0 : pos(income.professionalTax ?? 0);
+  if (isNew && pos(income.professionalTax ?? 0) > 0) {
+    warnings.push(`New regime: professional tax (${L.professionalTax}) not deductible - ignored.`);
+  }
   const salaryNet = pos(base - std - ptax);
 
   const hp = isNew ? income.housePropertyNew : income.houseProperty;
+  const hpInterest = pos(income.hpSelfOccInterest ?? 0);
+  if (!isNew && hpInterest > 3_000_000) {
+    warnings.push(`${L.homeLoanCap}: the 2,00,000 self-occupied cap assumes a loan taken on/after 1-Apr-1999 for purchase/construction completed within 5 years; for repair/renovation or pre-1999 loans the lawful cap is 30,000 - confirm the loan purpose before claiming.`);
+  }
+  if (isNew && hpInterest > 0) {
+    warnings.push(`New regime: self-occupied home-loan interest (${L.homeLoan}) not deductible - ignored.`);
+  }
+  // The HP loss-cap and new-regime-loss notes need the PRE-CLAMP property list;
+  // the engine receives clamped net pairs, so the normalizer owns those notes.
 
   const fp = pos(income.familyPension ?? 0);
   const fpDed = fp > 0 ? Math.min(Math.round(fp / 3), CAP_57IIA[regime]) : 0;
+  if (fp > 0) {
+    warnings.push(`Family pension: ${L.familyPension} deduction of ${fmtRs(fpDed)} applied (one-third of the pension, capped - available in both regimes).`);
+  }
   const otherTotal = income.otherIncome + income.dividend + fp - fpDed;
+
+  if (pos(income.specialPlus.ltcg112) > 0) {
+    warnings.push(`${L.otherLtcg} LTCG taxed at 12.5% without indexation. For land/building acquired on/before 22-Jul-2024, tax on that asset is capped at 20% of the INDEXED gain (${L.propertyCap}) - this engine cannot apply that cap; if 20% of the indexed gain is lower, this figure overstates the tax - use the offline utility or a CA for that asset.`);
+  }
 
   const rem = {
     '111a': pos(income.specialPlus.stcg111a),
@@ -286,6 +326,12 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
     setoff += take;
   }
   const specialNet = pos(specialTotal - setoff);
+  if (setoff > 0) {
+    warnings.push(`House-property loss of ${fmtRs(setoff)} set off against capital gains (${L.lossSetoff}) - mirror this in the current-year loss-adjustment schedule.`);
+  }
+  if (hpResidual - setoff > 0) {
+    warnings.push(`House-property loss of ${fmtRs(hpResidual - setoff)} could not be set off this year - carry-forward (Schedule CFL) is not tracked here.`);
+  }
 
   // Deductions. New regime: employer NPS (80CCD(2)) only, capped at 14% of
   // basic+DA; old: Chapter VI-A claims with statutory caps; both regimes cap
@@ -293,16 +339,40 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
   const ded = new Map<string, number>();
   const basic = pos(income.basicPlusDa ?? 0);
   let nps = pos(income.employerNps ?? 0);
-  if (basic > 0) nps = Math.min(nps, paiseMul(basic, isNew ? NPS_80CCD2_BP.new : NPS_80CCD2_BP.old));
+  if (basic > 0) {
+    const cap = paiseMul(basic, isNew ? NPS_80CCD2_BP.new : NPS_80CCD2_BP.old);
+    if (nps > cap) {
+      warnings.push(`Employer NPS (${L.employerNps}) capped at ${(isNew ? NPS_80CCD2_BP.new : NPS_80CCD2_BP.old) / 100}% of basic+DA = ${fmtRs(round10r(cap))}.`);
+    }
+    nps = Math.min(nps, cap);
+  }
   if (nps > 0) ded.set('80ccd_2', nps);
   if (!isNew) {
     const c = Math.min(pos(income.deductionsOld['80c'] ?? 0), CAP_80C);
     if (c > 0) ded.set('80c', c);
+    if (pos(income.deductionsOld['80c'] ?? 0) > CAP_80C) {
+      warnings.push(`Eligible savings deduction (${L.savings}) capped at 1,50,000.`);
+    }
     const ccd1b = Math.min(pos(income.deductionsOld['80ccd_1b'] ?? 0), CAP_80CCD_1B);
     if (ccd1b > 0) ded.set('80ccd_1b', ccd1b);
     for (const key of ['80d', '80tta_ttb', '80g', 'other'] as const) {
       const v = pos(income.deductionsOld[key] ?? 0);
       if (v > 0) ded.set(key, v);
+    }
+  } else {
+    // Old-regime-only keys the user claimed: surface loudly, never silently drop.
+    // 80tta_ttb is excluded: the normalizer derives it (Task 5 rule), so the
+    // engine cannot tell a user claim from an automatic derivation.
+    const names: Array<[string, string]> = [
+      ['80c', 'eligible savings'],
+      ['80ccd_1b', 'personal NPS'],
+      ['80d', 'medical insurance'],
+      ['80g', 'donations'],
+      ['other', 'other claimed deductions'],
+    ];
+    const skipped = names.filter(([k]) => pos(income.deductionsOld[k] ?? 0) > 0).map(([, n]) => n);
+    if (skipped.length > 0) {
+      warnings.push(`New regime: ${skipped.join(', ')} not deductible - ignored (compare with old regime!).`);
     }
   }
   const dedTotal = Math.min([...ded.values()].reduce((a, b) => a + b, 0), slabGross);
@@ -341,6 +411,7 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
 
     let rebate = 0;
     let mr87a = 0;
+    const notes: string[] = [];
     if (isNew) {
       // 87A (new): threshold on TOTAL income; rebate offsets SLAB-RATE tax
       // only; above the limit, marginal relief (min of slab tax, shortfall).
@@ -356,12 +427,19 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
       const tax112a = buckets.filter((b) => b.key === '112a').reduce((a, b) => a + b.tax, 0);
       const taxNo87a = buckets.filter((b) => !b.cap15).reduce((a, b) => a + b.tax, 0);
       rebate = Math.min(pos(taxSlab + taxSpecial - tax112a - taxNo87a), REBATE87A_OLD.max);
+      if (rebate > 0 && taxNo87a > 0) {
+        notes.push(`Old regime: ${L.rebate} rebate NOT applied against VDA/winnings tax - the claim is arguable but unsupported, and the utility treats special-rate income as outside the rebate.`);
+      }
+      if (rebate > taxSlab && (t['111a'] > 0 || t['112'] > 0)) {
+        notes.push(`Old regime: ${L.rebate} rebate applied against ${L.stcg}/${L.otherLtcg} tax. Statute and ITAT rulings support this, but CPC has disputed similar claims in processing (CBDT Circular 13/2025 takes the department's side); verify the portal accepts the figure before filing.`);
+      }
     }
     return {
       buckets,
       taxSpecial,
       rebate,
       mr87a,
+      notes,
       after: pos(taxSlab + taxSpecial - rebate - mr87a),
     };
   };
@@ -383,6 +461,15 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
   }
 
   const after = chosen.after;
+  warnings.push(...chosen.notes);
+  // Special-rate income pushes total income over the rebate ceiling — the
+  // gains' tax alone understates their cost (oracle compute_regime L447).
+  const slabOnlyRelief = slabIncome <= REBATE87A_NEW.incomeLe
+    ? Math.min(taxSlab, REBATE87A_NEW.max)
+    : pos(taxSlab - (slabIncome - REBATE87A_NEW.incomeLe));
+  if (isNew && specialNet > 0 && taxableTotal > REBATE87A_NEW.incomeLe && chosen.rebate + chosen.mr87a < slabOnlyRelief) {
+    warnings.push(`${L.rebate}: special-rate income takes total income above 12,00,000, reducing or removing the slab-tax rebate or marginal relief. Include this effect when planning gains; the gains' tax alone is not the full cost.`);
+  }
 
   // --- Surcharge with the 15% CG/dividend cap and marginal relief ---
   const dividends = pos(income.dividend);
@@ -391,13 +478,33 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
   const tier = surchargeTier(regime, taxableTotal, exclIncome);
   const surcharge = tier === null
     ? { gross: 0, relief: 0 }
-    : applySurcharge(tier, after, slabIncome, chosen.buckets, dividends, slabs, taxableTotal, exclIncome);
+    : applySurcharge(tier, after, slabIncome, chosen.buckets, dividends, slabs, taxableTotal, exclIncome, warnings);
   // Oracle keeps the raw net through cess/total; the DISPLAYED field is
   // round(gross) − round(relief) (the two golden fields folded).
   const surchargeRaw = surcharge.gross - surcharge.relief;
 
   const cess = paiseMul(pos(after + surchargeRaw), CESS_BP);
   const total = round10r(pos(after + surchargeRaw + cess));
+
+  // Oracle compute()-level notes (single-March presumptive instalment; belated
+  // return locks the old regime). shortcut: the legacy no-section presumption
+  // infers "presumptive-only" from empty income; the normalizer feeds section.
+  const singlePresumptive = income.presumptive.applicable && income.presumptive.profit > 0
+    && (income.presumptive.section !== undefined
+      ? income.presumptive.section === '44AD' || income.presumptive.section === '44ADA'
+      : income.salary === 0 && income.dividend === 0 && income.otherIncome === 0
+        && fp === 0 && income.houseProperty === 0 && income.housePropertyNew === 0 && stcgSlab === 0
+        && rem['111a'] === 0 && rem['112a'] === 0 && rem['112'] === 0 && vda === 0
+        && pos(income.specialPlus.winnings ?? 0) === 0);
+  const mixedPresumptive = singlePresumptive
+    && (salaryNet > 0 || otherTotal > 0 || winnings > 0 || hp > 0
+      || pos(income.specialPlus.stcg111a) + pos(income.specialPlus.ltcg112a) + pos(income.specialPlus.ltcg112) + vda + stcgSlab > 0);
+  if (mixedPresumptive && total - pos(income.tds ?? 0) - pos(income.tcs ?? 0) >= 1_000_000) {
+    warnings.push('Mixed presumptive and other income: the engine uses a statutory March-only interpretation for s.234C. AY 2026-27 official utility calculation components charge early-quarter interest on other income. Reconcile instalment interest with the selected official return utility or a CA before using the final payable/refund or regime savings.');
+  }
+  if (!isNew && filedLate) {
+    warnings.push(`Belated return (${L.belated}): the old regime CANNOT be opted - ${L.regimeElection} requires the choice in a return filed by the ${L.onTimeReturn} due date. Old-regime figures are informational only.`);
+  }
 
   // TaxResult components sit on the oracle's rupee display grid (round() at
   // each output station); `total` alone is s.288B-rounded at paise precision.
@@ -409,6 +516,7 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
     surcharge: rupeeRound(surcharge.gross) - rupeeRound(surcharge.relief),
     cess: rupeeRound(cess),
     total,
+    warnings,
   };
 }
 
@@ -417,8 +525,9 @@ export function computeBothRegimes(
   opts: { age: 18 | 60 | 80; filedLate?: boolean },
 ): RegimeOutcome {
   validate(income);
-  const old = computeRegime(income, opts.age, 'old');
-  const nw = computeRegime(income, opts.age, 'new');
+  const filedLate = opts.filedLate ?? false;
+  const old = computeRegime(income, opts.age, 'old', filedLate);
+  const nw = computeRegime(income, opts.age, 'new', filedLate);
   let selected: 'old' | 'new';
   let reasonCode: string;
   if (opts.filedLate) {

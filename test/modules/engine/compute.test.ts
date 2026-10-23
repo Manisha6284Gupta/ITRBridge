@@ -18,8 +18,11 @@ describe('computeBothRegimes — golden sweep vs itr-wala engine 1.3.0', () => {
   for (const gl of golden.cases) {
     if (EXCLUDED_GOLDEN_IDS.has(gl.id)) continue;
     it(`matches oracle components for ${gl.id}`, () => {
-      const result = computeBothRegimes(fromOracleInput(gl.input as Record<string, unknown>), {
+      const input = gl.input as Record<string, unknown>;
+      const result = computeBothRegimes(fromOracleInput(input), {
         age: (gl.input.age_category === 'senior' ? 60 : gl.input.age_category === 'super_senior' ? 80 : 18) as 18 | 60 | 80,
+        // Belated = a return-purpose filing after its due date (oracle compute()).
+        filedLate: gl.input.purpose === 'return' && String(gl.input.filing_date) > String(gl.input.due_date),
       });
       for (const regime of ['new', 'old'] as const) {
         const t = gl.expected[regime].tax as Record<string, number>;
@@ -34,6 +37,8 @@ describe('computeBothRegimes — golden sweep vs itr-wala engine 1.3.0', () => {
           surcharge: paise(t.surcharge - t.surcharge_marginal_relief),
           cess: paise(t.cess),
           total: paise(t.total_tax_liability),
+          // The channel is the oracle's own string list, verbatim and ordered.
+          warnings: gl.expected[regime].warnings ?? [],
         };
         expect(actual, gl.id).toEqual(expected);
       }

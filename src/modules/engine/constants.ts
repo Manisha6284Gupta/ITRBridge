@@ -81,3 +81,25 @@ export const CG = {
   STCG111A_BP: 2000,
   LTCG112_BP: 1250,
 } as const;
+
+/**
+ * Statutory section labels embedded in the oracle's FY 2025-26 warning texts,
+ * verbatim from itr-wala tax_years.py REFERENCES. Data only — the warning
+ * templates in code stay label-free (data and code separate).
+ */
+export const SECTION_LABELS_FY26 = {
+  professionalTax: 's.16(iii)',
+  homeLoanCap: 's.24(b)',
+  homeLoan: 's.24(b)',
+  lossSetoff: 's.71',
+  familyPension: 's.57(iia)',
+  employerNps: 's.80CCD(2)',
+  savings: 's.80C',
+  propertyCap: 's.112(1)(a), second proviso',
+  stcg: 's.111A',
+  otherLtcg: 's.112',
+  rebate: 's.87A',
+  belated: 's.139(4)',
+  regimeElection: 's.115BAC(6)',
+  onTimeReturn: 's.139(1)',
+} as const;

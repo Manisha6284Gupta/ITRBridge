@@ -52,6 +52,10 @@ export function fromOracleInput(inp: Record<string, unknown>): NormalizedIncome 
 
   const business = (income.business_presumptive_income as number) ?? 0;
   const hp = housePropertyNets(hpList as Parameters<typeof housePropertyNets>[0]);
+  const selfOccInterest = (hpList as { type?: string; interest_paid?: number }[])
+    .filter((p) => p.type !== 'let_out')
+    .reduce((a, p) => a + (p.interest_paid ?? 0), 0);
+  const taxes = (inp.taxes_paid ?? {}) as Record<string, number>;
   return {
     salary: rupees(gross - retire),
     salaryExemptAllowances: sal.exempt_allowances ? rupees(sal.exempt_allowances) : undefined,
@@ -65,6 +69,10 @@ export function fromOracleInput(inp: Record<string, unknown>): NormalizedIncome 
     employerNps: ded['80ccd_2'] ? rupees(ded['80ccd_2']) : undefined,
     basicPlusDa: sal.basic_plus_da ? rupees(sal.basic_plus_da) : undefined,
     agricultural: 0,
+    // Warning-channel inputs only (mixed-presumptive condition, HP note flags).
+    tds: taxes.tds ? rupees(taxes.tds) : undefined,
+    tcs: taxes.tcs ? rupees(taxes.tcs) : undefined,
+    hpSelfOccInterest: selfOccInterest ? rupees(selfOccInterest) : undefined,
     deductionsOld: Object.fromEntries(Object.entries(deductionsOld).map(([k, v]) => [k, rupees(v ?? 0)])),
     specialPlus: {
       stcg111a: rupees(cg.stcg_111a ?? 0),
