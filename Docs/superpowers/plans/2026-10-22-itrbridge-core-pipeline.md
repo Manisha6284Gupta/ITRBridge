@@ -177,12 +177,19 @@ Hand-ruled additions (no oracle values): agricultural income ≤ ₹5,000 stays 
 
 **Files:** Create `src/modules/parsers/prefill.ts`, `data/prefill-map.json`, `test/modules/parsers/prefill.test.ts`. Prefill also carries identity/payment/loss payloads → this task declares the carrier fragment types in `modules/types`: `TaxPaymentsFrag` (advance/SS rows → taxes plugin, Task 17), `LossFrag` (B/F loss rows → lossoffset plugin, Task 18), `IdentityFrag` (PAN/name/bank → identity plugin, Task 13).
 
-**Interfaces:** `mapPrefill(json: unknown): { mapped: Partial<NormalizedIncome>; fragments: { identity?: IdentityFrag; taxPayments?: TaxPaymentsFrag; loss?: LossFrag }; unknownKeys: string[]; ok: boolean }`.
+**Interfaces (amended 2026-10-23, execution-verified):** `mapPrefill(json: unknown): { mapped: Partial<NormalizedIncome>; fragments: { identity?: IdentityFrag; taxPayments?: TaxPaymentsFrag; loss?: LossFrag }; unknownKeys: string[]; errors: string[]; ok: boolean }`.
 
 Whitelist = only keys with a mapping. Contract: camelCase Prefill keys map to **PascalCase filing-schema paths** (e.g. `pan` → `…TaxPayerInfo.Pan`); any Prefill key not whitelisted → `unknownKeys` (surfaced in UI later) — never silently dropped (review-focus 2).
 
-- [ ] **Step 1:** Test: sample prefill fixture → assert mapped entries correct and an unmapped `OtherIncomePayments` style key lands in `unknownKeys`.
-- [ ] **Step 2:** FAIL → implement table-driven mapper → PASS. Commit: `feat(parsers): prefill mapper with loud unknown-keys`.
+**Prefill detail validation (added 2026-10-23; no task owned it before):** the mapper is the parse boundary and validates every whitelisted value before it enters the contract —
+- structural: the root must be an object; malformed JSON is a caller error, an unknown key is `unknownKeys` (not an error);
+- types: each field must have its declared type; money must be paise-exact after ONE rupee→paise conversion through the money module (no float, >2 decimals rejected); dates must be real `YYYY-MM-DD`; booleans/strings as declared;
+- formats: PAN and TAN regexes, IFSC/account shapes where carried (uppercase + trim first, never guess a correction);
+- sanity: TDS/TCS and advance/self-assessment amounts ≥ 0, rows non-empty, no duplicate payment rows with identical date+amount+section;
+- behavior: an invalid value is **omitted from `mapped`/fragments and reported in `errors[]` with its path** — never coerced, never a silent zero; `ok = errors.length === 0` (unknown keys alone do not make the file invalid). Cross-source comparison (prefill vs manual vs Form 16) is Task 24's `reconcileSources` (register D12, alert-only); final-return schema/rule validation stays Tasks 21–23.
+
+- [ ] **Step 1:** Tests: sample prefill fixture → mapped entries correct + an unmapped `OtherIncomePayments`-style key lands in `unknownKeys`; negative cases → bad PAN, non-integer/3-decimal money, non-ISO date, negative TDS each produce an `errors[]` entry with the path, the field is omitted, `ok === false`; the valid fixture is `ok === true`.
+- [ ] **Step 2:** FAIL → implement table-driven mapper + validation → PASS. Commit: `feat(parsers): prefill mapper with loud unknown-keys`.
 
 ### Task 12: Core — skeleton walker (full-skeleton discipline)
 
