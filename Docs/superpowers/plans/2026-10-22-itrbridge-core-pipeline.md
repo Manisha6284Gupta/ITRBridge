@@ -104,16 +104,25 @@ Field semantics (oracle-ported; golden proves each): `salary` is gross salary ne
 - [ ] **Step 3:** Implement slab walker (new/old), 87A per formula both regimes, surcharge per tiers + carve-outs, absorption orders, 288A/288B, belated lock — integer math only.
 - [ ] **Step 4:** vitest → PASS. Commit: `feat(engine): both-regime computation (oracle-ported)`.
 
-### Task 6: Capital gains buckets (111A / 112A / 112)
+### Task 6: Capital gains buckets (111A / 112A / 112) + warnings channel + income assembly
 
-**Files:** Extend `src/modules/types/index.ts` with `CGResult` + `CGRow`, create `src/modules/engine/capitalGains.ts`, `test/modules/engine/capitalGains.test.ts`.
+**Founder amendment 2026-10-23 (in-session directive):** Task 6 also lands the two gaps the Tasks 3–5 review surfaced — the engine `warnings[]` channel and the `NormalizedIncome` assembly owner. Reviewer already opined on both gaps (ses_e98140a16ffedyABak544IdP7J, risks 1–2); founder consented in-session. No new review dispatch required.
 
-**Interfaces:** `type CGResult = { stcg111aTax: number; ltcg112aTax: number; ltcg112Tax: number; breakup: CGRow[] }`; `computeCG(rows: CGRow[]): CGResult`, `CGRow = { kind: '111a'|'112a'|'112'; sale: number; cost: number; expenses: number }` (loss = negative net value, passes through).
+**Files:** Extend `src/modules/types/index.ts` with `CGResult` + `CGRow` + `TaxResult.warnings` + optional `NormalizedIncome.tds`/`tcs` (mixed-presumptive warning condition; Task 11 TaxPaymentsFrag reconciles later) + optional `NormalizedIncome.hpSelfOccInterest` (display-flag input for HP warning notes ONLY — never enters math); create `src/modules/engine/capitalGains.ts`, `test/modules/engine/capitalGains.test.ts`, `src/core/income.ts`, `test/core/income.test.ts`; extend `src/modules/engine/constants.ts` with `SECTION_LABELS_FY26` (warning-text section labels as data — code stays string-free of statutory labels).
 
-Checks: 112A exemption ₹1,25,000 applied across aggregated gains (not per row); review-focus boundary case `112a == ₹1,25,000 → tax 0`, `112a == ₹1,25,001 → tax on ₹1`. Rounding on the boundary: **oracle values are authoritative** (Task 4) — if a hand-written expectation conflicts, update the hand test, never the math.
+**Interfaces:** `type CGRow = { kind: '111a'|'112a'|'112'; sale: number; cost: number; expenses: number }`; `type CGResult = { stcg111aTax: number; ltcg112aTax: number; ltcg112Tax: number; breakup: Array<CGRow & { net: number }> }` (`net` = sale−cost−expenses paise; loss = negative, passes through; taxes are rupee-grid display values like TaxResult components); `computeCG(rows: CGRow[]): CGResult`. `assembleIncome(base: Partial<NormalizedIncome>, ...parts: Array<{ source: string; income: Partial<NormalizedIncome> }>): NormalizedIncome` — later writers fill only missing keys; ANY conflicting value, missing required key, or non-integer/negative money throws `IncomeError` (typed, loud, source-named).
 
-- [ ] **Step 1:** Boundary tests + aggregation test (two rows 62,50,000 paise each, no exemption clipping per-row) + loss-row case (negative net flows through; netting direction oracle-validated).
-- [ ] **Step 2:** FAIL → implement bucket rates from constants → PASS. Commit: `feat(engine): CG special rates`.
+Checks: 112A exemption ₹1,25,000 applied across aggregated gains (not per row); review-focus boundary case `112a == ₹1,25,000 → tax 0`, `112a == ₹1,25,001 → tax 1 rupee-grid 0 (oracle rounds ₹0.125)` — **oracle values are authoritative** (Task 4).
+
+**Warnings channel (amended scope):** `TaxResult.warnings: string[]` per regime, ported verbatim from the FY 2025-26 oracle branches (`compute_salary` L151/158, `compute_house_property` L179/187/203/207, `compute_other_sources` L234, `allowed_deductions` L251/261/268, `compute_regime` L305/335/338, 87A `notes` L412/416, special-income note L447, `compute_surcharge` d-at + relief notes, `compute()` mixed-presumptive L~800 and belated old-lock L~830). Golden sweep asserts `warnings` arrays exactly (order-sensitive). Deliberately NOT ported (engine contract cannot observe them; logged in ledger): municipal-tax-excess note, s.89 relief note (no contract slot), `financial_year omitted` / TY 2026-27 form notices (statics true of every input), legacy presumptive notes, HP-cap-note ambiguity when old net == −₹2,00,000 exactly (net pair cannot distinguish raw interest 2L vs >2L; documented approximation).
+
+- [ ] **Step 1:** `capitalGains.test.ts` RED: boundary tests (125,000 → 0; 125,001 → rounded 0 per oracle), aggregation test (two rows 62,50,000 paise each → single 1.25L exemption across aggregate, not per row), loss-row case (negative net flows through; netting direction oracle-validated).
+- [ ] **Step 2:** FAIL → implement `computeCG` from constants → PASS. Commit: `feat(engine): CG special rates`.
+- [ ] **Step 3:** Warnings RED: sweep adds `warnings` to the expected object + sweep passes `filedLate` (filing_date > due_date) and tds/tcs/hpSelfOccInterest through `fromOracleInput`; run — fails (no `warnings` field / dropped arrays).
+- [ ] **Step 4:** Implement the channel + ported emission sites → sweep green. Commit: `feat(engine): oracle warnings channel`.
+- [ ] **Step 5:** `test/core/income.test.ts` RED: fills missing keys in call order; conflict on a set key throws with both values + source; missing required key throws naming it; non-integer/negative money throws.
+- [ ] **Step 6:** Implement `assembleIncome` → PASS. Commit: `feat(core): income assembly owner`.
+- [ ] **Step 7:** Full suite + `tsc --noEmit`; brief + ledger with rulings; report findings the sweep surfaced.
 
 ### Task 7: Interest 234A/B/C
 

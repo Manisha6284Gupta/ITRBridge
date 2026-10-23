@@ -46,7 +46,7 @@ const KNOWN_DEDUCTION_KEYS = new Set<string>([...OLD_ONLY_DEDUCTIONS, '80ccd_2']
 type RegimeKey = 'new' | 'old';
 
 /** amount × rateBp / 10,000 rounded half-up — money stays integer paise. */
-function paiseMul(amountP: number, rateBp: number): number {
+export function paiseMul(amountP: number, rateBp: number): number {
   return Math.round((amountP * rateBp) / 10_000);
 }
 
@@ -71,7 +71,7 @@ function round10r(p: number): number {
  * round(tax_special), round(cess)...). All TaxResult components sit on that
  * rupee grid; exact 50 paise rounds half-to-even (Python round semantics).
  */
-function rupeeRound(p: number): number {
+export function rupeeRound(p: number): number {
   const q = Math.floor(p / 100);
   const r = p - q * 100;
   if (r < 50) return q * 100;
@@ -95,7 +95,7 @@ function slabTax(slabIncomeP: number, slabs: Slab[]): number {
 
 const pos = (x: number): number => Math.max(0, x);
 
-function assertMoney(value: unknown, label: string, allowNegative = false): asserts value is number {
+export function assertMoney(value: unknown, label: string, allowNegative = false): asserts value is number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
     throw new EngineError('MONEY_NOT_INTEGER', `${label} must be an integer paise amount, got ${String(value)}`);
   }

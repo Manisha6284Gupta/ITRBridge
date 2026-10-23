@@ -95,6 +95,22 @@ export type RegimeOutcome = {
   reasonCode: string;
 };
 
+/** Schedule-view capital-gains row (Task 6). Integer paise; `net` goes negative for losses. */
+export interface CGRow {
+  kind: '111a' | '112a' | '112';
+  sale: number;
+  cost: number;
+  expenses: number;
+}
+
+export interface CGResult {
+  stcg111aTax: number;
+  ltcg112aTax: number;
+  ltcg112Tax: number;
+  /** The input rows with their net value; losses stay negative (Schedule CFL input). */
+  breakup: Array<CGRow & { net: number }>;
+}
+
 export interface Fragments {
   [key: string]: unknown;
 }
