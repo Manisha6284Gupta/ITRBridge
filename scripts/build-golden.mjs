@@ -95,6 +95,7 @@ const cases = [
   { id: 'presumptive_legacy_note', note: 'Legacy no-section presumptive-only input: record-the-section warning.', input: ret({ business_presumptive_income: 500_000 }) },
   { id: 'interest_presumptive_belated', note: 'Presumptive business due date, belated: positive 234A and the single 15-Mar 234C instalment.', input: business({ business_presumptive_income: 2_000_000, presumptive_section: '44AD' }, { filing_date: '2026-09-15' }) },
   { id: 'hp_loss_cap_note', note: 'HP loss above the ₹2L set-off cap: clamp warning (old), carry-forward warning, and the new-regime loss note.', input: ret({ salary: { gross: 10_000 }, house_property: [{ type: 'let_out', rent_received: 0, municipal_taxes: 0, interest_paid: 400_000 }] }) },
+  { id: 'old_80e_education_loan', note: 's.80E education-loan interest: old-regime deduction, new-regime loud skip (register D16).', input: ret(salary(1_200_000), { deductions: { '80e': 40_000 } }) },
 ];
 
 function findPython() {
