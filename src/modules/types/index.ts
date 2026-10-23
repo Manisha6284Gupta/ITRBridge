@@ -1,8 +1,99 @@
-// Contract-layer types (arch §3 home). Placeholders — refined by Task 5 (NormalizedIncome),
-// Task 11 (fragment carriers), Task 13 (plugin contract types). Engine-internal types stay in modules/engine.
-export interface NormalizedIncome {
-  [key: string]: unknown;
+// Contract-layer types (arch §3 home). NormalizedIncome + TaxResult are the Task 5 engine
+// contract (amended 2026-10-23; see plan Task 5 for the oracle-ported field semantics).
+// Fragments/SectionTotals are Task 11/13 placeholders; Task 13 refines the plugin contract.
+// Engine-internal types (rates helpers, errors) stay in modules/engine.
+
+/** All money fields are integer paise except where noted; rates are integers elsewhere. */
+export interface PresumptiveIncome {
+  applicable: boolean;
+  /** Business section; 44AE is unsupported (no oracle backing). */
+  section?: '44AD' | '44ADA';
+  /** Credit+cash turnover, paise (drives the Task 8 44AD cap, never the engine math). */
+  turnover: number;
+  /** Declared presumptive profit, paise — enters slab income. */
+  profit: number;
+  /** Cash receipts, paise; >5% of turnover drops the 44AD cap ₹3Cr → ₹2Cr in Task 8. */
+  cashShare: number;
 }
+
+export interface NormalizedIncome {
+  // --- salary head (gross minus both-regime-exempt retirement amounts) ---
+  salary: number;
+  /** s.16 exempt allowances (HRA/LTA…): old-regime-only deduction; taxable again under the new. */
+  salaryExemptAllowances?: number;
+  /** s.16(iii) professional tax: old-regime-only deduction. */
+  professionalTax?: number;
+
+  // --- other slab-rate income ---
+  /** Slab-rate income; excluded from the 25%/37% surcharge-tier measures. */
+  dividend: number;
+  /** Net other-sources income (savings+FD+other gross; s.57(iia) NOT netted — see familyPension). */
+  otherIncome: number;
+  /** Slab-rate short-term CG (debt MFs etc.) — ordinary slab income, never special-rated. */
+  stcgSlab?: number;
+  /** ONE house-property head. Net under OLD rules (self-occ ₹2L cap, 30% NAV, loss clamp). */
+  houseProperty: number;
+  /** Same head under NEW rules (self-occ = 0, loss → 0). Required pair — no single number feeds both. */
+  housePropertyNew: number;
+
+  // --- deductions ---
+  /** Gross family pension; engine applies s.57(iia) one-third, capped ₹25k (new) / ₹15k (old). */
+  familyPension?: number;
+  /** Employer NPS 80CCD(2): claimed in BOTH regimes, capped 14%/10% of basicPlusDa (uncapped without it). */
+  employerNps?: number;
+  /** Cap base for employerNps (basic + DA). */
+  basicPlusDa?: number;
+  /**
+   * Old-regime Chapter VI-A claims. Engine caps `80c` ₹1.5L and `80ccd_1b` ₹50k; `80d`,
+   * `80g`, `80tta_ttb` pass through uncapped. `80tta_ttb` MUST be pre-derived here by the
+   * normalizer (owns the savings/FD split; silent omission would understate the old regime).
+   * Unknown non-zero keys are a typed error.
+   */
+  deductionsOld: Record<string, number>;
+
+  // --- special-rate buckets (gross amounts, pre-set-off) ---
+  specialPlus: {
+    stcg111a: number;
+    ltcg112a: number;
+    ltcg112: number;
+    /** s.115BBH crypto/VDA — no basic-exemption absorption, never rebateable. */
+    vda?: number;
+    /** s.115BB/115BBJ lottery/game-show winnings — same denials. */
+    winnings?: number;
+  };
+
+  // --- regime-agnostic extras ---
+  /** Exempt agricultural income; must be ≤ ₹5,000 (engine computes no partial integration). */
+  agricultural: number;
+  /** Carry-forward business loss — Task 8 gates only (engine does no c/f math). */
+  bflLoss: number;
+  /** Carry-forward capital loss — Task 8 gates only. */
+  capitalLossBf: number;
+
+  presumptive: PresumptiveIncome;
+}
+
+export interface TaxResult {
+  /** Total income (golden `total_income`): full 112A amount, VDA/winnings included, s.288A-rounded. */
+  taxableTotal: number;
+  slabTax: number;
+  specialTaxTotal: number;
+  /** 87A relief + marginal relief combined (golden: `rebate_87a + marginal_relief_87a`). */
+  rebate87a: number;
+  /** Surcharge NET of its marginal relief. */
+  surcharge: number;
+  cess: number;
+  /** s.288B: nearest ₹10, half-up (= 1,000 paise). */
+  total: number;
+}
+
+export type RegimeOutcome = {
+  old: TaxResult;
+  new: TaxResult;
+  selected: 'old' | 'new';
+  /** 'belated_locked' | 'lower_total' | 'tie_default_new' — selection only; never asserted vs golden. */
+  reasonCode: string;
+};
 
 export interface Fragments {
   [key: string]: unknown;

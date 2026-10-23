@@ -60,6 +60,21 @@ export const SURCHARGE_OLD: [thresholdPaise: number, rateBp: number][] = [
 
 export const CESS_BP = 400;
 
+// Special-rate incomes (oracle tax_engine.py L71-77). CG 111A/112A/112 above;
+// VDA and winnings deny basic-exemption absorption and the 87A rebate.
+export const RATE_VDA_BP = 3000;
+export const RATE_WINNINGS_BP = 3000;
+/** First Schedule: tax on dividend/111A/112/112A income is never surcharged above 15%. */
+export const SURCHARGE_CAP_SPECIAL_BP = 1500;
+
+// Chapter VI-A / s.57 caps (paise).
+export const CAP_80C = 15_000_000;
+export const CAP_80CCD_1B = 5_000_000;
+/** 80CCD(2) cap as bp of basic+DA; applies in BOTH regimes (old keeps full claim at 14% when uncapped-eligible). */
+export const NPS_80CCD2_BP = { new: 1400, old: 1000 } as const;
+/** s.57(iia) family-pension deduction cap, paise. */
+export const CAP_57IIA = { new: 2_500_000, old: 1_500_000 } as const;
+
 export const CG = {
   LTCG112A_EXEMPT: 12_500_000,
   LTCG112A_BP: 1250,
