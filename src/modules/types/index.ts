@@ -45,9 +45,9 @@ export interface NormalizedIncome {
   basicPlusDa?: number;
   /**
    * Old-regime Chapter VI-A claims. Engine caps `80c` ₹1.5L and `80ccd_1b` ₹50k; `80d`,
-   * `80g`, `80tta_ttb` pass through uncapped. `80tta_ttb` MUST be pre-derived here by the
-   * normalizer (owns the savings/FD split; silent omission would understate the old regime).
-   * Unknown non-zero keys are a typed error.
+   * `80e` (education-loan interest, uncapped), `80g`, `80tta_ttb` pass through uncapped. `80tta_ttb`
+   * MUST be pre-derived here by the normalizer (owns the savings/FD split; silent omission would
+   * understate the old regime). Unknown non-zero keys are a typed error.
    */
   deductionsOld: Record<string, number>;
 
@@ -71,7 +71,8 @@ export interface NormalizedIncome {
   /** Raw self-occupied home-loan interest (paise) — drives the HP warning notes; never math. */
   hpSelfOccInterest?: number;
   /** Old-regime house-property total before the s.71(3A) ₹2L clamp (paise) — warning flag only. */
-  hpPreClampNet?: number;  /** Carry-forward business loss — Task 8 gates only (engine does no c/f math). */
+  hpPreClampNet?: number;
+  /** Carry-forward business loss — Task 8 gates only (engine does no c/f math). */
   bflLoss: number;
   /** Carry-forward capital loss — Task 8 gates only. */
   capitalLossBf: number;
@@ -163,6 +164,7 @@ export interface Form16Summary {
     '80c'?: number;
     '80ccd_1b'?: number;
     '80d'?: number;
+    '80e'?: number;
     '80g'?: number;
     '80tta_ttb'?: number;
     other?: number;

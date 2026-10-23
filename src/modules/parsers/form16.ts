@@ -10,12 +10,12 @@ import { toPaise } from '../money/money';
 import type { Form16Summary } from '../types';
 import { NormalizeError } from './io/errors';
 
-interface Cell {
+export interface Cell {
   x: number;
   text: string;
 }
 
-interface Line {
+export interface Line {
   page: number;
   y: number;
   cells: Cell[];
@@ -200,7 +200,7 @@ interface Section10 {
  * Section 10 split. The engine needs retirement exemptions (both regimes) apart
  * from allowances (old only); a missing part is a warning, never an inference.
  */
-function section10(lines: Line[], warnings: string[]): Section10 {
+export function section10(lines: Line[], warnings: string[]): Section10 {
   const total = exemptTotalPaise(lines);
   const parts = {
     lta: labelAmount(lines, /travel concession or assistance/i),
@@ -208,6 +208,8 @@ function section10(lines: Line[], warnings: string[]): Section10 {
     commuted: labelAmount(lines, /commuted value of pension/i),
     leave: labelAmount(lines, /cash equivalent of leave salary encashment/i),
     hra: labelAmount(lines, /house rent allowance/i),
+    // 2(f) is the break-up placeholder; some layouts print its amount, some only 2(g).
+    otherExemption: labelAmount(lines, /^amount of any other exemption/i),
     other: labelAmount(lines, /total amount of any other exemption under section 10/i),
   };
   const retirementParts = [parts.gratuity, parts.commuted, parts.leave];
@@ -237,6 +239,19 @@ function section10(lines: Line[], warnings: string[]): Section10 {
         `Section 10 line items (${composed} paise) do not match the printed exemption total (${total} paise) - confirm the certificate.`,
       );
     }
+  }
+  if (parts.otherExemption !== undefined && parts.other !== undefined && parts.otherExemption !== parts.other) {
+    warnings.push(
+      `Section 10 2(f) (${parts.otherExemption} paise) and 2(g) (${parts.other} paise) disagree - confirm the certificate.`,
+    );
+  }
+  // 10(10C) VRS / 10(14) allowances are both-regime exemptions in law; the
+  // "other exemptions" bucket is treated as old-regime allowances like the
+  // oracle's exempt_allowances. Flag it so the user can adjust manually.
+  if ((parts.other ?? 0) > 0) {
+    warnings.push(
+      'Other section-10 exemptions are treated as old-regime allowances; if any is a 10(10C)/10(14) exemption, adjust the regimes manually.',
+    );
   }
   return { allowances, retirement, total, warnings };
 }
@@ -271,6 +286,37 @@ function partA(lines: Line[]): { tds?: number; salaryByQuarter: number[]; warnin
 }
 
 /**
+ * Chapter VI-A deductible amounts (exported for drift tests). 80C+80CCC+80CCD(1)
+ * share one statutory bucket, so they sum into '80c'.
+ */
+export function chapterVia(lines: Line[]): Form16Summary['deductionsOld'] {
+  const ded = {
+    c80: labelAmount(lines, /life insurance premia/i),
+    ccc: labelAmount(lines, /certain pension funds/i),
+    ccd1: labelAmount(lines, /contribution by taxpayer to pension scheme/i),
+    ccd1b: labelAmount(lines, /notified pension scheme/i),
+    d80: labelAmount(lines, /health insurance premia/i),
+    e80: labelAmount(lines, /interest on loan taken for higher/i),
+    g80: labelAmount(lines, /donations to certain funds/i),
+    tta: labelAmount(lines, /interest on deposits in savings account/i),
+    other: labelAmount(lines, /total of amount deductible under any other provision/i),
+  };
+  const deductions: Form16Summary['deductionsOld'] = {};
+  const c80Parts = [ded.c80, ded.ccc, ded.ccd1];
+  if (c80Parts.some((value) => value !== undefined)) {
+    const sum = c80Parts.reduce<number>((total, value) => total + (value ?? 0), 0);
+    if (sum > 0) deductions['80c'] = sum;
+  }
+  if ((ded.ccd1b ?? 0) > 0) deductions['80ccd_1b'] = ded.ccd1b;
+  if ((ded.d80 ?? 0) > 0) deductions['80d'] = ded.d80;
+  if ((ded.e80 ?? 0) > 0) deductions['80e'] = ded.e80;
+  if ((ded.g80 ?? 0) > 0) deductions['80g'] = ded.g80;
+  if ((ded.tta ?? 0) > 0) deductions['80tta_ttb'] = ded.tta;
+  if ((ded.other ?? 0) > 0) deductions.other = ded.other;
+  return deductions;
+}
+
+/**
  * Parse a Form 16 PDF into the contract summary. `buf` may be the full
  * certificate (Part A + Part B) or a Part B-only annexure; the latter yields
  * no TDS/quarterly salary and a warning. Part B line items are cross-checked
@@ -293,32 +339,12 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
     warnings.push('Section 80CCD(2) employer NPS could not be read - confirm the certificate.');
   }
 
-  // Chapter VI-A: the engine consumes the deductible amounts. 80C+80CCC+80CCD(1)
-  // share one statutory bucket, so they sum into '80c'.
-  const ded = {
-    c80: labelAmount(lines, /life insurance premia/i),
-    ccc: labelAmount(lines, /certain pension funds/i),
-    ccd1: labelAmount(lines, /contribution by taxpayer to pension scheme/i),
-    ccd1b: labelAmount(lines, /notified pension scheme/i),
-    d80: labelAmount(lines, /health insurance premia/i),
-    g80: labelAmount(lines, /donations to certain funds/i),
-    tta: labelAmount(lines, /interest on deposits in savings account/i),
-    other: labelAmount(lines, /total of amount deductible under any other provision/i),
-  };
-  const deductionsOld: Form16Summary['deductionsOld'] = {};
-  const c80Parts = [ded.c80, ded.ccc, ded.ccd1];
-  if (c80Parts.some((value) => value !== undefined)) {
-    const sum = c80Parts.reduce<number>((total, value) => total + (value ?? 0), 0);
-    if (sum > 0) deductionsOld['80c'] = sum;
-  }
-  if ((ded.ccd1b ?? 0) > 0) deductionsOld['80ccd_1b'] = ded.ccd1b;
-  if ((ded.d80 ?? 0) > 0) deductionsOld['80d'] = ded.d80;
-  if ((ded.g80 ?? 0) > 0) deductionsOld['80g'] = ded.g80;
-  if ((ded.tta ?? 0) > 0) deductionsOld['80tta_ttb'] = ded.tta;
-  if ((ded.other ?? 0) > 0) deductionsOld.other = ded.other;
+  const deductionsOld = chapterVia(lines);
 
   const chapterTotal = labelAmount(lines, /aggregate of deductible amount under chapter vi-a/i);
-  if (chapterTotal !== undefined) {
+  if (chapterTotal === undefined) {
+    warnings.push('Chapter VI-A aggregate line could not be read - the Chapter VI-A cross-check was skipped.');
+  } else {
     const composed = Object.values(deductionsOld).reduce<number>((total, value) => total + (value ?? 0), 0)
       + (employerNps ?? 0);
     if (composed !== chapterTotal) {
@@ -329,10 +355,17 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
   }
 
   const reportedHouseProperty = labelAmount(lines, /income \(or admissible loss\) from house property reported/i);
+  if (reportedHouseProperty === undefined) {
+    warnings.push('Part B line 7(a) (house-property income offered for TDS) could not be read - confirm the certificate.');
+  }
   const reportedOtherSources = labelAmount(lines, /income under the head other sources offered for tds/i);
+  if (reportedOtherSources === undefined) {
+    warnings.push('Part B line 7(b) (other-sources income offered for TDS) could not be read - confirm the certificate.');
+  }
   const reportedTotal = labelAmount(lines, /total amount of other income reported by the employee/i);
-  if (reportedTotal !== undefined
-    && reportedHouseProperty !== undefined
+  if (reportedTotal === undefined) {
+    warnings.push('Part B line 8 total could not be read - the other-income cross-check was skipped.');
+  } else if (reportedHouseProperty !== undefined
     && reportedOtherSources !== undefined
     && reportedHouseProperty + reportedOtherSources !== reportedTotal) {
     warnings.push(

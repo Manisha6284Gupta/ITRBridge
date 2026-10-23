@@ -63,4 +63,9 @@ describe('assembleIncome', () => {
       assembleIncome({ ...zero, salary: 1_000, specialPlus: 'x' as unknown as NormalizedIncome['specialPlus'] }),
     ).toThrow(/plain object/i);
   });
+
+  it('hpPreClampNet is integer paise and may be negative (a loss)', () => {
+    expect(() => assembleIncome({ ...zero, salary: 1_000, hpPreClampNet: -20_000 })).not.toThrow();
+    expect(() => assembleIncome({ ...zero, salary: 1_000, hpPreClampNet: 1.5 })).toThrow(/integer/i);
+  });
 });

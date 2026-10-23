@@ -214,6 +214,16 @@ describe('computeBothRegimes — ported behaviours', () => {
     )).toThrow(EngineError);
   });
 
+  it('80E education-loan interest is old-regime-only and loudly skipped in the new regime', () => {
+    const r = computeBothRegimes(
+      { ...base, salary: 10_000_000, deductionsOld: { '80e': 2_000_000 } },
+      { age: 18 },
+    );
+    expect(r.old.taxableTotal).toBe(3_000_000); // ₹1,00,000 − std ₹50,000 − 80E ₹20,000
+    expect(r.new.taxableTotal).toBe(2_500_000); // ₹1,00,000 − new std ₹75,000; 80E ignored
+    expect(r.new.warnings.some((warning) => /education-loan interest/.test(warning))).toBe(true);
+  });
+
   it('negative money inputs are rejected at the trust boundary', () => {
     expect(() => computeBothRegimes({ ...base, salary: -1 }, { age: 18 })).toThrow(MoneyError);
   });

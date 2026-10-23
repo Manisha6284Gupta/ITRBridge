@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseForm16 } from '../../../src/modules/parsers/form16';
+import { parseForm16, chapterVia, section10, type Line } from '../../../src/modules/parsers/form16';
 import type { Form16Summary } from '../../../src/modules/types';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/form16');
@@ -73,7 +73,56 @@ describe.skipIf(!existsSync(TRACES))('parseForm16 — TRACES Part B sample (AY 2
     expect(summary.tds).toBeUndefined();
     expect(summary.salaryByQuarter).toEqual([]);
     expect(summary.warnings.some((warning) => /Part A/i.test(warning))).toBe(true);
+    // 2(g) "other exemptions" are classified as old-regime allowances -> flagged.
+    expect(summary.warnings.some((warning) => /old-regime allowances/i.test(warning))).toBe(true);
     // No section-10 / Chapter VI-A drift warnings: the line items reconcile.
     expect(summary.warnings.some((warning) => /do not match/i.test(warning))).toBe(false);
+  });
+});
+
+describe('layout extraction — synthetic line tests (drift branches)', () => {
+  const line = (y: number, cells: Array<[number, string]>): Line => ({
+    page: 1,
+    y,
+    cells: cells.map(([x, text]) => ({ x, text })),
+  });
+
+  it('flags section-10 drift against the printed total', () => {
+    const lines: Line[] = [
+      line(10, [[30, '(h)'], [58, 'Total amount of exemption claimed under section 10'], [500, '101.00']]),
+      line(9, [[30, '(a)'], [58, 'Travel concession or assistance'], [420, '10.00']]),
+      line(8, [[30, '(b)'], [58, 'Death-cum-retirement gratuity'], [420, '20.00']]),
+      line(7, [[30, '(c)'], [58, 'Commuted value of pension'], [420, '0.00']]),
+      line(6, [[30, '(d)'], [58, 'Cash equivalent of leave salary encashment'], [420, '30.00']]),
+      line(5, [[30, '(e)'], [58, 'House rent allowance'], [420, '0.00']]),
+      line(4, [[30, '(g)'], [58, 'Total amount of any other exemption under section 10'], [420, '40.00']]),
+    ];
+    const warnings: string[] = [];
+    section10(lines, warnings);
+    expect(warnings.some((warning) => /do not match/.test(warning))).toBe(true);
+  });
+
+  it('warns that 2(g) exemptions are treated as old-regime allowances', () => {
+    const lines: Line[] = [
+      line(10, [[30, '(h)'], [58, 'Total amount of exemption claimed under section 10'], [500, '40.00']]),
+      line(9, [[30, '(a)'], [58, 'Travel concession or assistance'], [420, '0.00']]),
+      line(8, [[30, '(b)'], [58, 'Death-cum-retirement gratuity'], [420, '0.00']]),
+      line(7, [[30, '(c)'], [58, 'Commuted value of pension'], [420, '0.00']]),
+      line(6, [[30, '(d)'], [58, 'Cash equivalent of leave salary encashment'], [420, '0.00']]),
+      line(5, [[30, '(e)'], [58, 'House rent allowance'], [420, '0.00']]),
+      line(4, [[30, '(g)'], [58, 'Total amount of any other exemption under section 10'], [420, '40.00']]),
+    ];
+    const warnings: string[] = [];
+    section10(lines, warnings);
+    expect(warnings.some((warning) => /old-regime allowances/.test(warning))).toBe(true);
+  });
+
+  it('reads 80E education-loan interest into the Chapter VI-A claims', () => {
+    const lines: Line[] = [
+      line(10, [[30, '(h)'], [58, 'Deduction in respect of interest on loan taken for higher']]),
+      line(9, [[30, ''], [58, 'education']]),
+      line(8, [[420, '25000.00']]),
+    ];
+    expect(chapterVia(lines)).toEqual({ '80e': 2_500_000 });
   });
 });

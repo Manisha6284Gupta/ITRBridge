@@ -43,7 +43,7 @@ export class EngineError extends Error {
 // Project rule: exempt agricultural income must be ≤ ₹5,000 (the engine has no
 // partial-integration support; the oracle models no agricultural income at all) —
 // the limit lives in GATE_LIMITS (single source, shared with the form gates).
-const OLD_ONLY_DEDUCTIONS = ['80c', '80ccd_1b', '80d', '80tta_ttb', '80g', 'other'] as const;
+const OLD_ONLY_DEDUCTIONS = ['80c', '80ccd_1b', '80d', '80e', '80tta_ttb', '80g', 'other'] as const;
 const KNOWN_DEDUCTION_KEYS = new Set<string>([...OLD_ONLY_DEDUCTIONS, '80ccd_2']);
 
 type RegimeKey = 'new' | 'old';
@@ -379,7 +379,7 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
     }
     const ccd1b = Math.min(pos(income.deductionsOld['80ccd_1b'] ?? 0), CAP_80CCD_1B);
     if (ccd1b > 0) ded.set('80ccd_1b', ccd1b);
-    for (const key of ['80d', '80tta_ttb', '80g', 'other'] as const) {
+    for (const key of ['80d', '80e', '80tta_ttb', '80g', 'other'] as const) {
       const v = pos(income.deductionsOld[key] ?? 0);
       if (v > 0) ded.set(key, v);
     }
@@ -391,6 +391,7 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
       ['80c', 'eligible savings'],
       ['80ccd_1b', 'personal NPS'],
       ['80d', 'medical insurance'],
+      ['80e', 'education-loan interest'],
       ['80g', 'donations'],
       ['other', 'other claimed deductions'],
     ];
