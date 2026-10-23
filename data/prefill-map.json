@@ -43,21 +43,34 @@
     {
       "rows": ["form26as.tdsOnSalaries.tdsOnSalary[]"],
       "target": "tdsSalary",
-      "fields": { "tan": "employerOrDeductorOrCollectDetl.tan", "amount": "totalTDSSal" }
+      "fields": {
+        "tan": "employerOrDeductorOrCollectDetl.tan",
+        "deductorName": "employerOrDeductorOrCollectDetl.employerOrDeductorOrCollecterName",
+        "grossAmount": "incChrgSal",
+        "amount": "totalTDSSal",
+        "deductedAmount": "totalTDSSal"
+      }
     },
     {
       "rows": ["form26as.tdsOnOthThanSals.tdSonOthThanSal[]"],
       "target": "tdsOther",
       "fields": {
         "tan": "employerOrDeductorOrCollectDetl.tan",
+        "deductorName": "employerOrDeductorOrCollectDetl.employerOrDeductorOrCollecterName",
+        "grossAmount": "grossAmount",
         "amount": "taxDeductCreditDtls.taxClaimedOwnHands",
-        "amountFallback": "taxDeductCreditDtls.taxDeductedOwnHands"
+        "amountFallback": "taxDeductCreditDtls.taxDeductedOwnHands",
+        "deductedAmount": "taxDeductCreditDtls.taxDeductedOwnHands"
       }
     },
     {
       "rows": ["form26as.scheduleTCS.tcs[]"],
       "target": "tcs",
-      "fields": { "tan": "employerOrDeductorOrCollectDetl.tan", "amount": "amtTCSClaimedThisYear" }
+      "fields": {
+        "tan": "employerOrDeductorOrCollectDetl.tan",
+        "deductorName": "employerOrDeductorOrCollectDetl.employerOrDeductorOrCollecterName",
+        "amount": "amtTCSClaimedThisYear"
+      }
     }
   ]
 }

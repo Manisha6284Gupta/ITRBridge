@@ -138,7 +138,8 @@ export interface BrokerRow {
   sellDate?: string;
 }
 
-/** Form 16 summary (Task 10). All money is integer paise; warnings are loud, never guesses. */export interface Form16Summary {
+/** Form 16 summary (Task 10). All money is integer paise; warnings are loud, never guesses. */
+export interface Form16Summary {
   employerName: string;
   /** Employee (deductee) PAN. */
   pan: string;
@@ -226,6 +227,11 @@ export interface TdsTcsFrag {
     kind: 'tds' | 'tcs';
     head: 'salary' | 'other';
     deductorTan?: string;
+    deductorName?: string;
+    /** Amount the deductor reported as income (gross basis), paise. */
+    grossAmount?: number;
+    /** Amount deducted by the deductor, paise. */
+    deductedAmount?: number;
     amount: number;
     source: 'prefill' | 'manual';
   }>;

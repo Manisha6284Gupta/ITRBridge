@@ -44,8 +44,25 @@ describe('mapPrefill — the official-shape sample', () => {
     ]);
 
     expect(r.fragments.tdsTcs?.rows).toEqual([
-      { kind: 'tds', head: 'salary', deductorTan: 'MUMM12345A', amount: 7_500_000, source: 'prefill' },
-      { kind: 'tds', head: 'other', deductorTan: 'MUMB54321B', amount: 1_200_000, source: 'prefill' },
+      {
+        kind: 'tds',
+        head: 'salary',
+        deductorTan: 'MUMM12345A',
+        deductorName: 'ACME PVT LTD',
+        grossAmount: 95_000_000,
+        deductedAmount: 7_500_000,
+        amount: 7_500_000,
+        source: 'prefill',
+      },
+      {
+        kind: 'tds',
+        head: 'other',
+        deductorTan: 'MUMB54321B',
+        grossAmount: 10_000_000,
+        deductedAmount: 1_250_000,
+        amount: 1_200_000,
+        source: 'prefill',
+      },
       { kind: 'tcs', head: 'other', deductorTan: 'MUMC11111C', amount: 300_000, source: 'prefill' },
     ]);
 
@@ -148,5 +165,32 @@ describe('mapPrefill — validation at the boundary', () => {
     }));
     expect(r.mapped.otherIncome).toBe(1_700_050);
     expect(r.ok).toBe(true);
+  });
+
+  it('reports a present-but-empty payment row instead of dropping it silently', () => {
+    const r = mapPrefill(withPrefill((root) => {
+      const payments = (root.form26as as Record<string, Record<string, Array<Record<string, unknown>>>>)
+        .taxPayments.taxPayment;
+      payments[0] = {};
+    }));
+    expect(r.ok).toBe(false);
+    expect(r.errors.some((e) => /taxPayment\[0\].*required value is missing/.test(e))).toBe(true);
+    expect(r.fragments.taxPayments?.rows).toHaveLength(1);
+  });
+
+  it('reports a mapped family that is not an array instead of skipping it', () => {
+    const r = mapPrefill(withPrefill((root) => {
+      (root.form26as as Record<string, unknown>).taxPayments = { taxPayment: 'not-an-array' };
+    }));
+    expect(r.ok).toBe(false);
+    expect(r.errors.some((e) => /taxPayments\.taxPayment: expected an array/.test(e))).toBe(true);
+  });
+
+  it('reports out-of-range money instead of throwing', () => {
+    const r = mapPrefill(withPrefill((root) => {
+      (root.form26as as Record<string, unknown>).intrstFrmTermDeposit = 999999999999999;
+    }));
+    expect(r.ok).toBe(false);
+    expect(r.errors.some((e) => /safe paise range/.test(e))).toBe(true);
   });
 });

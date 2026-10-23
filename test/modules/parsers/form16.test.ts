@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseForm16, chapterVia, section10, type Line } from '../../../src/modules/parsers/form16';
+import { parseForm16, chapterVia, section10, otherEmployerSalary, type Line } from '../../../src/modules/parsers/form16';
 import type { Form16Summary } from '../../../src/modules/types';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/form16');
@@ -124,5 +124,37 @@ describe('layout extraction — synthetic line tests (drift branches)', () => {
       line(8, [[420, '25000.00']]),
     ];
     expect(chapterVia(lines)).toEqual({ '80e': 2_500_000 });
+  });
+
+  it('treats omitted zero retirement lines as 0 when the printed total closes', () => {
+    const lines: Line[] = [
+      line(10, [[30, '(h)'], [58, 'Total amount of exemption claimed under section 10'], [500, '40.00']]),
+      line(9, [[30, '(a)'], [58, 'Travel concession or assistance'], [420, '0.00']]),
+      line(8, [[30, '(e)'], [58, 'House rent allowance'], [420, '0.00']]),
+      line(7, [[30, '(g)'], [58, 'Total amount of any other exemption under section 10'], [420, '40.00']]),
+    ];
+    const warnings: string[] = [];
+    const result = section10(lines, warnings);
+    expect(result.retirement).toBe(0);
+    expect(result.allowances).toBe(4_000);
+    expect(warnings.some((warning) => /not printed/.test(warning))).toBe(true);
+  });
+
+  it('reads a letter-spaced 2(f) label and flags disagreement with 2(g)', () => {
+    const lines: Line[] = [
+      line(10, [[30, '(h)'], [58, 'Total amount of exemption claimed under section 10'], [500, '40.00']]),
+      line(9, [[58, 'A m o u n t of any other exemption under section 10'], [420, '30.00']]),
+      line(8, [[30, '(g)'], [58, 'Total amount of any other exemption under section 10'], [420, '40.00']]),
+    ];
+    const warnings: string[] = [];
+    section10(lines, warnings);
+    expect(warnings.some((warning) => /2\(f\).*2\(g\)/.test(warning))).toBe(true);
+  });
+
+  it('reports salary from other employer(s) on line 1(e)', () => {
+    const lines: Line[] = [
+      line(9, [[58, 'Reported total amount of salary received from other employer(s)'], [420, '12,000.00']]),
+    ];
+    expect(otherEmployerSalary(lines)).toBe(1_200_000);
   });
 });

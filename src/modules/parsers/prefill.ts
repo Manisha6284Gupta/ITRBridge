@@ -58,6 +58,57 @@ const isRealDate = (text: string): boolean => {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === text;
 };
 
+const absent = (value: unknown): boolean => value === undefined || value === null || value === '';
+
+const SCALAR_TARGETS = new Set([
+  'identity.pan',
+  'identity.dob',
+  'identity.name.first',
+  'identity.name.middle',
+  'identity.name.last',
+  'identity.address.residenceNo',
+  'identity.address.residenceName',
+  'identity.address.roadOrStreet',
+  'identity.address.localityOrArea',
+  'identity.address.cityOrTownOrDistrict',
+  'identity.address.stateCode',
+  'identity.address.countryCode',
+  'identity.address.pinCode',
+  'identity.email',
+  'identity.mobile',
+  'income.dividend',
+  'income.interest',
+  'deductions.80c',
+  'deductions.80ccd_1b',
+  'deductions.80d',
+  'deductions.80e',
+  'deductions.80g',
+  'deductions.80tta_ttb',
+]);
+const ROW_TARGETS = new Set(['identity.banks', 'taxPayments', 'tdsSalary', 'tdsOther', 'tcs']);
+
+/** A typo in the mapping table must fail at load, not silently unmapped. */
+function assertMap(): void {
+  for (const binding of prefillMap.bindings as Array<ScalarBinding | RowBinding>) {
+    if ('path' in binding) {
+      if (!SCALAR_TARGETS.has(binding.target)) {
+        throw new Error(`prefill-map: unknown scalar target "${binding.target}"`);
+      }
+      if (typeof binding.path !== 'string' || binding.path.trim() === '') {
+        throw new Error(`prefill-map: target "${binding.target}" has an empty path`);
+      }
+    } else {
+      if (!ROW_TARGETS.has(binding.target)) {
+        throw new Error(`prefill-map: unknown row target "${binding.target}"`);
+      }
+      if (!Array.isArray(binding.rows) || binding.rows.length === 0) {
+        throw new Error(`prefill-map: target "${binding.target}" declares no paths`);
+      }
+    }
+  }
+}
+assertMap();
+
 function getPath(root: unknown, path: string): unknown {
   let node: unknown = root;
   for (const part of path.split('.')) {
@@ -67,10 +118,40 @@ function getPath(root: unknown, path: string): unknown {
   return node;
 }
 
-function getRows(root: unknown, path: string): AnyRec[] | undefined {
-  const array = getPath(root, path.replace(/\[\]$/, ''));
-  if (!Array.isArray(array)) return undefined;
-  return array.filter((row): row is AnyRec => isObject(row));
+/**
+ * Resolve a row family: the first declared path that is present. A present
+ * but non-array value is an error (never a silent skip); non-object rows are
+ * reported and ignored.
+ */
+function resolveRows(
+  root: unknown,
+  paths: string[],
+  errors: string[],
+): { path: string; rows: AnyRec[] } | undefined {
+  for (const path of paths) {
+    const value = getPath(root, path.replace(/\[\]$/, ''));
+    if (value === undefined) continue;
+    const base = path.replace(/\[\]$/, '');
+    if (!Array.isArray(value)) {
+      errors.push(`${base}: expected an array of rows`);
+      return undefined;
+    }
+    const rows = value.filter((row): row is AnyRec => isObject(row));
+    if (rows.length !== value.length) {
+      errors.push(`${base}: ${value.length - rows.length} row(s) are not objects and were ignored`);
+    }
+    return { path, rows };
+  }
+  return undefined;
+}
+
+/** Required prefill field: a null/blank value is an error, never a dropped row. */
+function requirePresent(value: unknown, path: string, errors: string[]): boolean {
+  if (absent(value)) {
+    errors.push(`${path}: required value is missing`);
+    return false;
+  }
+  return true;
 }
 
 /** One rupee→paise conversion; plain amounts with at most 2 decimals only. */
@@ -85,7 +166,12 @@ function moneyAt(value: unknown, path: string, errors: string[]): number | undef
     errors.push(`${path}: money "${text}" must be a plain rupee amount with at most 2 decimals`);
     return undefined;
   }
-  return toPaise(text);
+  try {
+    return toPaise(text);
+  } catch {
+    errors.push(`${path}: money "${text}" is outside the safe paise range`);
+    return undefined;
+  }
 }
 
 function textAt(
@@ -258,19 +344,23 @@ export function mapPrefill(json: unknown): MapPrefillResult {
 
   const banks: NonNullable<IdentityFrag['banks']> = [];
   const payments: TaxPaymentsFrag['rows'] = [];
-  const tdsTcs: TdsTcsFrag['rows'] = [];
-  const seenPayments = new Set<string>();
+  const tdsTcs: TdsTcsFrag['rows'] = [];  const seenPayments = new Set<string>();
 
   for (const binding of rows) {
-    const source = binding.rows.find((path) => getRows(json, path) !== undefined);
-    if (source === undefined) continue;
-    const list = getRows(json, source) ?? [];
+    const resolved = resolveRows(json, binding.rows, errors);
+    if (resolved === undefined) continue;
+    const source = resolved.path;
+    const list = resolved.rows;
     list.forEach((row, index) => {
       const base = `${source.replace(/\[\]$/, '')}[${index}]`;
       switch (binding.target) {
         case 'identity.banks': {
-          const accountNumber = upperAt(getPath(row, binding.fields.accountNumber), `${base}.${binding.fields.accountNumber}`, errors, DIGITS, 'account number');
-          const ifsc = upperAt(getPath(row, binding.fields.ifsc), `${base}.${binding.fields.ifsc}`, errors, IFSC, 'IFSC');
+          const accountValue = getPath(row, binding.fields.accountNumber);
+          const ifscValue = getPath(row, binding.fields.ifsc);
+          if (!requirePresent(accountValue, `${base}.${binding.fields.accountNumber}`, errors)) return;
+          if (!requirePresent(ifscValue, `${base}.${binding.fields.ifsc}`, errors)) return;
+          const accountNumber = upperAt(accountValue, `${base}.${binding.fields.accountNumber}`, errors, DIGITS, 'account number');
+          const ifsc = upperAt(ifscValue, `${base}.${binding.fields.ifsc}`, errors, IFSC, 'IFSC');
           if (accountNumber === undefined || ifsc === undefined) return;
           const bankNameValue = getPath(row, binding.fields.bankName);
           const bankName = typeof bankNameValue === 'string' ? bankNameValue.trim() : undefined;
@@ -278,12 +368,16 @@ export function mapPrefill(json: unknown): MapPrefillResult {
           return;
         }
         case 'taxPayments': {
-          const date = textAt(getPath(row, binding.fields.date), `${base}.${binding.fields.date}`, errors, ISO_DATE, 'date');
+          const dateValue = getPath(row, binding.fields.date);
+          const amountValue = getPath(row, binding.fields.amount);
+          if (!requirePresent(dateValue, `${base}.${binding.fields.date}`, errors)) return;
+          if (!requirePresent(amountValue, `${base}.${binding.fields.amount}`, errors)) return;
+          const date = textAt(dateValue, `${base}.${binding.fields.date}`, errors, ISO_DATE, 'date');
           if (date !== undefined && !isRealDate(date)) {
-            errors.push(`${base}.${binding.fields.date}: date "${String(getPath(row, binding.fields.date))}" is not a real ISO date`);
+            errors.push(`${base}.${binding.fields.date}: date "${String(dateValue)}" is not a real ISO date`);
             return;
           }
-          const amount = moneyAt(getPath(row, binding.fields.amount), `${base}.${binding.fields.amount}`, errors);
+          const amount = moneyAt(amountValue, `${base}.${binding.fields.amount}`, errors);
           if (date === undefined || amount === undefined) return;
           const bsrCodeValue = getPath(row, binding.fields.bsrCode);
           const bsrCode = bsrCodeValue === undefined
@@ -310,26 +404,50 @@ export function mapPrefill(json: unknown): MapPrefillResult {
         case 'tdsOther':
         case 'tcs': {
           const tanValue = getPath(row, binding.fields.tan);
-          const tan = tanValue === undefined
+          if (!requirePresent(tanValue, `${base}.${binding.fields.tan}`, errors)) return;
+          const tan = upperAt(tanValue, `${base}.${binding.fields.tan}`, errors, TAN, 'TAN');
+          if (tan === undefined) return;
+          const preferredValue = getPath(row, binding.fields.amount);
+          const fallbackValue = binding.fields.amountFallback === undefined
             ? undefined
-            : upperAt(tanValue, `${base}.${binding.fields.tan}`, errors, TAN, 'TAN');
-          if (binding.fields.tan !== undefined && tanValue !== undefined && tan === undefined) return;
-          const preferred = moneyAt(getPath(row, binding.fields.amount), `${base}.${binding.fields.amount}`, errors);
+            : getPath(row, binding.fields.amountFallback);
+          if (!requirePresent(preferredValue, `${base}.${binding.fields.amount}`, errors)
+            && (binding.fields.amountFallback === undefined
+              || !requirePresent(fallbackValue, `${base}.${binding.fields.amountFallback}`, errors))) {
+            return;
+          }
+          const preferred = moneyAt(preferredValue, `${base}.${binding.fields.amount}`, errors);
           const fallback = binding.fields.amountFallback === undefined
             ? undefined
-            : moneyAt(getPath(row, binding.fields.amountFallback), `${base}.${binding.fields.amountFallback}`, errors);
+            : moneyAt(fallbackValue, `${base}.${binding.fields.amountFallback}`, errors);
           const amount = preferred ?? fallback;
           if (amount === undefined) {
             errors.push(`${base}: credit amount is missing`);
             return;
           }
-          const rowOut = {
-            kind: binding.target === 'tcs' ? ('tcs' as const) : ('tds' as const),
-            head: binding.target === 'tdsSalary' ? ('salary' as const) : ('other' as const),
+          const nameValue = binding.fields.deductorName === undefined
+            ? undefined
+            : getPath(row, binding.fields.deductorName);
+          const deductorName = typeof nameValue === 'string' && nameValue.trim() !== ''
+            ? nameValue.trim()
+            : undefined;
+          const grossAmount = binding.fields.grossAmount === undefined
+            ? undefined
+            : moneyAt(getPath(row, binding.fields.grossAmount), `${base}.${binding.fields.grossAmount}`, errors);
+          const deductedAmount = binding.fields.deductedAmount === undefined
+            ? undefined
+            : moneyAt(getPath(row, binding.fields.deductedAmount), `${base}.${binding.fields.deductedAmount}`, errors);
+          const rowOut: TdsTcsFrag['rows'][number] = {
+            kind: binding.target === 'tcs' ? 'tcs' : 'tds',
+            head: binding.target === 'tdsSalary' ? 'salary' : 'other',
+            deductorTan: tan,
             amount,
-            source: 'prefill' as const,
+            source: 'prefill',
           };
-          tdsTcs.push(tan === undefined ? rowOut : { ...rowOut, deductorTan: tan });
+          if (deductorName !== undefined) rowOut.deductorName = deductorName;
+          if (grossAmount !== undefined) rowOut.grossAmount = grossAmount;
+          if (deductedAmount !== undefined) rowOut.deductedAmount = deductedAmount;
+          tdsTcs.push(rowOut);
           return;
         }
         default:

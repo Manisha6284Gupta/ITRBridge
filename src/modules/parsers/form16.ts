@@ -53,7 +53,7 @@ async function readLines(buf: ArrayBuffer): Promise<Line[]> {
   return lines;
 }
 
-const MONEY = /^-?[\d,]+(?:\.\d{1,2})?$/;
+const MONEY = /^\(?-?[\d,]+(?:\.\d{1,2})?\)?$/;
 const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
 const AY_RE = /^(20\d{2})-(\d{2})$/;
 
@@ -79,12 +79,17 @@ function labelLine(lines: Line[], pattern: RegExp): { index: number; label: Cell
 function labelAmount(lines: Line[], pattern: RegExp): number | undefined {
   const hit = labelLine(lines, pattern);
   if (!hit) return undefined;
-  const page = lines[hit.index].page;
+  return amountNear(lines, hit.index);
+}
+
+/** Money on the nearest row to a located label (rightmost money = deductible column). */
+function amountNear(lines: Line[], index: number): number | undefined {
+  const page = lines[index].page;
   const candidates: Array<{ line: Line; distance: number; below: boolean }> = [];
-  for (let i = Math.max(0, hit.index - 2); i <= Math.min(lines.length - 1, hit.index + 2); i += 1) {
+  for (let i = Math.max(0, index - 2); i <= Math.min(lines.length - 1, index + 2); i += 1) {
     if (lines[i].page !== page) continue;
     if (lines[i].cells.some((cell) => isMoney(cell.text))) {
-      candidates.push({ line: lines[i], distance: Math.abs(i - hit.index), below: i > hit.index });
+      candidates.push({ line: lines[i], distance: Math.abs(i - index), below: i > index });
     }
   }
   if (candidates.length === 0) return undefined;
@@ -95,6 +100,18 @@ function labelAmount(lines: Line[], pattern: RegExp): number | undefined {
     .filter((cell) => isMoney(cell.text))
     .sort((a, b) => a.x - b.x);
   return moneyPaise(cells[cells.length - 1].text);
+}
+
+/**
+ * Letter-spaced labels ("A m o u n t of any other exemption") break normal
+ * matching; compare whitespace-collapsed lowercase text instead.
+ */
+function compactLabelAmount(lines: Line[], compactNeedle: string): number | undefined {
+  for (const [index, line] of lines.entries()) {
+    const cell = line.cells.find((entry) => entry.text.replace(/\s+/g, '').toLowerCase().startsWith(compactNeedle));
+    if (cell) return amountNear(lines, index);
+  }
+  return undefined;
 }
 
 /** The employer's printed name: the first text row under its label, left column. */
@@ -208,18 +225,44 @@ export function section10(lines: Line[], warnings: string[]): Section10 {
     commuted: labelAmount(lines, /commuted value of pension/i),
     leave: labelAmount(lines, /cash equivalent of leave salary encashment/i),
     hra: labelAmount(lines, /house rent allowance/i),
-    // 2(f) is the break-up placeholder; some layouts print its amount, some only 2(g).
-    otherExemption: labelAmount(lines, /^amount of any other exemption/i),
+    // 2(f) is the break-up placeholder; some layouts letter-space the label.
+    otherExemption: labelAmount(lines, /^amount of any other exemption/i)
+      ?? compactLabelAmount(lines, 'amountofanyotherexemption'),
     other: labelAmount(lines, /total amount of any other exemption under section 10/i),
   };
-  const retirementParts = [parts.gratuity, parts.commuted, parts.leave];
+  const retirementPatterns = {
+    gratuity: /death-cum-retirement gratuity/i,
+    commuted: /commuted value of pension/i,
+    leave: /cash equivalent of leave salary encashment/i,
+  } as const;
+  const retirementKeys = ['gratuity', 'commuted', 'leave'] as const;
+  const labelPrinted = (pattern: RegExp): boolean => labelLine(lines, pattern) !== null;
+  const unreadable = retirementKeys.filter(
+    (key) => labelPrinted(retirementPatterns[key]) && parts[key] === undefined,
+  );
   let retirement: number | undefined;
-  if (retirementParts.every((value): value is number => value !== undefined)) {
-    retirement = retirementParts[0] + retirementParts[1] + retirementParts[2];
-  } else {
+  if (unreadable.length > 0) {
     warnings.push(
-      'Section 10 retirement-exemption lines (10(10)/10(10A)/10(10AA)) could not all be read - retirement exemptions stay unavailable; confirm the certificate.',
+      `Section 10 retirement-exemption line(s) printed but unreadable (${unreadable.join(', ')}) - retirement exemptions stay unavailable; confirm the certificate.`,
     );
+  } else if (retirementKeys.some((key) => parts[key] === undefined)) {
+    // A layout that omits a zero line: accept 0 only when the printed total closes.
+    const allowancesKnown = parts.lta !== undefined && parts.hra !== undefined && parts.other !== undefined;
+    const tentative = retirementKeys.reduce<number>((sum, key) => sum + (parts[key] ?? 0), 0);
+    const closed = allowancesKnown
+      && tentative + (parts.lta as number) + (parts.hra as number) + (parts.other as number) === total;
+    if (closed) {
+      retirement = tentative;
+      warnings.push(
+        'Section 10 retirement line(s) not printed - treated as 0 because the printed exemption total closes arithmetically.',
+      );
+    } else {
+      warnings.push(
+        'Section 10 retirement-exemption lines (10(10)/10(10A)/10(10AA)) could not all be read - retirement exemptions stay unavailable; confirm the certificate.',
+      );
+    }
+  } else {
+    retirement = retirementKeys.reduce<number>((sum, key) => sum + (parts[key] as number), 0);
   }
   let allowances: number | undefined;
   if (retirement !== undefined) {
@@ -283,6 +326,11 @@ function partA(lines: Line[]): { tds?: number; salaryByQuarter: number[]; warnin
     };
   }
   return { tds: total[1], salaryByQuarter: quarters.map((amounts) => amounts[0]), warnings: [] };
+}
+
+/** Part B 1(e): salary reported from other employer(s) — this parser reads one certificate only. */
+export function otherEmployerSalary(lines: Line[]): number | undefined {
+  return labelAmount(lines, /reported total amount of salary received from other employer/i);
 }
 
 /**
@@ -357,8 +405,7 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
   const reportedHouseProperty = labelAmount(lines, /income \(or admissible loss\) from house property reported/i);
   if (reportedHouseProperty === undefined) {
     warnings.push('Part B line 7(a) (house-property income offered for TDS) could not be read - confirm the certificate.');
-  }
-  const reportedOtherSources = labelAmount(lines, /income under the head other sources offered for tds/i);
+  }  const reportedOtherSources = labelAmount(lines, /income under the head other sources offered for tds/i);
   if (reportedOtherSources === undefined) {
     warnings.push('Part B line 7(b) (other-sources income offered for TDS) could not be read - confirm the certificate.');
   }
@@ -370,6 +417,13 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
     && reportedHouseProperty + reportedOtherSources !== reportedTotal) {
     warnings.push(
       `Part B other-income lines (${reportedHouseProperty + reportedOtherSources} paise) do not match the printed total (${reportedTotal} paise) - confirm the certificate.`,
+    );
+  }
+
+  const otherEmployer = otherEmployerSalary(lines);
+  if ((otherEmployer ?? 0) > 0) {
+    warnings.push(
+      `Part B line 1(e) reports salary from other employer(s) (${otherEmployer} paise) - this certificate covers one employer; aggregate all Form 16s manually before filing.`,
     );
   }
 
