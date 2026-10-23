@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Compiles data/profiles/*.yaml into src/modules/parsers/profiles.gen.json.
-// The YAML files are the single source; re-running this script must produce a
-// byte-identical artifact (committed, drift-gated by `npm test`'s loader
-// validation). Vouchers are dropped: ITRBridge books no ledgers.
+// The YAML files are the single source; re-run this script after any YAML edit
+// and commit both (the generated file is what the loader validates at runtime).
+// Vouchers are dropped: ITRBridge books no ledgers.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
