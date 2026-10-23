@@ -19,7 +19,7 @@ Money-affecting rows (marked 💰) must be closed before any screen shows a fina
 | D8 | Browser PDF-worker configuration | Tests run in Node (pdf.js fake worker); the upload UI must set the worker | UI wiring | UI/plugin-era task | OPEN |
 | D9 | `TaxPaymentsFrag` reconciliation of `tds`/`tcs` contract fields | `NormalizedIncome.tds/tcs` currently exist only for the mixed-presumptive warning condition | contract hygiene | Task 11 | OPEN |
 | D10 | Normalizer must derive `deductionsOld['80tta_ttb']` (savings/FD split) | The engine cannot see the savings/FD split; the normalizer owns the derivation (Task 5 rule). Form 16 supplies the printed 80TTA/TTB amount when present | 💰 old-regime tax | Task 11/24 | OPEN |
-| D11 | Form 16 line 7(a)/7(b) treatment at assembly | Part B reports house-property/other-sources income already offered for TDS; whether the assembled income should include these numbers (or rely on user inputs) is an assembly decision, so they are parsed and exposed but not wired | 💰 total income | Task 24 assembly | OPEN |
+| D11 | Form 16 line 7(a)/7(b) treatment at assembly | Part B reports house-property/other-sources income already offered for TDS. **Owned explicitly by Task 24** (plan amended 2026-10-23): `mapForm16Income` surfaces them as `reported`; the orchestrator includes them only when that head is otherwise absent, and warns loudly on a possible double count. Fixture-level test required in Task 24's e2e | 💰 total income | Task 24 (explicit) | OPEN |
 
 Closed rows stay for history:
 
