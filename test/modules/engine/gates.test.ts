@@ -1,0 +1,205 @@
+// Task 8: form eligibility gates — the form-selector decision procedure
+// (itr-wala references/form-selector.md, AY 2026-27), hand-ruled where the
+// oracle has no values (agri ₹5,000 carve-out, 44AD cash-share caps).
+import { describe, expect, it } from 'vitest';
+import { selectForm, type GateInput } from '../../../src/modules/engine/gates';
+import { computeCG } from '../../../src/modules/engine/capitalGains';
+import type { CGRow } from '../../../src/modules/types';
+
+const base: Omit<GateInput, 'capitalGains'> = {
+  salary: 10_000_000, // ₹1,00,000
+  dividend: 0,
+  otherIncome: 0,
+  houseProperty: 0,
+  housePropertyNew: 0,
+  deductionsOld: {},
+  specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+  agricultural: 0,
+  bflLoss: 0,
+  capitalLossBf: 0,
+  presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+  fnoTurnover: 0,
+  intradayTurnover: 0,
+  hpCount: 1,
+  totalIncome: 10_000_000,
+};
+
+const gate = (over: Partial<Omit<GateInput, 'capitalGains'>> & { cgRows?: CGRow[] }): GateInput => {
+  const { cgRows = [], ...rest } = over;
+  return { ...base, ...rest, capitalGains: computeCG(cgRows) };
+};
+
+/** CG row shorthand in paise: a gain becomes sale, a loss becomes cost. */
+const cg = (kind: CGRow['kind'], net: number): CGRow => ({
+  kind,
+  sale: net >= 0 ? net : 0,
+  cost: net >= 0 ? 0 : -net,
+  expenses: 0,
+});
+
+const formOf = (g: GateInput): string => {
+  const r = selectForm(g);
+  if ('error' in r) throw new Error(`unexpected error: ${r.error.join('; ')}`);
+  return r.form;
+};
+
+describe('selectForm — ITR-1 eligibility', () => {
+  it('salary-only within ₹50L → ITR-1', () => {
+    expect(formOf(gate({}))).toBe('ITR-1');
+  });
+
+  it('total income above ₹50L → ITR-2', () => {
+    expect(formOf(gate({ totalIncome: 5_000_000_100 }))).toBe('ITR-2');
+  });
+
+  it('112A exactly ₹1,25,000 with no loss → ITR-1 (the carve-out)', () => {
+    expect(formOf(gate({ cgRows: [cg('112a', 12_500_000)] }))).toBe('ITR-1');
+  });
+
+  it('112A one paisa above ₹1,25,000 → ITR-2', () => {
+    expect(formOf(gate({ cgRows: [cg('112a', 12_500_001)] }))).toBe('ITR-2');
+  });
+
+  it('any 111A STCG → ITR-2', () => {
+    expect(formOf(gate({ cgRows: [cg('111a', 1)] }))).toBe('ITR-2');
+  });
+
+  it('s.112 LTCG → ITR-2', () => {
+    expect(formOf(gate({ cgRows: [cg('112', 10_000)] }))).toBe('ITR-2');
+  });
+
+  it('slab-rate STCG → ITR-2', () => {
+    expect(formOf(gate({ stcgSlab: 5_000 }))).toBe('ITR-2');
+  });
+
+  it('current-year capital loss (negative row) → ITR-2 even under the carve-out amount', () => {
+    expect(formOf(gate({ cgRows: [cg('112a', 12_500_000), cg('111a', -1_000)] }))).toBe('ITR-2');
+  });
+
+  it('brought-forward capital loss → ITR-2', () => {
+    expect(formOf(gate({ capitalLossBf: 1 }))).toBe('ITR-2');
+  });
+
+  it('brought-forward business loss with no business head → ITR-2, never ITR-1', () => {
+    expect(formOf(gate({ bflLoss: 1 }))).toBe('ITR-2');
+  });
+
+  it('two house properties → ITR-2', () => {
+    expect(formOf(gate({ hpCount: 2 }))).toBe('ITR-2');
+  });
+
+  it('VDA income → ITR-2', () => {
+    expect(formOf(gate({ specialPlus: { ...base.specialPlus, vda: 1_000 } }))).toBe('ITR-2');
+  });
+
+  it('lottery/game-show winnings → ITR-2', () => {
+    expect(formOf(gate({ specialPlus: { ...base.specialPlus, winnings: 1_000 } }))).toBe('ITR-2');
+  });
+
+  it('manual disqualifiers (foreign assets) → ITR-2', () => {
+    expect(formOf(gate({ disqualifiers: ['foreign_assets'] }))).toBe('ITR-2');
+  });
+
+  it('agricultural income up to ₹5,000 stays ITR-1', () => {
+    expect(formOf(gate({ agricultural: 500_000 }))).toBe('ITR-1');
+  });
+
+  it('agricultural income above ₹5,000 is out of scope (partial integration)', () => {
+    const r = selectForm(gate({ agricultural: 500_100 }));
+    expect('error' in r).toBe(true);
+  });
+});
+
+describe('selectForm — business head', () => {
+  it('intraday-only → ITR-3 (speculative business)', () => {
+    expect(formOf(gate({ intradayTurnover: 100_000 }))).toBe('ITR-3');
+  });
+
+  it('F&O presumptive-eligible within caps → ITR-4', () => {
+    expect(
+      formOf(
+        gate({
+          fnoTurnover: 1_000_000,
+          presumptive: { applicable: true, section: '44AD', turnover: 1_000_000, profit: 80_000, cashShare: 0 },
+        }),
+      ),
+    ).toBe('ITR-4');
+  });
+
+  it('F&O + 111A → ITR-3', () => {
+    expect(
+      formOf(
+        gate({
+          fnoTurnover: 1_000_000,
+          presumptive: { applicable: true, section: '44AD', turnover: 1_000_000, profit: 80_000, cashShare: 0 },
+          cgRows: [cg('111a', 10_000)],
+        }),
+      ),
+    ).toBe('ITR-3');
+  });
+
+  it('CG + F&O → ITR-3 (legal: ITR-3 covers everything ITR-2 does)', () => {
+    expect(formOf(gate({ fnoTurnover: 2_000_000, cgRows: [cg('112', 10_000)] }))).toBe('ITR-3');
+  });
+
+  it('presumptive above ₹50L total income → ITR-3', () => {
+    expect(
+      formOf(
+        gate({
+          totalIncome: 5_000_000_100,
+          presumptive: { applicable: true, section: '44AD', turnover: 1_000_000, profit: 80_000, cashShare: 0 },
+        }),
+      ),
+    ).toBe('ITR-3');
+  });
+
+  it('44AD: cash receipts ≤5%% keep the ₹3Cr cap', () => {
+    expect(
+      formOf(
+        gate({
+          presumptive: { applicable: true, section: '44AD', turnover: 25_000_000_000, profit: 1_500_000_000, cashShare: 1_000_000_000 },
+        }),
+      ),
+    ).toBe('ITR-4');
+  });
+
+  it('44AD: cash receipts above 5%% drop the cap to ₹2Cr → ITR-3 above it', () => {
+    expect(
+      formOf(
+        gate({
+          presumptive: { applicable: true, section: '44AD', turnover: 25_000_000_000, profit: 1_500_000_000, cashShare: 2_000_000_000 },
+        }),
+      ),
+    ).toBe('ITR-3');
+  });
+
+  it('44ADA above ₹75L turnover → ITR-3', () => {
+    expect(
+      formOf(
+        gate({
+          presumptive: { applicable: true, section: '44ADA', turnover: 7_500_000_100, profit: 500_000_000, cashShare: 0 },
+        }),
+      ),
+    ).toBe('ITR-3');
+  });
+
+  it('presumptive eligibility without a section is not assumed → ITR-3', () => {
+    expect(formOf(gate({ presumptive: { applicable: true, turnover: 1_000_000, profit: 80_000, cashShare: 0 } }))).toBe('ITR-3');
+  });
+
+  it('B/F loss with presumptive business → ITR-3, never ITR-4', () => {
+    expect(
+      formOf(
+        gate({
+          bflLoss: 1,
+          presumptive: { applicable: true, section: '44AD', turnover: 1_000_000, profit: 80_000, cashShare: 0 },
+        }),
+      ),
+    ).toBe('ITR-3');
+  });
+
+  it('combined F&O + intraday turnover at ₹1Cr → audit error, not a form', () => {
+    const r = selectForm(gate({ fnoTurnover: 6_000_000_000, intradayTurnover: 4_000_000_000 }));
+    expect('error' in r).toBe(true);
+  });
+});
