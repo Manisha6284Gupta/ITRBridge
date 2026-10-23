@@ -139,13 +139,14 @@ Checks: `filed on due date → all zero` only holds when the advance/self-assess
 
 **Files:** Create `src/modules/engine/gates.ts`, `test/modules/engine/gates.test.ts`.
 
-**Interfaces:** `selectForm(income: NormalizedIncome & { fnoTurnover: number; intradayTurnover: number; capitalGains: CGResult; hpCount: number; disqualifiers?: string[] }): { form: 'ITR-1'|'ITR-2'|'ITR-3'|'ITR-4'; reasons: string[] } | { error: string[] }` (`disqualifiers` = UI/manual answers only derivable by asking: foreign assets/RSU held, directorship, unlisted shares, 194N; `hpCount` = house-property count, manual input — >1 HP disqualifies ITR-1/4).
+**Interfaces (amended 2026-10-23, execution-verified):** `selectForm(income: NormalizedIncome & { fnoTurnover: number; intradayTurnover: number; capitalGains: CGResult; hpCount: number; totalIncome: number; disqualifiers?: string[] }): { form: 'ITR-1'|'ITR-2'|'ITR-3'|'ITR-4'; reasons: string[] } | { error: string[] }` (`disqualifiers` = UI/manual answers only derivable by asking: foreign assets/RSU held, directorship, unlisted shares, 194N; `hpCount` = house-property count, manual input — >1 HP disqualifies ITR-1/4; `totalIncome` = the selected regime's engine `taxableTotal`, paise — the cascade's ₹50L test needs it and NormalizedIncome does not carry a computed total; `capitalGains` = `computeCG` over the same rows as `specialPlus`).
+Hand-ruled additions (no oracle values): agricultural income ≤ ₹5,000 stays ITR-1/4, above → loud out-of-scope error (partial integration unmodelled); ITR-4 presumptive caps = 44AD ₹3 Cr when cash receipts ≤5% of turnover else ₹2 Cr, 44ADA ₹75 L. Residency (NR/RNOR) is rejected upstream by the UI — the engine is resident-only.
 
 **Ordered cascade (verbatim form-selector.md decision procedure — stop at first hit):**
 1. Any B/F loss (`bflLoss`, `capitalLossBf`) ⇒ not ITR-1/4.
 2. `fnoTurnover + intradayTurnover` ≥ ₹1 Cr ⇒ error (audit — out of scope).
-3. Business head present (`presumptive.applicable`, `fnoTurnover > 0`, `intradayTurnover > 0`): presumptive-eligible AND total income ≤ ₹50L AND no ITR-4 disqualifier (111A / non-112A CG / capital loss / foreign / directorship / unlisted) ⇒ **ITR-4**; anything else ⇒ **ITR-3** (intraday = speculative business; F&O = non-speculative).
-4. No business: any ITR-1 disqualifier (`bflLoss` without a business head — CYLA business buckets never fire on ITR-1/4; any 111A STCG; gains other than the 112A carve-out; any capital loss, current or B/F incl. `capitalLossBf`; `hpCount > 1`; total income > ₹50L; `disqualifiers[]` non-empty) ⇒ **ITR-2**.
+3. Business head present (`presumptive.applicable`, `fnoTurnover > 0`, `intradayTurnover > 0`): presumptive-eligible (within the caps above) AND total income ≤ ₹50L AND no ITR-4 disqualifier (any 111A / non-112A CG / slab CG / capital loss / VDA / winnings / B/F loss / foreign / directorship / unlisted / 194N / >1 HP) ⇒ **ITR-4**; anything else ⇒ **ITR-3** (intraday = speculative business; F&O = non-speculative). Note: Point 2's "both CG and F&O → hard-error" risk line is superseded by this task's own test list — the reference (form-selector L42-44) makes CG + F&O a legal **ITR-3**; no hard-error.
+4. No business: any ITR-1 disqualifier (the same list) ⇒ **ITR-2**.
 5. Else **ITR-1**.
 112A carve-out applies ONLY when 112A total ≤ ₹1,25,000 (12,500,000 paise) AND no capital loss — those users stay in ITR-1/ITR-4, never needlessly pushed to ITR-2 (form-selector L23/L85).
 
