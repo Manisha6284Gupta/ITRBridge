@@ -171,6 +171,14 @@
     {
       "id": "relief_89",
       "description": "s.89(1) relief transcribed from Form 10E."
+    },
+    {
+      "id": "surcharge_cg_112a_relief",
+      "description": "Taxable just above ₹50L WITH 112A above the ₹1.25L exemption: total-measure marginal relief shrinks by in_ti (not taxable)."
+    },
+    {
+      "id": "surcharge_dividend_cap",
+      "description": "Dividend plus salary crossing ₹2Cr inclusively, 112A present: 25% excl tier, 15% cap with dividend top-slab attribution, excl-measure relief."
     }
   ],
   "cases": [
@@ -7993,6 +8001,427 @@
           "old_total": 226167,
           "recommended_regime": "new",
           "savings": 174372,
+          "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
+        }
+      }
+    },
+    {
+      "id": "surcharge_cg_112a_relief",
+      "note": "Taxable just above ₹50L WITH 112A above the ₹1.25L exemption: total-measure marginal relief shrinks by in_ti (not taxable).",
+      "today": "2026-10-23",
+      "input": {
+        "financial_year": "2025-26",
+        "purpose": "return",
+        "regime": "both",
+        "age_category": "regular",
+        "residential_status": "resident",
+        "due_date": "2026-07-31",
+        "filing_date": "2026-07-28",
+        "income": {
+          "salary": {
+            "gross": 4900000
+          },
+          "capital_gains": {
+            "ltcg_112a": 200000
+          }
+        }
+      },
+      "expected": {
+        "fy": "2025-26",
+        "ay": "2026-27",
+        "tax_year": null,
+        "act": "Income-tax Act, 1961",
+        "purpose": "return",
+        "sections": {
+          "rebate": "87A",
+          "regime": "115BAC",
+          "return": "139",
+          "advance_tax": "211",
+          "late_interest": "234A",
+          "advance_interest": "234B",
+          "deferment_interest": "234C",
+          "late_fee": "234F",
+          "round_income": "288A",
+          "round_tax": "288B"
+        },
+        "engine_version": "1.3.0",
+        "new": {
+          "regime": "new",
+          "age_category": "regular",
+          "basic_exemption": 400000,
+          "heads": {
+            "salary": {
+              "gross": 4900000,
+              "exempt_retirement": 0,
+              "exempt_allowances": 0,
+              "standard_deduction": 75000,
+              "professional_tax": 0,
+              "net": 4825000
+            },
+            "house_property": {
+              "income": 0,
+              "properties": []
+            },
+            "capital_gains": {
+              "stcg_111a": 0,
+              "ltcg_112a": 200000,
+              "ltcg_other": 0,
+              "stcg_slab": 0,
+              "vda": 0
+            },
+            "other_sources": {
+              "savings_interest": 0,
+              "fd_interest": 0,
+              "dividends": 0,
+              "family_pension": 0,
+              "other": 0,
+              "winnings": 0,
+              "deduction_57iia": 0,
+              "total": 0
+            },
+            "business_presumptive": 0
+          },
+          "gross_total_income": 5025000,
+          "deductions": {},
+          "deductions_total": 0,
+          "total_income": 5025000,
+          "tax": {
+            "slab_income": 4825000,
+            "slab_tax": 1027500,
+            "special": [
+              {
+                "section": "s.112A LTCG (equity)",
+                "income": 200000,
+                "taxable": 75000,
+                "rate": 0.125,
+                "tax": 9375
+              }
+            ],
+            "special_tax": 9375,
+            "rebate_87a": 0,
+            "marginal_relief_87a": 0,
+            "tax_after_rebate": 1036875,
+            "surcharge_rate": 0.1,
+            "surcharge": 103688,
+            "surcharge_marginal_relief": 86013,
+            "cess": 42182,
+            "relief_89": 0,
+            "total_tax_liability": 1096730
+          },
+          "warnings": [
+            "Surcharge marginal relief computed on a proportional income mix at the threshold - cross-check with the portal utility."
+          ],
+          "interest_and_fees": {
+            "234A": 0,
+            "234B": 43868,
+            "234C": 55382,
+            "234F": 0,
+            "assumptions": [
+              "TDS treated as reducing advance-tax liability (s.209).",
+              "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
+            ],
+            "net_payable_before_interest": 1096730,
+            "total_interest_and_fee": 99250,
+            "final_payable_or_refund": 1195980
+          }
+        },
+        "old": {
+          "regime": "old",
+          "age_category": "regular",
+          "basic_exemption": 250000,
+          "heads": {
+            "salary": {
+              "gross": 4900000,
+              "exempt_retirement": 0,
+              "exempt_allowances": 0,
+              "standard_deduction": 50000,
+              "professional_tax": 0,
+              "net": 4850000
+            },
+            "house_property": {
+              "income": 0,
+              "properties": []
+            },
+            "capital_gains": {
+              "stcg_111a": 0,
+              "ltcg_112a": 200000,
+              "ltcg_other": 0,
+              "stcg_slab": 0,
+              "vda": 0
+            },
+            "other_sources": {
+              "savings_interest": 0,
+              "fd_interest": 0,
+              "dividends": 0,
+              "family_pension": 0,
+              "other": 0,
+              "winnings": 0,
+              "deduction_57iia": 0,
+              "total": 0
+            },
+            "business_presumptive": 0
+          },
+          "gross_total_income": 5050000,
+          "deductions": {},
+          "deductions_total": 0,
+          "total_income": 5050000,
+          "tax": {
+            "slab_income": 4850000,
+            "slab_tax": 1267500,
+            "special": [
+              {
+                "section": "s.112A LTCG (equity)",
+                "income": 200000,
+                "taxable": 75000,
+                "rate": 0.125,
+                "tax": 9375
+              }
+            ],
+            "special_tax": 9375,
+            "rebate_87a": 0,
+            "marginal_relief_87a": 0,
+            "tax_after_rebate": 1276875,
+            "surcharge_rate": 0.1,
+            "surcharge": 127688,
+            "surcharge_marginal_relief": 92341,
+            "cess": 52489,
+            "relief_89": 0,
+            "total_tax_liability": 1364710
+          },
+          "warnings": [
+            "Surcharge marginal relief computed on a proportional income mix at the threshold - cross-check with the portal utility."
+          ],
+          "interest_and_fees": {
+            "234A": 0,
+            "234B": 54588,
+            "234C": 68916,
+            "234F": 0,
+            "assumptions": [
+              "TDS treated as reducing advance-tax liability (s.209).",
+              "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
+            ],
+            "net_payable_before_interest": 1364710,
+            "total_interest_and_fee": 123504,
+            "final_payable_or_refund": 1488210
+          }
+        },
+        "comparison": {
+          "new_total": 1195980,
+          "old_total": 1488214,
+          "recommended_regime": "new",
+          "savings": 292234,
+          "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
+        }
+      }
+    },
+    {
+      "id": "surcharge_dividend_cap",
+      "note": "Dividend plus salary crossing ₹2Cr inclusively, 112A present: 25% excl tier, 15% cap with dividend top-slab attribution, excl-measure relief.",
+      "today": "2026-10-23",
+      "input": {
+        "financial_year": "2025-26",
+        "purpose": "return",
+        "regime": "both",
+        "age_category": "regular",
+        "residential_status": "resident",
+        "due_date": "2026-07-31",
+        "filing_date": "2026-07-28",
+        "income": {
+          "salary": {
+            "gross": 25000000
+          },
+          "other_sources": {
+            "dividends": 1000000
+          },
+          "capital_gains": {
+            "ltcg_112a": 300000
+          }
+        }
+      },
+      "expected": {
+        "fy": "2025-26",
+        "ay": "2026-27",
+        "tax_year": null,
+        "act": "Income-tax Act, 1961",
+        "purpose": "return",
+        "sections": {
+          "rebate": "87A",
+          "regime": "115BAC",
+          "return": "139",
+          "advance_tax": "211",
+          "late_interest": "234A",
+          "advance_interest": "234B",
+          "deferment_interest": "234C",
+          "late_fee": "234F",
+          "round_income": "288A",
+          "round_tax": "288B"
+        },
+        "engine_version": "1.3.0",
+        "new": {
+          "regime": "new",
+          "age_category": "regular",
+          "basic_exemption": 400000,
+          "heads": {
+            "salary": {
+              "gross": 25000000,
+              "exempt_retirement": 0,
+              "exempt_allowances": 0,
+              "standard_deduction": 75000,
+              "professional_tax": 0,
+              "net": 24925000
+            },
+            "house_property": {
+              "income": 0,
+              "properties": []
+            },
+            "capital_gains": {
+              "stcg_111a": 0,
+              "ltcg_112a": 300000,
+              "ltcg_other": 0,
+              "stcg_slab": 0,
+              "vda": 0
+            },
+            "other_sources": {
+              "savings_interest": 0,
+              "fd_interest": 0,
+              "dividends": 1000000,
+              "family_pension": 0,
+              "other": 0,
+              "winnings": 0,
+              "deduction_57iia": 0,
+              "total": 1000000
+            },
+            "business_presumptive": 0
+          },
+          "gross_total_income": 26225000,
+          "deductions": {},
+          "deductions_total": 0,
+          "total_income": 26225000,
+          "tax": {
+            "slab_income": 25925000,
+            "slab_tax": 7357500,
+            "special": [
+              {
+                "section": "s.112A LTCG (equity)",
+                "income": 300000,
+                "taxable": 175000,
+                "rate": 0.125,
+                "tax": 21875
+              }
+            ],
+            "special_tax": 21875,
+            "rebate_87a": 0,
+            "marginal_relief_87a": 0,
+            "tax_after_rebate": 7379375,
+            "surcharge_rate": 0.25,
+            "surcharge": 1812656,
+            "surcharge_marginal_relief": 0,
+            "cess": 367681,
+            "relief_89": 0,
+            "total_tax_liability": 9559710
+          },
+          "warnings": [
+            "Surcharge: dividend income attributed top-slab tax for the 15% surcharge cap (approximation; verify for incomes above 2 crore)."
+          ],
+          "interest_and_fees": {
+            "234A": 0,
+            "234B": 382388,
+            "234C": 482759,
+            "234F": 0,
+            "assumptions": [
+              "TDS treated as reducing advance-tax liability (s.209).",
+              "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
+            ],
+            "net_payable_before_interest": 9559710,
+            "total_interest_and_fee": 865147,
+            "final_payable_or_refund": 10424860
+          }
+        },
+        "old": {
+          "regime": "old",
+          "age_category": "regular",
+          "basic_exemption": 250000,
+          "heads": {
+            "salary": {
+              "gross": 25000000,
+              "exempt_retirement": 0,
+              "exempt_allowances": 0,
+              "standard_deduction": 50000,
+              "professional_tax": 0,
+              "net": 24950000
+            },
+            "house_property": {
+              "income": 0,
+              "properties": []
+            },
+            "capital_gains": {
+              "stcg_111a": 0,
+              "ltcg_112a": 300000,
+              "ltcg_other": 0,
+              "stcg_slab": 0,
+              "vda": 0
+            },
+            "other_sources": {
+              "savings_interest": 0,
+              "fd_interest": 0,
+              "dividends": 1000000,
+              "family_pension": 0,
+              "other": 0,
+              "winnings": 0,
+              "deduction_57iia": 0,
+              "total": 1000000
+            },
+            "business_presumptive": 0
+          },
+          "gross_total_income": 26250000,
+          "deductions": {},
+          "deductions_total": 0,
+          "total_income": 26250000,
+          "tax": {
+            "slab_income": 25950000,
+            "slab_tax": 7597500,
+            "special": [
+              {
+                "section": "s.112A LTCG (equity)",
+                "income": 300000,
+                "taxable": 175000,
+                "rate": 0.125,
+                "tax": 21875
+              }
+            ],
+            "special_tax": 21875,
+            "rebate_87a": 0,
+            "marginal_relief_87a": 0,
+            "tax_after_rebate": 7619375,
+            "surcharge_rate": 0.25,
+            "surcharge": 1872656,
+            "surcharge_marginal_relief": 0,
+            "cess": 379681,
+            "relief_89": 0,
+            "total_tax_liability": 9871710
+          },
+          "warnings": [
+            "Surcharge: dividend income attributed top-slab tax for the 15% surcharge cap (approximation; verify for incomes above 2 crore)."
+          ],
+          "interest_and_fees": {
+            "234A": 0,
+            "234B": 394868,
+            "234C": 498515,
+            "234F": 0,
+            "assumptions": [
+              "TDS treated as reducing advance-tax liability (s.209).",
+              "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
+            ],
+            "net_payable_before_interest": 9871710,
+            "total_interest_and_fee": 893383,
+            "final_payable_or_refund": 10765090
+          }
+        },
+        "comparison": {
+          "new_total": 10424857,
+          "old_total": 10765093,
+          "recommended_regime": "new",
+          "savings": 340236,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }

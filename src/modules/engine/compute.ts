@@ -4,7 +4,7 @@
 // Integer math only: paise amounts, basis-point rates; s.288A/288B rounding is
 // nearest ₹10 (= 1,000 paise), half up. The committed golden snapshot proves
 // the port; on conflict the oracle wins, never a hand value.
-import type { NormalizedIncome, TaxResult } from '../types';
+import type { NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
 import {
   NEW_REGIME_SLABS_AY26,
   OLD_REGIME_SLABS,
@@ -176,7 +176,8 @@ interface SpecialBucket {
 
 /**
  * Surcharge on the (slab-tree / capped-15% CG / other-special) tax split plus
- * marginal relief; oracle compute_surcharge L504-581. Returns the NET surcharge.
+ * marginal relief; oracle compute_surcharge L504-581. Returns GROSS surcharge
+ * and marginal relief RAW (paise); the caller folds them at the display grid.
  * `slabIncome` is the post-deduction slab-side income recomputed AT the
  * threshold; taxes at the threshold are rebuilt from scaled incomes.
  */
@@ -189,7 +190,7 @@ function applySurcharge(
   slabs: Slab[],
   taxableTotal: number,
   exclIncome: number,
-): number {
+): { gross: number; relief: number } {
   const { rateBp, belowBp, threshold, measure } = tier;
   const apply = (slabAmt: number, cap15Amt: number, restAmt: number, rBp: number): number => {
     // Dividend sits in slab income; when the tier rate exceeds the 15% special
@@ -207,30 +208,37 @@ function applySurcharge(
   const surchargeRaw = apply(slabSideTax, cgTax, restTax, rateBp) - after;
 
   // Marginal relief: the taxpayer's mix recomputed AT the threshold. Total
-  // tiers shrink every bucket proportionally; exclusive tiers shrink only the
-  // excluded side while dividend/CG buckets stay constant.
+  // tiers shrink every bucket by its IN-TI amount (oracle L560-561, NOT by the
+  // taxable amount — differs whenever the 112A exemption or BE absorption made
+  // taxable ≠ in_ti); exclusive tiers shrink only the excluded side while
+  // dividend/CG buckets stay constant.
   let slabAtThr: number;
   let cap15AtThr: number;
   let restAtThr: number;
   if (measure === 'total') {
-    const scale = (income: number): number => mulRatio(income, threshold, taxableTotal);
-    slabAtThr = slabTax(scale(slabIncome), slabs);
-    cap15AtThr = buckets.filter((b) => b.cap15).reduce((a, b) => a + paiseMul(scale(b.taxable), b.rateBp), 0);
-    restAtThr = buckets.filter((b) => !b.cap15).reduce((a, b) => a + paiseMul(scale(b.taxable), b.rateBp), 0);
+    const excessAgg = taxableTotal - threshold;
+    const inTiShrink = (b: SpecialBucket): number => pos(b.taxable - mulRatio(b.inTi, excessAgg, taxableTotal));
+    slabAtThr = slabTax(mulRatio(slabIncome, threshold, taxableTotal), slabs);
+    cap15AtThr = buckets.filter((b) => b.cap15).reduce((a, b) => a + paiseMul(inTiShrink(b), b.rateBp), 0);
+    restAtThr = buckets.filter((b) => !b.cap15).reduce((a, b) => a + paiseMul(inTiShrink(b), b.rateBp), 0);
   } else {
-    const scale = (income: number): number => mulRatio(income, threshold, Math.max(1, exclIncome));
+    const den = Math.max(1, exclIncome);
+    const excessAgg = exclIncome - threshold;
+    const inTiShrink = (b: SpecialBucket): number => pos(b.taxable - mulRatio(b.inTi, excessAgg, den));
     const slabExcl = pos(slabIncome - dividends);
-    slabAtThr = slabTax(scale(slabExcl) + Math.min(dividends, slabIncome), slabs);
+    slabAtThr = slabTax(mulRatio(slabExcl, threshold, den) + Math.min(dividends, slabIncome), slabs);
     cap15AtThr = buckets.filter((b) => b.cap15).reduce((a, b) => a + paiseMul(b.taxable, b.rateBp), 0);
-    restAtThr = buckets.filter((b) => !b.cap15).reduce((a, b) => a + paiseMul(scale(b.taxable), b.rateBp), 0);
+    restAtThr = buckets.filter((b) => !b.cap15).reduce((a, b) => a + paiseMul(inTiShrink(b), b.rateBp), 0);
   }
   const taxAtThr = apply(slabAtThr, cap15AtThr, restAtThr, belowBp);
   const excess = measure === 'total' ? taxableTotal - threshold : exclIncome - threshold;
   const totalWithSurcharge = after + surchargeRaw;
+  // Gross and relief are returned RAW; the display fold happens once at the
+  // TaxResult boundary (round each separately, like the oracle's two fields).
   if (totalWithSurcharge > taxAtThr + excess) {
-    return Math.max(0, surchargeRaw - (totalWithSurcharge - (taxAtThr + excess)));
+    return { gross: surchargeRaw, relief: Math.min(totalWithSurcharge - (taxAtThr + excess), surchargeRaw) };
   }
-  return surchargeRaw;
+  return { gross: surchargeRaw, relief: 0 };
 }
 
 function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: RegimeKey): TaxResult {
@@ -381,12 +389,15 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
   const cgInTi = chosen.buckets.filter((b) => b.cap15).reduce((a, b) => a + b.inTi, 0);
   const exclIncome = pos(taxableTotal - dividends - cgInTi);
   const tier = surchargeTier(regime, taxableTotal, exclIncome);
-  const surchargeNet = tier === null
-    ? 0
+  const surcharge = tier === null
+    ? { gross: 0, relief: 0 }
     : applySurcharge(tier, after, slabIncome, chosen.buckets, dividends, slabs, taxableTotal, exclIncome);
+  // Oracle keeps the raw net through cess/total; the DISPLAYED field is
+  // round(gross) − round(relief) (the two golden fields folded).
+  const surchargeRaw = surcharge.gross - surcharge.relief;
 
-  const cess = paiseMul(after + surchargeNet, CESS_BP);
-  const total = round10r(pos(after + surchargeNet + cess));
+  const cess = paiseMul(pos(after + surchargeRaw), CESS_BP);
+  const total = round10r(pos(after + surchargeRaw + cess));
 
   // TaxResult components sit on the oracle's rupee display grid (round() at
   // each output station); `total` alone is s.288B-rounded at paise precision.
@@ -395,7 +406,7 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
     slabTax: rupeeRound(taxSlab),
     specialTaxTotal: rupeeRound(chosen.taxSpecial),
     rebate87a: rupeeRound(chosen.rebate) + rupeeRound(chosen.mr87a),
-    surcharge: rupeeRound(surchargeNet),
+    surcharge: rupeeRound(surcharge.gross) - rupeeRound(surcharge.relief),
     cess: rupeeRound(cess),
     total,
   };
@@ -404,7 +415,7 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
 export function computeBothRegimes(
   income: NormalizedIncome,
   opts: { age: 18 | 60 | 80; filedLate?: boolean },
-): { old: TaxResult; new: TaxResult; selected: 'old' | 'new'; reasonCode: string } {
+): RegimeOutcome {
   validate(income);
   const old = computeRegime(income, opts.age, 'old');
   const nw = computeRegime(income, opts.age, 'new');

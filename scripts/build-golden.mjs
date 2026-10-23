@@ -73,6 +73,11 @@ const cases = [
   { id: 'house_property_let_out', note: 'Let-out property: 30% NAV deduction and interest.', input: ret({ salary: { gross: 1_500_000 }, house_property: [{ type: 'let_out', rent_received: 600_000, municipal_taxes: 20_000, interest_paid: 150_000 }] }) },
   { id: 'family_pension', note: 'Family pension: s.57(iia) deduction capped per regime.', input: ret({ other_sources: { family_pension: 200_000 } }) },
   { id: 'relief_89', note: 's.89(1) relief transcribed from Form 10E.', input: ret(salary(1_500_000), { relief_89: 50_000 }) },
+  // Task-5 review additions: the only oracle cases where surcharge marginal
+  // relief interacts with a 112A bucket whose taxable ≠ in_ti, and with the
+  // dividend top-slab attribution (rate > 15%) — the sweep could not see either.
+  { id: 'surcharge_cg_112a_relief', note: 'Taxable just above ₹50L WITH 112A above the ₹1.25L exemption: total-measure marginal relief shrinks by in_ti (not taxable).', input: ret({ salary: { gross: 4_900_000 }, capital_gains: { ltcg_112a: 200_000 } }) },
+  { id: 'surcharge_dividend_cap', note: 'Dividend plus salary crossing ₹2Cr inclusively, 112A present: 25% excl tier, 15% cap with dividend top-slab attribution, excl-measure relief.', input: ret({ salary: { gross: 25_000_000 }, other_sources: { dividends: 1_000_000 }, capital_gains: { ltcg_112a: 300_000 } }) },
 ];
 
 function findPython() {

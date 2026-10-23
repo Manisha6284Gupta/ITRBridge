@@ -110,8 +110,8 @@ describe('computeBothRegimes — ported behaviours', () => {
     // Old: after set-off + absorption, 111A/112A/112 all zero; VDA ₹50,000 × 30% = ₹15,000; TI ₹50,000 ≤ 5L but
     // rebate excludes VDA tax → total = 15,000 + 4% cess = ₹15,600, ₹10-rounded.
     expect(r.old.total).toBe(1_560_000);
-    // New: HP loss not set off (hpNew = 0): slab = ₹1,25,000; residual ₹50,000 VDA alone; unused BE ₹3,75,000
-    // absorbs 111A ₹20,000 and 112 ₹60,000 → special = VDA ₹15,000 − wait VDA never absorbed; taxable VDA = ₹50,000.
+    // New: HP loss not set off (hpNew = 0): slab = ₹1,25,000; unused BE ₹3,75,000
+    // absorbs 111A ₹20,000 and 112 ₹60,000 → special = VDA ₹15,000 (VDA is never absorbed).
     expect(r.new.total).toBe(1_560_000);
   });
 
