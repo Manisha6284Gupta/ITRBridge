@@ -137,6 +137,27 @@ export interface BrokerRow {
   sellDate?: string;
 }
 
+/** Form 16 summary (Task 10). All money is integer paise; warnings are loud, never guesses. */
+export interface Form16Summary {
+  employerName: string;
+  /** Employee (deductee) PAN. */
+  pan: string;
+  /** Financial year derived from the certificate's Assessment Year (AY 2022-23 → '2021-22'). */
+  fy: string;
+  /** Part B 1(d): gross salary total. */
+  grossSalary: number;
+  /** Part B 2(h): total exemption claimed under section 10. */
+  exemptAllowances: number;
+  /** Part B 16(ia): the standard deduction printed on the certificate. */
+  stdDedCalculated: number;
+  /** Part A tax-deducted total; undefined when the document carries no Part A. */
+  tds?: number;
+  /** Part A amount paid/credited per quarter (Q1..Q4), paise; [] without Part A. */
+  salaryByQuarter: number[];
+  /** Non-fatal findings (missing Part A, cross-check drift). Never a guessed total. */
+  warnings: string[];
+}
+
 export interface Fragments {
   [key: string]: unknown;
 }
