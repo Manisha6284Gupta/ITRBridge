@@ -7,7 +7,7 @@ import { assertMoney } from '../modules/engine/compute';
 
 export class IncomeError extends Error {
   constructor(
-    public code: 'INCOME_CONFLICT' | 'INCOME_MISSING',
+    public code: 'INCOME_CONFLICT' | 'INCOME_MISSING' | 'INCOME_TYPE',
     message: string,
   ) {
     super(message);
@@ -66,6 +66,14 @@ export function assembleIncome(
   const merged: AnyRec = {};
   mergeInto(merged, base as AnyRec, 'base', '');
   for (const part of parts) mergeInto(merged, part.income as AnyRec, part.source, '');
+
+  // Contract sub-objects must be plain objects: a wrong-typed deductionsOld
+  // (e.g. a number) would otherwise read as "no claims" downstream, silently.
+  for (const parent of ['deductionsOld', 'specialPlus', 'presumptive'] as const) {
+    if (merged[parent] !== undefined && !isPlainObject(merged[parent])) {
+      throw new IncomeError('INCOME_TYPE', `${parent} must be provided as a plain object, got ${typeof merged[parent]}`);
+    }
+  }
 
   const missing: string[] = REQUIRED_TOP.filter((k) => merged[k] === undefined);
   for (const [parent, keys] of Object.entries(REQUIRED_SUB)) {

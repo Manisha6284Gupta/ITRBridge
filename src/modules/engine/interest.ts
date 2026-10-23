@@ -1,9 +1,11 @@
 // Task 7: interest 234A/B/C, ported from the oracle's compute_interest_and_fee
 // (itr-wala tax_engine.py L601-730). Pure date/money module: whole-calendar-month
 // counting (period starts the day after the anchor; any part of a month counts),
-// Rule 119A floors each interest base to ₹100, 1%/month, and payment dates stop
-// the clock (s.234A, s.234B(2)). All amounts are integer paise.
-import { assertMoney } from './compute';
+// Rule 119A floors each interest base to ₹100, payments stop the clock
+// (s.234A, s.234B(2)). Every statutory value lives in INTEREST_234 (data).
+// All amounts are integer paise.
+import { EngineError, assertMoney } from './compute';
+import { INTEREST_234 as I } from './constants';
 
 export interface InterestArgs {
   dueDate: Date;
@@ -18,7 +20,7 @@ export interface InterestArgs {
   /** Self-assessment payments; undated items count at the filing date. */
   selfAssess?: Array<{ date?: Date; amount: number }>;
   age: 18 | 60 | 80;
-  /** 44AD/44ADA single 15-Mar instalment (oracle single_presumptive_instalment). */
+  /** 44AD/44ADA single 15-Mar instalment (see compute.singlePresumptiveInstalment). */
   presumptive: boolean;
   hasBusinessIncome: boolean;
 }
@@ -40,11 +42,12 @@ function monthsBetween(d1: Date, d2: Date): number {
   return Math.max(months, 1);
 }
 
-/** Rule 119A: floor the interest base down to a multiple of ₹100 (10,000 paise). */
-const floor100 = (p: number): number => Math.floor(p / 10_000) * 10_000;
+/** Rule 119A: floor the interest base down to a multiple of ₹100 (data step). */
+const floor119a = (p: number): number => Math.floor(p / I.rule119aStep) * I.rule119aStep;
 
-/** 1%/month of the floored base, exact integer paise (base is a ₹100 multiple). */
-const monthInterest = (baseP: number, months: number): number => (floor100(baseP) * months) / 100;
+/** Exact monthly interest on a floored base (integer by construction). */
+const monthInterest = (baseP: number, months: number): number =>
+  (floor119a(baseP) * months * I.rateBpPerMonth) / 10_000;
 
 /** Incremental payment-stop loop shared by 234A/234B; `cum` prevents double-charging. */
 function stoppedInterest(
@@ -79,9 +82,15 @@ export function computeInterest(args: InterestArgs): InterestResult {
   for (const a of args.selfAssess ?? []) assertMoney(a.amount, 'selfAssess amount');
 
   const due = args.dueDate;
+  if (due.getUTCFullYear() !== I.dueYear) {
+    throw new EngineError(
+      'UNSUPPORTED_FY',
+      `due date must fall in ${I.dueYear} (FY 2025-26 is the only supported year), got ${due.toISOString().slice(0, 10)}`,
+    );
+  }
   const filing = args.filingDate ?? new Date();
-  // The due date always falls in the year after the FY ends; FY 2025-26 ↔
-  // due dates 2026-07-31/2026-08-31.
+  // FY 2025-26: checkpoints fall in the income year (Jun/Sep/Dec) and 15-Mar
+  // of the next; `y` is the income year's start year.
   const y = due.getUTCFullYear() - 1;
   const fyEnd = at(y + 1, 2, 31);
   const fyStartT = at(y, 3, 1).getTime();
@@ -122,33 +131,26 @@ export function computeInterest(args: InterestArgs): InterestResult {
 
   let b234 = 0;
   let c234 = 0;
-  if (assessed >= 1_000_000 && !seniorExempt) {
+  if (assessed >= I.advanceTaxMin && !seniorExempt) {
     // 234B: only when advance tax is below 90% of assessed tax; runs from 1 Apr.
-    if (advanceTotal * 10 < assessed * 9) {
+    if (advanceTotal * 10_000 < assessed * I.advanceRatioBp) {
       b234 = stoppedInterest(Math.max(0, assessed - advanceTotal), late, fyEnd, filing);
     }
 
-    // 234C: cumulative instalments — 15/45/75/100% by Jun/Sep/Dec/Mar with
-    // 12%/36% Q1/Q2 safe harbours; eligible presumptive filers owe one
-    // 15-Mar instalment. Integer-exact: compare paid×10000 vs assessed×bp.
-    const checkpoints: Array<[Date, number, number, number | null]> = args.presumptive
-      ? [[at(y + 1, 2, 15), 10_000, 1, null]]
-      : [
-          [at(y, 5, 15), 1_500, 3, 1_200],
-          [at(y, 8, 15), 4_500, 3, 3_600],
-          [at(y, 11, 15), 7_500, 3, null],
-          [at(y + 1, 2, 15), 10_000, 1, null],
-        ];
+    // 234C: cumulative instalments; safe harbours compare paid×10000 vs
+    // assessed×safeBp, shortfalls floor to the 119A step before charging.
+    const checkpoints = args.presumptive ? [I.presumptiveInstalment] : I.instalments;
     const paidBy = (d: Date): number =>
       advance.filter((a) => a.date.getTime() <= d.getTime()).reduce((a, p) => a + p.amount, 0);
-    for (const [cp, bp, months, safeBp] of checkpoints) {
-      if (cp.getTime() > filing.getTime()) continue; // not yet due on the computation date
-      const paid = paidBy(cp);
-      if (safeBp !== null && paid * 10_000 >= assessed * safeBp) continue;
-      const shortfallScaled = assessed * bp - paid * 10_000; // paise × 10,000
+    for (const cp of checkpoints) {
+      const cpDate = at(y + cp.yearOffset, cp.month, cp.day);
+      if (cpDate.getTime() > filing.getTime()) continue; // not yet due on the computation date
+      const paid = paidBy(cpDate);
+      if (cp.safeBp !== null && paid * 10_000 >= assessed * cp.safeBp) continue;
+      const shortfallScaled = assessed * cp.bp - paid * 10_000; // paise × 10,000
       if (shortfallScaled > 0) {
-        // Rule 119A floor to ₹100: floor(shortfallScaled / 1e8) × 10,000 paise.
-        c234 += (Math.floor(shortfallScaled / 100_000_000) * 10_000 * months) / 100;
+        const flooredP = Math.floor(shortfallScaled / (I.rule119aStep * 10_000)) * I.rule119aStep;
+        c234 += (flooredP * cp.months * I.rateBpPerMonth) / 10_000;
       }
     }
   }

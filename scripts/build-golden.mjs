@@ -83,6 +83,17 @@ const cases = [
   { id: 'interest_234a_belated_no_tds', note: 'Belated, no TDS/advance: positive 234A (day-after-due months), 234B (Apr-1 anchor) and 234C (two quarterly shortfalls).', input: ret({ salary: { gross: 1_500_000 } }, { filing_date: '2026-09-15' }) },
   { id: 'interest_234b_payment_stop', note: 'Partial advance + a mid-year self-assessment payment: 234B charges only months since the previous stop (s.234B(2)).', input: ret({ salary: { gross: 2_000_000 } }, { taxes_paid: { tds: 50_000, advance_tax: [{ date: '2026-01-10', amount: 50_000 }], self_assessment: [{ date: '2026-06-10', amount: 30_000 }] } }) },
   { id: 'interest_senior_no_advance', note: 'Senior, no business, belated: 234A positive but 234B/234C waived (s.207(2)).', input: ret({ salary: { gross: 1_500_000 } }, { age_category: 'senior', filing_date: '2026-09-15' }) },
+  // Tasks 6-8 review additions: every ported warning branch gets an oracle pin
+  // (the sweep previously left six branches with zero coverage), plus the
+  // business-due-date interest shape.
+  { id: 'hp_loss_setoff_carryforward', note: 'HP loss sets off against 111A and the remainder carries forward: both set-off notes (old regime).', input: ret({ salary: { gross: 10_000 }, house_property: [{ type: 'let_out', rent_received: 0, municipal_taxes: 0, interest_paid: 200_000 }], capital_gains: { stcg_111a: 100_000 } }) },
+  { id: 'old_80c_cap_note', note: '80C above ₹1.5L in the old regime: capped-deduction warning.', input: ret({ salary: { gross: 2_000_000 } }, { deductions: { '80c': 200_000 } }) },
+  { id: 'new_rebate_special_note', note: 'Special-rate income lifts total income over ₹12L: new-regime rebate-erosion warning.', input: ret({ salary: { gross: 1_100_000 }, capital_gains: { ltcg_112a: 200_000 } }) },
+  { id: 'old_rebate_111a_note', note: 'Old-regime 87A rebate applied against 111A tax: verify-before-filing warning.', input: ret({ salary: { gross: 300_000 }, capital_gains: { stcg_111a: 150_000 } }) },
+  { id: 'old_rebate_vda_note', note: 'Old-regime rebate never applies to VDA tax: denial warning.', input: ret({ salary: { gross: 420_000 }, capital_gains: { vda: 50_000 } }) },
+  { id: 'presumptive_no_section_mixed', note: 'Biz income without a 44AD/44ADA section plus salary: quarterly-instalment warning.', input: ret({ salary: { gross: 600_000 }, business_presumptive_income: 500_000 }) },
+  { id: 'presumptive_legacy_note', note: 'Legacy no-section presumptive-only input: record-the-section warning.', input: ret({ business_presumptive_income: 500_000 }) },
+  { id: 'interest_presumptive_belated', note: 'Presumptive business due date, belated: positive 234A and the single 15-Mar 234C instalment.', input: business({ business_presumptive_income: 2_000_000, presumptive_section: '44AD' }, { filing_date: '2026-09-15' }) },
 ];
 
 function findPython() {

@@ -198,6 +198,31 @@ describe('selectForm — business head', () => {
     ).toBe('ITR-3');
   });
 
+  it('presumptive 44AD with intraday income → ITR-3 (ITR-4 has no speculation schedule)', () => {
+    expect(
+      formOf(
+        gate({
+          intradayTurnover: 500_000,
+          presumptive: { applicable: true, section: '44AD', turnover: 1_000_000, profit: 80_000, cashShare: 0 },
+        }),
+      ),
+    ).toBe('ITR-3');
+  });
+
+  it('rejects non-integer or negative money at the boundary', () => {
+    expect(() => selectForm(gate({ totalIncome: Number.NaN }))).toThrow(/integer/i);
+    expect(() => selectForm(gate({ totalIncome: 10.5 }))).toThrow(/integer/i);
+    expect(() => selectForm(gate({ fnoTurnover: -1 }))).toThrow(/>= 0/);
+    expect(() => selectForm(gate({ hpCount: 1.5 }))).toThrow(/integer/i);
+  });
+
+  it('records the reasons behind its verdict', () => {
+    const r = selectForm(gate({ capitalLossBf: 1 }));
+    expect('form' in r && r.form === 'ITR-2' ? r.reasons : []).toContain('brought-forward capital loss');
+    const e = selectForm(gate({ fnoTurnover: 10_000_000_000 }));
+    expect('error' in e ? e.error.join(' ') : '').toMatch(/audit/i);
+  });
+
   it('combined F&O + intraday turnover at ₹1Cr → audit error, not a form', () => {
     const r = selectForm(gate({ fnoTurnover: 6_000_000_000, intradayTurnover: 4_000_000_000 }));
     expect('error' in r).toBe(true);

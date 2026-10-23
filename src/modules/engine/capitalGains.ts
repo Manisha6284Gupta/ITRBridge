@@ -1,7 +1,9 @@
-// Task 6: schedule-view capital-gains row calculator. The engine's absorption
-// path in compute.ts stays raw; this module produces the rupee-grid bucket
-// taxes the oracle displays (and the breakup rows Task 13 plugin writers feed
-// to Schedule CG / 112A). Money = integer paise; losses pass through negative.
+// Task 6: schedule-view capital-gains row calculator. The engine's own
+// absorption path in compute.ts stays raw; this module produces NOMINAL
+// rupee-grid bucket taxes (before basic-exemption absorption and s.71 set-off —
+// never equal to TaxResult.specialTaxTotal) for schedule display, plus the
+// breakup rows Task 13 plugin writers feed to Schedule CG / 112A.
+// Money = integer paise; losses pass through negative.
 import type { CGResult, CGRow } from '../types';
 import { assertMoney, paiseMul, rupeeRound } from './compute';
 import { CG } from './constants';

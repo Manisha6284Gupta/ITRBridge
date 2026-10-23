@@ -2,6 +2,7 @@
 // (the oracle rounds each special-bucket tax to whole rupees); money = integer paise.
 import { describe, expect, it } from 'vitest';
 import { computeCG } from '../../../src/modules/engine/capitalGains';
+import { computeBothRegimes } from '../../../src/modules/engine/compute';
 
 const row = (kind: '111a' | '112a' | '112', sale: number, cost: number, expenses = 0) => ({
   kind,
@@ -50,5 +51,29 @@ describe('computeCG', () => {
   it('rejects non-integer or negative row amounts loudly', () => {
     expect(() => computeCG([row('111a', 10.5, 0)])).toThrow(/integer/i);
     expect(() => computeCG([row('112', -1, 0)])).toThrow(/>= 0/);
+  });
+
+  it('bucket taxes are nominal: the engine absorbs them before display', () => {
+    // ₹5,00,000 of 112A with no other income: computeCG charges ₹46,875
+    // nominally, but the engine burns unused basic exemption — new regime 0,
+    // old regime ₹15,625 (golden cg_112a_large).
+    const nominal = computeCG([row('112a', 50_000_000, 0)]);
+    expect(nominal.ltcg112aTax).toBe(4_687_500);
+    const income = {
+      salary: 0,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 50_000_000, ltcg112: 0 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    };
+    const engine = computeBothRegimes(income, { age: 18 });
+    expect(engine.new.specialTaxTotal).toBe(0);
+    expect(engine.old.specialTaxTotal).toBe(1_562_500);
   });
 });

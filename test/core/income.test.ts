@@ -54,4 +54,13 @@ describe('assembleIncome', () => {
     expect(() => assembleIncome({ ...zero, salary: -5 })).toThrow(/>= 0/);
     expect(() => assembleIncome({ ...zero, salary: 1_000, houseProperty: -100 })).not.toThrow();
   });
+
+  it('rejects wrong-typed contract sub-objects instead of reading them as empty', () => {
+    expect(() =>
+      assembleIncome({ ...zero, salary: 1_000, deductionsOld: 5 as unknown as Record<string, number> }),
+    ).toThrow(/plain object/i);
+    expect(() =>
+      assembleIncome({ ...zero, salary: 1_000, specialPlus: 'x' as unknown as NormalizedIncome['specialPlus'] }),
+    ).toThrow(/plain object/i);
+  });
 });

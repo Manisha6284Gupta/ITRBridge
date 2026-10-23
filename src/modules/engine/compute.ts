@@ -23,6 +23,7 @@ import {
   NPS_80CCD2_BP,
   CAP_57IIA,
   CG,
+  GATE_LIMITS,
   SECTION_LABELS_FY26 as L,
   type Slab,
 } from './constants';
@@ -38,9 +39,8 @@ export class EngineError extends Error {
 }
 
 // Project rule: exempt agricultural income must be ≤ ₹5,000 (the engine has no
-// partial-integration support; the oracle models no agricultural income at all).
-const AGRI_CAP_P = 500_000;
-
+// partial-integration support; the oracle models no agricultural income at all) —
+// the limit lives in GATE_LIMITS (single source, shared with the form gates).
 const OLD_ONLY_DEDUCTIONS = ['80c', '80ccd_1b', '80d', '80tta_ttb', '80g', 'other'] as const;
 const KNOWN_DEDUCTION_KEYS = new Set<string>([...OLD_ONLY_DEDUCTIONS, '80ccd_2']);
 
@@ -139,8 +139,8 @@ function validate(income: NormalizedIncome): void {
       income.presumptive.section !== '44AD' && income.presumptive.section !== '44ADA') {
     throw new EngineError('PRESUMPTIVE_SECTION_UNSUPPORTED', "presumptive section must be '44AD' or '44ADA' (44AE unsupported — no oracle backing)");
   }
-  if (income.agricultural > AGRI_CAP_P) {
-    throw new EngineError('AGRI_PARTIAL_INTEGRATION_UNSUPPORTED', `agricultural income (${income.agricultural} paise) exceeds ₹5,000 — partial integration is outside engine scope`);
+  if (income.agricultural > GATE_LIMITS.agriItrLimit) {
+    throw new EngineError('AGRI_PARTIAL_INTEGRATION_UNSUPPORTED', `agricultural income (${income.agricultural} paise) exceeds ₹5,000 - partial integration is outside engine scope`);
   }
   for (const [key, value] of Object.entries(income.deductionsOld)) {
     assertMoney(value, `deductionsOld.${key}`);
@@ -256,6 +256,24 @@ function applySurcharge(
   return { gross: surchargeRaw, relief: 0 };
 }
 
+/**
+ * Oracle single_presumptive_instalment: 44AD/44ADA section present, or the
+ * FY 2025-26 legacy shape (no section, no other income). One rule, one source —
+ * used by the warning channel here and the interest schedule (Task 24).
+ */
+export function singlePresumptiveInstalment(income: NormalizedIncome): boolean {
+  const p = income.presumptive;
+  if (!p.applicable || p.profit <= 0) return false;
+  if (p.section !== undefined) return p.section === '44AD' || p.section === '44ADA';
+  // shortcut: legacy no-section files infer "presumptive-only" from empty
+  // income; the normalizer feeds an explicit section.
+  return income.salary === 0 && income.dividend === 0 && income.otherIncome === 0
+    && (income.familyPension ?? 0) === 0 && income.houseProperty === 0 && income.housePropertyNew === 0
+    && (income.stcgSlab ?? 0) === 0 && income.specialPlus.stcg111a === 0
+    && income.specialPlus.ltcg112a === 0 && income.specialPlus.ltcg112 === 0
+    && (income.specialPlus.vda ?? 0) === 0 && (income.specialPlus.winnings ?? 0) === 0;
+}
+
 function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: RegimeKey, filedLate: boolean): TaxResult {
   const isNew = regime === 'new';
   const slabs = isNew ? NEW_REGIME_SLABS_AY26 : OLD_REGIME_SLABS[age];
@@ -281,14 +299,23 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
 
   const hp = isNew ? income.housePropertyNew : income.houseProperty;
   const hpInterest = pos(income.hpSelfOccInterest ?? 0);
+  // shortcut: the ₹30,000 test uses the SUM of self-occupied interest; two
+  // small loans can fire where the oracle's per-property test stays silent.
   if (!isNew && hpInterest > 3_000_000) {
     warnings.push(`${L.homeLoanCap}: the 2,00,000 self-occupied cap assumes a loan taken on/after 1-Apr-1999 for purchase/construction completed within 5 years; for repair/renovation or pre-1999 loans the lawful cap is 30,000 - confirm the loan purpose before claiming.`);
   }
   if (isNew && hpInterest > 0) {
     warnings.push(`New regime: self-occupied home-loan interest (${L.homeLoan}) not deductible - ignored.`);
   }
-  // The HP loss-cap and new-regime-loss notes need the PRE-CLAMP property list;
-  // the engine receives clamped net pairs, so the normalizer owns those notes.
+  // New-regime let-out loss: the clamped pair cannot distinguish it from a
+  // self-occupied loss, so the raw self-occupied interest presence gates it
+  // (golden hp_loss_setoff_carryforward proves the note; house_property_self_occupied
+  // proves its absence). Mixed self-occ + let-out-loss portfolios stay silent.
+  if (isNew && hp === 0 && income.houseProperty < 0 && hpInterest === 0) {
+    warnings.push('New regime: house-property loss cannot be set off against other heads - treated as 0; carry-forward not tracked here.');
+  }
+  // The old-regime loss-cap note needs the PRE-CLAMP property list (a net pair
+  // at exactly −₹2,00,000 cannot tell "2L" from "more"); the normalizer owns it.
 
   const fp = pos(income.familyPension ?? 0);
   const fpDed = fp > 0 ? Math.min(Math.round(fp / 3), CAP_57IIA[regime]) : 0;
@@ -486,21 +513,13 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
   const cess = paiseMul(pos(after + surchargeRaw), CESS_BP);
   const total = round10r(pos(after + surchargeRaw + cess));
 
-  // Oracle compute()-level notes (single-March presumptive instalment; belated
-  // return locks the old regime). shortcut: the legacy no-section presumption
-  // infers "presumptive-only" from empty income; the normalizer feeds section.
-  const singlePresumptive = income.presumptive.applicable && income.presumptive.profit > 0
-    && (income.presumptive.section !== undefined
-      ? income.presumptive.section === '44AD' || income.presumptive.section === '44ADA'
-      : income.salary === 0 && income.dividend === 0 && income.otherIncome === 0
-        && fp === 0 && income.houseProperty === 0 && income.housePropertyNew === 0 && stcgSlab === 0
-        && rem['111a'] === 0 && rem['112a'] === 0 && rem['112'] === 0 && vda === 0
-        && pos(income.specialPlus.winnings ?? 0) === 0);
+  // Oracle compute()-level notes: single-March presumptive instalment shapes.
+  const singlePresumptive = singlePresumptiveInstalment(income);
   const mixedPresumptive = singlePresumptive
     && (salaryNet > 0 || otherTotal > 0 || winnings > 0 || hp > 0
       || pos(income.specialPlus.stcg111a) + pos(income.specialPlus.ltcg112a) + pos(income.specialPlus.ltcg112) + vda + stcgSlab > 0);
   if (mixedPresumptive && total - pos(income.tds ?? 0) - pos(income.tcs ?? 0) >= 1_000_000) {
-    warnings.push('Mixed presumptive and other income: the engine uses a statutory March-only interpretation for s.234C. AY 2026-27 official utility calculation components charge early-quarter interest on other income. Reconcile instalment interest with the selected official return utility or a CA before using the final payable/refund or regime savings.');
+    warnings.push(`Mixed presumptive and other income: the engine uses a statutory March-only interpretation for ${L.defermentInterest}. AY 2026-27 official utility calculation components charge early-quarter interest on other income. Reconcile instalment interest with the selected official return utility or a CA before using the final payable/refund or regime savings.`);
   }
   if (income.presumptive.applicable && income.presumptive.profit > 0) {
     if (!singlePresumptive) {

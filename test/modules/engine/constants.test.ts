@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CASH_SHARE_MAX_BP,
   CESS_BP,
   CG,
+  GATE_LIMITS,
+  INTEREST_234,
   NEW_REGIME_SLABS_AY26,
   OLD_REGIME_SLABS,
+  PRESUMPTIVE_CAPS,
   REBATE87A_NEW,
   REBATE87A_OLD,
+  SECTION_LABELS_FY26,
   STD_DED_NEW,
   STD_DED_OLD,
   SURCHARGE_NEW,
@@ -102,6 +107,51 @@ describe('capital-gain rate card', () => {
       LTCG112A_BP: 1250,
       STCG111A_BP: 2000,
       LTCG112_BP: 1250,
+    });
+  });
+});
+
+describe('warning labels, gates and interest card (data blocks)', () => {
+  it('pins the statutory warning labels', () => {
+    expect(SECTION_LABELS_FY26).toEqual({
+      professionalTax: 's.16(iii)',
+      homeLoanCap: 's.24(b)',
+      homeLoan: 's.24(b)',
+      lossSetoff: 's.71',
+      familyPension: 's.57(iia)',
+      employerNps: 's.80CCD(2)',
+      savings: 's.80C',
+      propertyCap: 's.112(1)(a), second proviso',
+      stcg: 's.111A',
+      otherLtcg: 's.112',
+      rebate: 's.87A',
+      belated: 's.139(4)',
+      regimeElection: 's.115BAC(6)',
+      onTimeReturn: 's.139(1)',
+      defermentInterest: 's.234C',
+    });
+  });
+
+  it('pins the form-gate limits and presumptive caps in paise', () => {
+    expect(GATE_LIMITS).toEqual({ income50L: 5_000_000_000, auditTurnover1Cr: 10_000_000_000, agriItrLimit: 500_000 });
+    expect(PRESUMPTIVE_CAPS).toEqual({ ad3cr: 30_000_000_000, ad2cr: 20_000_000_000, ada75l: 7_500_000_000 });
+    expect(CASH_SHARE_MAX_BP).toBe(500);
+  });
+
+  it('pins the interest 234 schedule, rates and 119A step', () => {
+    expect(INTEREST_234).toEqual({
+      rateBpPerMonth: 100,
+      rule119aStep: 10_000,
+      advanceTaxMin: 1_000_000,
+      advanceRatioBp: 9_000,
+      dueYear: 2026,
+      instalments: [
+        { yearOffset: 0, month: 5, day: 15, bp: 1_500, months: 3, safeBp: 1_200 },
+        { yearOffset: 0, month: 8, day: 15, bp: 4_500, months: 3, safeBp: 3_600 },
+        { yearOffset: 0, month: 11, day: 15, bp: 7_500, months: 3, safeBp: null },
+        { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
+      ],
+      presumptiveInstalment: { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
     });
   });
 });

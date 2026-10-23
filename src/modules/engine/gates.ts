@@ -3,7 +3,8 @@
 // cascade. Every hit is recorded as a reason; the form is the final verdict.
 // Resident-only engine: NR/RNOR is rejected upstream by the UI, not here.
 import type { CGResult, NormalizedIncome } from '../types';
-import { CG, GATE_LIMITS, PRESUMPTIVE_CAPS } from './constants';
+import { EngineError, assertMoney } from './compute';
+import { CASH_SHARE_MAX_BP, CG, GATE_LIMITS, PRESUMPTIVE_CAPS } from './constants';
 
 export interface GateInput extends NormalizedIncome {
   /** F&O (non-speculative) turnover, paise — a business head even for a salaried user. */
@@ -25,6 +26,24 @@ export type FormChoice =
   | { error: string[] };
 
 export function selectForm(input: GateInput): FormChoice {
+  // Trust boundary: the six money inputs and the HP count are validated here —
+  // a NaN/invalid total would silently read as "below the ₹50L cap".
+  assertMoney(input.totalIncome, 'totalIncome');
+  assertMoney(input.fnoTurnover, 'fnoTurnover');
+  assertMoney(input.intradayTurnover, 'intradayTurnover');
+  assertMoney(input.agricultural, 'agricultural');
+  assertMoney(input.bflLoss, 'bflLoss');
+  assertMoney(input.capitalLossBf, 'capitalLossBf');
+  assertMoney(input.stcgSlab ?? 0, 'stcgSlab');
+  assertMoney(input.specialPlus.vda ?? 0, 'vda');
+  assertMoney(input.specialPlus.winnings ?? 0, 'winnings');
+  assertMoney(input.presumptive.turnover, 'presumptive.turnover');
+  assertMoney(input.presumptive.profit, 'presumptive.profit');
+  assertMoney(input.presumptive.cashShare, 'presumptive.cashShare');
+  if (!Number.isInteger(input.hpCount) || input.hpCount < 0) {
+    throw new EngineError('HPCOUNT_NOT_INTEGER', `hpCount must be a non-negative integer, got ${String(input.hpCount)}`);
+  }
+
   // Audit cases are out of scope (s.44AB): combined F&O + intraday turnover ≥ ₹1 Cr.
   if (input.fnoTurnover + input.intradayTurnover >= GATE_LIMITS.auditTurnover1Cr) {
     return {
@@ -56,13 +75,16 @@ export function selectForm(input: GateInput): FormChoice {
   if ((input.specialPlus.vda ?? 0) > 0) reasons.push('VDA (crypto) income');
   if ((input.specialPlus.winnings ?? 0) > 0) reasons.push('lottery/game-show winnings');
   if (input.hpCount > 1) reasons.push('more than one house property');
+  // Intraday (speculative) income has no ITR-4 schedule; ITR-3 only
+  // (form-selector.md "common mistakes": ITR-4 filed by an intraday trader).
+  if (input.intradayTurnover > 0) reasons.push('intraday (speculative) business - ITR-4 has no speculation schedule');
   if (input.totalIncome > GATE_LIMITS.income50L) reasons.push('total income above ₹50,00,000');
   if ((input.disqualifiers ?? []).length > 0) reasons.push(`manual disqualifier(s): ${input.disqualifiers!.join(', ')}`);
 
   // ITR-4 presumptive eligibility: 44AD within its turnover cap (₹3 Cr when
   // cash receipts are ≤5% of turnover, else ₹2 Cr) or 44ADA within ₹75 L.
   const p = input.presumptive;
-  const cashShareOk = p.cashShare * 20 <= p.turnover; // cash ≤ 5% of turnover
+  const cashShareOk = p.cashShare * 10_000 <= p.turnover * CASH_SHARE_MAX_BP;
   const presumptiveOk = p.applicable
     && ((p.section === '44AD' && p.turnover <= (cashShareOk ? PRESUMPTIVE_CAPS.ad3cr : PRESUMPTIVE_CAPS.ad2cr))
       || (p.section === '44ADA' && p.turnover <= PRESUMPTIVE_CAPS.ada75l));

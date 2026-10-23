@@ -102,6 +102,7 @@ export const SECTION_LABELS_FY26 = {
   belated: 's.139(4)',
   regimeElection: 's.115BAC(6)',
   onTimeReturn: 's.139(1)',
+  defermentInterest: 's.234C',
 } as const;
 
 /** Form-gate limits (paise), AY 2026-27: ITR-1/4 income cap, audit threshold, agri carve-out. */
@@ -113,3 +114,29 @@ export const GATE_LIMITS = {
 
 /** Presumptive turnover caps for ITR-4 eligibility (paise): 44AD ₹3Cr (cash ≤5%) / ₹2Cr, 44ADA ₹75L. */
 export const PRESUMPTIVE_CAPS = { ad3cr: 30_000_000_000, ad2cr: 20_000_000_000, ada75l: 7_500_000_000 } as const;
+
+/** Cash receipts ≤5% of turnover keep the ₹3Cr 44AD cap — stored in basis-points. */
+export const CASH_SHARE_MAX_BP = 500;
+
+/**
+ * Interest 234A/B/C card (paise, basis-points) — rule 119A floor, 1%/month,
+ * the 15/45/75/100 instalment schedule with 12%/36% Q1/Q2 safe harbours, and
+ * the single 15-Mar instalment for eligible 44AD/44ADA filers. Instalment
+ * months are charged once per missed checkpoint; `yearOffset` is against the
+ * income year's start year (checkpoints run inside FY 2025-26).
+ */
+export const INTEREST_234 = {
+  rateBpPerMonth: 100,
+  rule119aStep: 10_000,
+  advanceTaxMin: 1_000_000,
+  advanceRatioBp: 9_000,
+  /** The engine's rate card covers FY 2025-26 only; due dates fall in this year. */
+  dueYear: 2026,
+  instalments: [
+    { yearOffset: 0, month: 5, day: 15, bp: 1_500, months: 3, safeBp: 1_200 },
+    { yearOffset: 0, month: 8, day: 15, bp: 4_500, months: 3, safeBp: 3_600 },
+    { yearOffset: 0, month: 11, day: 15, bp: 7_500, months: 3, safeBp: null },
+    { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
+  ],
+  presumptiveInstalment: { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
+} as const;
