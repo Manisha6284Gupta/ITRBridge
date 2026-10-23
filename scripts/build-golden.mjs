@@ -78,6 +78,11 @@ const cases = [
   // dividend top-slab attribution (rate > 15%) — the sweep could not see either.
   { id: 'surcharge_cg_112a_relief', note: 'Taxable just above ₹50L WITH 112A above the ₹1.25L exemption: total-measure marginal relief shrinks by in_ti (not taxable).', input: ret({ salary: { gross: 4_900_000 }, capital_gains: { ltcg_112a: 200_000 } }) },
   { id: 'surcharge_dividend_cap', note: 'Dividend plus salary crossing ₹2Cr inclusively, 112A present: 25% excl tier, 15% cap with dividend top-slab attribution, excl-measure relief.', input: ret({ salary: { gross: 25_000_000 }, other_sources: { dividends: 1_000_000 }, capital_gains: { ltcg_112a: 300_000 } }) },
+  // Task-7 additions: the committed set had no case with positive 234A/B/C
+  // (every interest field was zero), so this region had no oracle pin.
+  { id: 'interest_234a_belated_no_tds', note: 'Belated, no TDS/advance: positive 234A (day-after-due months), 234B (Apr-1 anchor) and 234C (two quarterly shortfalls).', input: ret({ salary: { gross: 1_500_000 } }, { filing_date: '2026-09-15' }) },
+  { id: 'interest_234b_payment_stop', note: 'Partial advance + a mid-year self-assessment payment: 234B charges only months since the previous stop (s.234B(2)).', input: ret({ salary: { gross: 2_000_000 } }, { taxes_paid: { tds: 50_000, advance_tax: [{ date: '2026-01-10', amount: 50_000 }], self_assessment: [{ date: '2026-06-10', amount: 30_000 }] } }) },
+  { id: 'interest_senior_no_advance', note: 'Senior, no business, belated: 234A positive but 234B/234C waived (s.207(2)).', input: ret({ salary: { gross: 1_500_000 } }, { age_category: 'senior', filing_date: '2026-09-15' }) },
 ];
 
 function findPython() {
