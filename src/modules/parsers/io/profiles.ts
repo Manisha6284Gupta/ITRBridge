@@ -4,7 +4,7 @@
 // artifact without a YAML parser. Code executes rules; the profiles decide every
 // header alias, column meaning and segment. Vouchers (TallyBridge accounting)
 // are dropped: ITRBridge books no ledgers.
-import profilesJson from '../profiles.gen.json';
+import profilesJson from '../../../../data/profiles/profiles.gen.json';
 
 export type ProfileShape = 'broker' | 'broker_statement';
 

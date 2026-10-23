@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Compiles data/profiles/*.yaml into src/modules/parsers/profiles.gen.json.
+// Compiles data/profiles/*.yaml into data/profiles/profiles.gen.json.
 // The YAML files are the single source; re-run this script after any YAML edit
 // and commit both (the generated file is what the loader validates at runtime).
 // Vouchers are dropped: ITRBridge books no ledgers.
@@ -16,6 +16,6 @@ const profiles = files.map((file) => {
   delete profile.vouchers;
   return profile;
 });
-const out = join(root, 'src/modules/parsers/profiles.gen.json');
+const out = join(root, 'data/profiles/profiles.gen.json');
 writeFileSync(out, `${JSON.stringify(profiles, null, 2)}\n`);
 console.log(`profiles:build wrote ${profiles.length} profiles -> ${out}`);

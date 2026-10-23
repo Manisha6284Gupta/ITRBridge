@@ -233,7 +233,7 @@ Whitelist = only keys with a mapping. Contract: camelCase Prefill keys map to **
 
 **Files:** `src/sections/capGains/` (+ `classifyCG.ts`), mirrored tests.
 
-**Interfaces:** ITR-1/4 → aggregate `LTCG112A` node (`TotSaleCnsdrn` / `TotCstAcqisn` / `LongCap112A` columns — verified; the schema has NO exempt field, the ₹1,25,000 exemption is engine math — the "112A ≤ ₹1,25,000 no-loss stays ITR-1/4" headline keeps its writer); ITR-2/3 → `Schedule112A` ISIN-wise rows + `ScheduleCGFor23`; `ScheduleVDA` def exists but is v1-cut (skeleton-empty, never mapped). `classifyCG(row: BrokerRow): CGRow | { business: 'intraday'|'fno' }` — listed-equity ST → 111a; LT → 112a; other LT → 112; intraday → business (never CG); losses pass as negative nets. Plugin writes only; the math stays in Task 6's engine and must match it.
+**Interfaces:** ITR-1/4 → aggregate `LTCG112A` node (`TotSaleCnsdrn` / `TotCstAcqisn` / `LongCap112A` columns — verified; the schema has NO exempt field, the ₹1,25,000 exemption is engine math — the "112A ≤ ₹1,25,000 no-loss stays ITR-1/4" headline keeps its writer); ITR-2/3 → `Schedule112A` ISIN-wise rows + `ScheduleCGFor23`; `ScheduleVDA` def exists but is v1-cut (skeleton-empty, never mapped). `classifyCG(row: BrokerRow): CGRow | { business: 'intraday'|'fno' }` — listed-equity ST → 111a; LT → 112a; other LT → 112; intraday → business (never CG); losses pass as negative nets. Plugin writes only; the math stays in Task 6's engine and must match it. **D20 (review 2026-10-23):** the utility requires quarter-wise CG accrual (Table F) to tie to BFLA; broker rows carry buy/sell dates only when the file has them - extend `CGRow` with dates at assembly or refuse Table F loudly when dates are missing.
 
 - [ ] **Step 1:** Tests: classification table (ST/LT/other/intraday/loss); aggregate-writer vs ISIN-row-writer per form; 112A boundary rides on Task 6's engine tests (no new math).
 - [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(sections): capGains plugin (+ classifier)`.
@@ -243,6 +243,8 @@ Whitelist = only keys with a mapping. Contract: camelCase Prefill keys map to **
 **Files:** `src/sections/{tdsTcs,taxes}/`, mirrored tests.
 
 **Interfaces:** tdsTcs (non-salary TDS + TCS — the def is `ScheduleTCS` in all four forms, verified): ITR-1/4 → `TDSonOthThanSals` + `ScheduleTDS3Dtls` + `ScheduleTCS`; ITR-2/3 → `ScheduleTDS2` + `ScheduleTDS3` (taxpayer-deducted — v1 rule: skeleton-empty rows, never fabricated) + `ScheduleTCS`. taxes: ITR-1 → `TaxPayments` (advance/SS rows from `TaxPaymentsFrag` — ITR-1 is the only form with it and without `ScheduleIT`, verified); ITR-2/3/4 → `ScheduleIT`; exempt-income per form (`ExemptIncAgriOthUs10` in 1, `ScheduleEI` in 2/3, `TaxExmpIntIncDtls` in 4). `ScheduleEA10_13A` belongs to salary (Task 14) — noted, never duplicated.
+
+**D19 (review 2026-10-23):** `definitions.TDSonOthThanSal` requires `TDSSection` and `DeductedYr`, which the official prefill map does not carry - source them from the user/Form 16A or keep non-salary TDS rows display-only; never fabricate.
 
 - [ ] **Step 1:** Tests: per-form variant matrix (esp. `TaxPayments` vs `ScheduleIT`); TDS3-empty assertion; a payment row with no plugin target → `leftovers[]`, not silence.
 - [ ] **Step 2:** FAIL → implement both → PASS. Commit: `feat(sections): tdsTcs + taxes plugins`.
