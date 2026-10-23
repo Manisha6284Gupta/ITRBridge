@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CASH_SHARE_MAX_BP,
+  CAP_HP_LOSS_SETOFF,
   CESS_BP,
   CG,
   GATE_LIMITS,
@@ -8,6 +9,7 @@ import {
   NEW_REGIME_SLABS_AY26,
   OLD_REGIME_SLABS,
   PRESUMPTIVE_CAPS,
+  PRESUMPTIVE_MIN_BP,
   REBATE87A_NEW,
   REBATE87A_OLD,
   SECTION_LABELS_FY26,
@@ -117,6 +119,7 @@ describe('warning labels, gates and interest card (data blocks)', () => {
       professionalTax: 's.16(iii)',
       homeLoanCap: 's.24(b)',
       homeLoan: 's.24(b)',
+      hpLossCap: 's.71(3A)',
       lossSetoff: 's.71',
       familyPension: 's.57(iia)',
       employerNps: 's.80CCD(2)',
@@ -129,13 +132,19 @@ describe('warning labels, gates and interest card (data blocks)', () => {
       regimeElection: 's.115BAC(6)',
       onTimeReturn: 's.139(1)',
       defermentInterest: 's.234C',
+      advanceInterest: 's.234B',
+      advanceCredits: 's.209',
+      advanceTax: 's.211',
+      seniorExemption: 's.207(2)',
     });
   });
 
-  it('pins the form-gate limits and presumptive caps in paise', () => {
+  it('pins the form-gate limits, presumptive caps and profit floors in paise/bp', () => {
     expect(GATE_LIMITS).toEqual({ income50L: 5_000_000_000, auditTurnover1Cr: 10_000_000_000, agriItrLimit: 500_000 });
     expect(PRESUMPTIVE_CAPS).toEqual({ ad3cr: 30_000_000_000, ad2cr: 20_000_000_000, ada75l: 7_500_000_000 });
+    expect(PRESUMPTIVE_MIN_BP).toEqual({ ad44Cash: 800, ad44Digital: 600, ada44: 5_000 });
     expect(CASH_SHARE_MAX_BP).toBe(500);
+    expect(CAP_HP_LOSS_SETOFF).toBe(20_000_000);
   });
 
   it('pins the interest 234 schedule, rates and 119A step', () => {
@@ -145,6 +154,7 @@ describe('warning labels, gates and interest card (data blocks)', () => {
       advanceTaxMin: 1_000_000,
       advanceRatioBp: 9_000,
       dueYear: 2026,
+      fyLabel: '2025-26',
       instalments: [
         { yearOffset: 0, month: 5, day: 15, bp: 1_500, months: 3, safeBp: 1_200 },
         { yearOffset: 0, month: 8, day: 15, bp: 4_500, months: 3, safeBp: 3_600 },

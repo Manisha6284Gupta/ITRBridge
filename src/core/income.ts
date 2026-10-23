@@ -3,7 +3,7 @@
 // missing keys only. Disagreements and missing required keys are typed, loud
 // errors — never a silent overwrite or default.
 import type { NormalizedIncome } from '../modules/types';
-import { assertMoney } from '../modules/engine/compute';
+import { assertMoney } from '../modules/money/money';
 
 export class IncomeError extends Error {
   constructor(

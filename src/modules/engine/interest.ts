@@ -4,8 +4,9 @@
 // Rule 119A floors each interest base to ₹100, payments stop the clock
 // (s.234A, s.234B(2)). Every statutory value lives in INTEREST_234 (data).
 // All amounts are integer paise.
-import { EngineError, assertMoney } from './compute';
-import { INTEREST_234 as I } from './constants';
+import { EngineError, fmtRs } from './compute';
+import { assertMoney } from '../money/money';
+import { INTEREST_234 as I, SECTION_LABELS_FY26 as L } from './constants';
 
 export interface InterestArgs {
   dueDate: Date;
@@ -29,6 +30,8 @@ export interface InterestResult {
   a234: number;
   b234: number;
   c234: number;
+  /** Oracle `assumptions`: interpretation notes, verbatim and ordered. */
+  assumptions: string[];
 }
 
 const at = (y: number, m: number, d: number): Date => new Date(Date.UTC(y, m, d));
@@ -110,10 +113,34 @@ export function computeInterest(args: InterestArgs): InterestResult {
   for (const a of args.selfAssess ?? []) late.push({ date: a.date ?? filing, amount: a.amount });
   late.sort((a, b) => a.date.getTime() - b.date.getTime());
 
+  // Oracle `assumptions` order: date/advance notes, the two base notes, then
+  // the senior and presumptive notes at their decision points.
+  const assumptions: string[] = [];
+  if (args.filingDate === undefined) {
+    assumptions.push(`filing_date not provided - defaulted to today (${filing.toISOString().slice(0, 10)}).`);
+  }
+  const strayTotal = (args.advanceTax ?? [])
+    .filter((a) => !(a.date && a.date.getTime() >= fyStartT && a.date.getTime() <= fyEndT))
+    .reduce((a, p) => a + p.amount, 0);
+  if (strayTotal > 0) {
+    assumptions.push(
+      `Advance-tax payments of ${fmtRs(strayTotal)} dated outside FY ${I.fyLabel} (or undated) treated as self-assessment payments for interest purposes (${L.advanceTax}).`,
+    );
+  }
+  assumptions.push(
+    `TDS treated as reducing advance-tax liability (${L.advanceCredits}).`,
+    `Instalment interest (${L.defermentInterest}) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately.`,
+  );
+
   const advanceTotal = advance.reduce((a, p) => a + p.amount, 0);
   const liability = args.taxDue;
   const assessed = Math.max(0, liability - args.tds);
   const seniorExempt = args.age !== 18 && !args.hasBusinessIncome;
+  if (seniorExempt) {
+    assumptions.push(
+      `Senior citizen with no business income: no advance-tax liability (${L.seniorExemption}); ${L.advanceInterest}/${L.defermentInterest} waived.`,
+    );
+  }
 
   // 234A: 1%/month on the balance unpaid from the day after the due date,
   // stopping at self-assessment payment dates (no senior/₹10k gates).
@@ -140,6 +167,9 @@ export function computeInterest(args: InterestArgs): InterestResult {
     // 234C: cumulative instalments; safe harbours compare paid×10000 vs
     // assessed×safeBp, shortfalls floor to the 119A step before charging.
     const checkpoints = args.presumptive ? [I.presumptiveInstalment] : I.instalments;
+    if (args.presumptive) {
+      assumptions.push(`Eligible presumptive income: single 100% advance-tax installment by 15 Mar (${L.defermentInterest}).`);
+    }
     const paidBy = (d: Date): number =>
       advance.filter((a) => a.date.getTime() <= d.getTime()).reduce((a, p) => a + p.amount, 0);
     for (const cp of checkpoints) {
@@ -155,5 +185,5 @@ export function computeInterest(args: InterestArgs): InterestResult {
     }
   }
 
-  return { a234, b234, c234 };
+  return { a234, b234, c234, assumptions };
 }

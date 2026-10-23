@@ -5,6 +5,7 @@
 // nearest ₹10 (= 1,000 paise), half up. The committed golden snapshot proves
 // the port; on conflict the oracle wins, never a hand value.
 import type { NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
+import { assertMoney } from '../money/money';
 import {
   NEW_REGIME_SLABS_AY26,
   OLD_REGIME_SLABS,
@@ -22,6 +23,7 @@ import {
   CAP_80CCD_1B,
   NPS_80CCD2_BP,
   CAP_57IIA,
+  CAP_HP_LOSS_SETOFF,
   CG,
   GATE_LIMITS,
   SECTION_LABELS_FY26 as L,
@@ -67,7 +69,7 @@ function round10r(p: number): number {
 }
 
 /** Oracle display formatting for warning amounts: whole rupees, western thousands (Python f"{n:,}"). */
-function fmtRs(p: number): string {
+export function fmtRs(p: number): string {
   return (rupeeRound(p) / 100).toLocaleString('en-US');
 }
 /**
@@ -100,14 +102,6 @@ function slabTax(slabIncomeP: number, slabs: Slab[]): number {
 
 const pos = (x: number): number => Math.max(0, x);
 
-export function assertMoney(value: unknown, label: string, allowNegative = false): asserts value is number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
-    throw new EngineError('MONEY_NOT_INTEGER', `${label} must be an integer paise amount, got ${String(value)}`);
-  }
-  if (!allowNegative && value < 0) {
-    throw new EngineError('MONEY_NEGATIVE', `${label} must be >= 0, got ${value}`);
-  }
-}
 
 function validate(income: NormalizedIncome): void {
   assertMoney(income.salary, 'salary');
@@ -127,6 +121,7 @@ function validate(income: NormalizedIncome): void {
   assertMoney(income.tds ?? 0, 'tds');
   assertMoney(income.tcs ?? 0, 'tcs');
   assertMoney(income.hpSelfOccInterest ?? 0, 'hpSelfOccInterest');
+  assertMoney(income.hpPreClampNet ?? 0, 'hpPreClampNet', true);
   assertMoney(income.specialPlus.stcg111a, 'specialPlus.stcg111a');
   assertMoney(income.specialPlus.ltcg112a, 'specialPlus.ltcg112a');
   assertMoney(income.specialPlus.ltcg112, 'specialPlus.ltcg112');
@@ -314,8 +309,10 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
   if (isNew && hp === 0 && income.houseProperty < 0 && hpInterest === 0) {
     warnings.push('New regime: house-property loss cannot be set off against other heads - treated as 0; carry-forward not tracked here.');
   }
-  // The old-regime loss-cap note needs the PRE-CLAMP property list (a net pair
-  // at exactly −₹2,00,000 cannot tell "2L" from "more"); the normalizer owns it.
+  // s.71(3A) clamp: needs the pre-clamp total, which the net pair cannot carry.
+  if (!isNew && (income.hpPreClampNet ?? 0) < -CAP_HP_LOSS_SETOFF) {
+    warnings.push(`House-property loss capped at 2,00,000 for set-off (${L.hpLossCap}); balance carries forward (not tracked here).`);
+  }
 
   const fp = pos(income.familyPension ?? 0);
   const fpDed = fp > 0 ? Math.min(Math.round(fp / 3), CAP_57IIA[regime]) : 0;

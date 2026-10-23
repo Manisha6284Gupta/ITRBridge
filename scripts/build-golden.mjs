@@ -94,6 +94,7 @@ const cases = [
   { id: 'presumptive_no_section_mixed', note: 'Biz income without a 44AD/44ADA section plus salary: quarterly-instalment warning.', input: ret({ salary: { gross: 600_000 }, business_presumptive_income: 500_000 }) },
   { id: 'presumptive_legacy_note', note: 'Legacy no-section presumptive-only input: record-the-section warning.', input: ret({ business_presumptive_income: 500_000 }) },
   { id: 'interest_presumptive_belated', note: 'Presumptive business due date, belated: positive 234A and the single 15-Mar 234C instalment.', input: business({ business_presumptive_income: 2_000_000, presumptive_section: '44AD' }, { filing_date: '2026-09-15' }) },
+  { id: 'hp_loss_cap_note', note: 'HP loss above the ₹2L set-off cap: clamp warning (old), carry-forward warning, and the new-regime loss note.', input: ret({ salary: { gross: 10_000 }, house_property: [{ type: 'let_out', rent_received: 0, municipal_taxes: 0, interest_paid: 400_000 }] }) },
 ];
 
 function findPython() {

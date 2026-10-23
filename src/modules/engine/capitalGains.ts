@@ -5,7 +5,8 @@
 // breakup rows Task 13 plugin writers feed to Schedule CG / 112A.
 // Money = integer paise; losses pass through negative.
 import type { CGResult, CGRow } from '../types';
-import { assertMoney, paiseMul, rupeeRound } from './compute';
+import { assertMoney } from '../money/money';
+import { paiseMul, rupeeRound } from './compute';
 import { CG } from './constants';
 
 export function computeCG(rows: CGRow[]): CGResult {

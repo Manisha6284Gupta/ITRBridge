@@ -3,8 +3,9 @@
 // cascade. Every hit is recorded as a reason; the form is the final verdict.
 // Resident-only engine: NR/RNOR is rejected upstream by the UI, not here.
 import type { CGResult, NormalizedIncome } from '../types';
-import { EngineError, assertMoney } from './compute';
-import { CASH_SHARE_MAX_BP, CG, GATE_LIMITS, PRESUMPTIVE_CAPS } from './constants';
+import { EngineError } from './compute';
+import { assertMoney } from '../money/money';
+import { CASH_SHARE_MAX_BP, CG, GATE_LIMITS, PRESUMPTIVE_CAPS, PRESUMPTIVE_MIN_BP } from './constants';
 
 export interface GateInput extends NormalizedIncome {
   /** F&O (non-speculative) turnover, paise — a business head even for a salaried user. */
@@ -61,6 +62,24 @@ export function selectForm(input: GateInput): FormChoice {
   const rows = input.capitalGains.breakup;
   const business = input.presumptive.applicable || input.fnoTurnover > 0 || input.intradayTurnover > 0;
 
+  // The form verdict must key on the same CG rows the engine taxes — an
+  // incoherent caller pairing silently selects on different numbers.
+  const sumKind = (kind: '111a' | '112a' | '112'): number =>
+    rows.filter((r) => r.kind === kind).reduce((a, r) => a + r.net, 0);
+  const declared: Array<['111a' | '112a' | '112', number, number]> = [
+    ['111a', sumKind('111a'), input.specialPlus.stcg111a],
+    ['112a', sumKind('112a'), input.specialPlus.ltcg112a],
+    ['112', sumKind('112'), input.specialPlus.ltcg112],
+  ];
+  for (const [kind, fromRows, fromSpecial] of declared) {
+    if (fromRows !== fromSpecial) {
+      throw new EngineError(
+        'CG_INCOHERENT',
+        `capitalGains rows total ${fromRows} paise for ${kind} but specialPlus has ${fromSpecial} - build both from one row set`,
+      );
+    }
+  }
+
   // ITR-1/4 hard disqualifiers (form-selector.md): any 111A, any non-112A CG
   // (including slab-rate), any capital loss, VDA, winnings, B/F loss of any
   // head, >1 house property, total income > ₹50 L, manual answers.
@@ -82,10 +101,17 @@ export function selectForm(input: GateInput): FormChoice {
   if ((input.disqualifiers ?? []).length > 0) reasons.push(`manual disqualifier(s): ${input.disqualifiers!.join(', ')}`);
 
   // ITR-4 presumptive eligibility: 44AD within its turnover cap (₹3 Cr when
-  // cash receipts are ≤5% of turnover, else ₹2 Cr) or 44ADA within ₹75 L.
+  // cash receipts are ≤5% of turnover, else ₹2 Cr) or 44ADA within ₹75 L,
+  // AND at least the statutory minimum profit (44AD 8% cash / 6% digital,
+  // 44ADA 50%) — below the floor the filer is not a valid presumptive filer.
   const p = input.presumptive;
   const cashShareOk = p.cashShare * 10_000 <= p.turnover * CASH_SHARE_MAX_BP;
-  const presumptiveOk = p.applicable
+  const minProfitOk = p.section === '44AD'
+    ? p.profit * 10_000 >= p.cashShare * PRESUMPTIVE_MIN_BP.ad44Cash + (p.turnover - p.cashShare) * PRESUMPTIVE_MIN_BP.ad44Digital
+    : p.section === '44ADA'
+      ? p.profit * 10_000 >= p.turnover * PRESUMPTIVE_MIN_BP.ada44
+      : false;
+  const presumptiveOk = p.applicable && minProfitOk
     && ((p.section === '44AD' && p.turnover <= (cashShareOk ? PRESUMPTIVE_CAPS.ad3cr : PRESUMPTIVE_CAPS.ad2cr))
       || (p.section === '44ADA' && p.turnover <= PRESUMPTIVE_CAPS.ada75l));
 

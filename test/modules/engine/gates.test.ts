@@ -25,8 +25,23 @@ const base: Omit<GateInput, 'capitalGains'> = {
 };
 
 const gate = (over: Partial<Omit<GateInput, 'capitalGains'>> & { cgRows?: CGRow[] }): GateInput => {
-  const { cgRows = [], ...rest } = over;
-  return { ...base, ...rest, capitalGains: computeCG(cgRows) };
+  const { cgRows = [], specialPlus, ...rest } = over;
+  const net = (kind: CGRow['kind']): number =>
+    cgRows.filter((r) => r.kind === kind).reduce((a, r) => a + r.sale - r.cost - r.expenses, 0);
+  return {
+    ...base,
+    ...rest,
+    // specialPlus is the engine-side twin of the rows: build it from them so
+    // the gate's coherence check sees one row set (VDA/winnings stay spans).
+    specialPlus: {
+      ...base.specialPlus,
+      ...(specialPlus ?? {}),
+      stcg111a: net('111a'),
+      ltcg112a: net('112a'),
+      ltcg112: net('112'),
+    },
+    capitalGains: computeCG(cgRows),
+  };
 };
 
 /** CG row shorthand in paise: a gain becomes sale, a loss becomes cost. */
@@ -157,7 +172,7 @@ describe('selectForm — business head', () => {
     expect(
       formOf(
         gate({
-          presumptive: { applicable: true, section: '44AD', turnover: 25_000_000_000, profit: 1_500_000_000, cashShare: 1_000_000_000 },
+          presumptive: { applicable: true, section: '44AD', turnover: 25_000_000_000, profit: 1_600_000_000, cashShare: 1_000_000_000 },
         }),
       ),
     ).toBe('ITR-4');
@@ -221,6 +236,25 @@ describe('selectForm — business head', () => {
     expect('form' in r && r.form === 'ITR-2' ? r.reasons : []).toContain('brought-forward capital loss');
     const e = selectForm(gate({ fnoTurnover: 10_000_000_000 }));
     expect('error' in e ? e.error.join(' ') : '').toMatch(/audit/i);
+  });
+
+  it('44AD below the 6% digital minimum profit → ITR-3', () => {
+    const digital = { applicable: true, section: '44AD' as const, turnover: 10_000_000_000, profit: 599_000_000, cashShare: 0 };
+    expect(formOf(gate({ presumptive: digital }))).toBe('ITR-3');
+    expect(formOf(gate({ presumptive: { ...digital, profit: 600_000_000 } }))).toBe('ITR-4');
+  });
+
+  it('44ADA below 50% of receipts → ITR-3', () => {
+    const ada = { applicable: true, section: '44ADA' as const, turnover: 6_000_000_000, profit: 2_999_999_900, cashShare: 0 };
+    expect(formOf(gate({ presumptive: ada }))).toBe('ITR-3');
+    expect(formOf(gate({ presumptive: { ...ada, profit: 3_000_000_000 } }))).toBe('ITR-4');
+  });
+
+  it('incoherent specialPlus vs capitalGains rows is a loud error', () => {
+    const coherent = gate({});
+    expect(() =>
+      selectForm({ ...coherent, specialPlus: { ...coherent.specialPlus, ltcg112a: 1 } }),
+    ).toThrow(/one row set/);
   });
 
   it('combined F&O + intraday turnover at ₹1Cr → audit error, not a form', () => {

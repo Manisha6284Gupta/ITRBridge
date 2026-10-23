@@ -9,6 +9,26 @@ export class ParseAmountError extends Error {
   }
 }
 
+/** Trust-boundary validator for integer-paise contract values (engine/core/gates). */
+export class MoneyError extends Error {
+  constructor(
+    public code: 'MONEY_NOT_INTEGER' | 'MONEY_NEGATIVE',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'MoneyError';
+  }
+}
+
+export function assertMoney(value: unknown, label: string, allowNegative = false): asserts value is number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+    throw new MoneyError('MONEY_NOT_INTEGER', `${label} must be an integer paise amount, got ${String(value)}`);
+  }
+  if (!allowNegative && value < 0) {
+    throw new MoneyError('MONEY_NEGATIVE', `${label} must be >= 0, got ${value}`);
+  }
+}
+
 const PAISE = 100n;
 
 /** Strip currency marks and separators; unify the unicode minus. */

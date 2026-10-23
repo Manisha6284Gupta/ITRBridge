@@ -70,7 +70,8 @@ export interface NormalizedIncome {
   tcs?: number;
   /** Raw self-occupied home-loan interest (paise) — drives the HP warning notes; never math. */
   hpSelfOccInterest?: number;
-  /** Carry-forward business loss — Task 8 gates only (engine does no c/f math). */
+  /** Old-regime house-property total before the s.71(3A) ₹2L clamp (paise) — warning flag only. */
+  hpPreClampNet?: number;  /** Carry-forward business loss — Task 8 gates only (engine does no c/f math). */
   bflLoss: number;
   /** Carry-forward capital loss — Task 8 gates only. */
   capitalLossBf: number;

@@ -91,6 +91,7 @@ export const SECTION_LABELS_FY26 = {
   professionalTax: 's.16(iii)',
   homeLoanCap: 's.24(b)',
   homeLoan: 's.24(b)',
+  hpLossCap: 's.71(3A)',
   lossSetoff: 's.71',
   familyPension: 's.57(iia)',
   employerNps: 's.80CCD(2)',
@@ -103,6 +104,10 @@ export const SECTION_LABELS_FY26 = {
   regimeElection: 's.115BAC(6)',
   onTimeReturn: 's.139(1)',
   defermentInterest: 's.234C',
+  advanceInterest: 's.234B',
+  advanceCredits: 's.209',
+  advanceTax: 's.211',
+  seniorExemption: 's.207(2)',
 } as const;
 
 /** Form-gate limits (paise), AY 2026-27: ITR-1/4 income cap, audit threshold, agri carve-out. */
@@ -114,6 +119,12 @@ export const GATE_LIMITS = {
 
 /** Presumptive turnover caps for ITR-4 eligibility (paise): 44AD ₹3Cr (cash ≤5%) / ₹2Cr, 44ADA ₹75L. */
 export const PRESUMPTIVE_CAPS = { ad3cr: 30_000_000_000, ad2cr: 20_000_000_000, ada75l: 7_500_000_000 } as const;
+
+/** Presumptive minimum profit (basis-points of turnover): 44AD 8% cash / 6% digital, 44ADA 50%. */
+export const PRESUMPTIVE_MIN_BP = { ad44Cash: 800, ad44Digital: 600, ada44: 5_000 } as const;
+
+/** s.71(3A) house-property loss set-off cap (paise) — the normalizer clamps the net pair. */
+export const CAP_HP_LOSS_SETOFF = 20_000_000;
 
 /** Cash receipts ≤5% of turnover keep the ₹3Cr 44AD cap — stored in basis-points. */
 export const CASH_SHARE_MAX_BP = 500;
@@ -132,6 +143,7 @@ export const INTEREST_234 = {
   advanceRatioBp: 9_000,
   /** The engine's rate card covers FY 2025-26 only; due dates fall in this year. */
   dueYear: 2026,
+  fyLabel: '2025-26',
   instalments: [
     { yearOffset: 0, month: 5, day: 15, bp: 1_500, months: 3, safeBp: 1_200 },
     { yearOffset: 0, month: 8, day: 15, bp: 4_500, months: 3, safeBp: 3_600 },

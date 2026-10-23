@@ -8,7 +8,7 @@ export const rupees = (n: number): number => n * 100;
 
 function housePropertyNets(
   props: { type?: string; rent_received?: number; municipal_taxes?: number; interest_paid?: number }[],
-): { old: number; new: number } {
+): { old: number; new: number; preClampOld: number } {
   let oldNet = 0;
   let newNet = 0;
   for (const p of props) {
@@ -22,9 +22,10 @@ function housePropertyNets(
       oldNet -= Math.min(interest, 200_000); // self-occupied cap, old regime only
     }
   }
+  const preClampOld = oldNet;
   if (oldNet < 0) oldNet = Math.max(oldNet, -200_000); // s.71(3A) clamp on the net
   if (newNet < 0) newNet = 0; // new regime: no HP loss set-off
-  return { old: rupees(oldNet), new: rupees(newNet) };
+  return { old: rupees(oldNet), new: rupees(newNet), preClampOld: rupees(preClampOld) };
 }
 
 export function fromOracleInput(inp: Record<string, unknown>): NormalizedIncome {
@@ -73,6 +74,7 @@ export function fromOracleInput(inp: Record<string, unknown>): NormalizedIncome 
     tds: taxes.tds ? rupees(taxes.tds) : undefined,
     tcs: taxes.tcs ? rupees(taxes.tcs) : undefined,
     hpSelfOccInterest: selfOccInterest ? rupees(selfOccInterest) : undefined,
+    hpPreClampNet: hp.preClampOld,
     deductionsOld: Object.fromEntries(Object.entries(deductionsOld).map(([k, v]) => [k, rupees(v ?? 0)])),
     specialPlus: {
       stcg111a: rupees(cg.stcg_111a ?? 0),

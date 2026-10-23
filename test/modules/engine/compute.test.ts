@@ -6,6 +6,7 @@ import { loadGolden, paise } from '../../golden/load';
 import type { NormalizedIncome } from '../../../src/modules/types';
 import { fromOracleInput } from '../../golden/map';
 import { computeBothRegimes, EngineError } from '../../../src/modules/engine/compute';
+import { MoneyError } from '../../../src/modules/money/money';
 
 // ---------------------------------------------------------------------------
 // Test helper imported from test/golden/map.ts (see the head comment there).
@@ -214,6 +215,6 @@ describe('computeBothRegimes — ported behaviours', () => {
   });
 
   it('negative money inputs are rejected at the trust boundary', () => {
-    expect(() => computeBothRegimes({ ...base, salary: -1 }, { age: 18 })).toThrow(EngineError);
+    expect(() => computeBothRegimes({ ...base, salary: -1 }, { age: 18 })).toThrow(MoneyError);
   });
 });

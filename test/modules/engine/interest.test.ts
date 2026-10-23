@@ -53,6 +53,7 @@ describe('computeInterest — golden sweep vs itr-wala engine 1.3.0', () => {
           a234: paise(interest['234A']),
           b234: paise(interest['234B']),
           c234: paise(interest['234C']),
+          assumptions: gl.expected[regime].interest_and_fees?.assumptions ?? [],
         });
       }
     });
@@ -72,7 +73,7 @@ describe('computeInterest — ported behaviour pins', () => {
 
   it('filed on the due date with the full amount paid as advance → all zero', () => {
     const r = computeInterest({ ...base, advanceTax: [{ date: utc('2025-06-10'), amount: 20_000_000 }] });
-    expect(r).toEqual({ a234: 0, b234: 0, c234: 0 });
+    expect(r).toMatchObject({ a234: 0, b234: 0, c234: 0 });
   });
 
   it('one month late → 234A charges the part month at 1%', () => {
@@ -115,6 +116,7 @@ describe('computeInterest — ported behaviour pins', () => {
     });
     expect(r.b234).toBe(200_000); // one month on the full balance, then the payment stops it
     expect(r.c234).toBeGreaterThan(0); // quarterly instalments were still missed
+    expect(r.assumptions.some((a) => a.includes('dated outside FY 2025-26'))).toBe(true);
   });
 
   it('rejects non-integer money at the boundary', () => {
