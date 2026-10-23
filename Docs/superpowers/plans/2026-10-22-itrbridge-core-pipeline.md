@@ -128,10 +128,12 @@ Checks: 112A exemption ₹1,25,000 applied across aggregated gains (not per row)
 
 **Files:** Create `src/modules/engine/interest.ts`, `test/modules/engine/interest.test.ts`.
 
-**Interfaces:** `computeInterest(args: { filingDate?: Date; dueDate: Date; taxDue(paise): number; tds(paise): number; selfAssess: { date: Date; amount }[] }): { a234: number; b234: number; c234: number }`. Rates: 1 %/month; 44AD-filers' 234C installments per itr-wala reference (values from reference doc; oracle re-checks).
+**Interfaces (amended 2026-10-23, oracle-verified — see ledger Task 7 rulings):** `computeInterest(args: { dueDate: Date; filingDate?: Date; taxDue: number; tds: number; advanceTax?: { date?: Date; amount: number }[]; selfAssess?: { date?: Date; amount: number }[]; age: 18|60|80; presumptive: boolean; hasBusinessIncome: boolean }): { a234: number; b234: number; c234: number }` — all amounts integer paise; `filingDate` defaults to now (oracle "today"); FY window derived from `dueDate` (s.211 in-FY advance vs out-of-FY self-assessment); 1%/month; Rule 119A floors each base to ₹100; month counting = day-after-anchor whole calendar months, any part counts; payment dates stop the clock (s.234A, s.234B(2)); 234B gate = assessed ≥ ₹10,000 and advance < 90%; s.207(2) senior-no-business waiver covers 234B/234C; 234C = 15/45/75/100% by Jun/Sep/Dec/Mar with 12%/36% Q1/Q2 safe harbours, eligible 44AD/44ADA filers owe the single 15-Mar instalment. 234F excluded (not named by this task). Note: the oracle schedule differs from the earlier "0.5%/0.75%" note — the golden values are authority.
 
-- [ ] **Step 1:** Tests: filed on due date → all 0; one month late → 234A positive; 234B positive (interest **stops** at payment dates); 234C instalment-shortfall positive (0.5%/0.75% presumptive chunks per the rates doc). Rule 119A semantics from rates-fy2025-26.md (payment-date stop, floor-100) — oracle re-checks via golden.
-- [ ] **Step 2:** FAIL → implement (month counting = whole-month floor) → PASS. Commit: `feat(engine): interest 234A/B/C`.
+Checks: `filed on due date → all zero` only holds when the advance/self-assessment mix also clears 234B/234C — pin that shape explicitly.
+
+- [ ] **Step 1:** Golden sweep (all 46 ids × both regimes, asserting `234A/B/C` against `interest_and_fees`) + pins: payment-stop loop, Rule 119A floor, senior waiver, single-March presumptive instalment, out-of-FY advance behaviour, non-integer money. Golden additions 43→46: `interest_234a_belated_no_tds`, `interest_234b_payment_stop`, `interest_senior_no_advance` (the committed set had zero interest everywhere).
+- [ ] **Step 2:** FAIL → implement (month counting = whole-month with any part counting) → PASS. Commit: `feat(engine): interest 234A/B/C`.
 
 ### Task 8: Form eligibility gates (Point 2)
 
