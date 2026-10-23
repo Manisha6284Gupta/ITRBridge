@@ -165,12 +165,12 @@ Hand-ruled additions (no oracle values): agricultural income ≤ ₹5,000 stays 
 
 ### Task 10: Form 16 parser (pdf.js)
 
-**Files:** Extend `src/modules/types/index.ts` with `Form16Summary`; create `src/modules/parsers/form16.ts`, `test/modules/parsers/form16.test.ts`, `test/fixtures/form16/` (founder provides ≥2 anonymized PDFs in Task step 3; generated fixture PDFs not allowed — real docs only).
+**Files:** Extend `src/modules/types/index.ts` with `Form16Summary`; create `src/modules/parsers/form16.ts`, `test/modules/parsers/form16.test.ts`, `test/fixtures/form16/` (founder directive 2026-10-23: fixtures are real, publicly hosted sample certificates pulled from the internet — ClearTax's Deloitte sample and a GitHub-hosted TRACES Part B sample; generated fixture PDFs remain forbidden).
 
-**Interfaces:** `parseForm16(buf: ArrayBuffer): Promise<Form16Summary>`; `Form16Summary = { employerName, pan, fy: '2025-26', grossSalary, exemptAllowances: number, stdDedCalculated, tds: number, salaryByQuarter: number[] }` — engine `salary` feeds net taxable (gross − exemptAllowances; std deduction applied in the engine; Task 5 consumes both). Fixture-dependent tests are `skipWhen`-guarded on file presence (founder supplies the PDFs; suite stays green without them).
+**Interfaces (amended 2026-10-23, execution-verified):** `parseForm16(buf: ArrayBuffer): Promise<Form16Summary>`; `Form16Summary = { employerName: string; pan: string; fy: string; grossSalary: number; exemptAllowances: number; stdDedCalculated: number; tds?: number; salaryByQuarter: number[]; warnings: string[] }` — all money integer paise. **fy is parsed from the certificate's Assessment Year** (AY 2022-23 → '2021-22'), resolving the old `'2025-26'` literal: the parser never lies about the document's year; the engine's supported-year gate (Task 24) rejects non-2025-26 forms. `grossSalary` = Part B 1(d) total; `exemptAllowances` = 2(h) total; `stdDedCalculated` = the printed 16(ia) amount; `tds` = Part A tax-deducted total and `salaryByQuarter` = Part A amount paid/credited per quarter (Q1..Q4), both ABSENT (tds undefined / [] + a loud warning) on a Part B-only document — never guessed. Extraction is anchor-driven (label cell → value in its column/row, pdf.js legacy build); a missing required anchor throws `NormalizeError`.
 
-- [ ] **Step 1:** Fixtures drop → test asserts `grossSalary` matches PDF Part-B section 6 within paise parity and `tds` matches Schedule-TDS totals.
-- [ ] **Step 2:** FAIL → implement with pdf.js text-layer + column snapshot; fallback = populate `warnings[]` (later UI) when reading order ambiguous. Never guess a total.
+- [ ] **Step 1:** Fixtures present → tests assert employer/pan/fy plus 1(d), 2(h), 16(ia) and Part A TDS/quarterly amounts with exact paise parity; the Part B-only fixture yields no tds and a Part A warning; a non-PDF buffer is rejected. Fixture-dependent tests are `skipIf`-guarded on file presence (suite stays green without them).
+- [ ] **Step 2:** FAIL → implement with pdf.js text-layer + column snapshot; ambiguous/missing fields throw; optional-section gaps populate `warnings[]`. Never guess a total.
 - [ ] **Step 3:** PASS + commit: `feat(parsers): form16 via pdf.js`.
 
 ### Task 11: Prefill.json mapper
