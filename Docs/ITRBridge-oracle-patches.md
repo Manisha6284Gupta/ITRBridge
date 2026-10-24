@@ -23,3 +23,11 @@ founder reviews the generated values before the golden snapshot is frozen.
 ## 2026-10-23 — golden freeze (founder delegation)
 
 The founder delegated the golden sign-off ("you told me you have validated the real values... you still need my action?"). Mechanical validation: oracle replay 9/9 new cases, schema/validation-rule cross-check, reviewer replay; the official source register is `Docs/ITRBridge-deduction-rules-sources.md`. The 65 cases in `test/golden/cases.json` are frozen; any future movement requires a new review.
+
+## 2026-10-24 — Task 19B audit reopen note
+
+The statutory audit (`Docs/ITRBridge-rules-audit.md`) found that the frozen case `new_rebate_special_note` is
+legally wrong: new-regime 87A excludes special-rate income under the Finance Bill 2025 memorandum/Circular
+13/2025. The 65-case freeze is a **regression baseline only**; it is not legal validation. `new_rebate_special_note`
+must be regenerated after the engine fix, founder-reviewed, and re-frozen (D38). No other frozen case was
+identified as legally wrong in this audit.

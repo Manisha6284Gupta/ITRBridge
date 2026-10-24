@@ -1,55 +1,183 @@
 # Statutory rules audit (living document)
 
-Purpose: prove every rule we implement against an official Income Tax Department / CBDT source. A frozen
-golden only pins regression; it is **not** legal proof. If this audit finds a mismatch, the oracle patch and
-goldens must be reopened and fixed.
+Audit date: **2026-10-24**. Scope: every statutory rule implemented in Tasks 1–15B3 (engine, deductions,
+salary/HRA/HP/other-sources, interest, gates, due dates). This is the Task 19B audit.
 
-Status legend: **Verified** = official source cited; **Partial** = some values sourced, some still pending;
-**Pending** = not yet checked against a current AY 2026-27 source; **Not implemented** = no code.
+**Bottom line: not all rules are validated.** The audit found **6 code/golden mismatches** and **6
+implementation gaps/partials**. A frozen golden is a regression pin, not legal proof. F1 is a frozen golden
+whose tax number is wrong; it must be reopened.
 
-## Verified (official source cited)
+Status legend: **Verified** = official source confirms the rule and the code matches; **Partial** = rule
+sourced but code only partly implements it (loud warning/limitation); **Mismatch** = official source
+contradicts code or golden; **Not implemented** = no code; **Pending** = not sourced/needs utility check.
 
-| Rule | Implemented value | Source |
+## Official sources used
+
+- ITD salaried AY 2026-27: https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1
+- ITD senior/super-senior AY 2026-27: https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-2
+- ITD business/profession AY 2026-27: https://www.incometax.gov.in/iec/foportal/help/individual-business-profession
+- ITR-1 FAQ: https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/ITR1-FAQ
+- ITR-4 FAQ: https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/itr%204-faqs
+- Income-tax returns FAQ (due dates, 234F, belated): https://www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/income-tax-returns
+- CBDT ITR-1 validation rules AY 2026-27:
+  https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-05/CBDT_e-Filing_ITR%201_Validation%20Rules_AY%202026-27.pdf
+- CBDT ITR-2 validation rules AY 2026-27:
+  https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-05/CBDT__e-Filing_ITR%202_Validation%20Rules_AY%202026-27_V1.0.pdf
+- CBDT ITR-3 validation rules AY 2026-27:
+  https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-06/CBDT_e-filing_ITR-3_Validation%20Rules_V1.0_AY%202026-27.pdf
+- CBDT ITR-4 validation rules AY 2026-27:
+  https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-05/CBDT_e-Filing_ITR%204_Validation%20Rules_AY%202026-27.pdf
+- Notification 45/2026 (ITR forms; two house properties):
+  https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-04/Notification%20No.45_2026.pdf
+- Notification 46/2026 (special-rate schedule):
+  https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-04/Notification%20No.46_2026.pdf
+- Finance Bill 2025 + Memorandum (87A amendment/exclusion):
+  https://www.indiabudget.gov.in/budget2025-26/doc/Finance_Bill.pdf
+  https://www.indiabudget.gov.in/budget2025-26/doc/memo.pdf
+- CBDT Circular 13/2025 (87A on special-rate income):
+  https://www.incometaxindia.gov.in/w/circular-no.-13-/2025-order-under-section-119-of-tbe-income-tax-act-1961-for-waiver-of-interest-payable-under-section-220-2-due-to-late-payment-of-demand-in-certain-cases
+- Section 112A: https://www.incometaxindia.gov.in/w/section-112a-60
+- Section 115BBH (VDA): https://www.incometaxindia.gov.in/w/section-115bbh
+- Computation of tax for individuals (rates/surcharge/rebate table):
+  https://www.incometaxindia.gov.in/w/computation-of-tax-for-individual-1
+- 87A official explainer: https://www.incometaxindia.gov.in/w/what-is-rebate-under-section-87a-for-f.y-2025-26-and-who-can-claim-it-
+- Section 234F: https://www.incometaxindia.gov.in/w/section-234f
+- Sections 234A/B/C and Rule 119A:
+  https://www.incometaxindia.gov.in/w/interest-payable-by-the-taxpayer-under-the-income-tax-act%E2%80%8B%E2%80%8B
+  https://www.incometaxindia.gov.in/w/interest-and-fees
+  https://www.incometaxindia.gov.in/w/rule-119a
+- Section 288A / 288B:
+  https://www.incometaxindia.gov.in/w/section-288a-41
+  https://www.incometaxindia.gov.in/w/section-288b-50
+  https://www.incometaxindia.gov.in/w/how-to-round-off-total-income-before-computing-tax-liability-
+- House property / self-occupied:
+  https://www.incometaxindia.gov.in/w/income-from-house-property
+  https://www.incometaxindia.gov.in/self-occupied-house-property
+- 80G FAQ: https://www.incometax.gov.in/iec/foportal/sites/default/files/2025-12/FAQs_80G_Section_mentioned_(final)_to_upload.pdf
+- Deduction source register: `Docs/ITRBridge-deduction-rules-sources.md`
+
+## A. Tax computation
+
+| Rule | Implemented value / behaviour | Source | Status |
+|---|---|---|---|
+| New-regime slabs AY 2026-27 | 0–4L nil; 4–8L 5%; 8–12L 10%; 12–16L 15%; 16–20L 20%; 20–24L 25%; >24L 30% | ITD salaried page; tax-rate table | Verified |
+| Old-regime slabs | 2.5L/5L/10L regular; 3L/5L/10L senior; 5L/10L super-senior | ITD salaried/senior pages | Verified |
+| Standard deduction | ₹75k new / ₹50k old, capped at salary | ITD page; ITR-1 rule #215; ITR-4 rule #262 | Verified |
+| 87A old | ₹12.5k, total income ≤₹5L; resident individual | 87A explainer; ITD page | Verified (amounts) |
+| 87A old + special rates | Engine allows 111A/112, excludes 112A and VDA/winnings; warns | s.112A(6); Circular 13/2025 (new regime); no old-regime special exclusion | Partial — interpretation risk; engine warning |
+| 87A new | ₹60k, threshold ₹12L; rebate only slab tax; marginal relief | Finance Bill 2025 memo; Circular 13/2025; ITD page | **Mismatch — F1** |
+| Surcharge tiers | 10/15/25/37% old; 10/15/25% new (37% old only) | ITD salaried page; tax-rate table | Verified |
+| 15% surcharge cap | 111A/112/112A/dividend income | ITD salaried page; tax-rate table | Verified (dividend attribution is an approximation — F14) |
+| Surcharge marginal relief | Official formula; engine proportional-mix approximation at threshold | ITD tax-rate table; code warning | Partial — needs utility comparison |
+| Health & education cess | 4% on tax + surcharge | ITD tax-rate table | Verified |
+| s.288A | Total income nearest ₹10, paise ignored | s.288A; ITD FAQ | Verified — `round10r` matches |
+| s.288B | Amount payable/refund nearest ₹10 | s.288B | Verified; final total rounded; field-level utility check D29 |
+| CG 111A | 20% (on/after 23-Jul-2024) | Section 111A/ITD tax table | Verified |
+| CG 112A | 12.5%; ₹1.25L aggregate exemption | Section 112A; ITD capital-gains page | Verified |
+| CG 112 | 12.5% (on/after 23-Jul-2024) | Section 112; ITD tax table | Verified |
+| VDA | 30%, no deductions/set-off | Section 115BBH | Verified |
+| Winnings | 30% (115BB/115BBJ) | ITD tax table; Notification 46/2026 | Verified |
+| HP 30% / ₹2L / ₹2L | 30% of NAV; self-occupied interest cap; old HP loss set-off ₹2L | ITD HP page; s.24(b); s.71(3A) | Verified rule; **implementation F3** |
+| Family pension | 1/3, ₹25k new / ₹15k old | ITR-4 rule #261; ITR-2 rule #215 | Verified |
+| 80CCD(2) | 14% new; 10% old (engine) | ITR-4 #263; ITR-1 #120/#4; ITR-2 #339/#345 | **Partial/Mismatch — F6/F7** |
+| 80CCD(1) | 10% salary / 20% GTI | ITR-1 rules #3; instructions | **Partial — F9** |
+| s.16(ii) entertainment | ₹5k or 1/5 salary, CG/SG/PSU old only | ITR-1 rule #57; ITR-4 #36 | **Not implemented — F8** |
+| HRA worksheet | Least of actual HRA, rent−10% basic+DA, 50/40% | ITD salary/HRA instructions | Verified; commission not in worksheet (F13, D25) |
+| s.89 relief | Transcribed Form 10E amount, after cess, capped | Form 10E manual/FAQ | **Not implemented — Task 19A/D2** |
+| 234A/B/C | 1%/month or part; periods/bases | ITD interest page; Rule 119A | Verified; **Partial F12** |
+| 234F | ₹1,000 if TI ≤₹5L, else ₹5,000 | Section 234F; ITD FAQ | Verified rule; **Not implemented — D1** |
+| Due dates | 31-Jul-2026 (non-audit); 31-Aug-2026 (ITR-4/presumptive) | ITR-1/ITR-4 FAQs; returns FAQ | Verified; Task 24 mapping correct |
+
+## B. Deductions and reliefs
+
+Full source detail is in `Docs/ITRBridge-deduction-rules-sources.md`. The table below records the audit
+status, not a second source register.
+
+| Rule | Implemented | Status |
 |---|---|---|
-| New-regime slabs AY 2026-27 | 0–4L nil; 4–8L 5%; 8–12L 10%; 12–16L 15%; 16–20L 20%; 20–24L 25%; >24L 30% | ITD Salaried AY 2026-27 page |
-| Old-regime slabs | 2.5L/5L/10L regular; 3L/5L/10L senior; 5L/10L super-senior | ITD Salaried / Senior AY 2026-27 pages |
-| Standard deduction | ₹75k new / ₹50k old | ITD AY 2026-27 page; CBDT ITR-4 validation rule #262 |
-| 87A rebate | ₹60k new up to ₹12L; ₹12.5k old up to ₹5L; resident only | ITD AY 2026-27 page; ITR-1 FAQ |
-| Surcharge tiers | 10/15/25/37% old; 10/15/25% new (37% old only) | ITD AY 2026-27 page |
-| 15% surcharge cap | 111A/112/112A/dividend income | ITD AY 2026-27 page |
-| Health & education cess | 4% on tax + surcharge | ITD AY 2026-27 page |
-| 80C / 80CCD(1B) | ₹1.5L / ₹50k | ITD AY 2026-27 page; CBDT validation rules |
-| 80CCD(2) | 14% new / 10% old of basic+DA | Partial: new 14% in CBDT ITR-4 AY 2026-27 rule #263; old 10% still needs a current citation. |
-| 80D | self/family ₹25k (₹50k senior), parents ₹25k (₹50k senior), preventive ₹5k, eligible ≤₹1L | CBDT AY 2026-27 validation rules |
-| 80DD / 80U | flat ₹75k / ₹1.25L; 80DD dependent, 80U self | ITD AY 2026-27 page; CBDT AY 2026-27 validation rules |
-| 80DDB | actual expense, cap ₹40k / ₹1L senior | ITD AY 2026-27 page; ITR instructions; validation rules |
-| 80EE / 80EEA / 80EEB | ₹50k / ₹1.5L / ₹1.5L; windows and loan/stamp caps | ITD AY 2026-27 page; CBDT AY 2026-27 ITR-4 validation rules #276-279 |
-| 80G | 100/50%, cash >₹2,000 disallowed; 10% adjusted-GTI for limited categories | ITD 80G FAQs + AY 2026-27 page |
-| 80GGC | 100%, no cash | ITD AY 2026-27 page |
-| 80GGA | 100%; no business income; cash >₹2,000 from 1-Jun-2020 | ITD AY 2026-27 page; CBDT AY 2026-27 validation rule #143 |
-| 80TTA / 80TTB | ₹10k / ₹50k, old regime only | ITD AY 2026-27 page; validation rules |
-| 80DDB flags / Form 10IA | disease/type/Form 10IA details required | CBDT AY 2026-27 validation rules |
-| s.89 relief | **Not implemented — Task 19A**; Form 10E mandatory | ITD Form 10E manual/FAQ |
+| 80C / 80CCC / 80CCD(1) aggregate | ₹1.5L; 80CCD(1) sub-cap missing | Verified cap; **Partial F9** |
+| 80CCD(1B) | ₹50k | Verified |
+| 80CCD(2) | 14% new / 10% old; basic+DA cap | **Partial/Mismatch F6/F7** |
+| 80D | self/family ₹25k (₹50k senior), parents ₹25k (₹50k senior), preventive ₹5k, eligible ≤₹1L | Verified rule; tier detail D32 |
+| 80DD / 80U | flat ₹75k / ₹1.25L; dependent vs self | Verified; tier/resident D36 |
+| 80DDB | actual, cap ₹40k / ₹1L senior | Verified; tier/resident D36 |
+| 80E | actual education-loan interest, no cap | Verified |
+| 80EE / 80EEA / 80EEB | ₹50k / ₹1.5L / ₹1.5L; windows/stamp/loan caps | Verified |
+| 80G | 100/50%, cash >₹2k disallowed, 10% AGI for limited categories | Verified rule; **implementation F10/D32** |
+| 80GGA | 100%; no business income; cash excluded in v1 | Verified; D34 closed (safe no-overclaim) |
+| 80GGC | 100%, no cash; party name/PAN on ITR-3 | Verified; party fields are form-validation, not plugin-enforced |
+| 80TTA / 80TTB | ₹10k / ₹50k, old only | Verified; resident-only D36 |
+| 80GG | ₹60k cap in rules, no contract/engine field | Not wired; D32 |
+| s.89 | not implemented | Task 19A/D2 |
 
-## Partial / pending (do not call these “government-validated” yet)
+## C. Interest, fee and dates
 
-| Rule | Status | What is missing |
+| Rule | Verified value | Code status |
 |---|---|---|
-| Capital-gains rates (111A 20%, 112A 12.5%, 112 12.5%) | Verified | CBDT AY 2026-27 ITR-3 validation rules: STCG 20%, LTCG 12.5%. The 112A ₹1.25L exemption is still Partial. |
-| VDA / winnings 30% | Pending | Need the AY 2026-27 special-rate citation. |
-| 87A marginal relief order and special-rate exclusion | Partial | 87A limits sourced; the marginal-relief interaction with special-rate income needs the Act/utility citation. |
-| HP 30% standard deduction, self-occupied ₹2L interest, ₹2L loss clamp | Verified | ITD AY 2026-27 pages (s.24(b) ₹2L) and ITR-1/2 instructions: 30% of annual value; self-occupied interest ₹2L; HP loss set-off ₹2L. |
-| Family pension 1/3, ₹25k new / ₹15k old | Verified | CBDT ITR-4 AY 2026-27 rule #261 (new ₹25k); CBDT ITR-2 AY 2026-27 rule #215 (old ₹15k). |
-| 234A/234B/234C 1% per month, Rule 119A ₹100 floor | Partial | ITD instructions cite 1%; need current AY 2026-27 source for the floor/checkpoints. |
-| 234F ₹1,000 / ₹5,000 | Pending | Need current AY 2026-27 fee page (older instructions confirm the amounts). |
-| s.288A / s.288B rounding | Pending | Need Act/utility citation for nearest ₹10. |
-| Due dates (31-Jul / 31-Aug presumptive) | Pending | Need current AY 2026-27 due-date source. |
-| Interest/fee order and `D6` s.89 netting | Partial | Notification No.45/2026 shows D6 relief before total; engine order needs audit with Task 19A. |
-| `TaxComputation.Section89` / `TaxRelief.Section89` | Not implemented | Task 19A. |
+| 234A | 1%/month or part from day after due date; paid tax stops clock; full payment before due date = no interest | Implemented; correct shape |
+| 234B | 1%/month from 1-Apr; advance <90% of assessed; assessed ≥₹10k; senior-no-business waiver | Implemented |
+| 234C | 1%/month; 15/45/75/100 instalments; 12%/36% Q1/Q2 safe harbours; 3/1 months; single 15-Mar presumptive | Implemented |
+| Rule 119A | Base floored to ₹100, fraction ignored; part month = full month | Implemented |
+| Interest rounding | ITD page: amount computed rounded to nearest ₹10 | **Not applied** (raw paise); utility check needed — F12 |
+| 234F | ₹1,000 / ₹5,000 | **Not implemented — D1** |
+| Due dates | 31-Jul-2026; ITR-4 31-Aug-2026 | Task 24 mapping correct |
+
+## D. Eligibility gates and presumptive rules
+
+| Rule | Verified value | Code status |
+|---|---|---|
+| ITR-1/4 house properties | Up to **two** from AY 2026-27 | **Mismatch F2** (`hpCount > 1`) |
+| ITR-1/4 112A | Up to ₹1.25L allowed | Implemented |
+| ITR-1/4 ₹50L cap | Excludes 112A up to ₹1.25L | **Mismatch F5** (uses total including 112A) |
+| 44AD | ₹3Cr if cash ≤5%, else ₹2Cr; 6% digital / 8% cash minimum | Implemented |
+| 44ADA | ₹75L if cash ≤5%, else ₹50L; 50% minimum | **Mismatch F4** (cash condition missing) |
+| 44AB | ₹1Cr / ₹10Cr cash-condition; tool refuses audit cases | Conservative ₹1Cr refusal (scope limitation, not understatement) |
+| Agricultural income | ₹5,000 carve-out; above = loud refusal | Implemented |
+| ITR-1/4 disqualifiers | 111A, 112, slab CG, capital loss, VDA, winnings, B/F loss, intraday, >2 HP, foreign/director/unlisted/194N | Implemented except HP count (F2) |
+
+## E. Findings (implementation belongs to the owning task)
+
+| ID | Finding | Evidence / effect | Owner |
+|---|---|---|---|
+| **F1** | **New-regime 87A tests total income including special-rate income and gives marginal relief against slab+special tax.** | Finance Bill 2025 memo IV.3/IV.5 and Circular 13/2025: 111A/112/112A/115BB etc. are excluded from 115BAC(1A) for 87A. Frozen golden `new_rebate_special_note` (salary ₹11L + 112A ₹2L) expects ₹26,000; official computation gives rebate ₹42,500 on slab tax, special tax ₹9,375, cess ₹375 = **₹9,750**. | **Task 5 follow-up + oracle/golden review — D38** |
+| **F2** | ITR-1/4 gate rejects two house properties. | ITR-1 FAQ/Notification 45: up to two HP in ITR-1/4 from AY 2026-27. `gates.ts` uses `hpCount > 1`; test expects ITR-2. | **Task 8 follow-up — D39** |
+| **F3** | HP self-occupied model is per-property, not aggregate; ₹30k branch absent; self-occupied NAV can be non-zero. | s.24(b)/ITD self-occupied page: ₹2L aggregate across two SOPs; ₹30k for repairs/pre-1999/construction >5 years; SOP NAV nil. Code caps each property at ₹2L, computes NAV from `rentReceived` for SOPs. | **Task 14B follow-up — D40** |
+| **F4** | 44ADA gate ignores the cash ≤5% condition. | ITR-4 FAQ: ₹75L only if cash ≤5%, else ₹50L. `gates.ts` checks turnover ≤₹75L only. | **Task 8 follow-up — D39** |
+| **F5** | ₹50L gate uses total income including 112A. | ITR-1 page: cap excludes 112A up to ₹1.25L; ITR-4 rule #267 says total income excluding 112A ≤₹50L. `gates.ts` compares `totalIncome`. | **Task 8 follow-up — D39** |
+| **F6** | Old-regime 80CCD(2) uses 10% for all employers. | Old cap is 14% for CG/SG, 10% for others (ITR-1 #120/#4; ITR-2 #339/#345; ITR-4 #47). Engine old is 10%; government employees are under-deducted. | **Task 15/24 follow-up — D42** |
+| **F7** | 80CCD(2) cap is skipped when `basicPlusDa` is missing/zero, with no warning. | Official cap is a % of salary; D14 already records the missing input. `compute.ts`/`core/deductions.ts` leave the claim uncapped when basic=0 — a silent overclaim path. | **Task 24 / D14** |
+| **F8** | s.16(ii) entertainment allowance is missing. | Old CG/SG/PSU employees may deduct ₹5,000 or 1/5 salary (ITR-1 #57; ITR-4 #36). Parser/contract/writer force 0. | **Task 14A/24 follow-up — D41** |
+| **F9** | 80CCD(1) 10%-of-salary (20%-GTI) sub-cap is not applied. | ITR-1 rule #3/instructions. Engine folds 80CCD(1) into the 80C bucket and caps only ₹1.5L; Form 16 path is pre-capped, manual path can overclaim. | **Task 15/24 follow-up — D42** |
+| **F10** | 80G 10%-AGI, 100/50 split, cash >₹2k and 80GGC party PAN are not fully enforced. | 80G FAQ + ITR rules. Engine accepts the aggregate claim; detail schedules/caps are D32. | **Task 20/24 — D32** |
+| **F11** | 234F fee is not implemented. | Section 234F: ₹1k/₹5k. No engine/form path; final payable understated. | **Task 20 — D1** |
+| **F12** | 234C special-income exception not modeled; interest ₹10 rounding not applied. | ITD 234C page: no interest for CG/dividend/winnings shortfall if paid by next instalment/31-Mar. Engine warns but overstates. ITD interest page says computed interest rounded to ₹10; code returns raw paise. | **Task 7/20 follow-up — D43** |
+| **F13** | HRA worksheet excludes commission. | HRA salary base includes commission as fixed % of turnover; code uses basic+DA only. Form 16 printed 10(13A) stays authoritative, so this is a worksheet limitation. | D25 |
+| **F14** | Surcharge marginal relief/dividend 15% cap are approximations for mixed special-rate income. | Code emits warnings; official formula requires the actual income mix. Utility comparison still needed. | Task 20 golden/utility |
+| **F15** | 80GGC party name/PAN not plugin-enforced. | ITR-3 rule requires party name/PAN; form validation catches it. | Task 20/24 — D32 |
+| **F16** | s.89 relief absent. | Form 10E mandatory; no engine field/application. | Task 19A — D2 |
+
+## F. Golden / test impact
+
+- **F1 reopens `new_rebate_special_note`.** The current expected value is legally wrong; the corrected
+  total on that input is **₹9,750**, not ₹26,000. Regenerate the oracle value, founder-review, then re-freeze.
+- F2/F4/F5 are gate tests, not engine goldens. The existing `two house properties → ITR-2` test must become
+  `two → ITR-1/4; three → ITR-2`; add 44ADA cash >5% and 112A-excluded ₹50L cases.
+- F3/F6/F7/F8/F9/F10/F11/F12 need new tests when their owning tasks land. No current golden covers a
+  government-employer NPS claim, two self-occupied loans, s.16(ii), 80CCD(1) sub-cap or 234F.
+- The other 64 frozen goldens remain a regression baseline; none is legal proof.
+
+## G. Audit conclusion
+
+- Core arithmetic (slabs, rebate amounts, surcharge/cess, 288A/288B, CG rates, VDA/winnings, family pension,
+  deduction caps, 234A/B/C mechanics, due dates) is source-backed.
+- The 87A special-rate issue is a **tax error in a frozen golden**, not a missing citation. It must be fixed
+  before any final payable/refund is shown.
+- The gate/HP/NPS/salary findings can change form selection or tax; each has an owning task in the register.
+- This audit changes no code. The next audit batch is only for features added after 2026-10-24.
 
 ## Governance
 
-1. A rule is not “validated” until this table says Verified with an official URL.
+1. A rule is “validated” only when this table says Verified with an official URL.
 2. Any mismatch reopens the oracle patch + goldens; freezing is not immunity.
-3. The deduction/source batch is in `Docs/ITRBridge-deduction-rules-sources.md`.
-4. The next audit batch is capital gains, HP, family pension, interest/fee, rounding, due dates.
+3. Audit-only: implementation stays in the owner task named here; Task 19B does not edit code.
+4. The founder-led utility import remains the final form-level gate.
