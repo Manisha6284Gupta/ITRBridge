@@ -3,6 +3,7 @@
 // unsupported sections are D32/D33: loud leftovers, never fabricated rows.
 import { normalizeDeductions } from '../../core/deductions';
 import { toRupees } from '../../modules/money/money';
+import type { DeductionsFrag } from '../../modules/types';
 import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
 import { rules } from './rules';
 
@@ -22,14 +23,163 @@ const writeFields = (target: AnyRec, fields: ReturnType<typeof normalizeDeductio
   target.TotalChapVIADeductions = toRupees(fields.TotalChapVIADeductions);
 };
 
+const writeDetails = (
+  formObject: AnyRec,
+  details: DeductionsFrag | undefined,
+  claims: ReturnType<typeof normalizeDeductions>['claims'],
+  leftovers: string[],
+): void => {
+  if (!details) return;
+
+  if (details.section80C) {
+    const rows: AnyRec[] = [];
+    let total = 0;
+    details.section80C.forEach((row, index) => {
+      if (!row.identificationNo) {
+        leftovers.push(`80C item ${index + 1}: identification number missing - row not written.`);
+        return;
+      }
+      rows.push({ IdentificationNo: row.identificationNo, Amount: toRupees(row.amount) });
+      total += row.amount;
+    });
+    const schedule = formObject.Schedule80C;
+    schedule.Schedule80CDtls = rows;
+    schedule.TotalAmt = toRupees(total);
+  }
+
+  if (details.section80D) {
+    const d = details.section80D;
+    const target = formObject.Schedule80D.Sec80DSelfFamSrCtznHealth;
+    target.SeniorCitizenFlag = d.seniorSelfFamily;
+    target.ParentsSeniorCitizenFlag = d.parentsSenior;
+    target.EligibleAmountOfDedn = toRupees(d.eligibleAmount);
+    if (d.selfFamilyPremium !== undefined) target.SelfAndFamily = toRupees(d.selfFamilyPremium);
+    if (d.selfFamilyPreventive !== undefined) target.PrevHlthChckUpSlfFam = toRupees(d.selfFamilyPreventive);
+    if (d.parentsPremium !== undefined) target.Parents = toRupees(d.parentsPremium);
+    if (d.parentsPreventive !== undefined) target.PrevHlthChckUpParents = toRupees(d.parentsPreventive);
+    if (d.eligibleAmount !== claims.Section80D) {
+      leftovers.push(
+        `80D detail eligible amount (${d.eligibleAmount} paise) differs from the aggregate claim (${claims.Section80D} paise) - confirm.`,
+      );
+    }
+  } else if (claims.Section80D > 0) {
+    leftovers.push('80D is claimed but the tier detail is missing - the 80D schedule is not written.');
+  }
+
+  if (details.section80E) {
+    const rows: AnyRec[] = [];
+    let total = 0;
+    details.section80E.forEach((row, index) => {
+      if (!row.lenderName || !row.accountNo || !row.date) {
+        leftovers.push(`80E loan ${index + 1}: lender/account/date missing - row not written.`);
+        return;
+      }
+      rows.push({
+        LoanTknFrom: row.lenderType,
+        BankOrInstnName: row.lenderName,
+        LoanAccNoOfBankOrInstnRefNo: row.accountNo,
+        DateofLoan: row.date,
+        TotalLoanAmt: toRupees(row.totalLoan),
+        LoanOutstndngAmt: toRupees(row.outstanding),
+        Interest80E: toRupees(row.interest),
+      });
+      total += row.interest;
+    });
+    formObject.Schedule80E.Schedule80EDtls = rows;
+    formObject.Schedule80E.TotalInterest80E = toRupees(total);
+    if (total !== claims.Section80E) {
+      leftovers.push(`80E detail interest (${total} paise) differs from the aggregate claim (${claims.Section80E} paise) - confirm.`);
+    }
+  } else if (claims.Section80E > 0) {
+    leftovers.push('80E is claimed but the loan detail is missing - the 80E schedule is not written.');
+  }
+
+  if (details.section80G) {
+    const groups: Record<string, { cash: number; other: number; eligible: number; rows: AnyRec[] }> = {
+      '100': { cash: 0, other: 0, eligible: 0, rows: [] },
+      '50_no_appr': { cash: 0, other: 0, eligible: 0, rows: [] },
+      '100_appr': { cash: 0, other: 0, eligible: 0, rows: [] },
+      '50_appr': { cash: 0, other: 0, eligible: 0, rows: [] },
+    };
+    details.section80G.forEach((row, index) => {
+      if (!row.doneeName || !row.doneePan || !row.address) {
+        leftovers.push(`80G donee ${index + 1}: name/PAN/address missing - row not written.`);
+        return;
+      }
+      const group = groups[row.category];
+      const address: AnyRec = {
+        AddrDetail: row.address.addrDetail,
+        CityOrTownOrDistrict: row.address.cityOrTownOrDistrict,
+        StateCode: row.address.stateCode,
+        CountryCode: row.address.countryCode,
+      };
+      if (row.address.pinCode !== undefined) address.PinCode = row.address.pinCode;
+      const detail: AnyRec = {
+        DoneeWithPanName: row.doneeName,
+        DoneePAN: row.doneePan,
+        AddressDetail: address,
+        DonationAmtCash: toRupees(row.donationCash),
+        DonationAmtOtherMode: toRupees(row.donationOther),
+        DonationAmt: toRupees(row.donationCash + row.donationOther),
+        EligibleDonationAmt: toRupees(row.eligible),
+      };
+      if (row.arn) detail.ArnNbr = row.arn;
+      group.rows.push(detail);
+      group.cash += row.donationCash;
+      group.other += row.donationOther;
+      group.eligible += row.eligible;
+    });
+    const schedule = formObject.Schedule80G;
+    const writeGroup = (key: string, node: AnyRec, cashKey: string, otherKey: string, totalKey: string, eligibleKey: string): void => {
+      const group = groups[key];
+      if (group.rows.length === 0) return;
+      node.DoneeWithPan = group.rows;
+      node[cashKey] = toRupees(group.cash);
+      node[otherKey] = toRupees(group.other);
+      node[totalKey] = toRupees(group.cash + group.other);
+      node[eligibleKey] = toRupees(group.eligible);
+    };
+    writeGroup('100', schedule.Don100Percent, 'TotDon100PercentCash', 'TotDon100PercentOtherMode', 'TotDon100Percent', 'TotEligibleDon100Percent');
+    writeGroup('50_no_appr', schedule.Don50PercentNoApprReqd, 'TotDon50PercentNoApprReqdCash', 'TotDon50PercentNoApprReqdOtherMode', 'TotDon50PercentNoApprReqd', 'TotEligibleDon50Percent');
+    writeGroup('100_appr', schedule.Don100PercentApprReqd, 'TotDon100PercentApprReqdCash', 'TotDon100PercentApprReqdOtherMode', 'TotDon100PercentApprReqd', 'TotEligibleDon100PercentApprReqd');
+    writeGroup('50_appr', schedule.Don50PercentApprReqd, 'TotDon50PercentApprReqdCash', 'TotDon50PercentApprReqdOtherMode', 'TotDon50PercentApprReqd', 'TotEligibleDon50PercentApprReqd');
+    const cash = Object.values(groups).reduce((sum, group) => sum + group.cash, 0);
+    const other = Object.values(groups).reduce((sum, group) => sum + group.other, 0);
+    const eligible = Object.values(groups).reduce((sum, group) => sum + group.eligible, 0);
+    schedule.TotalDonationsUs80GCash = toRupees(cash);
+    schedule.TotalDonationsUs80GOtherMode = toRupees(other);
+    schedule.TotalDonationsUs80G = toRupees(cash + other);
+    schedule.TotalEligibleDonationsUs80G = toRupees(eligible);
+    if (eligible !== claims.Section80G) {
+      leftovers.push(`80G eligible detail (${eligible} paise) differs from the aggregate claim (${claims.Section80G} paise) - confirm.`);
+    }
+  } else if (claims.Section80G > 0) {
+    leftovers.push('80G is claimed but the donee detail is missing - the 80G schedule is not written.');
+  }
+};
+
 export const deductions: SectionPlugin = {
   id: 'deductions',
   forms: ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'],
   schemaRef: {
-    'ITR-1': ['ITR1_IncomeDeductions.UsrDeductUndChapVIA', 'ITR1_IncomeDeductions.DeductUndChapVIA'],
-    'ITR-4': ['IncomeDeductions.UsrDeductUndChapVIA', 'IncomeDeductions.DeductUndChapVIA'],
-    'ITR-2': ['ScheduleVIA'],
-    'ITR-3': ['ScheduleVIA'],
+    'ITR-1': [
+      'ITR1_IncomeDeductions.UsrDeductUndChapVIA',
+      'ITR1_IncomeDeductions.DeductUndChapVIA',
+      'Schedule80C',
+      'Schedule80D',
+      'Schedule80E',
+      'Schedule80G',
+    ],
+    'ITR-4': [
+      'IncomeDeductions.UsrDeductUndChapVIA',
+      'IncomeDeductions.DeductUndChapVIA',
+      'Schedule80C',
+      'Schedule80D',
+      'Schedule80E',
+      'Schedule80G',
+    ],
+    'ITR-2': ['ScheduleVIA', 'Schedule80C', 'Schedule80D', 'Schedule80E', 'Schedule80G'],
+    'ITR-3': ['ScheduleVIA', 'Schedule80C', 'Schedule80D', 'Schedule80E', 'Schedule80G'],
   },
   map(form, income, into, ctx: PluginContext) {
     const leftovers: string[] = [];
@@ -41,9 +191,10 @@ export const deductions: SectionPlugin = {
       || computed.claims.Section80D > 0
       || computed.claims.Section80E > 0
       || computed.claims.Section80G > 0;
-    if (hasOldClaims) {
+    const details = (income.fragments as { deductions?: DeductionsFrag }).deductions;
+    if (hasOldClaims && !details) {
       leftovers.push(
-        'Deduction detail schedules are not populated in v1 - aggregate claims only; confirm itemized 80C/80D/80E/80G details.',
+        'Deduction detail schedules are not populated - aggregate claims only; confirm itemized 80C/80D/80E/80G details.',
       );
     }
 
@@ -57,6 +208,7 @@ export const deductions: SectionPlugin = {
       writeFields(block.UsrDeductUndChapVIA, computed.claims);
       writeFields(block.DeductUndChapVIA, computed.allowed);
     }
+    writeDetails(formObject, details, computed.claims, leftovers);
 
     return {
       sectionTotals: { head: 'deductions', grossThisSection: computed.allowed.TotalChapVIADeductions },

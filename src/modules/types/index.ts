@@ -265,6 +265,45 @@ export interface OtherSourcesFrag {
   rows: OtherSourcesRow[];
 }
 
+/** Itemized Chapter VI-A details for the schedules the engine supports (D32). */
+export interface DeductionsFrag {
+  section80C?: Array<{ identificationNo: string; amount: number }>;
+  section80D?: {
+    seniorSelfFamily: 'Y' | 'N' | 'S';
+    parentsSenior: 'Y' | 'N' | 'P';
+    eligibleAmount: number;
+    selfFamilyPremium?: number;
+    selfFamilyPreventive?: number;
+    parentsPremium?: number;
+    parentsPreventive?: number;
+  };
+  section80E?: Array<{
+    lenderType: 'B' | 'I';
+    lenderName: string;
+    accountNo: string;
+    date: string;
+    totalLoan: number;
+    outstanding: number;
+    interest: number;
+  }>;
+  section80G?: Array<{
+    doneeName: string;
+    doneePan: string;
+    arn?: string;
+    address: {
+      addrDetail: string;
+      cityOrTownOrDistrict: string;
+      stateCode: string;
+      countryCode: string;
+      pinCode?: number;
+    };
+    category: '100' | '50_no_appr' | '100_appr' | '50_appr';
+    donationCash: number;
+    donationOther: number;
+    eligible: number;
+  }>;
+}
+
 /**
  * Regime declaration facts that cannot be derived from the engine's selection.
  * ITR-4 requires `form10IeaEarlierAYOldRegime` (Y/N/NA); ITR-3's IEA fields are optional.
@@ -353,6 +392,8 @@ export interface Fragments {
   hra?: HraFrag;
   /** Confirmed other-income rows (Task 14C). */
   otherSources?: OtherSourcesFrag;
+  /** Itemized Chapter VI-A schedules (Task 15A/D32). */
+  deductions?: DeductionsFrag;
 }
 
 export interface SectionTotals {

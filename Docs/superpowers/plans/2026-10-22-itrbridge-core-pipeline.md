@@ -300,6 +300,32 @@ EEA/EEB have no engine/oracle field (**D33**) and must be refused/asked, never f
 - [ ] **Step 1:** Tests: per-form fill + each rule ≥1 positive / ≥1 negative fixture.
 - [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(sections): deductions plugin`.
 
+#### Task 15A — Itemized supported schedules (D32) [implemented 2026-10-23]
+
+Files: `src/sections/deductions/{index,rules}.ts`, `src/core/deductions.ts`, types. Writes itemized
+`Schedule80C` (identification/amount rows + total), `Schedule80D` (senior flags + eligible amount + tier
+amounts), `Schedule80E` (loan rows + total) and `Schedule80G` (donee rows, category totals, eligible total)
+for ITR-1/2/3/4. Detail totals cross-check the aggregate block; missing rows are loud leftovers. Commit
+carries the tests.
+
+#### Task 15B — Engine/oracle extension for unsupported sections (D33)
+
+**Files:** `src/modules/engine/constants.ts`, `src/modules/engine/compute.ts`, `test/golden/cases.json`
+(oracle-generated), `src/modules/types/index.ts`, `src/core/deductions.ts`, `src/sections/deductions/`,
+mirrored tests. Oracle patch is local-only.
+
+**Interfaces:** add Chapter VI-A keys `80dd`, `80u`, `80ddb`, `80ee`, `80eea`, `80eeb`, `80ggc`,
+`80gga`; aggregate caps: 80DD/80U ₹75k/₹1.25L (user supplies the eligible severity amount; engine caps at the
+maximum), 80DDB ₹1L, 80EE ₹50k, 80EEA/80EEB ₹1.5L, 80GGC/80GGA uncapped; new-regime skip list and warnings.
+Plugin writes the aggregate fields plus the corresponding detail schedules (`Schedule80DD`, `Schedule80U`,
+`Schedule80EE/EEA/EEB`, `Schedule80GGC/GGA`); itemized inputs are in `DeductionsFrag`. Golden cases must be
+oracle-generated and **founder-reviewed before freeze** (Task 4/20 pattern); until then Task 24 refuses/asks,
+never fabricates.
+
+- [ ] **Step 1:** Oracle patch + golden cases (old and new sides) + engine caps/warnings; tests RED.
+- [ ] **Step 2:** Implement engine + plugin schedules -> PASS. **Step 3:** Commit
+  `feat(engine+sections): 80DD/U/GGC/GGA/EE support`.
+
 ### Task 16: Plugin — capGains (all four forms)
 
 **Files:** `src/sections/capGains/` (+ `classifyCG.ts`), mirrored tests.

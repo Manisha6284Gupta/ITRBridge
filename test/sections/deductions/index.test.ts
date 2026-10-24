@@ -73,6 +73,68 @@ describe('deductions.map — ITR-1 family', () => {
     expect(block.DeductUndChapVIA.Section80CCDEmployer).toBe(toRupees(1_400_000));
     expect(block.DeductUndChapVIA.TotalChapVIADeductions).toBe(toRupees(1_400_000));
   });
+
+  it('writes itemized 80C/80D/80E/80G schedules and cross-checks them', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const withDetails: NormalizedIncome & { fragments: Fragments } = {
+      ...income(),
+      deductionsOld: { '80c': 20_000_000, '80d': 8_000_000, '80e': 3_000_000, '80g': 4_000_000 },
+      employerNps: 1_000_000,
+      fragments: {
+        deductions: {
+          section80C: [{ identificationNo: 'ELSS-1', amount: 20_000_000 }],
+          section80D: {
+            seniorSelfFamily: 'N',
+            parentsSenior: 'P',
+            eligibleAmount: 8_000_000,
+            selfFamilyPremium: 8_000_000,
+          },
+          section80E: [
+            {
+              lenderType: 'B',
+              lenderName: 'SBI',
+              accountNo: 'EDU123',
+              date: '2020-04-01',
+              totalLoan: 5_000_000_00,
+              outstanding: 3_000_000_00,
+              interest: 3_000_000,
+            },
+          ],
+          section80G: [
+            {
+              doneeName: 'HELP FOUNDATION',
+              doneePan: 'ABCDE1234F',
+              address: {
+                addrDetail: '1 Charity Road',
+                cityOrTownOrDistrict: 'PUNE',
+                stateCode: '19',
+                countryCode: '91',
+              },
+              category: '100',
+              donationCash: 1_000_000,
+              donationOther: 3_000_000,
+              eligible: 4_000_000,
+            },
+          ],
+        },
+      },
+    };
+    const result = registry.apply('deductions', 'ITR-1', withDetails, form, { regime: 'old', age: 18 });
+    expect(result.leftovers).toEqual([]);
+
+    expect(form.Schedule80C.Schedule80CDtls).toEqual([{ IdentificationNo: 'ELSS-1', Amount: toRupees(20_000_000) }]);
+    expect(form.Schedule80C.TotalAmt).toBe(toRupees(20_000_000));
+    expect(form.Schedule80D.Sec80DSelfFamSrCtznHealth).toMatchObject({
+      SeniorCitizenFlag: 'N',
+      ParentsSeniorCitizenFlag: 'P',
+      EligibleAmountOfDedn: toRupees(8_000_000),
+    });
+    expect(form.Schedule80E.Schedule80EDtls).toHaveLength(1);
+    expect(form.Schedule80E.TotalInterest80E).toBe(toRupees(3_000_000));
+    expect(form.Schedule80G.Don100Percent.DoneeWithPan).toHaveLength(1);
+    expect(form.Schedule80G.Don100Percent.TotDon100Percent).toBe(toRupees(4_000_000));
+    expect(form.Schedule80G.TotalEligibleDonationsUs80G).toBe(toRupees(4_000_000));
+  });
 });
 
 describe('deductions.map — ITR-4', () => {
