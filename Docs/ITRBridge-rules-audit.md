@@ -35,11 +35,11 @@ Status legend: **Verified** = official source cited; **Partial** = some values s
 
 | Rule | Status | What is missing |
 |---|---|---|
-| Capital-gains rates (111A 20%, 112A 12.5%, 112 12.5%) | Verified | CBDT AY 2026-27 ITR-3 validation rules: STCG 20%, LTCG 12.5%. |
+| Capital-gains rates (111A 20%, 112A 12.5%, 112 12.5%) | Verified | CBDT AY 2026-27 ITR-3 validation rules: STCG 20%, LTCG 12.5%. The 112A ₹1.25L exemption is still Partial. |
 | VDA / winnings 30% | Pending | Need the AY 2026-27 special-rate citation. |
 | 87A marginal relief order and special-rate exclusion | Partial | 87A limits sourced; the marginal-relief interaction with special-rate income needs the Act/utility citation. |
-| HP 30% standard deduction, self-occupied ₹2L interest, ₹2L loss clamp | Pending | Need the AY 2026-27 HP page / Act sections 23–24, 71(3A). |
-| Family pension 1/3, ₹25k new / ₹15k old | Partial | New ₹25k in CBDT ITR-4 validation rule #261; old ₹15k still needs a current-year citation. |
+| HP 30% standard deduction, self-occupied ₹2L interest, ₹2L loss clamp | Verified | ITD AY 2026-27 pages (s.24(b) ₹2L) and ITR-1/2 instructions: 30% of annual value; self-occupied interest ₹2L; HP loss set-off ₹2L. |
+| Family pension 1/3, ₹25k new / ₹15k old | Verified | CBDT ITR-4 AY 2026-27 rule #261 (new ₹25k); CBDT ITR-2 AY 2026-27 rule #215 (old ₹15k). |
 | 234A/234B/234C 1% per month, Rule 119A ₹100 floor | Partial | ITD instructions cite 1%; need current AY 2026-27 source for the floor/checkpoints. |
 | 234F ₹1,000 / ₹5,000 | Pending | Need current AY 2026-27 fee page (older instructions confirm the amounts). |
 | s.288A / s.288B rounding | Pending | Need Act/utility citation for nearest ₹10. |
