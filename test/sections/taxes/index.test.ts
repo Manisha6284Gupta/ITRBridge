@@ -20,7 +20,11 @@ const schemas = {
   'ITR-4': JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-4_2026_Main_V1.1.json'), 'utf8')),
 } as const;
 
-const zero = (agricultural = 0): NormalizedIncome =>
+const zero = (
+  agricultural = 0,
+  agriculturalGross?: number,
+  agriculturalExpenses?: number,
+): NormalizedIncome =>
   assembleIncome({
     salary: 0,
     dividend: 0,
@@ -30,6 +34,8 @@ const zero = (agricultural = 0): NormalizedIncome =>
     deductionsOld: {},
     specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
     agricultural,
+    agriculturalGross,
+    agriculturalExpenses,
     bflLoss: 0,
     capitalLossBf: 0,
     presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
@@ -38,8 +44,10 @@ const zero = (agricultural = 0): NormalizedIncome =>
 const withPayments = (
   rows: TaxPaymentsFrag['rows'],
   agricultural = 0,
+  agriculturalGross?: number,
+  agriculturalExpenses?: number,
 ): NormalizedIncome & { fragments: Fragments } => ({
-  ...zero(agricultural),
+  ...zero(agricultural, agriculturalGross, agriculturalExpenses),
   fragments: { taxPayments: { rows } },
 });
 
@@ -132,7 +140,7 @@ describe('taxes — exempt agricultural income per form', () => {
 
   it.each(['ITR-2', 'ITR-3'] as const)('writes %s ScheduleEI agricultural fields', (formName) => {
     const form = formRoot(formName);
-    registry.apply('taxes', formName, withPayments([], 500_000), form, { regime: 'old' });
+    const result = registry.apply('taxes', formName, withPayments([], 500_000), form, { regime: 'old' });
     expect(form.ScheduleEI).toMatchObject({
       GrossAgriRecpt: toRupees(500_000),
       ExpIncAgri: 0,
@@ -141,6 +149,25 @@ describe('taxes — exempt agricultural income per form', () => {
       Others: 0,
       IncNotChrgblToTax: 0,
     });
+    expect(result.leftovers.join(' ')).toMatch(/gross|expense|split/i);
+  });
+
+  it('uses the supplied gross/expense split on ScheduleEI without a leftover', () => {
+    const form = formRoot('ITR-2');
+    const result = registry.apply(
+      'taxes',
+      'ITR-2',
+      withPayments([], 500_000, 700_000, 200_000),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.ScheduleEI).toMatchObject({
+      GrossAgriRecpt: toRupees(700_000),
+      ExpIncAgri: toRupees(200_000),
+      NetAgriIncOrOthrIncRule7: toRupees(500_000),
+      TotalExemptInc: toRupees(500_000),
+    });
+    expect(result.leftovers).toEqual([]);
   });
 
   it('writes ITR-4 TaxExmpIntIncDtls', () => {

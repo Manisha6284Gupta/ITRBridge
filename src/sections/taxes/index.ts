@@ -72,8 +72,47 @@ const exemptRow = (amount: number): AnyRec => ({
   OthAmount: toRupees(amount),
 });
 
-const writeExempt = (form: FormKey, formObject: AnyRec, amount: number): void => {
+const writeExempt = (
+  form: FormKey,
+  formObject: AnyRec,
+  income: NormalizedIncome,
+  leftovers: string[],
+): void => {
+  const amount = income.agricultural;
   if (amount <= 0) return;
+
+  let gross = amount;
+  let expenses = 0;
+  if (form === 'ITR-2' || form === 'ITR-3') {
+    const suppliedGross = income.agriculturalGross;
+    const suppliedExpenses = income.agriculturalExpenses;
+    if (suppliedGross === undefined || suppliedExpenses === undefined) {
+      if (suppliedGross !== undefined || suppliedExpenses !== undefined) {
+        leftovers.push(
+          'Agricultural income: both gross receipts and expenses are required for ScheduleEI; the split was not written.',
+        );
+      } else {
+        leftovers.push(
+          'Agricultural income: gross/expense split not supplied; ScheduleEI reports the exempt net as gross with zero expenses.',
+        );
+      }
+    } else if (
+      !Number.isSafeInteger(suppliedGross)
+      || !Number.isSafeInteger(suppliedExpenses)
+      || suppliedGross < 0
+      || suppliedExpenses < 0
+      || suppliedExpenses > suppliedGross
+      || suppliedGross - suppliedExpenses !== amount
+    ) {
+      leftovers.push(
+        'Agricultural income: gross − expenses does not equal the exempt net; ScheduleEI uses the net with zero expenses.',
+      );
+    } else {
+      gross = suppliedGross;
+      expenses = suppliedExpenses;
+    }
+  }
+
   if (form === 'ITR-1') {
     const node = formObject.ITR1_IncomeDeductions.ExemptIncAgriOthUs10;
     node.ExemptIncAgriOthUs10Dtls = [exemptRow(amount)];
@@ -82,8 +121,8 @@ const writeExempt = (form: FormKey, formObject: AnyRec, amount: number): void =>
   }
   if (form === 'ITR-2' || form === 'ITR-3') {
     const node = formObject.ScheduleEI;
-    node.GrossAgriRecpt = toRupees(amount);
-    node.ExpIncAgri = 0;
+    node.GrossAgriRecpt = toRupees(gross);
+    node.ExpIncAgri = toRupees(expenses);
     node.NetAgriIncOrOthrIncRule7 = toRupees(amount);
     node.TotalExemptInc = toRupees(amount);
     node.Others = 0;
@@ -109,7 +148,7 @@ export const taxes: SectionPlugin = {
     const target = into as AnyRec;
     const payments = (income.fragments as { taxPayments?: TaxPaymentsFrag }).taxPayments;
     const total = payments ? paymentRows(payments.rows, form, target, leftovers) : 0;
-    writeExempt(form, target, income.agricultural);
+    writeExempt(form, target, income, leftovers);
     return { sectionTotals: { head: 'taxes', grossThisSection: total }, leftovers };
   },
 };

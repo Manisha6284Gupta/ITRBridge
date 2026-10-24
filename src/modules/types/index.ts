@@ -63,8 +63,12 @@ export interface NormalizedIncome {
   };
 
   // --- regime-agnostic extras ---
-  /** Exempt agricultural income; must be ≤ ₹5,000 (engine computes no partial integration). */
+  /** Exempt net agricultural income; must be ≤ ₹5,000 (no partial integration). */
   agricultural: number;
+  /** Gross agricultural receipts, when the user supplied the ScheduleEI split. */
+  agriculturalGross?: number;
+  /** Agricultural expenses, when the user supplied the ScheduleEI split. */
+  agriculturalExpenses?: number;
   /** TDS/TCS credits — mixed-presumptive warning condition only (Task 11 TaxPaymentsFrag later). */
   tds?: number;
   tcs?: number;

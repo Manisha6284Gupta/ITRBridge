@@ -91,7 +91,8 @@ export function assembleIncome(
     ['houseProperty', true], ['housePropertyNew', true],
     ['familyPension', false], ['employerNps', false], ['basicPlusDa', false],
     ['tds', false], ['tcs', false], ['hpSelfOccInterest', false], ['hpPreClampNet', true],
-    ['agricultural', false], ['bflLoss', false], ['capitalLossBf', false],
+    ['agricultural', false], ['agriculturalGross', false], ['agriculturalExpenses', false],
+    ['bflLoss', false], ['capitalLossBf', false],
   ];
   for (const [k, allowNegative] of money) {
     const v = merged[k];
