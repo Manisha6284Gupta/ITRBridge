@@ -11,7 +11,8 @@ export class CGClassifyError extends Error {
       | 'CG_DATE_MISSING'
       | 'CG_DATE_INVALID'
       | 'CG_UNSUPPORTED_OTHER_ST'
-      | 'CG_SEGMENT_UNKNOWN',
+      | 'CG_SEGMENT_UNKNOWN'
+      | 'CG_STT_EXCEEDS_TAXES',
     message: string,
   ) {
     super(message);
@@ -85,17 +86,27 @@ function bucket(row: BrokerRow, kind: CGRow['kind'], dates: { buy: Date; sell: D
   const sale = toPaise(row.sell_value);
   const cost = toPaise(row.buy_value);
   const brokerage = toPaise(row.brokerage);
+  const taxes = toPaise(row.taxes);
+  const stt = row.stt === undefined ? 0 : toPaise(row.stt);
   assertMoney(sale, `${row.symbol} sale`);
   assertMoney(cost, `${row.symbol} cost`);
   assertMoney(brokerage, `${row.symbol} brokerage`);
-  // shortcut: the broker "taxes" column has no STT split; only brokerage is
-  // provable as a deductible transfer expense. Exclude taxes until a breakdown
-  // is carried; this may overstate the gain, never understate the tax.
+  assertMoney(taxes, `${row.symbol} taxes`);
+  assertMoney(stt, `${row.symbol} STT`);
+  if (row.stt !== undefined && stt > taxes) {
+    throw new CGClassifyError(
+      'CG_STT_EXCEEDS_TAXES',
+      `${row.symbol}: STT ${row.stt} exceeds the taxes column ${row.taxes}`,
+    );
+  }
+  // No STT split => only brokerage is provable; exclude taxes. With a split,
+  // the non-STT balance is treated as deductible transfer charges.
+  const deductibleTaxes = row.stt === undefined ? 0 : taxes - stt;
   return {
     kind,
     sale,
     cost,
-    expenses: brokerage,
+    expenses: brokerage + deductibleTaxes,
     ...(row.isin ? { isin: row.isin } : {}),
     ...(row.symbol ? { symbol: row.symbol } : {}),
     ...(row.qty ? { qty: row.qty } : {}),

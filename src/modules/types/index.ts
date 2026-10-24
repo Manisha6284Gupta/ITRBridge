@@ -137,6 +137,8 @@ export interface BrokerRow {
   sell_value: string;
   brokerage: string;
   taxes: string;
+  /** Non-deductible STT portion when the broker/profile supplies it; optional. */
+  stt?: string;
   pnl: string;
   /** Extended in Task 9: undefined when the file has no such column (never null). */
   isin?: string;

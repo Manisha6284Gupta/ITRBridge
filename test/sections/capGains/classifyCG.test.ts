@@ -64,6 +64,16 @@ describe('classifyCG', () => {
     });
   });
 
+  it('uses an STT split when the broker row carries it', () => {
+    expect(classifyCG(row({ stt: '3.00' }))).toMatchObject({
+      expenses: 1_200, // ₹10 brokerage + (₹5 taxes − ₹3 STT)
+    });
+  });
+
+  it('refuses an STT amount larger than the taxes column', () => {
+    expect(() => classifyCG(row({ stt: '6.00' }))).toThrow(/STT.*taxes|taxes.*STT/i);
+  });
+
   it('routes intraday and F&O rows to business, never capital gains', () => {
     expect(classifyCG(row({ segment: 'EQ_INTRADAY' }))).toEqual({ business: 'intraday' });
     expect(classifyCG(row({ segment: 'FNO' }))).toEqual({ business: 'fno' });

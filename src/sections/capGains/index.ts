@@ -228,7 +228,7 @@ export const capGains: SectionPlugin = {
       if ('business' in classified) continue;
       rows.push(classified);
     }
-    if (broker.some((row) => toPaise(row.taxes) > 0)) {
+    if (broker.some((row) => row.stt === undefined && toPaise(row.taxes) > 0)) {
       leftovers.push(
         'Broker taxes were excluded from deductible transfer expenses because the file does not split STT; only brokerage is used. Confirm any deductible exchange/SEBI charges before filing.',
       );

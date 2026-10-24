@@ -122,6 +122,7 @@ export function normalizeBroker(
   const pnlIndex = requiredIndex(table, columns, 'pnl', where);
   const brokerageIndex = optionalIndex(table, columns, 'brokerage');
   const taxesIndex = optionalIndex(table, columns, 'taxes');
+  const sttIndex = optionalIndex(table, columns, 'stt');
   const isinIndex = optionalIndex(table, columns, 'isin');
   const buyDateIndex = optionalIndex(table, columns, 'buy_date');
   const sellDateIndex = optionalIndex(table, columns, 'sell_date');
@@ -161,6 +162,7 @@ export function normalizeBroker(
       taxes: money(row, taxesIndex, 'taxes', rowNumber, false),
       pnl: money(row, pnlIndex, 'P&L', rowNumber, true),
     };
+    if (sttIndex !== undefined) parsed.stt = money(row, sttIndex, 'STT', rowNumber, false);
     const isin = cell(row, isinIndex);
     if (isin !== '') parsed.isin = isin;
     const buyDate = cell(row, buyDateIndex);

@@ -169,6 +169,28 @@ describe('ISIN/date extension on the flat shape', () => {
       sellDate: '2025-06-20',
     });
   });
+
+  it('reads an optional STT column when a profile supplies the mapping', () => {
+    const workbook = inMemoryWorkbook(
+      [
+        'Symbol',
+        'Segment',
+        'Quantity',
+        'Buy Value',
+        'Sell Value',
+        'Brokerage',
+        'Taxes and Charges',
+        'STT',
+        'Realised P&L',
+      ],
+      [['INFY', 'EQ', '12', '18420.00', '20160.00', '61.20', '28.43', '12.00', '1650.37']],
+    );
+    const table = tableFromWorkbook(workbook).table;
+    const rows = normalizeBroker(table, zerodha, {
+      columns: { ...zerodha.columns, STT: 'stt' },
+    });
+    expect(rows[0].stt).toBe('12.00');
+  });
 });
 
 describe('deriveTurnover (feeds the Task 8 gates)', () => {
