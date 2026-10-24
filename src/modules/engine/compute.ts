@@ -4,7 +4,8 @@
 // Integer math only: paise amounts, basis-point rates; s.288A/288B rounding is
 // nearest ₹10 (= 1,000 paise), half up. The committed golden snapshot proves
 // the port; on conflict the oracle wins, never a hand value.
-import type { NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
+import type { LossFrag, NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
+import { applyLossSetOff } from './losses';
 import { assertMoney } from '../money/money';
 import { toRupees } from '../money/money';
 import {
@@ -579,12 +580,31 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
 
 export function computeBothRegimes(
   income: NormalizedIncome,
-  opts: { age: 18 | 60 | 80; filedLate?: boolean },
+  opts: {
+    age: 18 | 60 | 80;
+    filedLate?: boolean;
+    /** Detailed B/F set-off; required when bflLoss/capitalLossBf is non-zero. */
+    loss?: LossFrag;
+    form?: 'ITR-2' | 'ITR-3';
+  },
 ): RegimeOutcome {
   validate(income);
+  if (!opts.loss && (income.bflLoss > 0 || income.capitalLossBf > 0)) {
+    throw new EngineError(
+      'LOSS_BUCKETS_REQUIRED',
+      'Brought-forward loss is present but no loss buckets were supplied - tax cannot be computed without the set-off detail.',
+    );
+  }
+  if (opts.loss && !opts.form) {
+    throw new EngineError('LOSS_FORM_REQUIRED', 'A loss form (ITR-2/ITR-3) is required to apply B/F set-off.');
+  }
+  const effective = opts.loss && opts.form
+    ? applyLossSetOff(income, opts.loss, opts.form)
+    : income;
+  if (effective !== income) validate(effective);
   const filedLate = opts.filedLate ?? false;
-  const old = computeRegime(income, opts.age, 'old', filedLate);
-  const nw = computeRegime(income, opts.age, 'new', filedLate);
+  const old = computeRegime(effective, opts.age, 'old', filedLate);
+  const nw = computeRegime(effective, opts.age, 'new', filedLate);
   let selected: 'old' | 'new';
   let reasonCode: string;
   if (opts.filedLate) {

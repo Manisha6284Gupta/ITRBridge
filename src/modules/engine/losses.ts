@@ -1,7 +1,7 @@
 // Task 18: pure bucketed loss placement. CYLA carries current-year income per
 // head; BFLA set-off is restricted to the same head; CFL is placed into the
 // AY column the form actually exposes. No tax math and no compute() change.
-import type { LossCflHead, LossCylaHead, LossFrag } from '../types';
+import type { LossCflHead, LossCylaHead, LossFrag, NormalizedIncome } from '../types';
 import { EngineError } from './compute';
 import { LOSS_CF } from './constants';
 
@@ -218,4 +218,111 @@ export function placeBFLossesBucketed(form: 'ITR-2' | 'ITR-3', loss: LossFrag): 
     totalBflaSetOff,
     totalAfterBfla,
   };
+}
+
+const take = (value: number, amount: number, head: string): number => {
+  if (amount > value) {
+    throw new EngineError(
+      'LOSS_SETOFF_EXCEEDS_INCOME',
+      `BF loss set-off ${amount} paise exceeds ${value} paise under ${head}.`,
+    );
+  }
+  return value - amount;
+};
+
+/**
+ * Feed the same-head BFLA set-off into the income the tax engine computes.
+ * The schedule writer and the tax result must use one set of loss facts.
+ */
+export function applyLossSetOff(
+  income: NormalizedIncome,
+  loss: LossFrag,
+  form: 'ITR-2' | 'ITR-3',
+): NormalizedIncome {
+  const next = structuredClone(income);
+  const seen = new Set<LossCylaHead>();
+  for (const row of loss.bfla) {
+    const head = assertHead(form, row.head);
+    if (seen.has(head)) {
+      throw new EngineError('LOSS_DUPLICATE_BUCKET', `ScheduleBFLA head "${head}" is repeated.`);
+    }
+    seen.add(head);
+    assertAmount(row.amount, `BFLA ${head}`);
+    if (row.amount === 0) continue;
+    if (NO_BFLA_SETOFF.has(head)) {
+      throw new EngineError(
+        'LOSS_BFLA_HEAD_UNSUPPORTED',
+        `ScheduleBFLA has no brought-forward set-off column for "${head}".`,
+      );
+    }
+    switch (head) {
+      case 'HP': {
+        if (row.amount > next.houseProperty && row.amount > next.housePropertyNew) {
+          throw new EngineError(
+            'LOSS_SETOFF_EXCEEDS_INCOME',
+            `BF loss set-off ${row.amount} paise exceeds both house-property nets.`,
+          );
+        }
+        next.houseProperty = Math.max(0, next.houseProperty - row.amount);
+        next.housePropertyNew = Math.max(0, next.housePropertyNew - row.amount);
+        break;
+      }
+      case 'STCG20Per':
+        next.specialPlus.stcg111a = take(next.specialPlus.stcg111a, row.amount, head);
+        break;
+      case 'STCG30Per':
+        throw new EngineError(
+          'LOSS_HEAD_UNSUPPORTED',
+          'STCG30Per has no engine tax bucket; apply this BF set-off manually.',
+        );
+      case 'STCGAppRate':
+        next.stcgSlab = take(next.stcgSlab ?? 0, row.amount, head);
+        break;
+      case 'LTCG12_5Per': {
+        const ltcg112 = next.specialPlus.ltcg112;
+        const ltcg112a = next.specialPlus.ltcg112a;
+        if (row.amount > ltcg112 + ltcg112a) {
+          throw new EngineError(
+            'LOSS_SETOFF_EXCEEDS_INCOME',
+            `BF loss set-off ${row.amount} paise exceeds total 12.5% LTCG.`,
+          );
+        }
+        const first = Math.min(row.amount, ltcg112);
+        next.specialPlus.ltcg112 = ltcg112 - first;
+        next.specialPlus.ltcg112a = ltcg112a - (row.amount - first);
+        break;
+      }
+      case 'OthSrcExclRaceHorse': {
+        const total = next.otherIncome + next.dividend;
+        if (row.amount > total) {
+          throw new EngineError(
+            'LOSS_SETOFF_EXCEEDS_INCOME',
+            `BF loss set-off ${row.amount} paise exceeds other-source income.`,
+          );
+        }
+        const first = Math.min(row.amount, next.otherIncome);
+        next.otherIncome -= first;
+        next.dividend -= row.amount - first;
+        break;
+      }
+      case 'BusProfExclSpecProf':
+        if (row.amount > next.presumptive.profit) {
+          throw new EngineError(
+            'LOSS_SETOFF_EXCEEDS_INCOME',
+            `BF loss set-off ${row.amount} paise exceeds presumptive business profit.`,
+          );
+        }
+        next.presumptive.profit -= row.amount;
+        break;
+      case 'SpeculativeInc':
+      case 'SpecifiedInc':
+        throw new EngineError(
+          'LOSS_HEAD_UNSUPPORTED',
+          `${head} has no engine tax bucket; apply this BF set-off manually.`,
+        );
+      default:
+        throw new EngineError('LOSS_HEAD_UNSUPPORTED', `Unsupported loss head "${head}".`);
+    }
+  }
+  return next;
 }

@@ -76,9 +76,9 @@ export interface NormalizedIncome {
   hpSelfOccInterest?: number;
   /** Old-regime house-property total before the s.71(3A) ₹2L clamp (paise) — warning flag only. */
   hpPreClampNet?: number;
-  /** Carry-forward business loss — Task 8 gates only (engine does no c/f math). */
+  /** Carry-forward business loss — form gate; a non-zero value requires LossFrag for tax set-off. */
   bflLoss: number;
-  /** Carry-forward capital loss — Task 8 gates only. */
+  /** Carry-forward capital loss — form gate; a non-zero value requires LossFrag for tax set-off. */
   capitalLossBf: number;
 
   presumptive: PresumptiveIncome;
