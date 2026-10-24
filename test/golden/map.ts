@@ -1,7 +1,9 @@
 // Test-local normalizer: mirrors the oracle's normalization (tax_engine.py
 // compute_salary / compute_house_property / compute_other_sources). Task 10
-// owns the production version of this mapping.
+// owns the production version of this mapping; HP now uses the production
+// core/houseProperty normalizer so the golden sweep pins that code.
 import type { NormalizedIncome } from '../../src/modules/types';
+import { normalizeHouseProperty } from '../../src/core/houseProperty';
 
 /** Rules amounts are rupees (golden inputs); ×100 once, at this boundary. */
 export const rupees = (n: number): number => n * 100;
@@ -9,23 +11,18 @@ export const rupees = (n: number): number => n * 100;
 function housePropertyNets(
   props: { type?: string; rent_received?: number; municipal_taxes?: number; interest_paid?: number }[],
 ): { old: number; new: number; preClampOld: number } {
-  let oldNet = 0;
-  let newNet = 0;
-  for (const p of props) {
-    const interest = p.interest_paid ?? 0;
-    const nav = Math.max(0, (p.rent_received ?? 0) - (p.municipal_taxes ?? 0));
-    if (p.type === 'let_out') {
-      // 30% NAV deduction is regime-INDEPENDENT (oracle L197, both regimes)
-      oldNet += nav - 0.3 * nav - interest;
-      newNet += nav - 0.3 * nav - interest;
-    } else {
-      oldNet -= Math.min(interest, 200_000); // self-occupied cap, old regime only
-    }
-  }
-  const preClampOld = oldNet;
-  if (oldNet < 0) oldNet = Math.max(oldNet, -200_000); // s.71(3A) clamp on the net
-  if (newNet < 0) newNet = 0; // new regime: no HP loss set-off
-  return { old: rupees(oldNet), new: rupees(newNet), preClampOld: rupees(preClampOld) };
+  const result = normalizeHouseProperty({
+    properties: props.map((property) => ({
+      type: property.type === 'let_out' ? 'let_out' : 'self_occupied',
+      address: { addrDetail: 'golden', cityOrTownOrDistrict: 'golden', stateCode: '19', countryCode: '91' },
+      owner: 'SE',
+      sharePercent: 100,
+      rentReceived: rupees(property.rent_received ?? 0),
+      municipalTaxes: rupees(property.municipal_taxes ?? 0),
+      interestPaid: rupees(property.interest_paid ?? 0),
+    })),
+  });
+  return { old: result.old, new: result.new, preClampOld: result.preClampOld };
 }
 
 export function fromOracleInput(inp: Record<string, unknown>): NormalizedIncome {

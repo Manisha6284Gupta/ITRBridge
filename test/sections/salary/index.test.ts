@@ -31,9 +31,18 @@ const zeroIncome = (): NormalizedIncome =>
     presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
   });
 
-const withForm16 = (summaries: Form16Summary[]): NormalizedIncome & { fragments: Fragments } => ({
+const withForm16 = (
+  summaries: Form16Summary[],
+  hra: {
+    placeOfwork: '1' | '2';
+    actualHra: number;
+    rentPaid: number;
+    basic: number;
+    da: number;
+  } = { placeOfwork: '1', actualHra: 9_600_000, rentPaid: 20_000_000, basic: 40_000_000, da: 10_000_000 },
+): NormalizedIncome & { fragments: Fragments } => ({
   ...zeroIncome(),
-  fragments: { form16: summaries },
+  fragments: { form16: summaries, hra },
 });
 
 const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-4'): Record<string, any> => {
@@ -98,6 +107,17 @@ describe('salary.map — ITR-1 family', () => {
       },
     ]);
     expect(tds.TotalTDSonSalaries).toBe(5_000_000);
+    expect(form.ScheduleEA10_13A).toMatchObject({
+      Placeofwork: '1',
+      ActlHRARecv: 9_600_000,
+      ActlRentPaid: 20_000_000,
+      DtlsSalUsSec171: 50_000_000,
+      BasicSalary: 40_000_000,
+      DearnessAllwnc: 10_000_000,
+      ActlRentPaid10Per: 5_000_000,
+      Sal40Or50Per: 25_000_000,
+      EligbleExmpAllwncUs13A: 9_600_000,
+    });
   });
 
   it('uses the new-regime standard deduction and drops old-only allowances', () => {
@@ -112,6 +132,29 @@ describe('salary.map — ITR-1 family', () => {
     expect(block.DeductionUs16).toBe(7_500_000);
     expect(block.IncomeFromSal).toBe(112_500_000);
     expect(result.leftovers).toEqual([]);
+    // HRA worksheet is old-regime only; the new side keeps the skeleton zeros.
+    expect(form.ScheduleEA10_13A.ActlHRARecv).toBe(0);
+  });
+
+  it('flags an HRA worksheet that disagrees with Form 16 and keeps Form 16 authoritative', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'salary',
+      'ITR-1',
+      withForm16([summary()], {
+        placeOfwork: '1',
+        actualHra: 4_000_000,
+        rentPaid: 20_000_000,
+        basic: 40_000_000,
+        da: 10_000_000,
+      }),
+      form,
+      { regime: 'old' },
+    );
+    expect(result.leftovers.some((entry) => /HRA worksheet/i.test(entry))).toBe(true);
+    expect(form.ScheduleEA10_13A.EligbleExmpAllwncUs13A).toBe(4_000_000);
+    // The salary block still uses the Form 16 exemption total.
+    expect(form.ITR1_IncomeDeductions.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(9_600_000);
   });
 
   it('reports a missing employer TAN and does not invent a TDS row', () => {
@@ -200,6 +243,15 @@ describe('salary.map — ITR-2 family', () => {
     ]);
     expect(form.ScheduleTDS1.TotalTDSonSalaries).toBe(7_000_000);
     expect(result.sectionTotals).toEqual({ head: 'salary', grossThisSection: 185_160_000 });
+    expect(form.ScheduleS.Section10_13A).toMatchObject({
+      Placeofwork: '1',
+      ActlHRARecv: 9_600_000,
+      ActlRentPaid: 20_000_000,
+      DtlsSalUsSec171: 50_000_000,
+      ActlRentPaid10Per: 5_000_000,
+      Sal40Or50Per: 25_000_000,
+      EligbleExmpAllwncUs13A: 9_600_000,
+    });
   });
 
   it('skips a ScheduleS row when the user-confirmed employer address is missing', () => {

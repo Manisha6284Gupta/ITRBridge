@@ -2,9 +2,10 @@
 // employer, combined totals), writes the salary block for the regime side and
 // the employer-wise TDS rows. Anything a certificate did not give us is a
 // leftover: never a guessed TAN, address, composition or exemption code.
-import type { Form16Summary } from '../../modules/types';
+import type { Form16Summary, HraFrag } from '../../modules/types';
 import { STD_DED_NEW, STD_DED_OLD } from '../../modules/engine/constants';
 import { aggregateForm16 } from '../../core/form16Set';
+import { normalizeHra } from '../../core/hra';
 import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
 import { rules } from './rules';
 
@@ -28,8 +29,8 @@ export const salary: SectionPlugin = {
   id: 'salary',
   forms: ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'],
   schemaRef: {
-    'ITR-1': ['ITR1_IncomeDeductions', 'TDSonSalaries'],
-    'ITR-4': ['IncomeDeductions', 'TDSonSalaries'],
+    'ITR-1': ['ITR1_IncomeDeductions', 'TDSonSalaries', 'ScheduleEA10_13A'],
+    'ITR-4': ['IncomeDeductions', 'TDSonSalaries', 'ScheduleEA10_13A'],
     'ITR-2': ['ScheduleS', 'ScheduleTDS1'],
     'ITR-3': ['ScheduleS', 'ScheduleTDS1'],
   },
@@ -65,6 +66,36 @@ export const salary: SectionPlugin = {
       leftovers.push(
         `section 10 detail rows cover ${detailsTotal} of ${exempt} paise (an exemption line has no known code) - confirm the certificate.`,
       );
+    }
+
+    const hraFrag = (income.fragments as { hra?: HraFrag }).hra;
+    if (ctx.regime === 'old') {
+      const hraFromForm16 = set.section10Items.find((item) => item.code === '10(13A)')?.amount ?? 0;
+      if (hraFrag) {
+        const hra = normalizeHra(hraFrag);
+        leftovers.push(...hra.warnings);
+        const target = itr2Family(form)
+          ? (into as AnyRec).ScheduleS.Section10_13A
+          : (into as AnyRec).ScheduleEA10_13A;
+        target.Placeofwork = hraFrag.placeOfwork;
+        target.ActlHRARecv = hraFrag.actualHra;
+        target.ActlRentPaid = hraFrag.rentPaid;
+        target.DtlsSalUsSec171 = hra.salaryBase;
+        if (!itr2Family(form)) {
+          target.BasicSalary = hraFrag.basic;
+          target.DearnessAllwnc = hraFrag.da;
+        }
+        target.ActlRentPaid10Per = hra.tenPercent;
+        target.Sal40Or50Per = hra.percentLimit;
+        target.EligbleExmpAllwncUs13A = hra.exempt;
+        if (hra.exempt !== hraFromForm16) {
+          leftovers.push(
+            `HRA worksheet (${hra.exempt} paise) differs from Form 16 10(13A) (${hraFromForm16} paise) - confirm; the Form 16 figure stays authoritative.`,
+          );
+        }
+      } else if (hraFromForm16 > 0) {
+        leftovers.push('HRA exemption is claimed but the HRA worksheet details are missing - confirm Form 12BB/rent details.');
+      }
     }
 
     const tdsRows: AnyRec[] = [];

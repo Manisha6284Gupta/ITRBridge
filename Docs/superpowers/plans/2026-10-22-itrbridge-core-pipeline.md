@@ -339,6 +339,11 @@ manual entry (no AI in v1 — **D26**).
 
 **Interfaces:** `applySummaries(form, sectionTotals[], engine: { tax: TaxResult & CGResult; interest: { a234: number; b234: number; c234: number } }, skeleton): object` — writes the blocks NO plugin owns: `ITR1_IncomeDeductions`/`IncomeDeductions` head-total rows (`GrossTotIncome`, `GrossTotIncomeIncLTCG112A`, `TotalIncome`), `PartB-TI` + `PartB_TTI` (exact names — hyphen TI, underscore TTI, verified; ITR-2/3 only — no `PartB_*` defs exist in ITR-1/4, their counterparts are `TaxComputation`/`ITR1_TaxComputation`), `TaxComputation`/`ITR1_TaxComputation` incl. `IntrstPay` (fed by the interest param), and `TaxPaid` (ITR-1/4 direct form-object child; ITR-2/3 → `PartB_TTI.TaxPaid`) derived as TaxesPaid = TDS/TCS sectionTotals + `TaxPaymentsFrag` rows + interest 234A/B/C (totals computed, never typed — spec §5). Core reconciliation rules born here (never in a plugin — removal invariant #1): section sums ↔ block totals ↔ PartB ↔ engine results — paise drift re-checked against review-focus 3 (a ₹1 mismatch fails).
 
+**HP income-block total (S5, Task 14B):** the houseProperty plugin writes only the property rows on
+ITR-1/4; core summaries writes `ITR1_IncomeDeductions.TotalIncomeChargeableUnHP` /
+`IncomeDeductions.TotalIncomeChargeableUnHP` from that plugin's section total. On ITR-2/3 the plugin writes
+`ScheduleHP.TotalIncomeChargeableUnHP`; core summaries writes `PartB-TI.IncomeFromHP`.
+
 - [ ] **Step 1:** Test: full populated ITR-1 golden deep-equals (walker + plugins + summaries, the first complete compile); reconciliation rule positive/negative per mismatch path.
 - [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(core): summaries + reconciliation single-owner`.
 

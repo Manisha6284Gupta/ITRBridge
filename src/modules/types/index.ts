@@ -205,6 +205,48 @@ export interface Form16Summary {
 }
 
 /**
+ * House-property input as confirmed from the user/Form 12BB. v1 mirrors the
+ * oracle model (type, rent, municipal tax, interest) and supports 100% single
+ * ownership / one loan row; anything else is refused loudly (D24).
+ */
+export interface HousePropertyFrag {
+  properties: Array<{
+    type: 'self_occupied' | 'let_out' | 'deemed';
+    address: {
+      addrDetail: string;
+      cityOrTownOrDistrict: string;
+      stateCode: string;
+      countryCode: string;
+      pinCode?: number;
+    };
+    owner: 'SE' | 'MI' | 'SP' | 'OT';
+    /** v1 supports 100 only; any other value is refused, never prorated silently. */
+    sharePercent: number;
+    rentReceived: number;
+    municipalTaxes: number;
+    interestPaid: number;
+    loan?: {
+      lenderType: 'B' | 'I';
+      lenderName: string;
+      accountNo: string;
+      date: string;
+      totalLoan: number;
+      outstanding: number;
+      interest: number;
+    };
+  }>;
+}
+
+/** HRA worksheet facts (Form 12BB rent + user-confirmed HRA/basic+DA). */
+export interface HraFrag {
+  placeOfwork: '1' | '2';
+  actualHra: number;
+  rentPaid: number;
+  basic: number;
+  da: number;
+}
+
+/**
  * Regime declaration facts that cannot be derived from the engine's selection.
  * ITR-4 requires `form10IeaEarlierAYOldRegime` (Y/N/NA); ITR-3's IEA fields are optional.
  */
@@ -286,6 +328,10 @@ export interface Fragments {
   form16?: Form16Summary[];
   /** Regime declaration facts that the user must answer (D23). */
   regime?: RegimeFrag;
+  /** Raw/confirmed house-property rows (Task 14B). */
+  houseProperty?: HousePropertyFrag;
+  /** HRA worksheet facts (Task 14B). */
+  hra?: HraFrag;
 }
 
 export interface SectionTotals {

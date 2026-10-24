@@ -152,3 +152,12 @@ export const INTEREST_234 = {
   ],
   presumptiveInstalment: { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
 } as const;
+
+// House property / HRA statutory numbers (Task 14B). Rates are basis points;
+// money is paise. These are AY data, not engine logic.
+export const HP_SELF_OCCUPIED_INTEREST_CAP = 20_000_000; // s.24(b): ₹2,00,000
+export const HP_LOSS_CLAMP = 20_000_000; // s.71(3A): ₹2,00,000
+export const HP_STANDARD_DEDUCTION_BP = 3_000; // 30% of NAV
+export const HRA_RENT_BASE_BP = 1_000; // 10% of basic+DA
+export const HRA_METRO_BP = 5_000; // 50%
+export const HRA_NON_METRO_BP = 4_000; // 40%

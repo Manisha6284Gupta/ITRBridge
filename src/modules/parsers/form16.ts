@@ -24,7 +24,7 @@ export interface Line {
 /** How many rows below a label its value may sit (split label cells). */
 const MAX_DOWN = 4;
 
-async function readLines(buf: ArrayBuffer): Promise<Line[]> {
+export async function readLines(buf: ArrayBuffer): Promise<Line[]> {
   // The legacy build runs in Node (tests) and browsers alike; the main entry
   // assumes DOM globals at import time.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
