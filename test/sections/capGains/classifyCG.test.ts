@@ -26,7 +26,7 @@ describe('classifyCG', () => {
       kind: '112a',
       sale: 1_500_000,
       cost: 1_000_000,
-      expenses: 1_500,
+      expenses: 1_000,
       isin: 'INE009A01021',
       symbol: 'INFY',
       qty: '10',
@@ -55,12 +55,12 @@ describe('classifyCG', () => {
     });
   });
 
-  it('keeps losses negative and books brokerage + taxes as transfer expenses', () => {
+  it('keeps losses negative and books only brokerage as a proven transfer expense', () => {
     expect(classifyCG(row({ sell_value: '5000.00' }))).toMatchObject({
       kind: '112a',
       sale: 500_000,
       cost: 1_000_000,
-      expenses: 1_500,
+      expenses: 1_000,
     });
   });
 

@@ -90,15 +90,15 @@ const registry = registerPlugins([capGains]);
 describe('capGains.map — ITR-1/4 aggregate', () => {
   it('writes sale, cost+expenses and the 112A gain aggregate', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
-    const income = withRows([lt1, lt2], { stcg111a: 0, ltcg112a: 696_500, ltcg112: 0 });
+    const income = withRows([lt1, lt2], { stcg111a: 0, ltcg112a: 697_500, ltcg112: 0 });
     const result = registry.apply('capGains', 'ITR-1', income, form, { regime: 'old' });
 
     expect(result.leftovers.join(' ')).toMatch(/expense|cost/i);
-    expect(result.sectionTotals).toEqual({ head: 'capGains', grossThisSection: 696_500 });
+    expect(result.sectionTotals).toEqual({ head: 'capGains', grossThisSection: 697_500 });
     expect(form.LTCG112A).toEqual({
       TotSaleCnsdrn: toRupees(3_500_000),
-      TotCstAcqisn: toRupees(2_803_500),
-      LongCap112A: toRupees(696_500),
+      TotCstAcqisn: toRupees(2_802_500),
+      LongCap112A: toRupees(697_500),
     });
   });
 
@@ -107,11 +107,11 @@ describe('capGains.map — ITR-1/4 aggregate', () => {
     registry.apply(
       'capGains',
       'ITR-4',
-      withRows([lt1], { stcg111a: 0, ltcg112a: 498_500, ltcg112: 0 }),
+      withRows([lt1], { stcg111a: 0, ltcg112a: 499_000, ltcg112: 0 }),
       form,
       { regime: 'new' },
     );
-    expect(form.LTCG112A.LongCap112A).toBe(toRupees(498_500));
+    expect(form.LTCG112A.LongCap112A).toBe(toRupees(499_000));
   });
 
   it('refuses a 112A aggregate above the ₹1.25L ITR-1/4 form limit', () => {
@@ -122,7 +122,7 @@ describe('capGains.map — ITR-1/4 aggregate', () => {
         'ITR-1',
         withRows(
           [{ ...lt1, sell_value: '135016.00' }],
-          { stcg111a: 0, ltcg112a: 12_500_100, ltcg112: 0 },
+          { stcg111a: 0, ltcg112a: 12_500_600, ltcg112: 0 },
         ),
         form,
         { regime: 'old' },
@@ -135,14 +135,14 @@ describe('capGains.map — ITR-2/3 schedules', () => {
   it('writes 111A, 112A and 112 rows plus Table F quarter buckets', () => {
     const form = formRoot(itr2Schema, 'ITR-2');
     const income = withRows([st, lt1, lt2, other], {
-      stcg111a: 99_000,
-      ltcg112a: 696_500,
-      ltcg112: 497_000,
+      stcg111a: 99_500,
+      ltcg112a: 697_500,
+      ltcg112: 498_000,
     });
     const result = registry.apply('capGains', 'ITR-2', income, form, { regime: 'old' });
 
-    expect(result.leftovers).toEqual([]);
-    expect(result.sectionTotals).toEqual({ head: 'capGains', grossThisSection: 1_292_500 });
+    expect(result.leftovers.join(' ')).toMatch(/taxes|brokerage|STT/i);
+    expect(result.sectionTotals).toEqual({ head: 'capGains', grossThisSection: 1_295_000 });
 
     const cg = form.ScheduleCGFor23;
     expect(cg.ShortTermCapGainFor23.EquityMFonSTT).toEqual([
@@ -153,20 +153,20 @@ describe('capGains.map — ITR-2/3 schedules', () => {
           DeductSec48: {
             AquisitCost: toRupees(400_000),
             ImproveCost: 0,
-            ExpOnTrans: toRupees(1_000),
-            TotalDedn: toRupees(401_000),
+            ExpOnTrans: toRupees(500),
+            TotalDedn: toRupees(400_500),
           },
-          BalanceCG: toRupees(99_000),
+          BalanceCG: toRupees(99_500),
           LossSec94of7Or94of8: 0,
-          CapgainonAssets: toRupees(99_000),
+          CapgainonAssets: toRupees(99_500),
         },
       },
     ]);
-    expect(cg.ShortTermCapGainFor23.TotalSTCG).toBe(toRupees(99_000));
+    expect(cg.ShortTermCapGainFor23.TotalSTCG).toBe(toRupees(99_500));
     expect(cg.LongTermCapGain23.SaleOfEquityShareUs112A).toEqual({
-      BalanceCG: toRupees(696_500),
+      BalanceCG: toRupees(697_500),
       DeductionUs54F: 0,
-      CapgainonAssets: toRupees(696_500),
+      CapgainonAssets: toRupees(697_500),
     });
     expect(cg.LongTermCapGain23.Proviso112Applicable).toEqual([]);
     expect(cg.LongTermCapGain23.SaleofAssetNADtls.SaleofAssetNA).toMatchObject({
@@ -175,17 +175,17 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       FullValueConsdSec50CA: 0,
       FullValueConsdOthUnqshr: 0,
       FullConsideration: toRupees(3_000_000),
-      BalanceCG: toRupees(497_000),
-      CapgainonAssets: toRupees(497_000),
+      BalanceCG: toRupees(498_000),
+      CapgainonAssets: toRupees(498_000),
     });
-    expect(cg.LongTermCapGain23.TotalLTCG).toBe(toRupees(1_193_500));
-    expect(cg.SumOfCGIncm).toBe(toRupees(1_292_500));
-    expect(cg.TotScheduleCGFor23).toBe(toRupees(1_292_500));
+    expect(cg.LongTermCapGain23.TotalLTCG).toBe(toRupees(1_195_500));
+    expect(cg.SumOfCGIncm).toBe(toRupees(1_295_000));
+    expect(cg.TotScheduleCGFor23).toBe(toRupees(1_295_000));
     expect(cg.IncmFromVDATrnsf).toBe(0);
 
-    expect(cg.AccruOrRecOfCG.ShortTermUnder20Per.DateRange.Upto15Of6).toBe(toRupees(99_000));
-    expect(cg.AccruOrRecOfCG.LongTermUnder12_5Per.DateRange.Upto15Of9).toBe(toRupees(696_500));
-    expect(cg.AccruOrRecOfCG.LongTermUnder12_5Per.DateRange.Up16Of3To31Of3).toBe(toRupees(497_000));
+    expect(cg.AccruOrRecOfCG.ShortTermUnder20Per.DateRange.Upto15Of6).toBe(toRupees(99_500));
+    expect(cg.AccruOrRecOfCG.LongTermUnder12_5Per.DateRange.Upto15Of9).toBe(toRupees(697_500));
+    expect(cg.AccruOrRecOfCG.LongTermUnder12_5Per.DateRange.Up16Of3To31Of3).toBe(toRupees(498_000));
 
     const s112a = form.Schedule112A;
     expect(s112a.Schedule112ADtls).toHaveLength(1);
@@ -201,19 +201,19 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       LTCGBeforelowerB1B2: toRupees(700_000),
       FairMktValuePerShareunit: 0,
       TotFairMktValueCapAst: 0,
-      ExpExclCnctTransfer: 35,
-      TotalDeductions: toRupees(2_803_500),
-      Balance: toRupees(696_500),
+      ExpExclCnctTransfer: 25,
+      TotalDeductions: toRupees(2_802_500),
+      Balance: toRupees(697_500),
     });
     expect(s112a.SaleValue112A).toBe(toRupees(3_500_000));
     expect(s112a.CostAcqWithoutIndx112A).toBe(toRupees(2_800_000));
     expect(s112a.AcquisitionCost112A).toBe(toRupees(2_800_000));
     expect(s112a.LTCGBeforelowerB1B2112A).toBe(toRupees(700_000));
     expect(s112a.FairMktValueCapAst112A).toBe(0);
-    expect(s112a.ExpExclCnctTransfer112A).toBe(toRupees(3_500));
+    expect(s112a.ExpExclCnctTransfer112A).toBe(toRupees(2_500));
     expect(s112a.Deductions112A).toBe(0);
-    expect(s112a.Balance112A).toBe(toRupees(696_500));
-    expect(s112a.TotalBalance112A).toBe(toRupees(696_500));
+    expect(s112a.Balance112A).toBe(toRupees(697_500));
+    expect(s112a.TotalBalance112A).toBe(toRupees(697_500));
 
     expect(form.ScheduleVDA.ScheduleVDADtls).toEqual([]);
   });
@@ -223,7 +223,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     registry.apply(
       'capGains',
       'ITR-3',
-      withRows([lt1], { stcg111a: 0, ltcg112a: 498_500, ltcg112: 0 }),
+      withRows([lt1], { stcg111a: 0, ltcg112a: 499_000, ltcg112: 0 }),
       form,
       { regime: 'old' },
     );
@@ -237,7 +237,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       registry.apply(
         'capGains',
         'ITR-2',
-        withRows([{ ...lt1, isin: undefined }], { stcg111a: 0, ltcg112a: 498_500, ltcg112: 0 }),
+        withRows([{ ...lt1, isin: undefined }], { stcg111a: 0, ltcg112a: 499_000, ltcg112: 0 }),
         form,
         { regime: 'old' },
       ),
@@ -250,7 +250,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       registry.apply(
         'capGains',
         'ITR-2',
-        withRows([{ ...lt1, buyDate: '2017-01-01' }], { stcg111a: 0, ltcg112a: 498_500, ltcg112: 0 }),
+        withRows([{ ...lt1, buyDate: '2017-01-01' }], { stcg111a: 0, ltcg112a: 499_000, ltcg112: 0 }),
         form,
         { regime: 'old' },
       ),
@@ -276,7 +276,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     const result = registry.apply(
       'capGains',
       'ITR-2',
-      { ...zero({ stcg111a: 99_000, ltcg112a: 0, ltcg112: 0 }), fragments: {} },
+      { ...zero({ stcg111a: 99_500, ltcg112a: 0, ltcg112: 0 }), fragments: {} },
       form,
       { regime: 'old' },
     );

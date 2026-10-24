@@ -85,16 +85,17 @@ function bucket(row: BrokerRow, kind: CGRow['kind'], dates: { buy: Date; sell: D
   const sale = toPaise(row.sell_value);
   const cost = toPaise(row.buy_value);
   const brokerage = toPaise(row.brokerage);
-  const taxes = toPaise(row.taxes);
   assertMoney(sale, `${row.symbol} sale`);
   assertMoney(cost, `${row.symbol} cost`);
   assertMoney(brokerage, `${row.symbol} brokerage`);
-  assertMoney(taxes, `${row.symbol} taxes`);
+  // shortcut: the broker "taxes" column has no STT split; only brokerage is
+  // provable as a deductible transfer expense. Exclude taxes until a breakdown
+  // is carried; this may overstate the gain, never understate the tax.
   return {
     kind,
     sale,
     cost,
-    expenses: brokerage + taxes,
+    expenses: brokerage,
     ...(row.isin ? { isin: row.isin } : {}),
     ...(row.symbol ? { symbol: row.symbol } : {}),
     ...(row.qty ? { qty: row.qty } : {}),

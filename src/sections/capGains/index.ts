@@ -3,7 +3,7 @@
 // form fields only; the tax buckets remain Task 6's computeCG math.
 import type { BrokerRow, CGRow, SectionTotals } from '../../modules/types';
 import { CG } from '../../modules/engine/constants';
-import { toRupees } from '../../modules/money/money';
+import { toPaise, toRupees } from '../../modules/money/money';
 import type { SectionPlugin } from '../_contract';
 import { classifyCG } from './classifyCG';
 
@@ -227,6 +227,11 @@ export const capGains: SectionPlugin = {
       const classified = classifyCG(row);
       if ('business' in classified) continue;
       rows.push(classified);
+    }
+    if (broker.some((row) => toPaise(row.taxes) > 0)) {
+      leftovers.push(
+        'Broker taxes were excluded from deductible transfer expenses because the file does not split STT; only brokerage is used. Confirm any deductible exchange/SEBI charges before filing.',
+      );
     }
 
     for (const kind of ['111a', '112a', '112'] as const) {
