@@ -323,7 +323,7 @@ exact tier amount and consistency. `Schedule80DDB` does not exist: DDB amount go
 added in the same order/text in oracle + engine, without `section()` keys. Golden: one case per key + at-cap +
 over-cap + an all-keys case for the label order; existing 56 cases regenerate with only `engine_version`
 changing; **founder reviews the oracle diff and values before freeze**.
-- [ ] Step 1: oracle patch + goldens + engine caps/warnings (RED). Step 2: engine -> PASS. Step 3: commit.
+- [x] Step 1: oracle patch + goldens + engine caps/warnings (RED). Step 2: engine -> PASS. Step 3: commit.
 
 **15B2 — plugin aggregate + detail schedules [implemented 2026-10-23; rules 15B3 + golden review pending]**
 **Files:** `src/core/deductions.ts`, `src/sections/deductions/{index,rules}.ts`, `src/modules/types`,
@@ -334,15 +334,17 @@ changing; **founder reviews the oracle diff and values before freeze**.
 80GGA field/schedule — refuse; ITR-1/2/3 have them). ITR-3 also needs `TotPartBchapterVIA`,
 `TotPartCchapterVIA`, `TotPartCAandDchapterVIA` rollups. Form 16 `chapterVia()` gains the printed
 80DD/80DDB/80U/80GGA/80GGC/80EE/EEA/EEB labels or records a loud intake gap.
-- [ ] Step 1: tests per form + details. Step 2: implement -> PASS. Step 3: commit.
+- [x] Step 1: tests per form + details. Step 2: implement -> PASS. Step 3: commit.
 
 **15B3 — rules [implemented 2026-10-23; golden review pending]**
 **Files:** `src/sections/deductions/rules.ts`, mirrored tests.
 **Interfaces:** exact tier membership + severity/UsrType consistency; 80EE loan window 1-Apr-2016–31-Mar-2017
 and ₹35L/₹50L limits; 80EEA 1-Apr-2019–31-Mar-2022 + stamp ≤₹45L + not with 80EE; 80EEB 1-Apr-2019–31-Mar-2023
 + EV; 80GGC cash never eligible; 80GGA barred when GTI includes PGBP and cash eligibility unresolved
+
+Rule IDs: `deductions.tier-amounts`, `deductions.80ee-windows`, `deductions.80ggc-cash`, `deductions.80gga-cash`, `deductions.80gga-business`, `deductions.80d-tiers`. Caps/tiers/windows come from `DEDUCTION_*` data in `modules/engine/constants.ts`; 80G 10%-AGI remains D32 and the founder golden review (65 cases) remains the D33 gate.
 (**D34**: v1 excludes cash with a warning); 80DD (dependent) and 80U (self) may both be claimed when the facts support both.
-- [ ] Step 1: rule tests positive/negative. Step 2: implement -> PASS. Step 3: commit.
+- [x] Step 1: rule tests positive/negative. Step 2: implement -> PASS. Step 3: commit.
 
 **Review corrections (2026-10-23):** 80D writes premiums to `HealthInsPrem*` and eligible amounts to
 `SelfAndFamily*`/`Parents*` by senior flag; 80DDB carries the actual paid amount and is capped (not a flat
