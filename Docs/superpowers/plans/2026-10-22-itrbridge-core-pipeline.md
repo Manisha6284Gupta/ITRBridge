@@ -295,7 +295,7 @@ manual entry (no AI in v1 — **D26**).
 **v1 scope (2026-10-23):** the aggregate `UsrDeductUndChapVIA`/`DeductUndChapVIA` block is implemented
 for the engine-supported keys (80C, 80CCD(1B), 80CCD(2), 80D, 80E, 80G, 80TTA/TTB). Itemized 80* schedules (and
 80D tier caps / 80G 10%-AGI variants) need user-confirmed detail inputs (**D32**); 80DD/80U/80GGC/80GGA/80EE/
-EEA/EEB have no engine/oracle field (**D33**) and must be refused/asked, never fabricated.
+EEA/EEB have no engine/oracle field (**D33**) and must be refused/asked, never fabricated. Statutory/eligibility evidence: Docs/ITRBridge-deduction-rules-sources.md (official ITD pages + CBDT AY 2026-27 validation rules).
 
 - [ ] **Step 1:** Tests: per-form fill + each rule ≥1 positive / ≥1 negative fixture.
 - [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(sections): deductions plugin`.
