@@ -325,7 +325,7 @@ over-cap + an all-keys case for the label order; existing 56 cases regenerate wi
 changing; **founder reviews the oracle diff and values before freeze**.
 - [ ] Step 1: oracle patch + goldens + engine caps/warnings (RED). Step 2: engine -> PASS. Step 3: commit.
 
-**15B2 — plugin aggregate + detail schedules [aggregate done; itemized schedules next]**
+**15B2 — plugin aggregate + detail schedules [implemented 2026-10-23; rules 15B3 + golden review pending]**
 **Files:** `src/core/deductions.ts`, `src/sections/deductions/{index,rules}.ts`, `src/modules/types`,
 `src/modules/parsers/form16.ts`, mirrored tests.
 **Interfaces:** `DeductionsFrag` rows for 80DD/U (nature/type/dependent/IDs), 80DDB (UsrType/disease),

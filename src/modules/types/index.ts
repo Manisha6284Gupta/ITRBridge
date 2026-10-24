@@ -187,9 +187,17 @@ export interface Form16Summary {
     '80c'?: number;
     '80ccd_1b'?: number;
     '80d'?: number;
+    '80dd'?: number;
+    '80ddb'?: number;
     '80e'?: number;
+    '80ee'?: number;
+    '80eea'?: number;
+    '80eeb'?: number;
     '80g'?: number;
+    '80gga'?: number;
+    '80ggc'?: number;
     '80tta_ttb'?: number;
+    '80u'?: number;
     other?: number;
   };
   /** Part B 7(a): house-property income already offered for TDS (assembly decides treatment). */
@@ -298,6 +306,81 @@ export interface DeductionsFrag {
       pinCode?: number;
     };
     category: '100' | '50_no_appr' | '100_appr' | '50_appr';
+    donationCash: number;
+    donationOther: number;
+    eligible: number;
+  }>;
+  section80DD?: {
+    nature: '1' | '2';
+    type: '1' | '2';
+    dependentType: '1' | '2' | '3' | '4' | '5' | '6' | '7';
+    dependentPan?: string;
+    dependentAadhaar?: string;
+    form10IaAck?: string;
+    udid?: string;
+  };
+  section80U?: {
+    nature: '1' | '2';
+    type: '1' | '2';
+    form10IaAck?: string;
+    udid?: string;
+  };
+  section80DDB?: {
+    usrType: '1' | '2';
+    disease: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n';
+  };
+  section80EE?: Array<{
+    lenderType: 'B' | 'I';
+    lenderName: string;
+    accountNo: string;
+    date: string;
+    totalLoan: number;
+    outstanding: number;
+    interest: number;
+  }>;
+  section80EEA?: {
+    propertyStampDutyValue: number;
+    loans: Array<{
+      lenderType: 'B' | 'I';
+      lenderName: string;
+      accountNo: string;
+      date: string;
+      totalLoan: number;
+      outstanding: number;
+      interest: number;
+    }>;
+  };
+  section80EEB?: Array<{
+    lenderType: 'B' | 'I';
+    lenderName: string;
+    accountNo: string;
+    date: string;
+    totalLoan: number;
+    outstanding: number;
+    interest: number;
+    vehicleRegNo: string;
+  }>;
+  section80GGC?: Array<{
+    donationDate: string;
+    donationCash: number;
+    donationOther: number;
+    eligible: number;
+    partyName?: string;
+    partyPan?: string;
+    refNo?: string;
+    ifsc?: string;
+  }>;
+  section80GGA?: Array<{
+    relevantClause: '80GGA2a' | '80GGA2aa' | '80GGA2b' | '80GGA2bb' | '80GGA2c' | '80GGA2cc' | '80GGA2d' | '80GGA2e';
+    doneeName: string;
+    doneePan: string;
+    address: {
+      addrDetail: string;
+      cityOrTownOrDistrict: string;
+      stateCode: string;
+      countryCode: string;
+      pinCode?: number;
+    };
     donationCash: number;
     donationOther: number;
     eligible: number;

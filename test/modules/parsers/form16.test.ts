@@ -144,6 +144,14 @@ describe('layout extraction — synthetic line tests (drift branches)', () => {
     expect(chapterVia(lines)).toEqual({ '80e': 2_500_000 });
   });
 
+  it('reads 80DD and 80GGC labels into their claims', () => {
+    const lines: Line[] = [
+      line(10, [[58, 'Maintenance including medical treatment of a dependent'], [420, '75000.00']]),
+      line(9, [[58, 'Contribution to political parties'], [420, '10000.00']]),
+    ];
+    expect(chapterVia(lines)).toEqual({ '80dd': 7_500_000, '80ggc': 1_000_000 });
+  });
+
   it('treats omitted zero retirement lines as 0 when the printed total closes', () => {
     const lines: Line[] = [
       line(10, [[30, '(h)'], [58, 'Total amount of exemption claimed under section 10'], [500, '40.00']]),

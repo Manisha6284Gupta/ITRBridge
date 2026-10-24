@@ -14,6 +14,7 @@ import { deductions } from '../../../src/sections/deductions';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const itr1Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'));
 const itr2Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-2_2026_Main_V1.2.json'), 'utf8'));
+const itr3Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8'));
 const itr4Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-4_2026_Main_V1.1.json'), 'utf8'));
 
 const income = (): NormalizedIncome & { fragments: Fragments } => ({
@@ -42,7 +43,7 @@ const income = (): NormalizedIncome & { fragments: Fragments } => ({
   fragments: {},
 });
 
-const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-4'): Record<string, any> => {
+const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4'): Record<string, any> => {
   const skeleton = buildSkeleton(schema as Record<string, unknown>, form) as Record<string, Record<string, Record<string, any>>>;
   return skeleton.ITR[form.replace('-', '')];
 };
@@ -109,6 +110,7 @@ describe('deductions.map — ITR-1 family', () => {
                 cityOrTownOrDistrict: 'PUNE',
                 stateCode: '19',
                 countryCode: '91',
+                pinCode: 411001,
               },
               category: '100',
               donationCash: 1_000_000,
@@ -171,6 +173,74 @@ describe('deductions.map — ITR-1 family', () => {
     expect(block.TotalChapVIADeductions).toBe(toRupees(76_500_000));
     expect(result.leftovers.some((entry) => /detail schedules/i.test(entry))).toBe(true);
   });
+
+  it('writes the D33 detail schedules and ITR-3 rollups without inventing amounts', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        deductionsOld: {
+          '80dd': 12_500_000,
+          '80u': 7_500_000,
+          '80ddb': 10_000_000,
+          '80ee': 5_000_000,
+          '80eea': 15_000_000,
+          '80eeb': 15_000_000,
+          '80ggc': 4_000_000,
+          '80gga': 5_000_000,
+        },
+        employerNps: 0,
+        basicPlusDa: 0,
+        fragments: {
+          deductions: {
+            section80DD: { nature: '2', type: '1', dependentType: '1' },
+            section80U: { nature: '1', type: '2' },
+            section80DDB: { usrType: '2', disease: 'a' },
+            section80EE: [
+              { lenderType: 'B', lenderName: 'HDFC', accountNo: 'EE1', date: '2016-06-01', totalLoan: 3_000_000_00, outstanding: 2_000_000_00, interest: 5_000_000 },
+            ],
+            section80EEA: {
+              propertyStampDutyValue: 40_000_000,
+              loans: [
+                { lenderType: 'B', lenderName: 'SBI', accountNo: 'EA1', date: '2020-06-01', totalLoan: 4_000_000_00, outstanding: 3_000_000_00, interest: 15_000_000 },
+              ],
+            },
+            section80EEB: [
+              { lenderType: 'B', lenderName: 'SBI', accountNo: 'EV1', date: '2021-06-01', totalLoan: 2_000_000_00, outstanding: 1_500_000_00, interest: 15_000_000, vehicleRegNo: 'MH12AB1234' },
+            ],
+            section80GGC: [
+              { donationDate: '2025-06-01', donationCash: 0, donationOther: 4_000_000, eligible: 4_000_000, partyName: 'TEST PARTY' },
+            ],
+            section80GGA: [
+              {
+                relevantClause: '80GGA2a',
+                doneeName: 'SCIENCE TRUST',
+                doneePan: 'ABCDE1234F',
+                address: { addrDetail: '1 Lab Road', cityOrTownOrDistrict: 'PUNE', stateCode: '19', countryCode: '91', pinCode: 411001 },
+                donationCash: 0,
+                donationOther: 5_000_000,
+                eligible: 5_000_000,
+              },
+            ],
+          },
+        },
+      },
+      form,
+      { regime: 'old', age: 18 },
+    );
+    expect(result.leftovers).toEqual([]);
+    expect(form.Schedule80DD.DeductionAmount).toBe(toRupees(12_500_000));
+    expect(form.Schedule80U.DeductionAmount).toBe(toRupees(7_500_000));
+    expect(form.Schedule80EE.TotalInterest80EE).toBe(toRupees(5_000_000));
+    expect(form.Schedule80EEA.PropStmpDtyVal).toBe(toRupees(40_000_000));
+    expect(form.Schedule80EEB.Schedule80EEBDtls[0].VehicleRegNo).toBe('MH12AB1234');
+    expect(form.Schedule80GGC.TotalEligibleDonationAmt80GGC).toBe(toRupees(4_000_000));
+    expect(form.Schedule80GGA.TotalEligibleDonationAmt80GGA).toBe(toRupees(5_000_000));
+    expect(form.ITR1_IncomeDeductions.UsrDeductUndChapVIA.Section80DDBUsrType).toBe('2');
+    expect(form.ITR1_IncomeDeductions.UsrDeductUndChapVIA.NameOfSpecDisease80DDB).toBe('a');
+  });
 });
 
 describe('deductions.map — ITR-4', () => {
@@ -207,5 +277,15 @@ describe('deductions.map — ITR-2 family', () => {
     expect(form.ScheduleVIA.UsrDeductUndChapVIA.Section80C).toBe(toRupees(20_000_000));
     expect(form.ScheduleVIA.DeductUndChapVIA.Section80C).toBe(toRupees(15_000_000));
     expect(form.ScheduleVIA.DeductUndChapVIA.TotalChapVIADeductions).toBe(toRupees(39_000_000));
+  });
+
+  it('fills the ITR-3 Part-B/C/D rollups', () => {
+    const form = formRoot(itr3Schema, 'ITR-3');
+    registry.apply('deductions', 'ITR-3', income(), form, { regime: 'old', age: 18 });
+    const via = form.ScheduleVIA;
+    expect(via.UsrDeductUndChapVIA.TotPartBchapterVIA).toBe(toRupees(48_200_000));
+    expect(via.UsrDeductUndChapVIA.TotPartCchapterVIA).toBe(0);
+    expect(via.UsrDeductUndChapVIA.TotPartCAandDchapterVIA).toBe(0);
+    expect(via.DeductUndChapVIA.TotPartBchapterVIA).toBe(toRupees(39_000_000));
   });
 });

@@ -391,8 +391,16 @@ export function chapterVia(lines: Line[]): Form16Summary['deductionsOld'] {
     ccd1: labelAmount(lines, /contribution by taxpayer to pension scheme/i),
     ccd1b: labelAmount(lines, /notified pension scheme/i),
     d80: labelAmount(lines, /health insurance premia/i),
+    dd80: labelAmount(lines, /maintenance including medical treatment of a dependent/i),
+    ddb80: labelAmount(lines, /medical treatment.*specified disease/i),
+    u80: labelAmount(lines, /deduction in respect of a person with disability/i),
     e80: labelAmount(lines, /interest on loan taken for higher/i),
+    ee80: labelAmount(lines, /loan taken for residential house property/i),
+    eea80: labelAmount(lines, /affordable residential house property/i),
+    eeb80: labelAmount(lines, /electric vehicle/i),
     g80: labelAmount(lines, /donations to certain funds/i),
+    gga80: labelAmount(lines, /scientific research|rural development/i),
+    ggc80: labelAmount(lines, /political parties/i),
     tta: labelAmount(lines, /interest on deposits in savings account/i),
     other: labelAmount(lines, /total of amount deductible under any other provision/i),
   };
@@ -406,6 +414,14 @@ export function chapterVia(lines: Line[]): Form16Summary['deductionsOld'] {
   if ((ded.d80 ?? 0) > 0) deductions['80d'] = ded.d80;
   if ((ded.e80 ?? 0) > 0) deductions['80e'] = ded.e80;
   if ((ded.g80 ?? 0) > 0) deductions['80g'] = ded.g80;
+  if ((ded.dd80 ?? 0) > 0) deductions['80dd'] = ded.dd80;
+  if ((ded.ddb80 ?? 0) > 0) deductions['80ddb'] = ded.ddb80;
+  if ((ded.u80 ?? 0) > 0) deductions['80u'] = ded.u80;
+  if ((ded.ee80 ?? 0) > 0) deductions['80ee'] = ded.ee80;
+  if ((ded.eea80 ?? 0) > 0) deductions['80eea'] = ded.eea80;
+  if ((ded.eeb80 ?? 0) > 0) deductions['80eeb'] = ded.eeb80;
+  if ((ded.gga80 ?? 0) > 0) deductions['80gga'] = ded.gga80;
+  if ((ded.ggc80 ?? 0) > 0) deductions['80ggc'] = ded.ggc80;
   if ((ded.tta ?? 0) > 0) deductions['80tta_ttb'] = ded.tta;
   if ((ded.other ?? 0) > 0) deductions.other = ded.other;
   return deductions;
