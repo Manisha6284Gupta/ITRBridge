@@ -406,6 +406,19 @@ golden value before freeze.
 - [ ] Step 1: contract + oracle-pinned engine test + golden (RED). Step 2: implement -> PASS.
   Step 3: commit `feat(engine): s.89 salary-arrears relief`.
 
+### Task 19B: Government-source rules audit (remaining engine rules)
+
+**Files:** `Docs/ITRBridge-rules-audit.md`, official ITD/CBDT sources; engine/oracle/golden files only if a
+mismatch is found. Mirrored tests.
+
+**Scope:** finish the rule-by-rule audit for: capital-gains rates and the 112A ₹1.25L exemption; HP 30%/₹2L/
+₹2L clamp; family-pension old ₹15k cap; 234A/234B/234C and 234F current-year sources; 288A/288B rounding;
+due dates; old-regime 80CCD(2) 10%; 15% surcharge-cap interactions. A rule is not “validated” until the audit
+doc cites an official URL. Any mismatch reopens the local oracle patch + goldens and is fixed before Task 20.
+
+- [ ] Step 1: source every remaining rule; mark Verified/Partial/Pending. Step 2: fix mismatches + tests ->
+  PASS. Step 3: commit `docs+tests: statutory rules audit`.
+
 ### Task 20: Core summaries pass (single owner of shared computed blocks)
 
 **Files:** `src/core/summaries.ts`, `test/core/summaries.test.ts`, `test/core/reconciliation.test.ts`; committed `test/golden/itr1-populated.json` (first run writes; founder reviews, then frozen).
