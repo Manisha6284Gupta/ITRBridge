@@ -72,7 +72,7 @@ Values (AY 2026-27 new regime): 0–4L nil; 4–8L 5%; 8–12L 10%; 12–16L 15%
 
 **Files:** Create `scripts/build-golden.mjs`, `scripts/oracle_run.py` (thin wrapper), `test/golden/cases.json` (committed), `test/golden/load.ts` (rupees→paise at load), `test/oracle.spec.ts` (skipped without Python).
 
-**Interfaces:** `npm run oracle:sync` — wrapper imports `tax_engine.py` (`C:\AI\learning\itr-wala\skills\itr-wala\scripts\`) and calls `compute(inp, today)` (public entry, tax_engine.py L752 — verify signature at implementation; no changes to itr-wala), writes `cases.json`. **Determinism contract (mandatory):** every case pins `financial_year: "2025-26"`, `purpose: "return"`, explicit `filing_date` and `due_date`, and the wrapper passes a fixed `today` per case (never the `date.today()` default) — otherwise 234A/B and belated-state drift by snapshot day. Stored values state their unit (rupees from the oracle → ×100 paise once, at load). Python missing/path missing → warn, keep file untouched; launch via `python` or `py -3` (no `python3` on Windows). vitest `oracle.spec.ts` = `describe.skipIf(!hasPython)` recompute comparison.
+**Interfaces:** `npm run oracle:sync` — wrapper imports `tax_engine.py` (`C:\AI\learning\itr-wala\skills\itr-wala\scripts\`) and calls `compute(inp, today)` (public entry, tax_engine.py L752 — verify signature at implementation; local oracle patches are allowed only with a committed diff/sha256 and founder-reviewed goldens (D16 precedent); never edit TallyBridge), writes `cases.json`. **Determinism contract (mandatory):** every case pins `financial_year: "2025-26"`, `purpose: "return"`, explicit `filing_date` and `due_date`, and the wrapper passes a fixed `today` per case (never the `date.today()` default) — otherwise 234A/B and belated-state drift by snapshot day. Stored values state their unit (rupees from the oracle → ×100 paise once, at load). Python missing/path missing → warn, keep file untouched; launch via `python` or `py -3` (no `python3` on Windows). vitest `oracle.spec.ts` = `describe.skipIf(!hasPython)` recompute comparison.
 
 Case manifest (committed with `cases.json` — later tasks consume these ids):
 `simple_salary_12.5L`, `salary_12.75L_zero_tax`, `exactly_12L_full_rebate`, `just_over_12L_marginal_87a`, `surcharge_band_jump`, `cg_112a_at_exemption`, `cg_112a_boundary_plus1`, `presumptive_44ad_income`, `presumptive_44ada_income`, + salary bands × regimes to ≥30 total (41 generated: adds age slabs, CG buckets, deductions, 234A/B/C, VDA/winnings, house property, family pension, s.89). **Not oracle cases:** `fno_presumptive_cash_share` (oracle models no turnover/cash share) and `agri_under_5k` (oracle models no agricultural income) — both stay as Task 8 gate/rule tests with hand expectations; no golden value exists for them.
@@ -290,7 +290,7 @@ manual entry (no AI in v1 — **D26**).
 
 **Files:** `src/sections/deductions/`, mirrored tests.
 
-**Interfaces:** ITR-1/4 → `UsrDeductUndChapVIA` inside `ITR1_IncomeDeductions`/`IncomeDeductions` + 80C/80D/80G/80GGC/80DD/80U/80E/80EE/80EEA/80EEB defs; ITR-2/3 → `ScheduleVIA` + the same 80* defs. **`Schedule80GGA` is absent in ITR-4** (verified) — per-form list excludes it. Plugin-scoped rules (batch 1): 80C effective-cap ₹1.5L, 80D tier caps, 80G/80GGC/80GGA ≤ 10% AGI variants — values oracle-pinned where computable.
+**Interfaces:** ITR-1/4 → `UsrDeductUndChapVIA` inside `ITR1_IncomeDeductions`/`IncomeDeductions` + 80C/80D/80G/80GGC/80DD/80U/80E/80EE/80EEA/80EEB defs; ITR-2/3 → `ScheduleVIA` + the same 80* defs. **`Schedule80GGA` is absent in ITR-4** (verified) — per-form list excludes it. Plugin-scoped rules (batch 1): 80C effective-cap ₹1.5L, 80D tier caps, 80G qualifying-limit variants (80GGC/80GGA are 100% uncapped) — values oracle-pinned where computable.
 
 **v1 scope (2026-10-23):** the aggregate `UsrDeductUndChapVIA`/`DeductUndChapVIA` block is implemented
 for the engine-supported keys (80C, 80CCD(1B), 80CCD(2), 80D, 80E, 80G, 80TTA/TTB). Itemized 80* schedules (and
@@ -308,23 +308,41 @@ amounts), `Schedule80E` (loan rows + total) and `Schedule80G` (donee rows, categ
 for ITR-1/2/3/4. Detail totals cross-check the aggregate block; missing rows are loud leftovers. Commit
 carries the tests.
 
-#### Task 15B — Engine/oracle extension for unsupported sections (D33)
+#### Task 15B — Engine/oracle + itemized D33 sections (split)
 
-**Files:** `src/modules/engine/constants.ts`, `src/modules/engine/compute.ts`, `test/golden/cases.json`
-(oracle-generated), `src/modules/types/index.ts`, `src/core/deductions.ts`, `src/sections/deductions/`,
-mirrored tests. Oracle patch is local-only.
+**15B1 — oracle + engine contract + founder-reviewed goldens [implemented 2026-10-23; golden review pending]**
+**Files:** local `tax_engine.py` patch + committed diff/sha256, `src/modules/engine/{constants,compute}.ts`,
+`src/modules/types/index.ts`, `test/golden/cases.json`, tests.
+**Interfaces:** add old-regime keys `80dd`, `80u`, `80ddb`, `80ee`, `80eea`, `80eeb`, `80ggc`,
+`80gga`. Amounts are **tier-derived once at assembly**, not free claims:
+80DD/80U = ₹75k normal / ₹1.25k severe (severity from the confirmed detail); 80DDB = ₹40k
+(`Section80DDBUsrType=1`) / ₹1L (`=2`) — **not a flat ₹1L**; 80EE ₹50k; 80EEA/EEB ₹1.5L;
+80GGC/GGA uncapped. Engine/oracle cap at the statutory maximum and apply old-regime-only; rules assert the
+exact tier amount and consistency. `Schedule80DDB` does not exist: DDB amount goes in both blocks, but
+`Section80DDBUsrType`/`NameOfSpecDisease80DDB` only in `UsrDeductUndChapVIA`. New-regime skip labels are
+added in the same order/text in oracle + engine, without `section()` keys. Golden: one case per key + at-cap +
+over-cap + an all-keys case for the label order; existing 56 cases regenerate with only `engine_version`
+changing; **founder reviews the oracle diff and values before freeze**.
+- [ ] Step 1: oracle patch + goldens + engine caps/warnings (RED). Step 2: engine -> PASS. Step 3: commit.
 
-**Interfaces:** add Chapter VI-A keys `80dd`, `80u`, `80ddb`, `80ee`, `80eea`, `80eeb`, `80ggc`,
-`80gga`; aggregate caps: 80DD/80U ₹75k/₹1.25L (user supplies the eligible severity amount; engine caps at the
-maximum), 80DDB ₹1L, 80EE ₹50k, 80EEA/80EEB ₹1.5L, 80GGC/80GGA uncapped; new-regime skip list and warnings.
-Plugin writes the aggregate fields plus the corresponding detail schedules (`Schedule80DD`, `Schedule80U`,
-`Schedule80EE/EEA/EEB`, `Schedule80GGC/GGA`); itemized inputs are in `DeductionsFrag`. Golden cases must be
-oracle-generated and **founder-reviewed before freeze** (Task 4/20 pattern); until then Task 24 refuses/asks,
-never fabricates.
+**15B2 — plugin aggregate + detail schedules [aggregate done; itemized schedules next]**
+**Files:** `src/core/deductions.ts`, `src/sections/deductions/{index,rules}.ts`, `src/modules/types`,
+`src/modules/parsers/form16.ts`, mirrored tests.
+**Interfaces:** `DeductionsFrag` rows for 80DD/U (nature/type/dependent/IDs), 80DDB (UsrType/disease),
+80EE/EEA/EEB (loan rows; 80EEB `VehicleRegNo`; 80EEA `PropStmpDtyVal` ≤ ₹45L; 80EE loan ≤ ₹35L),
+80GGC (DonationDate; cash never eligible), 80GGA (RelevantClause/name/PAN/address; ITR-4 has **no**
+80GGA field/schedule — refuse; ITR-1/2/3 have them). ITR-3 also needs `TotPartBchapterVIA`,
+`TotPartCchapterVIA`, `TotPartCAandDchapterVIA` rollups. Form 16 `chapterVia()` gains the printed
+80DD/80DDB/80U/80GGA/80GGC/80EE/EEA/EEB labels or records a loud intake gap.
+- [ ] Step 1: tests per form + details. Step 2: implement -> PASS. Step 3: commit.
 
-- [ ] **Step 1:** Oracle patch + golden cases (old and new sides) + engine caps/warnings; tests RED.
-- [ ] **Step 2:** Implement engine + plugin schedules -> PASS. **Step 3:** Commit
-  `feat(engine+sections): 80DD/U/GGC/GGA/EE support`.
+**15B3 — rules**
+**Files:** `src/sections/deductions/rules.ts`, mirrored tests.
+**Interfaces:** exact tier membership + severity/UsrType consistency; 80EE loan window 1-Apr-2016–31-Mar-2017
+and ₹35L/₹50L limits; 80EEA 1-Apr-2019–31-Mar-2022 + stamp ≤₹45L + not with 80EE; 80EEB 1-Apr-2019–31-Mar-2023
++ EV; 80GGC cash never eligible; 80GGA barred when GTI includes PGBP and cash eligibility unresolved
+(**D34**: v1 excludes cash with a warning); 80DD/80U not both for the same person.
+- [ ] Step 1: rule tests positive/negative. Step 2: implement -> PASS. Step 3: commit.
 
 ### Task 16: Plugin — capGains (all four forms)
 

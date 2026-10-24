@@ -6,8 +6,14 @@ import {
   CAP_80C,
   CAP_80CCD_1B,
   CAP_80D,
+  CAP_80DD,
+  CAP_80DDB,
+  CAP_80EE,
+  CAP_80EEA,
+  CAP_80EEB,
   CAP_80TTA,
   CAP_80TTB,
+  CAP_80U,
   NPS_80CCD2_BP,
 } from '../modules/engine/constants';
 import { assertMoney } from '../modules/money/money';
@@ -20,8 +26,16 @@ export interface DeductionFieldSet {
   Section80CCD1B: number;
   Section80CCDEmployer: number;
   Section80D: number;
+  Section80DD: number;
+  Section80DDB: number;
   Section80E: number;
+  Section80EE: number;
+  Section80EEA: number;
+  Section80EEB: number;
   Section80G: number;
+  Section80GGA: number;
+  Section80GGC: number;
+  Section80U: number;
   Section80TTA: number;
   Section80TTB: number;
   TotalChapVIADeductions: number;
@@ -40,8 +54,16 @@ const sum = (fields: DeductionFieldSet): number =>
   + fields.Section80CCD1B
   + fields.Section80CCDEmployer
   + fields.Section80D
+  + fields.Section80DD
+  + fields.Section80DDB
   + fields.Section80E
+  + fields.Section80EE
+  + fields.Section80EEA
+  + fields.Section80EEB
   + fields.Section80G
+  + fields.Section80GGA
+  + fields.Section80GGC
+  + fields.Section80U
   + fields.Section80TTA
   + fields.Section80TTB;
 
@@ -50,14 +72,25 @@ const emptyFields = (): DeductionFieldSet => ({
   Section80CCD1B: 0,
   Section80CCDEmployer: 0,
   Section80D: 0,
+  Section80DD: 0,
+  Section80DDB: 0,
   Section80E: 0,
+  Section80EE: 0,
+  Section80EEA: 0,
+  Section80EEB: 0,
   Section80G: 0,
+  Section80GGA: 0,
+  Section80GGC: 0,
+  Section80U: 0,
   Section80TTA: 0,
   Section80TTB: 0,
   TotalChapVIADeductions: 0,
 });
 
-const knownKeys = new Set(['80c', '80ccd_1b', '80d', '80e', '80g', '80tta_ttb', 'other']);
+const knownKeys = new Set([
+  '80c', '80ccd_1b', '80d', '80dd', '80ddb', '80e', '80ee', '80eea', '80eeb',
+  '80g', '80gga', '80ggc', '80tta_ttb', '80u', 'other',
+]);
 
 export function normalizeDeductions(
   income: NormalizedIncome,
@@ -101,6 +134,35 @@ export function normalizeDeductions(
     const d = income.deductionsOld['80d'] ?? 0;
     claims.Section80D = d;
     allowed.Section80D = Math.min(d, CAP_80D);
+
+    const dd = income.deductionsOld['80dd'] ?? 0;
+    claims.Section80DD = dd;
+    allowed.Section80DD = Math.min(dd, CAP_80DD);
+
+    const ddb = income.deductionsOld['80ddb'] ?? 0;
+    claims.Section80DDB = ddb;
+    allowed.Section80DDB = Math.min(ddb, CAP_80DDB);
+
+    const u = income.deductionsOld['80u'] ?? 0;
+    claims.Section80U = u;
+    allowed.Section80U = Math.min(u, CAP_80U);
+
+    const ee = income.deductionsOld['80ee'] ?? 0;
+    claims.Section80EE = ee;
+    allowed.Section80EE = Math.min(ee, CAP_80EE);
+
+    const eea = income.deductionsOld['80eea'] ?? 0;
+    claims.Section80EEA = eea;
+    allowed.Section80EEA = Math.min(eea, CAP_80EEA);
+
+    const eeb = income.deductionsOld['80eeb'] ?? 0;
+    claims.Section80EEB = eeb;
+    allowed.Section80EEB = Math.min(eeb, CAP_80EEB);
+
+    claims.Section80GGC = income.deductionsOld['80ggc'] ?? 0;
+    allowed.Section80GGC = claims.Section80GGC;
+    claims.Section80GGA = income.deductionsOld['80gga'] ?? 0;
+    allowed.Section80GGA = claims.Section80GGA;
 
     claims.Section80E = income.deductionsOld['80e'] ?? 0;
     allowed.Section80E = claims.Section80E;

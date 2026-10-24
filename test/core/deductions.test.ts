@@ -63,4 +63,34 @@ describe('normalizeDeductions', () => {
     const result = normalizeDeductions(income({ deductionsOld: { other: 1_000_000 } }), 'old', 18);
     expect(result.warnings.some((warning) => /other/i.test(warning))).toBe(true);
   });
+
+  it('caps 80DD/80U/80DDB/80EE/80EEA/80EEB and leaves 80GGC/80GGA uncapped', () => {
+    const result = normalizeDeductions(
+      income({
+        deductionsOld: {
+          '80dd': 20_000_000,
+          '80u': 10_000_000,
+          '80ddb': 12_000_000,
+          '80ee': 6_000_000,
+          '80eea': 16_000_000,
+          '80eeb': 16_000_000,
+          '80ggc': 4_000_000,
+          '80gga': 5_000_000,
+        },
+        employerNps: 0,
+        basicPlusDa: 0,
+      }),
+      'old',
+      18,
+    );
+    expect(result.allowed.Section80DD).toBe(12_500_000);
+    expect(result.allowed.Section80U).toBe(10_000_000);
+    expect(result.allowed.Section80DDB).toBe(10_000_000);
+    expect(result.allowed.Section80EE).toBe(5_000_000);
+    expect(result.allowed.Section80EEA).toBe(15_000_000);
+    expect(result.allowed.Section80EEB).toBe(15_000_000);
+    expect(result.allowed.Section80GGC).toBe(4_000_000);
+    expect(result.allowed.Section80GGA).toBe(5_000_000);
+    expect(result.allowed.TotalChapVIADeductions).toBe(76_500_000);
+  });
 });

@@ -135,6 +135,42 @@ describe('deductions.map — ITR-1 family', () => {
     expect(form.Schedule80G.Don100Percent.TotDon100Percent).toBe(toRupees(4_000_000));
     expect(form.Schedule80G.TotalEligibleDonationsUs80G).toBe(toRupees(4_000_000));
   });
+
+  it('writes the new section aggregates and caps them', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        deductionsOld: {
+          '80dd': 20_000_000,
+          '80u': 10_000_000,
+          '80ddb': 12_000_000,
+          '80ee': 6_000_000,
+          '80eea': 16_000_000,
+          '80eeb': 16_000_000,
+          '80ggc': 4_000_000,
+          '80gga': 5_000_000,
+        },
+        employerNps: 0,
+        basicPlusDa: 0,
+      },
+      form,
+      { regime: 'old', age: 18 },
+    );
+    const block = form.ITR1_IncomeDeductions.DeductUndChapVIA;
+    expect(block.Section80DD).toBe(toRupees(12_500_000));
+    expect(block.Section80U).toBe(toRupees(10_000_000));
+    expect(block.Section80DDB).toBe(toRupees(10_000_000));
+    expect(block.Section80EE).toBe(toRupees(5_000_000));
+    expect(block.Section80EEA).toBe(toRupees(15_000_000));
+    expect(block.Section80EEB).toBe(toRupees(15_000_000));
+    expect(block.Section80GGC).toBe(toRupees(4_000_000));
+    expect(block.Section80GGA).toBe(toRupees(5_000_000));
+    expect(block.TotalChapVIADeductions).toBe(toRupees(76_500_000));
+    expect(result.leftovers.some((entry) => /detail schedules/i.test(entry))).toBe(true);
+  });
 });
 
 describe('deductions.map — ITR-4', () => {
@@ -142,6 +178,25 @@ describe('deductions.map — ITR-4', () => {
     const form = formRoot(itr4Schema, 'ITR-4');
     registry.apply('deductions', 'ITR-4', income(), form, { regime: 'old', age: 18 });
     expect(form.IncomeDeductions.DeductUndChapVIA.Section80C).toBe(toRupees(15_000_000));
+  });
+
+  it('refuses 80GGA on ITR-4 (no field/schedule)', () => {
+    const form = formRoot(itr4Schema, 'ITR-4');
+    const result = registry.apply(
+      'deductions',
+      'ITR-4',
+      {
+        ...income(),
+        deductionsOld: { '80gga': 5_000_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+      },
+      form,
+      { regime: 'old', age: 18 },
+    );
+    expect(form.IncomeDeductions.DeductUndChapVIA.Section80GGA).toBeUndefined();
+    expect(form.IncomeDeductions.DeductUndChapVIA.TotalChapVIADeductions).toBe(0);
+    expect(result.leftovers.some((entry) => /80GGA/i.test(entry))).toBe(true);
   });
 });
 

@@ -6,6 +6,7 @@
 // the port; on conflict the oracle wins, never a hand value.
 import type { NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
 import { assertMoney } from '../money/money';
+import { toRupees } from '../money/money';
 import {
   NEW_REGIME_SLABS_AY26,
   OLD_REGIME_SLABS,
@@ -23,6 +24,12 @@ import {
   CAP_80CCD_1B,
   NPS_80CCD2_BP,
   CAP_57IIA,
+  CAP_80DD,
+  CAP_80U,
+  CAP_80DDB,
+  CAP_80EE,
+  CAP_80EEA,
+  CAP_80EEB,
   CAP_HP_LOSS_SETOFF,
   CG,
   GATE_LIMITS,
@@ -43,7 +50,10 @@ export class EngineError extends Error {
 // Project rule: exempt agricultural income must be ≤ ₹5,000 (the engine has no
 // partial-integration support; the oracle models no agricultural income at all) —
 // the limit lives in GATE_LIMITS (single source, shared with the form gates).
-const OLD_ONLY_DEDUCTIONS = ['80c', '80ccd_1b', '80d', '80e', '80tta_ttb', '80g', 'other'] as const;
+const OLD_ONLY_DEDUCTIONS = [
+  '80c', '80ccd_1b', '80d', '80e', '80tta_ttb', '80g',
+  '80dd', '80u', '80ddb', '80ee', '80eea', '80eeb', '80ggc', '80gga', 'other',
+] as const;
 const KNOWN_DEDUCTION_KEYS = new Set<string>([...OLD_ONLY_DEDUCTIONS, '80ccd_2']);
 
 type RegimeKey = 'new' | 'old';
@@ -379,9 +389,24 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
     }
     const ccd1b = Math.min(pos(income.deductionsOld['80ccd_1b'] ?? 0), CAP_80CCD_1B);
     if (ccd1b > 0) ded.set('80ccd_1b', ccd1b);
-    for (const key of ['80d', '80e', '80tta_ttb', '80g', 'other'] as const) {
+    for (const key of ['80d', '80e', '80tta_ttb', '80g', '80ggc', '80gga', 'other'] as const) {
       const v = pos(income.deductionsOld[key] ?? 0);
       if (v > 0) ded.set(key, v);
+    }
+    for (const [key, cap] of [
+      ['80dd', CAP_80DD],
+      ['80u', CAP_80U],
+      ['80ddb', CAP_80DDB],
+      ['80ee', CAP_80EE],
+      ['80eea', CAP_80EEA],
+      ['80eeb', CAP_80EEB],
+    ] as const) {
+      const v = pos(income.deductionsOld[key] ?? 0);
+      const allowed = Math.min(v, cap);
+      if (allowed > 0) ded.set(key, allowed);
+      if (v > cap) {
+        warnings.push(`${key} deduction (Rs ${toRupees(v)}) capped at Rs ${toRupees(cap)}.`);
+      }
     }
   } else {
     // Old-regime-only keys the user claimed: surface loudly, never silently drop.
@@ -393,6 +418,14 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
       ['80d', 'medical insurance'],
       ['80e', 'education-loan interest'],
       ['80g', 'donations'],
+      ['80dd', 'dependent disability'],
+      ['80u', 'self disability'],
+      ['80ddb', 'specified disease'],
+      ['80ee', 'home-loan interest (80EE)'],
+      ['80eea', 'affordable home-loan interest'],
+      ['80eeb', 'electric-vehicle loan interest'],
+      ['80ggc', 'political donations'],
+      ['80gga', 'scientific-research donations'],
       ['other', 'other claimed deductions'],
     ];
     const skipped = names.filter(([k]) => pos(income.deductionsOld[k] ?? 0) > 0).map(([, n]) => n);

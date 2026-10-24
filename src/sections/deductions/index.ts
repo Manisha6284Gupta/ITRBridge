@@ -11,16 +11,30 @@ type AnyRec = Record<string, any>;
 
 const itr2Family = (form: FormKey): boolean => form === 'ITR-2' || form === 'ITR-3';
 
-const writeFields = (target: AnyRec, fields: ReturnType<typeof normalizeDeductions>['claims']): void => {
+const writeFields = (
+  target: AnyRec,
+  fields: ReturnType<typeof normalizeDeductions>['claims'],
+  includeGga: boolean,
+): void => {
   target.Section80C = toRupees(fields.Section80C);
   target.Section80CCD1B = toRupees(fields.Section80CCD1B);
   target.Section80CCDEmployer = toRupees(fields.Section80CCDEmployer);
   target.Section80D = toRupees(fields.Section80D);
+  target.Section80DD = toRupees(fields.Section80DD);
+  target.Section80DDB = toRupees(fields.Section80DDB);
   target.Section80E = toRupees(fields.Section80E);
+  target.Section80EE = toRupees(fields.Section80EE);
+  target.Section80EEA = toRupees(fields.Section80EEA);
+  target.Section80EEB = toRupees(fields.Section80EEB);
   target.Section80G = toRupees(fields.Section80G);
+  if (includeGga) target.Section80GGA = toRupees(fields.Section80GGA);
+  target.Section80GGC = toRupees(fields.Section80GGC);
+  target.Section80U = toRupees(fields.Section80U);
   target.Section80TTA = toRupees(fields.Section80TTA);
   target.Section80TTB = toRupees(fields.Section80TTB);
-  target.TotalChapVIADeductions = toRupees(fields.TotalChapVIADeductions);
+  target.TotalChapVIADeductions = toRupees(
+    fields.TotalChapVIADeductions - (includeGga ? 0 : fields.Section80GGA),
+  );
 };
 
 const writeDetails = (
@@ -188,30 +202,46 @@ export const deductions: SectionPlugin = {
 
     const hasOldClaims = computed.claims.Section80C > 0
       || computed.claims.Section80CCD1B > 0
+      || computed.claims.Section80CCDEmployer > 0
       || computed.claims.Section80D > 0
+      || computed.claims.Section80DD > 0
+      || computed.claims.Section80DDB > 0
       || computed.claims.Section80E > 0
-      || computed.claims.Section80G > 0;
+      || computed.claims.Section80EE > 0
+      || computed.claims.Section80EEA > 0
+      || computed.claims.Section80EEB > 0
+      || computed.claims.Section80G > 0
+      || computed.claims.Section80GGA > 0
+      || computed.claims.Section80GGC > 0
+      || computed.claims.Section80U > 0;
     const details = (income.fragments as { deductions?: DeductionsFrag }).deductions;
     if (hasOldClaims && !details) {
       leftovers.push(
-        'Deduction detail schedules are not populated - aggregate claims only; confirm itemized 80C/80D/80E/80G details.',
+        'Deduction detail schedules are not populated - aggregate claims only; confirm itemized details.',
       );
     }
 
     const formObject = into as AnyRec;
+    const includeGga = form !== 'ITR-4';
+    if (!includeGga && computed.claims.Section80GGA > 0) {
+      leftovers.push('80GGA is not available on ITR-4 - "other than cash" claim excluded; remove it.');
+    }
     if (itr2Family(form)) {
       const via = formObject.ScheduleVIA;
-      writeFields(via.UsrDeductUndChapVIA, computed.claims);
-      writeFields(via.DeductUndChapVIA, computed.allowed);
+      writeFields(via.UsrDeductUndChapVIA, computed.claims, includeGga);
+      writeFields(via.DeductUndChapVIA, computed.allowed, includeGga);
     } else {
       const block = form === 'ITR-1' ? formObject.ITR1_IncomeDeductions : formObject.IncomeDeductions;
-      writeFields(block.UsrDeductUndChapVIA, computed.claims);
-      writeFields(block.DeductUndChapVIA, computed.allowed);
+      writeFields(block.UsrDeductUndChapVIA, computed.claims, includeGga);
+      writeFields(block.DeductUndChapVIA, computed.allowed, includeGga);
     }
     writeDetails(formObject, details, computed.claims, leftovers);
 
     return {
-      sectionTotals: { head: 'deductions', grossThisSection: computed.allowed.TotalChapVIADeductions },
+      sectionTotals: {
+        head: 'deductions',
+        grossThisSection: computed.allowed.TotalChapVIADeductions - (includeGga ? 0 : computed.allowed.Section80GGA),
+      },
       leftovers,
     };
   },

@@ -79,6 +79,14 @@ export const CAP_80TTA = 1_000_000;
 export const CAP_80TTB = 5_000_000;
 /** 80D aggregate maximum in the filing schema (₹1,00,000). Tier caps need itemized inputs (D32). */
 export const CAP_80D = 10_000_000;
+/** 80DD/80U statutory maxima; the tier amount (75k/1.25L) is derived from the confirmed severity. */
+export const CAP_80DD = 12_500_000;
+export const CAP_80U = 12_500_000;
+/** 80DDB statutory maximum; the tier amount (40k/1L) is derived from the patient's seniority. */
+export const CAP_80DDB = 10_000_000;
+export const CAP_80EE = 5_000_000;
+export const CAP_80EEA = 15_000_000;
+export const CAP_80EEB = 15_000_000;
 
 export const CG = {
   LTCG112A_EXEMPT: 12_500_000,

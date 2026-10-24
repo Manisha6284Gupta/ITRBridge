@@ -95,7 +95,15 @@ const cases = [
   { id: 'presumptive_legacy_note', note: 'Legacy no-section presumptive-only input: record-the-section warning.', input: ret({ business_presumptive_income: 500_000 }) },
   { id: 'interest_presumptive_belated', note: 'Presumptive business due date, belated: positive 234A and the single 15-Mar 234C instalment.', input: business({ business_presumptive_income: 2_000_000, presumptive_section: '44AD' }, { filing_date: '2026-09-15' }) },
   { id: 'hp_loss_cap_note', note: 'HP loss above the ₹2L set-off cap: clamp warning (old), carry-forward warning, and the new-regime loss note.', input: ret({ salary: { gross: 10_000 }, house_property: [{ type: 'let_out', rent_received: 0, municipal_taxes: 0, interest_paid: 400_000 }] }) },
-  { id: 'old_80e_education_loan', note: 's.80E education-loan interest: old-regime deduction, new-regime loud skip (register D16).', input: ret(salary(1_200_000), { deductions: { '80e': 40_000 } }) },
+  { id: 'old_80dd_cap', note: '80DD above the ₹1.25L maximum: old-regime cap/warning, new-regime skip.', input: ret(salary(1_500_000), { deductions: { '80dd': 200_000 } }) },
+  { id: 'old_80u_cap', note: '80U above the ₹1.25L maximum: old-regime cap/warning, new-regime skip.', input: ret(salary(1_500_000), { deductions: { '80u': 200_000 } }) },
+  { id: 'old_80ddb_cap', note: '80DDB above the ₹1L maximum: old-regime cap/warning, new-regime skip.', input: ret(salary(1_500_000), { deductions: { '80ddb': 120_000 } }) },
+  { id: 'old_80ee_cap', note: '80EE above ₹50k: old-regime cap/warning, new-regime skip.', input: ret(salary(1_500_000), { deductions: { '80ee': 60_000 } }) },
+  { id: 'old_80eea_cap', note: '80EEA above ₹1.5L: old-regime cap/warning, new-regime skip.', input: ret(salary(1_500_000), { deductions: { '80eea': 160_000 } }) },
+  { id: 'old_80eeb_cap', note: '80EEB above ₹1.5L: old-regime cap/warning, new-regime skip.', input: ret(salary(1_500_000), { deductions: { '80eeb': 160_000 } }) },
+  { id: 'old_80ggc_uncapped', note: '80GGC political donation: 100% uncapped, old-only.', input: ret(salary(1_500_000), { deductions: { '80ggc': 100_000 } }) },
+  { id: 'old_80gga_uncapped', note: '80GGA scientific-research donation: 100% uncapped, old-only.', input: ret(salary(1_500_000), { deductions: { '80gga': 100_000 } }) },
+  { id: 'all_new_va_deductions', note: 'All new Chapter VI-A sections at their caps: pins the new-regime skip label order.', input: ret(salary(2_000_000), { deductions: { '80dd': 125_000, '80u': 75_000, '80ddb': 40_000, '80ee': 50_000, '80eea': 150_000, '80eeb': 150_000, '80ggc': 100_000, '80gga': 100_000 } }) },
 ];
 
 function findPython() {
