@@ -414,10 +414,12 @@ mismatch is found. Mirrored tests.
 **Scope:** finish the rule-by-rule audit for: capital-gains rates and the 112A ₹1.25L exemption; HP 30%/₹2L/
 ₹2L clamp; family-pension old ₹15k cap; 234A/234B/234C and 234F current-year sources; 288A/288B rounding;
 due dates; old-regime 80CCD(2) 10%; 15% surcharge-cap interactions. A rule is not “validated” until the audit
-doc cites an official URL. Any mismatch reopens the local oracle patch + goldens and is fixed before Task 20.
+doc cites an official URL. **Audit-only:** every mismatch is recorded in the audit doc + deferred register
+with its owning task. Task 19B does not edit engine/oracle/golden code; the owning task fixes it before the
+affected final-payable or form claim.
 
-- [ ] Step 1: source every remaining rule; mark Verified/Partial/Pending. Step 2: fix mismatches + tests ->
-  PASS. Step 3: commit `docs+tests: statutory rules audit`.
+- [ ] Step 1: source every rule; mark Verified/Partial/Mismatch/Not implemented. Step 2: record findings +
+  owners (no code). Step 3: commit `docs: statutory rules audit`.
 
 ### Task 20: Core summaries pass (single owner of shared computed blocks)
 
