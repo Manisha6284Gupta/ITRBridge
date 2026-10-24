@@ -3,6 +3,7 @@
 // Mixed years, duplicates and unreadable composition are loud, never silently
 // averaged or dropped.
 import type { Form16Summary } from '../modules/types';
+import { assertMoney } from '../modules/money/money';
 
 export interface Form16Set {
   employers: Form16Summary[];
@@ -35,6 +36,19 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
   }
 
   const warnings: string[] = [];
+  for (const entry of summaries) {
+    const label = entry.employerName || 'employer';
+    assertMoney(entry.grossSalary, `${label}.grossSalary`);
+    assertMoney(entry.exemptTotal, `${label}.exemptTotal`);
+    for (const key of ['exemptRetirement', 'exemptAllowances', 'professionalTax', 'employerNps', 'tds', 'salary17_1', 'perquisites17_2', 'profits17_3'] as const) {
+      const value = entry[key];
+      if (value !== undefined) assertMoney(value, `${label}.${key}`);
+    }
+    for (const item of entry.section10Items ?? []) assertMoney(item.amount, `${label}.section10.${item.code}`);
+    for (const [key, value] of Object.entries(entry.deductionsOld)) {
+      if (value !== undefined) assertMoney(value, `${label}.deductionsOld.${key}`);
+    }
+  }
   for (let i = 0; i < summaries.length; i += 1) {
     for (let j = i + 1; j < summaries.length; j += 1) {
       const a = summaries[i];

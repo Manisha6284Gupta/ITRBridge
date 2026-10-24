@@ -225,6 +225,10 @@ export interface HousePropertyFrag {
     rentReceived: number;
     municipalTaxes: number;
     interestPaid: number;
+    /** Not in the oracle model: v1 refuses a non-zero value (D24). */
+    rentNotRealized?: number;
+    /** Not in the oracle model: v1 refuses a non-zero value (D24). */
+    arrears?: number;
     loan?: {
       lenderType: 'B' | 'I';
       lenderName: string;

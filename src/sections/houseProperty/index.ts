@@ -2,8 +2,10 @@
 // plugin only writes the per-property rows and the schedule total for the
 // regime side. The ITR-1/4 income-block total belongs to core summaries (S5).
 import { normalizeHouseProperty } from '../../core/houseProperty';
+import { toRupees } from '../../modules/money/money';
 import type { HousePropertyFrag } from '../../modules/types';
 import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
+import { rules } from './rules';
 
 type AnyRec = Record<string, any>;
 
@@ -20,18 +22,18 @@ const buildRow = (
   const property = entry.input;
   const interestAllowed = ctx.regime === 'old' ? entry.interestAllowedOld : entry.interestAllowedNew;
   const rent: AnyRec = {
-    AnnualLetableValue: property.rentReceived,
+    AnnualLetableValue: toRupees(property.rentReceived),
     RentNotRealized: 0,
-    LocalTaxes: property.municipalTaxes,
-    TotalUnrealizedAndTax: property.municipalTaxes,
-    BalanceALV: entry.nav,
+    LocalTaxes: toRupees(property.municipalTaxes),
+    TotalUnrealizedAndTax: toRupees(property.municipalTaxes),
+    BalanceALV: toRupees(entry.nav),
     // The utility names the post-tax annual value; in this schema it equals the NAV row.
-    AnnualOfPropOwned: entry.nav,
-    ThirtyPercentOfBalance: entry.standardDeduction,
-    IntOnBorwCap: interestAllowed,
-    TotalDeduct: entry.standardDeduction + interestAllowed,
+    AnnualOfPropOwned: toRupees(entry.nav),
+    ThirtyPercentOfBalance: toRupees(entry.standardDeduction),
+    IntOnBorwCap: toRupees(interestAllowed),
+    TotalDeduct: toRupees(entry.standardDeduction + interestAllowed),
     ArrearsUnrealizedRentRcvd: 0,
-    IncomeOfHP: ctx.regime === 'old' ? entry.netOld : entry.netNew,
+    IncomeOfHP: toRupees(ctx.regime === 'old' ? entry.netOld : entry.netNew),
   };
   if (property.loan) {
     rent.Section24B = {
@@ -41,12 +43,12 @@ const buildRow = (
           BankOrInstnName: property.loan.lenderName,
           LoanAccNoOfBankOrInstnRefNo: property.loan.accountNo,
           DateofLoan: property.loan.date,
-          TotalLoanAmt: property.loan.totalLoan,
-          LoanOutstndngAmt: property.loan.outstanding,
-          InterestUs24B: property.loan.interest,
+          TotalLoanAmt: toRupees(property.loan.totalLoan),
+          LoanOutstndngAmt: toRupees(property.loan.outstanding),
+          InterestUs24B: toRupees(property.loan.interest),
         },
       ],
-      TotalInterestUs24B: property.loan.interest,
+      TotalInterestUs24B: toRupees(property.loan.interest),
     };
   }
   const address = property.address;
@@ -82,6 +84,9 @@ export const houseProperty: SectionPlugin = {
     const sectionTotals = { head: 'houseProperty', grossThisSection: 0 };
     const fragment = (income.fragments as { houseProperty?: HousePropertyFrag }).houseProperty;
     if (!fragment || fragment.properties.length === 0) {
+      if (income.houseProperty !== 0 || income.housePropertyNew !== 0) {
+        leftovers.push('House-property income is present but no property details were supplied - confirm the property rows.');
+      }
       return { sectionTotals, leftovers };
     }
 
@@ -99,7 +104,7 @@ export const houseProperty: SectionPlugin = {
     const formObject = into as AnyRec;
     if (itr2Family(form)) {
       formObject.ScheduleHP.PropertyDetails = rows;
-      formObject.ScheduleHP.TotalIncomeChargeableUnHP = ctx.regime === 'old' ? computed.old : computed.new;
+      formObject.ScheduleHP.TotalIncomeChargeableUnHP = toRupees(ctx.regime === 'old' ? computed.old : computed.new);
     } else {
       const block = form === 'ITR-1' ? formObject.ITR1_IncomeDeductions : formObject.IncomeDeductions;
       block.PropertyDetails = rows;
@@ -108,4 +113,5 @@ export const houseProperty: SectionPlugin = {
     sectionTotals.grossThisSection = ctx.regime === 'old' ? computed.old : computed.new;
     return { sectionTotals, leftovers };
   },
+  rules,
 };

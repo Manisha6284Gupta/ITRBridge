@@ -87,4 +87,17 @@ describe('salary rules', () => {
     form.ScheduleTDS1.TDSonSalary[0].EmployerOrDeductorOrCollectDetl.TAN = 'MUMM11122A';
     expect(rule.check({ ITR: { ITR2: form } })).toMatch(/employer|TAN|ScheduleS/i);
   });
+
+  it('flags a non-zero salary total with no employer row', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'salary',
+      'ITR-2',
+      withForm16([summary({ employerAddress: undefined })]),
+      form,
+      { regime: 'old' },
+    );
+    const rowsRule = rules.find((entry) => entry.id === 'salary.rows-present')!;
+    expect(rowsRule.check({ ITR: { ITR2: form } })).toMatch(/no employer row/i);
+  });
 });

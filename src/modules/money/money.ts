@@ -29,6 +29,20 @@ export function assertMoney(value: unknown, label: string, allowNegative = false
   }
 }
 
+/**
+ * Filing-boundary conversion: integer paise -> whole rupees, nearest rupee,
+ * halves away from zero. Internal contract values stay paise; the compiled
+ * ITR JSON is rupee-denominated (schema maxima are rupees).
+ */
+export function toRupees(paise: number): number {
+  assertMoney(paise, 'toRupees', true);
+  const value = BigInt(paise);
+  const sign = value < 0n ? -1 : 1;
+  const abs = value < 0n ? -value : value;
+  const whole = abs / 100n + (abs % 100n >= 50n ? 1n : 0n);
+  return sign * parseInt(whole.toString(), 10);
+}
+
 const PAISE = 100n;
 
 /** Strip currency marks and separators; unify the unicode minus. */

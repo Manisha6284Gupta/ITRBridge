@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { assembleIncome } from '../../../src/core/income';
 import { registerPlugins } from '../../../src/core/registry';
 import { buildSkeleton } from '../../../src/core/skeleton';
+import { toRupees } from '../../../src/modules/money/money';
 import type { Form16Summary, Fragments, NormalizedIncome } from '../../../src/modules/types';
 import { salary } from '../../../src/sections/salary';
 
@@ -83,40 +84,40 @@ describe('salary.map — ITR-1 family', () => {
     expect(result.leftovers).toEqual([]);
 
     const block = form.ITR1_IncomeDeductions;
-    expect(block.GrossSalary).toBe(120_000_000);
-    expect(block.Salary).toBe(120_000_000);
+    expect(block.GrossSalary).toBe(toRupees(120_000_000));
+    expect(block.Salary).toBe(toRupees(120_000_000));
     expect(block.PerquisitesValue).toBe(0);
     expect(block.ProfitsInSalary).toBe(0);
-    expect(block.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(9_600_000);
+    expect(block.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(toRupees(9_600_000));
     expect(block.AllwncExemptUs10.AllwncExemptUs10Dtls).toEqual([
-      { SalNatureDesc: '10(13A)', SalOthAmount: 9_600_000 },
+      { SalNatureDesc: '10(13A)', SalOthAmount: toRupees(9_600_000) },
     ]);
-    expect(block.NetSalary).toBe(110_400_000);
-    expect(block.DeductionUs16ia).toBe(5_000_000);
-    expect(block.ProfessionalTaxUs16iii).toBe(240_000);
-    expect(block.DeductionUs16).toBe(5_240_000);
-    expect(block.IncomeFromSal).toBe(105_160_000);
+    expect(block.NetSalary).toBe(toRupees(110_400_000));
+    expect(block.DeductionUs16ia).toBe(toRupees(5_000_000));
+    expect(block.ProfessionalTaxUs16iii).toBe(toRupees(240_000));
+    expect(block.DeductionUs16).toBe(toRupees(5_240_000));
+    expect(block.IncomeFromSal).toBe(toRupees(105_160_000));
     expect(result.sectionTotals).toEqual({ head: 'salary', grossThisSection: 105_160_000 });
 
     const tds = form.TDSonSalaries;
     expect(tds.TDSonSalary).toEqual([
       {
         EmployerOrDeductorOrCollectDetl: { TAN: 'HYDD01619C', EmployerOrDeductorOrCollecterName: 'ACME LTD' },
-        IncChrgSal: 120_000_000,
-        TotalTDSSal: 5_000_000,
+        IncChrgSal: toRupees(120_000_000),
+        TotalTDSSal: toRupees(5_000_000),
       },
     ]);
-    expect(tds.TotalTDSonSalaries).toBe(5_000_000);
+    expect(tds.TotalTDSonSalaries).toBe(toRupees(5_000_000));
     expect(form.ScheduleEA10_13A).toMatchObject({
       Placeofwork: '1',
-      ActlHRARecv: 9_600_000,
-      ActlRentPaid: 20_000_000,
-      DtlsSalUsSec171: 50_000_000,
-      BasicSalary: 40_000_000,
-      DearnessAllwnc: 10_000_000,
-      ActlRentPaid10Per: 5_000_000,
-      Sal40Or50Per: 25_000_000,
-      EligbleExmpAllwncUs13A: 9_600_000,
+      ActlHRARecv: toRupees(9_600_000),
+      ActlRentPaid: toRupees(20_000_000),
+      DtlsSalUsSec171: toRupees(50_000_000),
+      BasicSalary: toRupees(40_000_000),
+      DearnessAllwnc: toRupees(10_000_000),
+      ActlRentPaid10Per: toRupees(5_000_000),
+      Sal40Or50Per: toRupees(25_000_000),
+      EligbleExmpAllwncUs13A: toRupees(9_600_000),
     });
   });
 
@@ -126,11 +127,11 @@ describe('salary.map — ITR-1 family', () => {
     const block = form.ITR1_IncomeDeductions;
     expect(block.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(0);
     expect(block.AllwncExemptUs10.AllwncExemptUs10Dtls).toEqual([]);
-    expect(block.NetSalary).toBe(120_000_000);
-    expect(block.DeductionUs16ia).toBe(7_500_000);
+    expect(block.NetSalary).toBe(toRupees(120_000_000));
+    expect(block.DeductionUs16ia).toBe(toRupees(7_500_000));
     expect(block.ProfessionalTaxUs16iii).toBe(0);
-    expect(block.DeductionUs16).toBe(7_500_000);
-    expect(block.IncomeFromSal).toBe(112_500_000);
+    expect(block.DeductionUs16).toBe(toRupees(7_500_000));
+    expect(block.IncomeFromSal).toBe(toRupees(112_500_000));
     expect(result.leftovers).toEqual([]);
     // HRA worksheet is old-regime only; the new side keeps the skeleton zeros.
     expect(form.ScheduleEA10_13A.ActlHRARecv).toBe(0);
@@ -152,9 +153,9 @@ describe('salary.map — ITR-1 family', () => {
       { regime: 'old' },
     );
     expect(result.leftovers.some((entry) => /HRA worksheet/i.test(entry))).toBe(true);
-    expect(form.ScheduleEA10_13A.EligbleExmpAllwncUs13A).toBe(4_000_000);
+    expect(form.ScheduleEA10_13A.EligbleExmpAllwncUs13A).toBe(toRupees(9_600_000));
     // The salary block still uses the Form 16 exemption total.
-    expect(form.ITR1_IncomeDeductions.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(9_600_000);
+    expect(form.ITR1_IncomeDeductions.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(toRupees(9_600_000));
   });
 
   it('reports a missing employer TAN and does not invent a TDS row', () => {
@@ -170,6 +171,71 @@ describe('salary.map — ITR-1 family', () => {
     expect(form.TDSonSalaries.TDSonSalary).toEqual([]);
     expect(form.TDSonSalaries.TotalTDSonSalaries).toBe(0);
   });
+
+  it('warns when salary income is present but no Form 16 was supplied', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'salary',
+      'ITR-1',
+      { ...zeroIncome(), salary: 1, fragments: {} },
+      form,
+      { regime: 'old' },
+    );
+    expect(result.leftovers.some((entry) => /no Form 16/i.test(entry))).toBe(true);
+    expect(result.sectionTotals.grossThisSection).toBe(0);
+  });
+
+  it('keeps both-regime retirement exemptions on the new side and drops allowances', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply(
+      'salary',
+      'ITR-1',
+      withForm16([
+        summary({
+          exemptTotal: 14_600_000,
+          exemptRetirement: 5_000_000,
+          exemptAllowances: 9_600_000,
+          section10Items: [
+            { code: '10(10)', amount: 5_000_000 },
+            { code: '10(13A)', amount: 9_600_000 },
+          ],
+        }),
+      ]),
+      form,
+      { regime: 'new' },
+    );
+    const block = form.ITR1_IncomeDeductions;
+    expect(block.AllwncExemptUs10.TotalAllwncExemptUs10).toBe(toRupees(5_000_000));
+    expect(block.AllwncExemptUs10.AllwncExemptUs10Dtls).toEqual([
+      { SalNatureDesc: '10(10)', SalOthAmount: toRupees(5_000_000) },
+    ]);
+    expect(block.NetSalary).toBe(toRupees(115_000_000));
+    expect(block.IncomeFromSal).toBe(toRupees(107_500_000));
+  });
+
+  it('caps the standard deduction at a small net salary', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply(
+      'salary',
+      'ITR-1',
+      withForm16([
+        summary({
+          grossSalary: 3_000_000,
+          salary17_1: 3_000_000,
+          exemptTotal: 0,
+          exemptRetirement: 0,
+          exemptAllowances: 0,
+          professionalTax: 0,
+          tds: 0,
+          section10Items: [],
+        }),
+      ]),
+      form,
+      { regime: 'new' },
+    );
+    expect(form.ITR1_IncomeDeductions.DeductionUs16ia).toBe(toRupees(3_000_000));
+    expect(form.ITR1_IncomeDeductions.IncomeFromSal).toBe(0);
+  });
 });
 
 describe('salary.map — ITR-4', () => {
@@ -177,9 +243,11 @@ describe('salary.map — ITR-4', () => {
     const form = formRoot(itr4Schema, 'ITR-4');
     registry.apply('salary', 'ITR-4', withForm16([summary()]), form, { regime: 'old' });
     const block = form.IncomeDeductions;
-    expect(block.NetSalary).toBe(110_400_000);
-    expect(block.DeductionUs16ia).toBe(5_000_000);
-    expect(block.IncomeFromSal).toBe(105_160_000);
+    expect(block.NetSalary).toBe(toRupees(110_400_000));
+    expect(block.DeductionUs16ia).toBe(toRupees(5_000_000));
+    expect(block.IncomeFromSal).toBe(toRupees(105_160_000));
+    expect(block.EntertainmntalwncUs16ii).toBe(0);
+    expect(block.EntertainmentAlw16ii).toBeUndefined();
   });
 });
 
@@ -217,23 +285,23 @@ describe('salary.map — ITR-2 family', () => {
       TANofEmployer: 'HYDD01619C',
       AddressDetail: { AddrDetail: '1 Test Road', CityOrTownOrDistrict: 'PUNE', StateCode: '19' },
       Salarys: {
-        GrossSalary: 120_000_000,
-        Salary: 120_000_000,
+        GrossSalary: toRupees(120_000_000),
+        Salary: toRupees(120_000_000),
         ValueOfPerquisites: 0,
         ProfitsinLieuOfSalary: 0,
         IncomeNotified89A: 0,
         IncomeNotifiedOther89A: 0,
       },
     });
-    expect(schedule.TotalGrossSalary).toBe(200_000_000);
-    expect(schedule.AllwncExtentExemptUs10).toBe(9_600_000);
-    expect(schedule.NetSalary).toBe(190_400_000);
-    expect(schedule.DeductionUnderSection16ia).toBe(5_000_000);
-    expect(schedule.ProfessionalTaxUs16iii).toBe(240_000);
-    expect(schedule.DeductionUS16).toBe(5_240_000);
-    expect(schedule.TotIncUnderHeadSalaries).toBe(185_160_000);
+    expect(schedule.TotalGrossSalary).toBe(toRupees(200_000_000));
+    expect(schedule.AllwncExtentExemptUs10).toBe(toRupees(9_600_000));
+    expect(schedule.NetSalary).toBe(toRupees(190_400_000));
+    expect(schedule.DeductionUnderSection16ia).toBe(toRupees(5_000_000));
+    expect(schedule.ProfessionalTaxUs16iii).toBe(toRupees(240_000));
+    expect(schedule.DeductionUS16).toBe(toRupees(5_240_000));
+    expect(schedule.TotIncUnderHeadSalaries).toBe(toRupees(185_160_000));
     expect(schedule.AllwncExemptUs10.AllwncExemptUs10Dtls).toEqual([
-      { SalNatureDesc: '10(13A)', SalOthAmount: 9_600_000 },
+      { SalNatureDesc: '10(13A)', SalOthAmount: toRupees(9_600_000) },
     ]);
 
     expect(form.ScheduleTDS1.TDSonSalary).toHaveLength(2);
@@ -241,16 +309,16 @@ describe('salary.map — ITR-2 family', () => {
       'HYDD01619C',
       'MUMM11122A',
     ]);
-    expect(form.ScheduleTDS1.TotalTDSonSalaries).toBe(7_000_000);
+    expect(form.ScheduleTDS1.TotalTDSonSalaries).toBe(toRupees(7_000_000));
     expect(result.sectionTotals).toEqual({ head: 'salary', grossThisSection: 185_160_000 });
     expect(form.ScheduleS.Section10_13A).toMatchObject({
       Placeofwork: '1',
-      ActlHRARecv: 9_600_000,
-      ActlRentPaid: 20_000_000,
-      DtlsSalUsSec171: 50_000_000,
-      ActlRentPaid10Per: 5_000_000,
-      Sal40Or50Per: 25_000_000,
-      EligbleExmpAllwncUs13A: 9_600_000,
+      ActlHRARecv: toRupees(9_600_000),
+      ActlRentPaid: toRupees(20_000_000),
+      DtlsSalUsSec171: toRupees(50_000_000),
+      ActlRentPaid10Per: toRupees(5_000_000),
+      Sal40Or50Per: toRupees(25_000_000),
+      EligbleExmpAllwncUs13A: toRupees(9_600_000),
     });
   });
 

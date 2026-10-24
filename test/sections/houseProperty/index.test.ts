@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { assembleIncome } from '../../../src/core/income';
 import { registerPlugins } from '../../../src/core/registry';
 import { buildSkeleton } from '../../../src/core/skeleton';
+import { toRupees } from '../../../src/modules/money/money';
 import type { Fragments, HousePropertyFrag, NormalizedIncome } from '../../../src/modules/types';
 import { houseProperty } from '../../../src/sections/houseProperty';
 
@@ -88,15 +89,15 @@ describe('houseProperty.map — ITR-1 family', () => {
       },
     });
     expect(row.Rentdetails).toMatchObject({
-      AnnualLetableValue: 60_000_000,
-      LocalTaxes: 2_000_000,
-      TotalUnrealizedAndTax: 2_000_000,
-      BalanceALV: 58_000_000,
-      AnnualOfPropOwned: 58_000_000,
-      ThirtyPercentOfBalance: 17_400_000,
-      IntOnBorwCap: 15_000_000,
-      TotalDeduct: 32_400_000,
-      IncomeOfHP: 25_600_000,
+      AnnualLetableValue: toRupees(60_000_000),
+      LocalTaxes: toRupees(2_000_000),
+      TotalUnrealizedAndTax: toRupees(2_000_000),
+      BalanceALV: toRupees(58_000_000),
+      AnnualOfPropOwned: toRupees(58_000_000),
+      ThirtyPercentOfBalance: toRupees(17_400_000),
+      IntOnBorwCap: toRupees(15_000_000),
+      TotalDeduct: toRupees(32_400_000),
+      IncomeOfHP: toRupees(25_600_000),
     });
     // Core summaries owns this income-block field (S5).
     expect(form.ITR1_IncomeDeductions.TotalIncomeChargeableUnHP).toBe(0);
@@ -126,7 +127,7 @@ describe('houseProperty.map — ITR-1 family', () => {
       form,
       { regime: 'old' },
     );
-    expect(form.ITR1_IncomeDeductions.PropertyDetails[0].Rentdetails.IntOnBorwCap).toBe(20_000_000);
+    expect(form.ITR1_IncomeDeductions.PropertyDetails[0].Rentdetails.IntOnBorwCap).toBe(toRupees(20_000_000));
     expect(result.leftovers.some((entry) => /₹2,00,000/.test(entry))).toBe(true);
   });
 });
@@ -136,7 +137,7 @@ describe('houseProperty.map — ITR-4', () => {
     const form = formRoot(itr4Schema, 'ITR-4');
     registry.apply('houseProperty', 'ITR-4', withHouse({ properties: [property()] }), form, { regime: 'old' });
     expect(form.IncomeDeductions.PropertyDetails).toHaveLength(1);
-    expect(form.IncomeDeductions.PropertyDetails[0].Rentdetails.IncomeOfHP).toBe(25_600_000);
+    expect(form.IncomeDeductions.PropertyDetails[0].Rentdetails.IncomeOfHP).toBe(toRupees(25_600_000));
   });
 });
 
@@ -145,7 +146,7 @@ describe('houseProperty.map — ITR-2 family', () => {
     const form = formRoot(itr2Schema, 'ITR-2');
     registry.apply('houseProperty', 'ITR-2', withHouse({ properties: [property()] }), form, { regime: 'old' });
     expect(form.ScheduleHP.PropertyDetails).toHaveLength(1);
-    expect(form.ScheduleHP.TotalIncomeChargeableUnHP).toBe(25_600_000);
+    expect(form.ScheduleHP.TotalIncomeChargeableUnHP).toBe(toRupees(25_600_000));
   });
 
   it('writes loan-wise Section 24B detail when supplied', () => {
@@ -178,9 +179,9 @@ describe('houseProperty.map — ITR-2 family', () => {
         BankOrInstnName: 'HDFC BANK',
         LoanAccNoOfBankOrInstnRefNo: 'HL123456',
         DateofLoan: '2020-04-01',
-        TotalLoanAmt: 5_000_000_000,
-        LoanOutstndngAmt: 4_000_000_000,
-        InterestUs24B: 15_000_000,
+        TotalLoanAmt: toRupees(5_000_000_000),
+        LoanOutstndngAmt: toRupees(4_000_000_000),
+        InterestUs24B: toRupees(15_000_000),
       },
     ]);
   });
@@ -191,6 +192,18 @@ describe('houseProperty.map — ITR-2 family', () => {
     const result = registry.apply('houseProperty', 'ITR-2', { ...zeroIncome(), fragments: {} }, form, { regime: 'old' });
     expect(result.leftovers).toEqual([]);
     expect(JSON.stringify(form)).toBe(before);
+  });
+
+  it('warns when HP income is present but no property details were supplied', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply(
+      'houseProperty',
+      'ITR-2',
+      { ...zeroIncome(), houseProperty: 1, housePropertyNew: 0, fragments: {} },
+      form,
+      { regime: 'old' },
+    );
+    expect(result.leftovers.some((entry) => /property details/i.test(entry))).toBe(true);
   });
 
   it('refuses a non-100% share instead of prorating', () => {
@@ -204,5 +217,27 @@ describe('houseProperty.map — ITR-2 family', () => {
         { regime: 'old' },
       ),
     ).toThrow(/100%/);
+  });
+
+  it('refuses unsupported unrealized rent/arrears instead of silently zeroing them', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    expect(() =>
+      registry.apply(
+        'houseProperty',
+        'ITR-2',
+        withHouse({ properties: [property({ rentNotRealized: 1_000_000 })] }),
+        form,
+        { regime: 'old' },
+      ),
+    ).toThrow(/rent not realized/i);
+    expect(() =>
+      registry.apply(
+        'houseProperty',
+        'ITR-2',
+        withHouse({ properties: [property({ arrears: 1_000_000 })] }),
+        form,
+        { regime: 'old' },
+      ),
+    ).toThrow(/arrears/i);
   });
 });

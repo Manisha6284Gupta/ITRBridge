@@ -50,7 +50,7 @@ describe('buildSkeleton — traversal rules', () => {
           count: 0,
           flag: false,
           list: [],
-          choice: 'A',
+          choice: '',
           nested: { inner: 0 },
           wrapped: '',
           cycle: { next: {} },
@@ -103,9 +103,10 @@ describe('buildSkeleton — official ITR-1 schema', () => {
     ]) {
       expect(skeleton.ITR.ITR1).toHaveProperty(key);
     }
-    // Enum first member, numbers 0, required PersonalInfo keys present.
+    // Neutral enum policy (no statutory claims): Y/N -> N, no NA/N -> empty.
     const personal = skeleton.ITR.ITR1.PersonalInfo as Record<string, unknown>;
-    expect(personal.SecondaryAdd).toBe('Y');
+    expect(personal.SecondaryAdd).toBe('N');
+    expect(personal.EmployerCategory).toBe('NA');
     for (const key of ['AssesseeName', 'PAN', 'Address', 'DOB', 'EmployerCategory']) {
       expect(personal).toHaveProperty(key);
     }

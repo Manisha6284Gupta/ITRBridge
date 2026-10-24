@@ -3,6 +3,7 @@ import {
   addMoney,
   fromPaise,
   magnitude,
+  MoneyError,
   moneySign,
   negate,
   parseAmount,
@@ -10,6 +11,7 @@ import {
   ParseAmountError,
   splitMoney,
   toPaise,
+  toRupees,
 } from '../../../src/modules/money/money';
 
 const READS: ReadonlyArray<readonly [string, string]> = [
@@ -174,5 +176,22 @@ describe('splitMoney', () => {
     expect(splitMoney('0.01', [0.5, 0.5])).toEqual(['0.00', '0.01']);
     expect(splitMoney('100.00', [0.33, 0.33, 0.34])).toEqual(['33.00', '33.00', '34.00']);
     expect(splitMoney('-1.00', [0.5, 0.5])).toEqual(['-0.50', '-0.50']);
+  });
+});
+
+describe('toRupees', () => {
+  it('converts paise to whole rupees with halves away from zero', () => {
+    expect(toRupees(0)).toBe(0);
+    expect(toRupees(49)).toBe(0);
+    expect(toRupees(50)).toBe(1);
+    expect(toRupees(149)).toBe(1);
+    expect(toRupees(150)).toBe(2);
+    expect(toRupees(5_000_000)).toBe(50_000);
+    expect(toRupees(-18_000_000)).toBe(-180_000);
+    expect(toRupees(-150)).toBe(-2);
+  });
+
+  it('rejects non-integer paise', () => {
+    expect(() => toRupees(1.5)).toThrow(MoneyError);
   });
 });

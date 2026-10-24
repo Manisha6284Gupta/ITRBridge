@@ -69,13 +69,15 @@ export function derive80TtaTtb(
   frag: OtherSourcesFrag,
   age: 18 | 60 | 80,
   regime: OtherSourcesRegime,
+  claimed = 0,
 ): { amount: number; warnings: string[] } {
   if (regime === 'new') return { amount: 0, warnings: [] };
   const totals = normalizeOtherSources(frag, regime);
-  const amount = age >= 60
-    ? Math.min(totals.savings + totals.fd, CAP_80TTB)
-    : Math.min(totals.savings, CAP_80TTA);
-  const warnings = totals.savings === 0 && totals.fd === 0
+  const base = age >= 60 ? totals.savings + totals.fd : totals.savings;
+  const cap = age >= 60 ? CAP_80TTB : CAP_80TTA;
+  // Oracle L271-277: an explicit claim wins, but never above the cap or the base.
+  const amount = Math.min(claimed > 0 ? claimed : base, cap, base);
+  const warnings = base === 0
     ? ['80TTA/80TTB: no savings/FD interest found - the deduction is zero.']
     : [];
   return { amount, warnings };

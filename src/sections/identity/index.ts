@@ -3,6 +3,7 @@
 // Fed only by IdentityFrag; no engine numbers. Unknown/incomplete fragment data
 // is surfaced in leftovers, never guessed (e.g. a bank without an account type).
 import type { IdentityFrag, RegimeFrag } from '../../modules/types';
+import { CREATION_INFO_DEFAULTS, FORM_META } from '../../modules/engine/constants';
 import type { FormKey, SectionPlugin } from '../_contract';
 import { rules } from './rules';
 
@@ -24,7 +25,6 @@ const ADDRESS_FIELDS: Array<[keyof NonNullable<IdentityFrag['address']>, string]
   ['cityOrTownOrDistrict', 'CityOrTownOrDistrict'],
   ['stateCode', 'StateCode'],
   ['countryCode', 'CountryCode'],
-  ['pinCode', 'PinCode'],
 ];
 
 export const identity: SectionPlugin = {
@@ -39,14 +39,16 @@ export const identity: SectionPlugin = {
   map(form, income, into, ctx) {
     const leftovers: string[] = [];
     const formObject = into as AnyRec;
+    formObject[`Form_ITR${form.slice(-1)}`] = { ...FORM_META[form] };
+    formObject.CreationInfo = { ...CREATION_INFO_DEFAULTS };
     const filing = itr2Family(form) ? (formObject.PartA_GEN1.FilingStatus as AnyRec) : (formObject.FilingStatus as AnyRec);
     if (form === 'ITR-1' || form === 'ITR-2') {
       filing.OptOutNewTaxRegime = ctx.regime === 'old' ? 'Y' : 'N';
-    } else if (form === 'ITR-4') {
+    } else if (form === 'ITR-3' || form === 'ITR-4') {
       const regime = (income.fragments as { regime?: RegimeFrag }).regime;
       if (regime?.form10IeaEarlierAYOldRegime !== undefined) {
         filing.Form10IEAEarlierAYOldRegime = regime.form10IeaEarlierAYOldRegime;
-      } else {
+      } else if (form === 'ITR-4') {
         leftovers.push('regime: Form10IEAEarlierAYOldRegime is a required user answer - not defaulted');
       }
     }
@@ -73,6 +75,11 @@ export const identity: SectionPlugin = {
       for (const [source, target] of ADDRESS_FIELDS) {
         const value = fragment.address[source];
         if (value !== undefined) address[target] = value;
+      }
+      const pin = fragment.address.pinCode;
+      if (pin !== undefined) {
+        if (/^[1-9]\d{5}$/.test(pin)) address.PinCode = Number.parseInt(pin, 10);
+        else leftovers.push(`address.pinCode "${pin}" is not a 6-digit PIN - not written`);
       }
     }
     if (fragment.email !== undefined) (personal.Address as AnyRec).EmailAddress = fragment.email;

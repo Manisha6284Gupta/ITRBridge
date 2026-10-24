@@ -45,4 +45,20 @@ const tdsRowsConsistent: Rule = {
   },
 };
 
-export const rules: Rule[] = [tdsRowsConsistent];
+export const rules: Rule[] = [
+  tdsRowsConsistent,
+  {
+    id: 'salary.rows-present',
+    check(json) {
+      const envelope = (json as AnyRec)?.ITR as AnyRec | undefined;
+      const form = envelope ? (Object.values(envelope)[0] as AnyRec | undefined) : undefined;
+      if (!form?.ScheduleS) return null;
+      const gross = form.ScheduleS.TotalGrossSalary ?? 0;
+      const rows = Array.isArray(form.ScheduleS.Salaries) ? form.ScheduleS.Salaries.length : 0;
+      if (gross > 0 && rows === 0) {
+        return 'Salary: the salary total is non-zero but no employer row is present - confirm the employer address/nature.';
+      }
+      return null;
+    },
+  },
+];

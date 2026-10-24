@@ -15,6 +15,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const itr1Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'));
 const itr2Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-2_2026_Main_V1.2.json'), 'utf8'));
 const itr4Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-4_2026_Main_V1.1.json'), 'utf8'));
+const itr3Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8'));
 
 const zeroIncome = (): NormalizedIncome =>
   assembleIncome({
@@ -36,7 +37,7 @@ const withIdentity = (frag?: IdentityFrag): NormalizedIncome & { fragments: Frag
   fragments: frag ? { identity: frag } : {},
 });
 
-const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-4'): Record<string, unknown> => {
+const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4'): Record<string, unknown> => {
   const skeleton = buildSkeleton(schema as Record<string, unknown>, form) as Record<string, Record<string, Record<string, unknown>>>;
   return skeleton.ITR[form.replace('-', '')];
 };
@@ -69,6 +70,8 @@ describe('identity.map — ITR-1 family', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     const result = registry.apply('identity', 'ITR-1', withIdentity(fullFrag), form, { regime: 'old' });
     expect(result.leftovers).toEqual([]);
+    expect(form.Form_ITR1).toMatchObject({ FormName: 'ITR-1', AssessmentYear: '2026', SchemaVer: 'Ver1.0' });
+    expect(form.CreationInfo).toMatchObject({ SWCreatedBy: 'SW00000000', JSONCreatedBy: 'SW00000000' });
 
     const personal = form.PersonalInfo as Record<string, Record<string, unknown>>;
     expect(personal.PAN).toBe('ABCDE1234F');
@@ -82,7 +85,7 @@ describe('identity.map — ITR-1 family', () => {
       CityOrTownOrDistrict: 'PUNE',
       StateCode: '27',
       CountryCode: '91',
-      PinCode: '411001',
+      PinCode: 411001,
       EmailAddress: 'ravi@example.com',
       MobileNo: '9876543210',
     });
@@ -161,5 +164,17 @@ describe('identity.map — regime declaration', () => {
     const unanswered = formRoot(itr4Schema, 'ITR-4');
     const result = registry.apply('identity', 'ITR-4', withIdentity(), unanswered, { regime: 'new' });
     expect(result.leftovers.some((entry) => /Form10IEA/i.test(entry))).toBe(true);
+  });
+
+  it('writes a supplied IEA answer on ITR-3 instead of dropping it', () => {
+    const itr3 = formRoot(itr3Schema, 'ITR-3');
+    registry.apply(
+      'identity',
+      'ITR-3',
+      { ...zeroIncome(), fragments: { regime: { form10IeaEarlierAYOldRegime: 'N' } } },
+      itr3,
+      { regime: 'new' },
+    );
+    expect((((itr3.PartA_GEN1 as Record<string, any>).FilingStatus as Record<string, unknown>).Form10IEAEarlierAYOldRegime)).toBe('N');
   });
 });

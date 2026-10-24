@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { assembleIncome } from '../../../src/core/income';
 import { registerPlugins } from '../../../src/core/registry';
 import { buildSkeleton } from '../../../src/core/skeleton';
+import { toRupees } from '../../../src/modules/money/money';
 import type { Fragments, NormalizedIncome, OtherSourcesFrag } from '../../../src/modules/types';
 import { otherSources } from '../../../src/sections/otherSources';
 
@@ -60,34 +61,34 @@ describe('otherSources.map — ITR-1 family', () => {
     expect(result.sectionTotals).toEqual({ head: 'otherSources', grossThisSection: 28_500_000 });
 
     const block = form.ITR1_IncomeDeductions;
-    expect(block.IncomeOthSrc).toBe(30_000_000);
-    expect(block.DeductionUs57iia).toBe(1_500_000);
+    expect(block.IncomeOthSrc).toBe(toRupees(30_000_000));
+    expect(block.DeductionUs57iia).toBe(toRupees(1_500_000));
     expect(block.OthersInc.OthersIncDtlsOthSrc).toEqual([
-      { OthSrcNatureDesc: 'SAV', OthSrcOthAmount: 5_000_000 },
-      { OthSrcNatureDesc: 'IFD', OthSrcOthAmount: 12_000_000 },
-      { OthSrcNatureDesc: 'DIV', OthSrcOthAmount: 3_000_000 },
-      { OthSrcNatureDesc: 'FAP', OthSrcOthAmount: 9_000_000 },
-      { OthSrcNatureDesc: 'OTH', OthSrcOthAmount: 1_000_000 },
+      { OthSrcNatureDesc: 'SAV', OthSrcOthAmount: toRupees(5_000_000) },
+      { OthSrcNatureDesc: 'IFD', OthSrcOthAmount: toRupees(12_000_000) },
+      { OthSrcNatureDesc: 'DIV', OthSrcOthAmount: toRupees(3_000_000) },
+      { OthSrcNatureDesc: 'FAP', OthSrcOthAmount: toRupees(9_000_000) },
+      { OthSrcNatureDesc: 'OTH', OthSrcOthAmount: toRupees(1_000_000) },
     ]);
   });
 
   it('uses the same rows on the new side (family-pension cap differs only above ₹45k)', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     registry.apply('otherSources', 'ITR-1', withOther(frag), form, { regime: 'new' });
-    expect(form.ITR1_IncomeDeductions.DeductionUs57iia).toBe(2_500_000);
-    expect(form.ITR1_IncomeDeductions.IncomeOthSrc).toBe(30_000_000);
+    expect(form.ITR1_IncomeDeductions.DeductionUs57iia).toBe(toRupees(2_500_000));
+    expect(form.ITR1_IncomeDeductions.IncomeOthSrc).toBe(toRupees(30_000_000));
   });
 
   it('applies the ₹15k old / ₹25k new family-pension cap to a large pension', () => {
     const big: OtherSourcesFrag = { rows: [{ nature: 'FAP', amount: 60_000_000, source: 'manual' }] };
     const oldForm = formRoot(itr1Schema, 'ITR-1');
     const oldResult = registry.apply('otherSources', 'ITR-1', withOther(big), oldForm, { regime: 'old' });
-    expect(oldForm.ITR1_IncomeDeductions.DeductionUs57iia).toBe(1_500_000);
+    expect(oldForm.ITR1_IncomeDeductions.DeductionUs57iia).toBe(toRupees(1_500_000));
     expect(oldResult.sectionTotals.grossThisSection).toBe(58_500_000);
 
     const newForm = formRoot(itr1Schema, 'ITR-1');
     registry.apply('otherSources', 'ITR-1', withOther(big), newForm, { regime: 'new' });
-    expect(newForm.ITR1_IncomeDeductions.DeductionUs57iia).toBe(2_500_000);
+    expect(newForm.ITR1_IncomeDeductions.DeductionUs57iia).toBe(toRupees(2_500_000));
   });
 });
 
@@ -95,8 +96,8 @@ describe('otherSources.map — ITR-4', () => {
   it('writes the IncomeDeductions block', () => {
     const form = formRoot(itr4Schema, 'ITR-4');
     registry.apply('otherSources', 'ITR-4', withOther(frag), form, { regime: 'old' });
-    expect(form.IncomeDeductions.IncomeOthSrc).toBe(30_000_000);
-    expect(form.IncomeDeductions.DeductionUs57iia).toBe(1_500_000);
+    expect(form.IncomeDeductions.IncomeOthSrc).toBe(toRupees(30_000_000));
+    expect(form.IncomeDeductions.DeductionUs57iia).toBe(toRupees(1_500_000));
   });
 });
 
@@ -107,18 +108,18 @@ describe('otherSources.map — ITR-2 family', () => {
     expect(result.sectionTotals.grossThisSection).toBe(28_500_000);
     const os = form.ScheduleOS;
     expect(os.IncOthThanOwnRaceHorse).toMatchObject({
-      GrossIncChrgblTaxAtAppRate: 30_000_000,
-      DividendGross: 3_000_000,
-      InterestGross: 17_000_000,
-      IntrstFrmSavingBank: 5_000_000,
-      IntrstFrmTermDeposit: 12_000_000,
-      FamilyPension: 9_000_000,
-      AnyOtherIncome: 1_000_000,
-      BalanceNoRaceHorse: 28_500_000,
+      GrossIncChrgblTaxAtAppRate: toRupees(30_000_000),
+      DividendGross: toRupees(3_000_000),
+      InterestGross: toRupees(17_000_000),
+      IntrstFrmSavingBank: toRupees(5_000_000),
+      IntrstFrmTermDeposit: toRupees(12_000_000),
+      FamilyPension: toRupees(9_000_000),
+      AnyOtherIncome: toRupees(1_000_000),
+      BalanceNoRaceHorse: toRupees(28_500_000),
     });
-    expect(os.IncOthThanOwnRaceHorse.Deductions.DeductionUs57iia).toBe(1_500_000);
-    expect(os.TotOthSrcNoRaceHorse).toBe(30_000_000);
-    expect(os.IncChargeable).toBe(28_500_000);
+    expect(os.IncOthThanOwnRaceHorse.Deductions.DeductionUs57iia).toBe(toRupees(1_500_000));
+    expect(os.TotOthSrcNoRaceHorse).toBe(toRupees(30_000_000));
+    expect(os.IncChargeable).toBe(toRupees(28_500_000));
   });
 
   it('does nothing without rows', () => {
@@ -127,5 +128,17 @@ describe('otherSources.map — ITR-2 family', () => {
     const result = registry.apply('otherSources', 'ITR-2', { ...zeroIncome(), fragments: {} }, form, { regime: 'old' });
     expect(result.leftovers).toEqual([]);
     expect(JSON.stringify(form)).toBe(before);
+  });
+
+  it('warns when other income is present but no source rows were supplied', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply(
+      'otherSources',
+      'ITR-2',
+      { ...zeroIncome(), otherIncome: 1, fragments: {} },
+      form,
+      { regime: 'old' },
+    );
+    expect(result.leftovers.some((entry) => /source rows/i.test(entry))).toBe(true);
   });
 });

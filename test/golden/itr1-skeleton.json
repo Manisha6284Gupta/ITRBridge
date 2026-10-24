@@ -29,8 +29,8 @@
           "RoadOrStreet": "",
           "LocalityOrArea": "",
           "CityOrTownOrDistrict": "",
-          "StateCode": "01",
-          "CountryCode": "93",
+          "StateCode": "",
+          "CountryCode": "",
           "PinCode": 0,
           "ZipCode": "",
           "CountryCodeMobile": 0,
@@ -40,20 +40,20 @@
           "EmailAddress": "",
           "EmailAddressSec": ""
         },
-        "SecondaryAdd": "Y",
+        "SecondaryAdd": "N",
         "AlternateAddress": {
           "ResidenceNo": "",
           "ResidenceName": "",
           "RoadOrStreet": "",
           "LocalityOrArea": "",
           "CityOrTownOrDistrict": "",
-          "StateCode": "01",
-          "CountryCode": "93",
+          "StateCode": "",
+          "CountryCode": "",
           "PinCode": 0,
           "ZipCode": ""
         },
         "DOB": "",
-        "EmployerCategory": "CGOV",
+        "EmployerCategory": "NA",
         "AadhaarCardNo": ""
       },
       "FilingStatus": {
@@ -70,7 +70,7 @@
         "NoticeNo": "",
         "OrigRetFiledDate": "",
         "NoticeDateUnderSec": "",
-        "AsseseeRepFlg": "Y",
+        "AsseseeRepFlg": "N",
         "AssesseeRep": {
           "RepName": "",
           "RepEmailID": "",
@@ -113,8 +113,8 @@
           "PRANDtls": [],
           "Section80D": 0,
           "Section80DD": 0,
-          "Section80DDBUsrType": "1",
-          "NameOfSpecDisease80DDB": "a",
+          "Section80DDBUsrType": "",
+          "NameOfSpecDisease80DDB": "",
           "Section80DDB": 0,
           "Section80E": 0,
           "Section80EE": 0,
@@ -280,18 +280,18 @@
         }
       },
       "Schedule80DD": {
-        "NatureOfDisability": "1",
-        "TypeOfDisability": "1",
+        "NatureOfDisability": "",
+        "TypeOfDisability": "",
         "DeductionAmount": 0,
-        "DependentType": "1",
+        "DependentType": "",
         "DependentPan": "",
         "DependentAadhaar": "",
         "Form10IAAckNum": "",
         "UDIDNum": ""
       },
       "Schedule80U": {
-        "NatureOfDisability": "1",
-        "TypeOfDisability": "1",
+        "NatureOfDisability": "",
+        "TypeOfDisability": "",
         "DeductionAmount": 0,
         "Form10IAAckNum": "",
         "UDIDNum": ""
@@ -318,7 +318,7 @@
         "TotalAmt": 0
       },
       "ScheduleEA10_13A": {
-        "Placeofwork": "1",
+        "Placeofwork": "",
         "ActlHRARecv": 0,
         "ActlRentPaid": 0,
         "DtlsSalUsSec171": 0,
@@ -359,7 +359,7 @@
           "FatherName": "",
           "AssesseeVerPAN": ""
         },
-        "Capacity": "S",
+        "Capacity": "",
         "Place": ""
       },
       "TaxReturnPreparer": {

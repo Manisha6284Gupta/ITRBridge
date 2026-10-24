@@ -71,7 +71,15 @@ function instantiate(node: JsonSchema, root: JsonSchema, stack: Set<string>): un
 }
 
 function instantiateType(node: JsonSchema, root: JsonSchema, stack: Set<string>): unknown {
-  if (Array.isArray(node.enum)) return node.enum[0];
+  if (Array.isArray(node.enum)) {
+    // Never make a statutory/declaration claim by default. Prefer the schema
+    // default, then a neutral NA/N; otherwise leave a string enum empty (L1
+    // blocks until a real writer fills it) or 0 for numeric enums.
+    if (node.default !== undefined && node.enum.includes(node.default)) return node.default;
+    if (node.enum.includes('NA')) return 'NA';
+    if (node.enum.includes('N')) return 'N';
+    return typeof node.enum[0] === 'number' ? 0 : '';
+  }
   if (Array.isArray(node.oneOf) && isObject(node.oneOf[0])) {
     return instantiate(node.oneOf[0] as JsonSchema, root, stack);
   }

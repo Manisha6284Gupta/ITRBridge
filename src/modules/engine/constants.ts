@@ -164,3 +164,22 @@ export const HP_STANDARD_DEDUCTION_BP = 3_000; // 30% of NAV
 export const HRA_RENT_BASE_BP = 1_000; // 10% of basic+DA
 export const HRA_METRO_BP = 5_000; // 50%
 export const HRA_NON_METRO_BP = 4_000; // 40%
+
+// Static form envelope + CreationInfo defaults (identity). The ITD utility
+// re-stamps CreationInfo; these valid placeholders keep L1 type/pattern checks
+// happy until the orchestrator writes the pinned creation date/due date.
+export const FORM_META = {
+  'ITR-1': { FormName: 'ITR-1', Description: 'ITR-1', AssessmentYear: '2026', SchemaVer: 'Ver1.0', FormVer: 'Ver1.0' },
+  'ITR-2': { FormName: 'ITR-2', Description: 'ITR-2', AssessmentYear: '2026', SchemaVer: 'Ver1.0', FormVer: 'Ver1.0' },
+  'ITR-3': { FormName: 'ITR-3', Description: 'ITR-3', AssessmentYear: '2026', SchemaVer: 'Ver1.0', FormVer: 'Ver1.0' },
+  'ITR-4': { FormName: 'ITR-4', Description: 'ITR-4', AssessmentYear: '2026', SchemaVer: 'Ver1.0', FormVer: 'Ver1.0' },
+} as const;
+
+export const CREATION_INFO_DEFAULTS = {
+  SWVersionNo: '1.0',
+  SWCreatedBy: 'SW00000000',
+  JSONCreatedBy: 'SW00000000',
+  JSONCreationDate: '2026-10-23',
+  IntermediaryCity: 'Delhi',
+  Digest: '-',
+} as const;

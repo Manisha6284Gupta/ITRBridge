@@ -11,6 +11,7 @@ const SCAN_DIRS = [
   join(ROOT, 'src/modules/money'),
   join(ROOT, 'src/modules/engine'),
   join(ROOT, 'src/core'),
+  join(ROOT, 'src/sections'),
 ];
 
 // The only permitted Number( calls: the range-checked paise bridge and the
@@ -23,11 +24,13 @@ const ALLOWED_NUMBER_LINES = new Set([
 describe('money paths', () => {
   it('never parse or format money through floats', () => {
     const files: string[] = [];
-    for (const dir of SCAN_DIRS) {
-      for (const file of readdirSync(dir)) {
-        if (file.endsWith('.ts')) files.push(join(dir, file));
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        if (entry.isDirectory()) walk(join(dir, entry.name));
+        else if (entry.name.endsWith('.ts')) files.push(join(dir, entry.name));
       }
-    }
+    };
+    for (const dir of SCAN_DIRS) walk(dir);
     expect(files.length).toBeGreaterThan(0);
 
     for (const path of files) {

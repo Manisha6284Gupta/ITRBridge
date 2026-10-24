@@ -48,4 +48,9 @@ describe('derive80TtaTtb', () => {
   it('is zero in the new regime', () => {
     expect(derive80TtaTtb(frag, 60, 'new').amount).toBe(0);
   });
+
+  it('respects an explicit claim below the cap and never exceeds the base', () => {
+    expect(derive80TtaTtb(frag, 18, 'old', 500_000).amount).toBe(500_000);
+    expect(derive80TtaTtb(frag, 18, 'old', 5_000_000).amount).toBe(1_000_000);
+  });
 });

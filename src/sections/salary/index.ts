@@ -4,6 +4,7 @@
 // leftover: never a guessed TAN, address, composition or exemption code.
 import type { Form16Summary, HraFrag } from '../../modules/types';
 import { STD_DED_NEW, STD_DED_OLD } from '../../modules/engine/constants';
+import { toRupees } from '../../modules/money/money';
 import { aggregateForm16 } from '../../core/form16Set';
 import { normalizeHra } from '../../core/hra';
 import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
@@ -21,7 +22,7 @@ const writeDetails = (target: AnyRec, items: Array<{ code: string; amount: numbe
   const list = target.AllwncExemptUs10.AllwncExemptUs10Dtls as AnyRec[];
   list.length = 0;
   for (const item of items) {
-    list.push({ SalNatureDesc: item.code, SalOthAmount: item.amount });
+    list.push({ SalNatureDesc: item.code, SalOthAmount: toRupees(item.amount) });
   }
 };
 
@@ -29,8 +30,36 @@ export const salary: SectionPlugin = {
   id: 'salary',
   forms: ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'],
   schemaRef: {
-    'ITR-1': ['ITR1_IncomeDeductions', 'TDSonSalaries', 'ScheduleEA10_13A'],
-    'ITR-4': ['IncomeDeductions', 'TDSonSalaries', 'ScheduleEA10_13A'],
+    'ITR-1': [
+      'ITR1_IncomeDeductions.GrossSalary',
+      'ITR1_IncomeDeductions.Salary',
+      'ITR1_IncomeDeductions.PerquisitesValue',
+      'ITR1_IncomeDeductions.ProfitsInSalary',
+      'ITR1_IncomeDeductions.AllwncExemptUs10',
+      'ITR1_IncomeDeductions.NetSalary',
+      'ITR1_IncomeDeductions.DeductionUs16',
+      'ITR1_IncomeDeductions.DeductionUs16ia',
+      'ITR1_IncomeDeductions.EntertainmentAlw16ii',
+      'ITR1_IncomeDeductions.ProfessionalTaxUs16iii',
+      'ITR1_IncomeDeductions.IncomeFromSal',
+      'TDSonSalaries',
+      'ScheduleEA10_13A',
+    ],
+    'ITR-4': [
+      'IncomeDeductions.GrossSalary',
+      'IncomeDeductions.Salary',
+      'IncomeDeductions.PerquisitesValue',
+      'IncomeDeductions.ProfitsInSalary',
+      'IncomeDeductions.AllwncExemptUs10',
+      'IncomeDeductions.NetSalary',
+      'IncomeDeductions.DeductionUs16',
+      'IncomeDeductions.DeductionUs16ia',
+      'IncomeDeductions.EntertainmntalwncUs16ii',
+      'IncomeDeductions.ProfessionalTaxUs16iii',
+      'IncomeDeductions.IncomeFromSal',
+      'TDSonSalaries',
+      'ScheduleEA10_13A',
+    ],
     'ITR-2': ['ScheduleS', 'ScheduleTDS1'],
     'ITR-3': ['ScheduleS', 'ScheduleTDS1'],
   },
@@ -39,6 +68,9 @@ export const salary: SectionPlugin = {
     const form16 = (income.fragments as { form16?: Form16Summary[] }).form16;
     const sectionTotals = { head: 'salary', grossThisSection: 0 };
     if (!form16 || form16.length === 0) {
+      if (income.salary !== 0 || (income.salaryExemptAllowances ?? 0) !== 0 || (income.professionalTax ?? 0) !== 0) {
+        leftovers.push('Salary income is present but no Form 16 summary was supplied - confirm the certificate(s).');
+      }
       return { sectionTotals, leftovers };
     }
 
@@ -78,16 +110,17 @@ export const salary: SectionPlugin = {
           ? (into as AnyRec).ScheduleS.Section10_13A
           : (into as AnyRec).ScheduleEA10_13A;
         target.Placeofwork = hraFrag.placeOfwork;
-        target.ActlHRARecv = hraFrag.actualHra;
-        target.ActlRentPaid = hraFrag.rentPaid;
-        target.DtlsSalUsSec171 = hra.salaryBase;
+        target.ActlHRARecv = toRupees(hraFrag.actualHra);
+        target.ActlRentPaid = toRupees(hraFrag.rentPaid);
+        target.DtlsSalUsSec171 = toRupees(hra.salaryBase);
         if (!itr2Family(form)) {
-          target.BasicSalary = hraFrag.basic;
-          target.DearnessAllwnc = hraFrag.da;
+          target.BasicSalary = toRupees(hraFrag.basic);
+          target.DearnessAllwnc = toRupees(hraFrag.da);
         }
-        target.ActlRentPaid10Per = hra.tenPercent;
-        target.Sal40Or50Per = hra.percentLimit;
-        target.EligbleExmpAllwncUs13A = hra.exempt;
+        target.ActlRentPaid10Per = toRupees(hra.tenPercent);
+        target.Sal40Or50Per = toRupees(hra.percentLimit);
+        // D25: Form 16's printed 10(13A) is authoritative; the computed worksheet is a cross-check.
+        target.EligbleExmpAllwncUs13A = toRupees(hraFromForm16);
         if (hra.exempt !== hraFromForm16) {
           leftovers.push(
             `HRA worksheet (${hra.exempt} paise) differs from Form 16 10(13A) (${hraFromForm16} paise) - confirm; the Form 16 figure stays authoritative.`,
@@ -113,8 +146,8 @@ export const salary: SectionPlugin = {
           TAN: entry.employerTan,
           EmployerOrDeductorOrCollecterName: entry.employerName,
         },
-        IncChrgSal: entry.grossSalary,
-        TotalTDSSal: entry.tds,
+        IncChrgSal: toRupees(entry.grossSalary),
+        TotalTDSSal: toRupees(entry.tds),
       });
     });
     const tdsTotal = tdsRows.reduce((sum, row) => sum + (row.TotalTDSSal as number), 0);
@@ -146,10 +179,10 @@ export const salary: SectionPlugin = {
           NatureOfEmployment: entry.natureOfEmployment,
           AddressDetail: address,
           Salarys: {
-            GrossSalary: entry.grossSalary,
-            Salary: entry.salary17_1,
-            ValueOfPerquisites: entry.perquisites17_2,
-            ProfitsinLieuOfSalary: entry.profits17_3,
+            GrossSalary: toRupees(entry.grossSalary),
+            Salary: toRupees(entry.salary17_1),
+            ValueOfPerquisites: toRupees(entry.perquisites17_2),
+            ProfitsinLieuOfSalary: toRupees(entry.profits17_3),
             IncomeNotified89A: 0,
             IncomeNotifiedOther89A: 0,
           },
@@ -159,31 +192,32 @@ export const salary: SectionPlugin = {
       });
 
       schedule.ScheduleS.Salaries = employers;
-      schedule.ScheduleS.TotalGrossSalary = set.grossSalary;
-      schedule.ScheduleS.AllwncExtentExemptUs10 = exempt;
-      schedule.ScheduleS.NetSalary = netSalary;
-      schedule.ScheduleS.DeductionUS16 = deduction16;
-      schedule.ScheduleS.DeductionUnderSection16ia = stdDeduction;
+      schedule.ScheduleS.TotalGrossSalary = toRupees(set.grossSalary);
+      schedule.ScheduleS.AllwncExtentExemptUs10 = toRupees(exempt);
+      schedule.ScheduleS.NetSalary = toRupees(netSalary);
+      schedule.ScheduleS.DeductionUS16 = toRupees(deduction16);
+      schedule.ScheduleS.DeductionUnderSection16ia = toRupees(stdDeduction);
       schedule.ScheduleS.EntertainmntalwncUs16ii = 0;
-      schedule.ScheduleS.ProfessionalTaxUs16iii = professionalTax;
-      schedule.ScheduleS.TotIncUnderHeadSalaries = incomeFromSal;
+      schedule.ScheduleS.ProfessionalTaxUs16iii = toRupees(professionalTax);
+      schedule.ScheduleS.TotIncUnderHeadSalaries = toRupees(incomeFromSal);
       writeDetails(schedule.ScheduleS, details);
       schedule.ScheduleTDS1.TDSonSalary = tdsRows;
       schedule.ScheduleTDS1.TotalTDSonSalaries = tdsTotal;
     } else {
       const schedule = into as AnyRec;
       const block = form === 'ITR-1' ? schedule.ITR1_IncomeDeductions : schedule.IncomeDeductions;
-      block.GrossSalary = set.grossSalary;
-      if (set.salary17_1 !== undefined) block.Salary = set.salary17_1;
-      if (set.perquisites17_2 !== undefined) block.PerquisitesValue = set.perquisites17_2;
-      if (set.profits17_3 !== undefined) block.ProfitsInSalary = set.profits17_3;
-      block.AllwncExemptUs10.TotalAllwncExemptUs10 = exempt;
-      block.NetSalary = netSalary;
-      block.DeductionUs16ia = stdDeduction;
-      block.EntertainmentAlw16ii = 0;
-      block.ProfessionalTaxUs16iii = professionalTax;
-      block.DeductionUs16 = deduction16;
-      block.IncomeFromSal = incomeFromSal;
+      block.GrossSalary = toRupees(set.grossSalary);
+      if (set.salary17_1 !== undefined) block.Salary = toRupees(set.salary17_1);
+      if (set.perquisites17_2 !== undefined) block.PerquisitesValue = toRupees(set.perquisites17_2);
+      if (set.profits17_3 !== undefined) block.ProfitsInSalary = toRupees(set.profits17_3);
+      block.AllwncExemptUs10.TotalAllwncExemptUs10 = toRupees(exempt);
+      block.NetSalary = toRupees(netSalary);
+      block.DeductionUs16ia = toRupees(stdDeduction);
+      if (form === 'ITR-4') block.EntertainmntalwncUs16ii = 0;
+      else block.EntertainmentAlw16ii = 0;
+      block.ProfessionalTaxUs16iii = toRupees(professionalTax);
+      block.DeductionUs16 = toRupees(deduction16);
+      block.IncomeFromSal = toRupees(incomeFromSal);
       writeDetails(block, details);
       schedule.TDSonSalaries.TDSonSalary = tdsRows;
       schedule.TDSonSalaries.TotalTDSonSalaries = tdsTotal;

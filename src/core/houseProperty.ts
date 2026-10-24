@@ -40,6 +40,12 @@ export function normalizeHouseProperty(frag: HousePropertyFrag): HousePropertyCo
     if (property.sharePercent !== 100) {
       throw new Error(`${label}: only 100% ownership is supported (got ${property.sharePercent}%) - split the property manually.`);
     }
+    if ((property.rentNotRealized ?? 0) > 0) {
+      throw new Error(`${label}: rent not realized is not supported in v1 - use the utility/CA or adjust the rent.`);
+    }
+    if ((property.arrears ?? 0) > 0) {
+      throw new Error(`${label}: arrears of unrealized rent are not supported in v1 - use the utility/CA.`);
+    }
     assertMoney(property.rentReceived, `${label}.rentReceived`);
     assertMoney(property.municipalTaxes, `${label}.municipalTaxes`);
     assertMoney(property.interestPaid, `${label}.interestPaid`);
