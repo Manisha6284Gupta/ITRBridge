@@ -477,9 +477,40 @@ export interface TdsTcsFrag {
   }>;
 }
 
-/** Brought-forward loss rows (Task 11 carrier; shape finalized in Task 18). */
+/** ScheduleCYLA property names; DTAA and racehorse buckets are v1-cut. */
+export type LossCylaHead =
+  | 'Salary'
+  | 'HP'
+  | 'STCG20Per'
+  | 'STCG30Per'
+  | 'STCGAppRate'
+  | 'LTCG12_5Per'
+  | 'OthSrcExclRaceHorse'
+  | 'BusProfExclSpecProf'
+  | 'SpeculativeInc'
+  | 'SpecifiedInc';
+
+/** Heads that can carry into ScheduleCFL's summary columns. */
+export type LossCflHead =
+  | 'HP'
+  | 'STCG20Per'
+  | 'STCG30Per'
+  | 'STCGAppRate'
+  | 'LTCG12_5Per'
+  | 'BusProfExclSpecProf'
+  | 'SpeculativeInc'
+  | 'SpecifiedInc';
+
+/** Loss buckets (Task 11 carrier; shape finalized in Task 18). */
 export interface LossFrag {
-  rows: Array<{ head: string; amount: number; source: 'prefill' | 'manual' }>;
+  /** Current-year income under each head, before brought-forward set-off. */
+  cylaBuckets: Array<{ head: LossCylaHead; currentYear: number }>;
+  /** Brought-forward loss set off under the same head this year. */
+  bfla: Array<{ head: LossCylaHead; amount: number }>;
+  /** Loss remaining to carry forward, by originating AY. */
+  cfl: Array<{ head: LossCflHead; fromAY: string; amount: number }>;
+  /** ScheduleCFL's required DateOfFiling; Task 24 supplies the pinned filing date. */
+  dateOfFiling?: string;
 }
 
 export interface Fragments {
@@ -500,6 +531,8 @@ export interface Fragments {
   taxPayments?: TaxPaymentsFrag;
   /** Non-salary TDS/TCS rows (Task 11 → Task 17). */
   tdsTcs?: TdsTcsFrag;
+  /** Current-year / brought-forward / carry-forward loss buckets (Task 18). */
+  loss?: LossFrag;
   /** Itemized Chapter VI-A schedules (Task 15A/D32). */
   deductions?: DeductionsFrag;
 }

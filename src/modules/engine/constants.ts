@@ -132,6 +132,36 @@ export const CG = {
 } as const;
 
 /**
+ * ScheduleCFL AY columns for AY 2026-27. Carry-forward is capped at eight
+ * years; the schema still carries older/pre-2023 column names. ITR-3 uses its
+ * newer `CurrentAssmntYear…` block for AY 2019-20 onward.
+ */
+export const LOSS_CF = {
+  currentAyStart: 2026,
+  maxYears: 8,
+  itr2Columns: {
+    8: 'LossCFFromPrev8thYearFromAY',
+    7: 'LossCFFromPrev7thYearFromAY',
+    6: 'LossCFFromPrev6thYearFromAY',
+    5: 'LossCFFromPrev5thYearFromAY',
+    4: 'LossCFFromPrev4thYearFromAY',
+    3: 'LossCFFromPrev3rdYearFromAY',
+    2: 'LossCFFromPrev2ndYearFromAY',
+    1: 'LossCFFromPrevYrToAY',
+  } as Record<number, string>,
+  itr3Columns: {
+    8: 'LossCFFromPrevYrToAY',
+    7: 'LossCFCurrentAssmntYear',
+    6: 'LossCFCurrentAssmntYear2021',
+    5: 'LossCFCurrentAssmntYear2022',
+    4: 'LossCFCurrentAssmntYear2023',
+    3: 'LossCFCurrentAssmntYear2024',
+    2: 'LossCFCurrentAssmntYear2025',
+    1: 'LossCFCurrentAssmntYear2026',
+  } as Record<number, string>,
+} as const;
+
+/**
  * Statutory section labels embedded in the oracle's FY 2025-26 warning texts,
  * verbatim from itr-wala tax_years.py REFERENCES. Data only — the warning
  * templates in code stay label-free (data and code separate).

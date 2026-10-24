@@ -1,0 +1,137 @@
+// Task 18: the lossoffset writer. The engine helper owns bucket validation and
+// CFL AY placement; this plugin only fills the three schedules in rupees.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { assembleIncome } from '../../../src/core/income';
+import { registerPlugins } from '../../../src/core/registry';
+import { buildSkeleton } from '../../../src/core/skeleton';
+import { toRupees } from '../../../src/modules/money/money';
+import type { Fragments, LossFrag, NormalizedIncome } from '../../../src/modules/types';
+import { lossoffset } from '../../../src/sections/lossoffset';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const schemas = {
+  'ITR-2': JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-2_2026_Main_V1.2.json'), 'utf8')),
+  'ITR-3': JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8')),
+} as const;
+
+const zero = (): NormalizedIncome =>
+  assembleIncome({
+    salary: 0,
+    dividend: 0,
+    otherIncome: 0,
+    houseProperty: 0,
+    housePropertyNew: 0,
+    deductionsOld: {},
+    specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+    agricultural: 0,
+    bflLoss: 0,
+    capitalLossBf: 0,
+    presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+  });
+
+const withLoss = (loss: LossFrag): NormalizedIncome & { fragments: Fragments } => ({
+  ...zero(),
+  fragments: { loss },
+});
+
+const base = (): LossFrag => ({
+  cylaBuckets: [
+    { head: 'Salary', currentYear: 10_000_000 },
+    { head: 'STCG20Per', currentYear: 2_000_000 },
+  ],
+  bfla: [{ head: 'STCG20Per', amount: 500_000 }],
+  cfl: [
+    { head: 'STCG20Per', fromAY: '2018-19', amount: 100_000 },
+    { head: 'HP', fromAY: '2025-26', amount: 200_000 },
+  ],
+  dateOfFiling: '2026-07-31',
+});
+
+const formRoot = (form: keyof typeof schemas): Record<string, any> => {
+  const skeleton = buildSkeleton(schemas[form] as Record<string, unknown>, form) as Record<string, Record<string, Record<string, any>>>;
+  return skeleton.ITR[form.replace('-', '')];
+};
+
+const registry = registerPlugins([lossoffset]);
+
+describe('lossoffset — ITR-2', () => {
+  it('fills CYLA/BFLA rows and the eight-column CFL placement', () => {
+    const form = formRoot('ITR-2');
+    const result = registry.apply('lossoffset', 'ITR-2', withLoss(base()), form, { regime: 'old' });
+
+    expect(form.ScheduleCYLA.Salary.IncCYLA.IncOfCurYrUnderThatHead).toBe(toRupees(10_000_000));
+    expect(form.ScheduleCYLA.Salary.IncCYLA.IncOfCurYrAfterSetOff).toBe(toRupees(10_000_000));
+    expect(form.ScheduleCYLA.STCG20Per.IncCYLA.IncOfCurYrUnderThatHead).toBe(toRupees(2_000_000));
+
+    expect(form.ScheduleBFLA.STCG20Per.IncBFLA.IncOfCurYrUndHeadFromCYLA).toBe(toRupees(2_000_000));
+    expect(form.ScheduleBFLA.STCG20Per.IncBFLA.BFlossPrevYrUndSameHeadSetoff).toBe(toRupees(500_000));
+    expect(form.ScheduleBFLA.STCG20Per.IncBFLA.IncOfCurYrAfterSetOffBFLosses).toBe(toRupees(1_500_000));
+    expect(form.ScheduleBFLA.TotalBFLossSetOff.TotBFLossSetoff).toBe(toRupees(500_000));
+    expect(form.ScheduleBFLA.IncomeOfCurrYrAftCYLABFLA).toBe(toRupees(11_500_000));
+
+    expect(form.ScheduleCFL.LossCFFromPrev8thYearFromAY.CarryFwdLossDetail).toMatchObject({
+      DateOfFiling: '2026-07-31',
+      TotalSTCGPTILossCF: toRupees(100_000),
+    });
+    expect(form.ScheduleCFL.LossCFFromPrevYrToAY.CarryFwdLossDetail).toMatchObject({
+      DateOfFiling: '2026-07-31',
+      TotalHPPTILossCF: toRupees(200_000),
+    });
+    expect(form.ScheduleCFL.TotalOfBFLossesEarlierYrs.LossSummaryDetail).toMatchObject({
+      TotalHPPTILossCF: toRupees(200_000),
+      TotalSTCGPTILossCF: toRupees(600_000),
+      TotalLTCGPTILossCF: 0,
+    });
+    expect(form.ScheduleCFL.AdjTotBFLossInBFLA.LossSummaryDetail.TotalSTCGPTILossCF).toBe(toRupees(500_000));
+    expect(form.ScheduleCFL.TotalLossCFSummary.LossSummaryDetail.TotalSTCGPTILossCF).toBe(toRupees(100_000));
+    expect(result.leftovers).toEqual([]);
+  });
+
+  it('reports a brought-forward loss scalar with no loss buckets', () => {
+    const form = formRoot('ITR-2');
+    const income = { ...zero(), bflLoss: 1_000_000, fragments: {} as Fragments };
+    const result = registry.apply('lossoffset', 'ITR-2', income, form, { regime: 'old' });
+    expect(result.leftovers.join(' ')).toMatch(/brought-forward|loss buckets/i);
+  });
+
+  it('refuses a CFL row older than the eight columns', () => {
+    const form = formRoot('ITR-2');
+    const loss = base();
+    loss.cfl = [{ head: 'HP', fromAY: '2017-18', amount: 1_000 }];
+    expect(() => registry.apply('lossoffset', 'ITR-2', withLoss(loss), form, { regime: 'old' }))
+      .toThrow(/eight|2017-18/i);
+  });
+});
+
+describe('lossoffset — ITR-3 business buckets', () => {
+  it('fills a business CYLA/BFLA row and its current-AY CFL column', () => {
+    const form = formRoot('ITR-3');
+    const loss: LossFrag = {
+      cylaBuckets: [{ head: 'BusProfExclSpecProf', currentYear: 10_000_000 }],
+      bfla: [{ head: 'BusProfExclSpecProf', amount: 2_000_000 }],
+      cfl: [{ head: 'BusProfExclSpecProf', fromAY: '2025-26', amount: 3_000_000 }],
+      dateOfFiling: '2026-07-31',
+    };
+    registry.apply('lossoffset', 'ITR-3', withLoss(loss), form, { regime: 'old' });
+
+    expect(form.ScheduleCYLA.BusProfExclSpecProf.IncCYLA.IncOfCurYrUnderThatHead).toBe(toRupees(10_000_000));
+    expect(form.ScheduleBFLA.BusProfExclSpecProf.IncBFLA).toMatchObject({
+      IncOfCurYrUndHeadFromCYLA: toRupees(10_000_000),
+      BFlossPrevYrUndSameHeadSetoff: toRupees(2_000_000),
+      BFUnabsorbedDeprSetoff: 0,
+      BFAllUs35Cl4Setoff: 0,
+      IncOfCurYrAfterSetOffBFLosses: toRupees(8_000_000),
+    });
+    expect(form.ScheduleCFL.LossCFCurrentAssmntYear2026.CarryFwdLossDetail).toMatchObject({
+      DateOfFiling: '2026-07-31',
+      BusLossOthThanSpecLossCF: toRupees(3_000_000),
+    });
+    expect(form.ScheduleCFL.TotalOfBFLossesEarlierYrs.LossSummaryDetail.BusLossOthThanSpecLossCF)
+      .toBe(toRupees(5_000_000));
+    expect(form.ScheduleCFL.AdjTotBFLossInBFLA.LossSummaryDetail.BusLossOthThanSpecLossCF)
+      .toBe(toRupees(2_000_000));
+  });
+});
