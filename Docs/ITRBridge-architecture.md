@@ -134,10 +134,14 @@ export interface SectionPlugin {
   // Entries are node paths — a def name or dotted path inside the form object (e.g. `PartB_TTI.Refund`).
   schemaRef: Partial<Record<FormKey, string[]>>;
   map(form: FormKey, income: NormalizedIncome & { fragments: Fragments },
-      into: object): { sectionTotals: SectionTotals; leftovers: string[] };
+      into: object, ctx: { regime: 'old' | 'new' })
+    : { sectionTotals: SectionTotals; leftovers: string[] };
   rules?: Rule[];                                          // scoped ONLY to this plugin's own block
 }
 ```
+
+`ctx.regime` is required (no default). Task 24 builds one side per regime: the old and new returns are
+produced side by side and the user makes the final choice; the engine's pick is advisory only.
 
 Invariants enforced by `core/` (build-time tests):
 1. **Cross-schedule truth lives in core** — reconciliation rules (`sectionSum ↔ IncomeDeductions totals ↔ PartB-TI ↔ engine` totals) are core-owned, so deleting a plugin can't silently delete the net that would catch it.

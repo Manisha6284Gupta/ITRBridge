@@ -55,6 +55,7 @@ async function readLines(buf: ArrayBuffer): Promise<Line[]> {
 
 const MONEY = /^\(?-?[\d,]+(?:\.\d{1,2})?\)?$/;
 const PAN_RE = /^[A-Z]{5}\d{4}[A-Z]$/;
+const TAN_RE = /^[A-Z]{4}\d{5}[A-Z]$/;
 const AY_RE = /^(20\d{2})-(\d{2})$/;
 
 const isMoney = (text: string): boolean => MONEY.test(text) && /\d/.test(text);
@@ -129,6 +130,30 @@ function employerName(lines: Line[]): string {
   throw new NormalizeError('Form 16: the employer name could not be read.');
 }
 
+/** Employer address as printed (raw lines, left column); mapping to city/state is a user confirmation. */
+function employerAddressText(lines: Line[]): string | undefined {
+  const hit = labelLine(lines, /name and address of the employer/i);
+  if (!hit) return undefined;
+  const page = lines[hit.index].page;
+  const name = employerName(lines);
+  const parts: string[] = [];
+  for (let i = hit.index + 1; i < Math.min(lines.length, hit.index + 1 + 10); i += 1) {
+    if (lines[i].page !== page) break;
+    const text = lines[i].cells
+      .filter((cell) => Math.abs(cell.x - hit.label.x) < 240)
+      .map((cell) => cell.text)
+      .join(' ')
+      .trim();
+    if (text === '') continue;
+    if (/pan of the|tan of the|assessment year|name and address of the employee/i.test(text)) break;
+    if (text.includes('@') || !/[A-Za-z]/.test(text)) continue;
+    if (text === name || text.startsWith(name) || name.startsWith(text)) continue;
+    parts.push(text);
+    if (parts.length >= 3) break;
+  }
+  return parts.length > 0 ? parts.join(', ') : undefined;
+}
+
 /** Employee (deductee) PAN: the PAN-format token in the employee label's column. */
 function employeePan(lines: Line[]): string {
   const hit = labelLine(lines, /pan of the employee/i);
@@ -140,6 +165,19 @@ function employeePan(lines: Line[]): string {
     if (pans.length > 0) return nearest(pans, hit.label.x).text.replace(/\s/g, '');
   }
   throw new NormalizeError('Form 16: the employee PAN could not be read.');
+}
+
+/** Employer TAN: printed in Part A; absent in a Part-B-only annexure (never inferred). */
+function employerTan(lines: Line[]): string | undefined {
+  const hit = labelLine(lines, /tan of the deductor|tan of employer/i);
+  if (!hit) return undefined;
+  const page = lines[hit.index].page;
+  for (let i = hit.index; i < Math.min(lines.length, hit.index + 1 + MAX_DOWN); i += 1) {
+    if (lines[i].page !== page) break;
+    const tans = lines[i].cells.filter((cell) => TAN_RE.test(cell.text.replace(/\s/g, '')));
+    if (tans.length > 0) return nearest(tans, hit.label.x).text.replace(/\s/g, '');
+  }
+  return undefined;
 }
 
 /** Financial year from the certificate's Assessment Year (AY 2022-23 → 2021-22). */
@@ -211,6 +249,8 @@ interface Section10 {
   retirement?: number;
   total: number;
   warnings: string[];
+  /** Known line items with their statutory code; 2(f)/2(g) has no code and stays out. */
+  items: Array<{ code: string; amount: number }>;
 }
 
 /**
@@ -296,7 +336,14 @@ export function section10(lines: Line[], warnings: string[]): Section10 {
       'Other section-10 exemptions are treated as old-regime allowances; if any is a 10(10C)/10(14) exemption, adjust the regimes manually.',
     );
   }
-  return { allowances, retirement, total, warnings };
+  const items = [
+    { code: '10(5)', amount: parts.lta },
+    { code: '10(10)', amount: parts.gratuity },
+    { code: '10(10A)', amount: parts.commuted },
+    { code: '10(10AA)', amount: parts.leave },
+    { code: '10(13A)', amount: parts.hra },
+  ].filter((item): item is { code: string; amount: number } => item.amount !== undefined && item.amount > 0);
+  return { allowances, retirement, total, warnings, items };
 }
 
 /**
@@ -382,9 +429,32 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
   if (professionalTax === undefined) {
     warnings.push('Section 16(iii) professional tax could not be read - confirm the certificate.');
   }
+  const entertainment = labelAmount(lines, /entertainment allowance under section 16\s*\(ii\)/i);
+  if ((entertainment ?? 0) > 0) {
+    warnings.push(
+      'Section 16(ii) entertainment allowance is printed but is not modelled by the engine - adjust the regimes manually.',
+    );
+  }
   const employerNps = labelAmount(lines, /contribution by employer to pension/i);
   if (employerNps === undefined) {
     warnings.push('Section 80CCD(2) employer NPS could not be read - confirm the certificate.');
+  }
+
+  const grossSalary = grossSalaryPaise(lines);
+  const salary17_1 = labelAmount(lines, /salary as per provisions contained in section 17\s*\(1\)/i);
+  const perquisites17_2 = labelAmount(lines, /value of perquisites under section 17\s*\(2\)/i);
+  const profits17_3 = labelAmount(lines, /profits in lieu of salary under section 17\s*\(3\)/i);
+  const composition = [salary17_1, perquisites17_2, profits17_3];
+  if (composition.some((value) => value === undefined)) {
+    warnings.push('Salary composition (17(1)/17(2)/17(3)) could not be read - confirm the certificate.');
+  } else if (composition.reduce<number>((sum, value) => sum + (value as number), 0) !== grossSalary) {
+    warnings.push(
+      `Salary composition (${composition.reduce<number>((sum, value) => sum + (value as number), 0)} paise) does not match the printed gross salary (${grossSalary} paise) - confirm the certificate.`,
+    );
+  }
+  const tan = employerTan(lines);
+  if (tan === undefined) {
+    warnings.push('Employer TAN could not be read - the salary TDS row will need manual entry.');
   }
 
   const deductionsOld = chapterVia(lines);
@@ -423,21 +493,29 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
   const otherEmployer = otherEmployerSalary(lines);
   if ((otherEmployer ?? 0) > 0) {
     warnings.push(
-      `Part B line 1(e) reports salary from other employer(s) (${otherEmployer} paise) - this certificate covers one employer; aggregate all Form 16s manually before filing.`,
+      `Part B line 1(e) reports salary from other employer(s) (${otherEmployer} paise) - include those certificates so the aggregate matches.`,
     );
   }
+  const addressText = employerAddressText(lines);
 
   const summary: Form16Summary = {
     employerName: employerName(lines),
     pan: employeePan(lines),
     fy: financialYear(lines),
-    grossSalary: grossSalaryPaise(lines),
+    grossSalary,
     exemptTotal: section10Result.total,
     stdDedCalculated: stdDeductionPaise(lines),
     deductionsOld,
     salaryByQuarter: partsA.salaryByQuarter,
     warnings,
+    section10Items: section10Result.items,
   };
+  if (tan !== undefined) summary.employerTan = tan;
+  if (addressText !== undefined) summary.employerAddressText = addressText;
+  if (otherEmployer !== undefined) summary.otherEmployerSalary = otherEmployer;
+  if (salary17_1 !== undefined) summary.salary17_1 = salary17_1;
+  if (perquisites17_2 !== undefined) summary.perquisites17_2 = perquisites17_2;
+  if (profits17_3 !== undefined) summary.profits17_3 = profits17_3;
   if (section10Result.retirement !== undefined) summary.exemptRetirement = section10Result.retirement;
   if (section10Result.allowances !== undefined) summary.exemptAllowances = section10Result.allowances;
   if (professionalTax !== undefined) summary.professionalTax = professionalTax;

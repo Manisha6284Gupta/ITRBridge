@@ -14,6 +14,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 const itr1Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'));
 const itr2Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-2_2026_Main_V1.2.json'), 'utf8'));
+const itr4Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-4_2026_Main_V1.1.json'), 'utf8'));
 
 const zeroIncome = (): NormalizedIncome =>
   assembleIncome({
@@ -35,7 +36,7 @@ const withIdentity = (frag?: IdentityFrag): NormalizedIncome & { fragments: Frag
   fragments: frag ? { identity: frag } : {},
 });
 
-const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2'): Record<string, unknown> => {
+const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-4'): Record<string, unknown> => {
   const skeleton = buildSkeleton(schema as Record<string, unknown>, form) as Record<string, Record<string, Record<string, unknown>>>;
   return skeleton.ITR[form.replace('-', '')];
 };
@@ -66,7 +67,7 @@ const fullFrag: IdentityFrag = {
 describe('identity.map — ITR-1 family', () => {
   it('fills PersonalInfo and the Refund bank block from the fragment', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
-    const result = registry.apply('identity', 'ITR-1', withIdentity(fullFrag), form);
+    const result = registry.apply('identity', 'ITR-1', withIdentity(fullFrag), form, { regime: 'old' });
     expect(result.leftovers).toEqual([]);
 
     const personal = form.PersonalInfo as Record<string, Record<string, unknown>>;
@@ -105,30 +106,60 @@ describe('identity.map — ITR-1 family', () => {
       'ITR-1',
       withIdentity({ banks: [{ bankName: 'HDFC BANK', accountNumber: '123456789012', ifsc: 'HDFC0001234' }] }),
       form,
+      { regime: 'old' },
     );
     expect(result.leftovers.some((entry) => /accountType/.test(entry))).toBe(true);
     const refund = form.Refund as Record<string, Record<string, Array<Record<string, unknown>>>>;
     expect(refund.BankAccountDtls.AddtnlBankDetails).toEqual([]);
   });
 
-  it('does nothing without an identity fragment', () => {
+  it('writes only the regime declaration without an identity fragment', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
-    const before = JSON.stringify(form);
-    const result = registry.apply('identity', 'ITR-1', withIdentity(), form);
+    const result = registry.apply('identity', 'ITR-1', withIdentity(), form, { regime: 'old' });
     expect(result.leftovers).toEqual([]);
-    expect(JSON.stringify(form)).toBe(before);
+    expect(form.FilingStatus).toMatchObject({ OptOutNewTaxRegime: 'Y' });
+    expect(form.PersonalInfo).toMatchObject({ PAN: '', DOB: '' });
   });
 });
 
 describe('identity.map — ITR-2 family', () => {
   it('writes PersonalInfo inside PartA_GEN1 and banks inside PartB_TTI.Refund', () => {
     const form = formRoot(itr2Schema, 'ITR-2');
-    registry.apply('identity', 'ITR-2', withIdentity(fullFrag), form);
+    registry.apply('identity', 'ITR-2', withIdentity(fullFrag), form, { regime: 'new' });
 
     expect(form).not.toHaveProperty('PersonalInfo');
     const partA = form.PartA_GEN1 as Record<string, Record<string, unknown>>;
     expect(partA.PersonalInfo.PAN).toBe('ABCDE1234F');
+    expect((partA.FilingStatus as Record<string, unknown>).OptOutNewTaxRegime).toBe('N');
     const partB = form.PartB_TTI as Record<string, any>;
     expect(partB.Refund.BankAccountDtls.AddtnlBankDetails).toHaveLength(1);
+  });
+});
+
+describe('identity.map — regime declaration', () => {
+  it('marks the old side as opted out (ITR-1) and the new side as default (ITR-2)', () => {
+    const itr1 = formRoot(itr1Schema, 'ITR-1');
+    registry.apply('identity', 'ITR-1', withIdentity(), itr1, { regime: 'old' });
+    expect((itr1.FilingStatus as Record<string, unknown>).OptOutNewTaxRegime).toBe('Y');
+
+    const itr2 = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('identity', 'ITR-2', withIdentity(), itr2, { regime: 'new' });
+    expect(((itr2.PartA_GEN1 as Record<string, any>).FilingStatus as Record<string, unknown>).OptOutNewTaxRegime).toBe('N');
+  });
+
+  it('writes the required ITR-4 Form10-IEA answer only when the user supplied it', () => {
+    const answered = formRoot(itr4Schema, 'ITR-4');
+    registry.apply(
+      'identity',
+      'ITR-4',
+      { ...zeroIncome(), fragments: { regime: { form10IeaEarlierAYOldRegime: 'N' } } },
+      answered,
+      { regime: 'new' },
+    );
+    expect((answered.FilingStatus as Record<string, unknown>).Form10IEAEarlierAYOldRegime).toBe('N');
+
+    const unanswered = formRoot(itr4Schema, 'ITR-4');
+    const result = registry.apply('identity', 'ITR-4', withIdentity(), unanswered, { regime: 'new' });
+    expect(result.leftovers.some((entry) => /Form10IEA/i.test(entry))).toBe(true);
   });
 });

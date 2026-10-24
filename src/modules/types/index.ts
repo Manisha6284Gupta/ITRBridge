@@ -141,12 +141,35 @@ export interface BrokerRow {
 /** Form 16 summary (Task 10). All money is integer paise; warnings are loud, never guesses. */
 export interface Form16Summary {
   employerName: string;
+  /** Employer TDS account number (printed in Part A; absent in a Part-B-only file). Never guessed. */
+  employerTan?: string;
+  /** Employer address exactly as printed (raw); the confirmation step maps it to city/state. */
+  employerAddressText?: string;
+  /** Part B 1(e): salary reported from other employer(s), paise. */
+  otherEmployerSalary?: number;
+  /** Employer address as confirmed by the user (ScheduleS needs city/state). */
+  employerAddress?: {
+    addrDetail: string;
+    cityOrTownOrDistrict: string;
+    stateCode: string;
+    pinCode?: number;
+  };
+  /** Employer category as confirmed by the user (not reliably printed on Form 16). */
+  natureOfEmployment?: 'CGOV' | 'SGOV' | 'PSU' | 'PE' | 'PESG' | 'PEPS' | 'PEO' | 'OTH';
   /** Employee (deductee) PAN. */
   pan: string;
   /** Financial year derived from the certificate's Assessment Year (AY 2022-23 → '2021-22'). */
   fy: string;
   /** Part B 1(d): gross salary total. */
   grossSalary: number;
+  /** Part B 1(a): salary as per section 17(1). */
+  salary17_1?: number;
+  /** Part B 1(b): perquisites under section 17(2). */
+  perquisites17_2?: number;
+  /** Part B 1(c): profits in lieu of salary under section 17(3). */
+  profits17_3?: number;
+  /** Known section-10 line items with their statutory code; code-less 2(f)/2(g) stays out. */
+  section10Items?: Array<{ code: string; amount: number }>;
   /** Part B 2(h): total exemption claimed under section 10 (printed total). */
   exemptTotal: number;
   /** Part B 2(b)+2(c)+2(d): gratuity + commuted pension + leave encashment — exempt in BOTH regimes. */
@@ -179,6 +202,14 @@ export interface Form16Summary {
   salaryByQuarter: number[];
   /** Non-fatal findings (missing Part A, unreadable lines, cross-check drift). Never a guessed total. */
   warnings: string[];
+}
+
+/**
+ * Regime declaration facts that cannot be derived from the engine's selection.
+ * ITR-4 requires `form10IeaEarlierAYOldRegime` (Y/N/NA); ITR-3's IEA fields are optional.
+ */
+export interface RegimeFrag {
+  form10IeaEarlierAYOldRegime?: 'Y' | 'N' | 'NA';
 }
 
 /** Identity fields carried by prefill/manual input (Task 11; filled into ITR PersonalInfo by Task 13). */
@@ -251,6 +282,10 @@ export interface LossFrag {
 
 export interface Fragments {
   [key: string]: unknown;
+  /** Confirmed employer certificates (Task 14A); one entry per employer. */
+  form16?: Form16Summary[];
+  /** Regime declaration facts that the user must answer (D23). */
+  regime?: RegimeFrag;
 }
 
 export interface SectionTotals {

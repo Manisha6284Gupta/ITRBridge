@@ -1,0 +1,165 @@
+// Task 14A: salary plugin. Consumes the confirmed Form 16 set (one row per
+// employer, combined totals), writes the salary block for the regime side and
+// the employer-wise TDS rows. Anything a certificate did not give us is a
+// leftover: never a guessed TAN, address, composition or exemption code.
+import type { Form16Summary } from '../../modules/types';
+import { STD_DED_NEW, STD_DED_OLD } from '../../modules/engine/constants';
+import { aggregateForm16 } from '../../core/form16Set';
+import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
+import { rules } from './rules';
+
+type AnyRec = Record<string, any>;
+
+const itr2Family = (form: FormKey): boolean => form === 'ITR-2' || form === 'ITR-3';
+const RETIREMENT_CODES = new Set(['10(10)', '10(10A)', '10(10AA)']);
+
+const detailsFor = (items: Form16Summary['section10Items'], ctx: PluginContext): Array<{ code: string; amount: number }> =>
+  (items ?? []).filter((item) => ctx.regime === 'old' || RETIREMENT_CODES.has(item.code));
+
+const writeDetails = (target: AnyRec, items: Array<{ code: string; amount: number }>): void => {
+  const list = target.AllwncExemptUs10.AllwncExemptUs10Dtls as AnyRec[];
+  list.length = 0;
+  for (const item of items) {
+    list.push({ SalNatureDesc: item.code, SalOthAmount: item.amount });
+  }
+};
+
+export const salary: SectionPlugin = {
+  id: 'salary',
+  forms: ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'],
+  schemaRef: {
+    'ITR-1': ['ITR1_IncomeDeductions', 'TDSonSalaries'],
+    'ITR-4': ['IncomeDeductions', 'TDSonSalaries'],
+    'ITR-2': ['ScheduleS', 'ScheduleTDS1'],
+    'ITR-3': ['ScheduleS', 'ScheduleTDS1'],
+  },
+  map(form, income, into, ctx) {
+    const leftovers: string[] = [];
+    const form16 = (income.fragments as { form16?: Form16Summary[] }).form16;
+    const sectionTotals = { head: 'salary', grossThisSection: 0 };
+    if (!form16 || form16.length === 0) {
+      return { sectionTotals, leftovers };
+    }
+
+    const set = aggregateForm16(form16);
+    leftovers.push(...set.warnings);
+
+    const exempt = ctx.regime === 'old'
+      ? set.exemptRetirement + set.exemptAllowances
+      : set.exemptRetirement;
+    const netSalary = set.grossSalary - exempt;
+    if (netSalary < 0) {
+      throw new Error(`Salary: section-10 exemptions (${exempt}) exceed gross salary (${set.grossSalary}).`);
+    }
+    const stdDeduction = Math.min(netSalary, ctx.regime === 'old' ? STD_DED_OLD : STD_DED_NEW);
+    const professionalTax = ctx.regime === 'old' ? set.professionalTax : 0;
+    const deduction16 = stdDeduction + professionalTax;
+    const incomeFromSal = netSalary - deduction16;
+    if (incomeFromSal < 0) {
+      throw new Error(`Salary: section-16 deductions (${deduction16}) exceed net salary (${netSalary}).`);
+    }
+
+    const details = detailsFor(set.section10Items, ctx);
+    const detailsTotal = details.reduce((sum, item) => sum + item.amount, 0);
+    if (detailsTotal !== exempt) {
+      leftovers.push(
+        `section 10 detail rows cover ${detailsTotal} of ${exempt} paise (an exemption line has no known code) - confirm the certificate.`,
+      );
+    }
+
+    const tdsRows: AnyRec[] = [];
+    set.employers.forEach((entry, index) => {
+      if (entry.tds === undefined) {
+        leftovers.push(`employers[${index}] (${entry.employerName}): TDS unavailable - TDS row not written`);
+        return;
+      }
+      if (!entry.employerTan) {
+        leftovers.push(`employers[${index}] (${entry.employerName}): employer TAN missing - TDS row not written`);
+        return;
+      }
+      tdsRows.push({
+        EmployerOrDeductorOrCollectDetl: {
+          TAN: entry.employerTan,
+          EmployerOrDeductorOrCollecterName: entry.employerName,
+        },
+        IncChrgSal: entry.grossSalary,
+        TotalTDSSal: entry.tds,
+      });
+    });
+    const tdsTotal = tdsRows.reduce((sum, row) => sum + (row.TotalTDSSal as number), 0);
+
+    if (itr2Family(form)) {
+      const schedule = into as AnyRec;
+      const employers: AnyRec[] = [];
+      set.employers.forEach((entry, index) => {
+        if (
+          entry.salary17_1 === undefined
+          || entry.perquisites17_2 === undefined
+          || entry.profits17_3 === undefined
+        ) {
+          leftovers.push(`employers[${index}] (${entry.employerName}): salary composition incomplete - ScheduleS row not written`);
+          return;
+        }
+        if (!entry.employerAddress || !entry.natureOfEmployment) {
+          leftovers.push(`employers[${index}] (${entry.employerName}): employer address/nature missing - ScheduleS row not written`);
+          return;
+        }
+        const address: AnyRec = {
+          AddrDetail: entry.employerAddress.addrDetail,
+          CityOrTownOrDistrict: entry.employerAddress.cityOrTownOrDistrict,
+          StateCode: entry.employerAddress.stateCode,
+        };
+        if (entry.employerAddress.pinCode !== undefined) address.PinCode = entry.employerAddress.pinCode;
+        const row: AnyRec = {
+          NameOfEmployer: entry.employerName,
+          NatureOfEmployment: entry.natureOfEmployment,
+          AddressDetail: address,
+          Salarys: {
+            GrossSalary: entry.grossSalary,
+            Salary: entry.salary17_1,
+            ValueOfPerquisites: entry.perquisites17_2,
+            ProfitsinLieuOfSalary: entry.profits17_3,
+            IncomeNotified89A: 0,
+            IncomeNotifiedOther89A: 0,
+          },
+        };
+        if (entry.employerTan) row.TANofEmployer = entry.employerTan;
+        employers.push(row);
+      });
+
+      schedule.ScheduleS.Salaries = employers;
+      schedule.ScheduleS.TotalGrossSalary = set.grossSalary;
+      schedule.ScheduleS.AllwncExtentExemptUs10 = exempt;
+      schedule.ScheduleS.NetSalary = netSalary;
+      schedule.ScheduleS.DeductionUS16 = deduction16;
+      schedule.ScheduleS.DeductionUnderSection16ia = stdDeduction;
+      schedule.ScheduleS.EntertainmntalwncUs16ii = 0;
+      schedule.ScheduleS.ProfessionalTaxUs16iii = professionalTax;
+      schedule.ScheduleS.TotIncUnderHeadSalaries = incomeFromSal;
+      writeDetails(schedule.ScheduleS, details);
+      schedule.ScheduleTDS1.TDSonSalary = tdsRows;
+      schedule.ScheduleTDS1.TotalTDSonSalaries = tdsTotal;
+    } else {
+      const schedule = into as AnyRec;
+      const block = form === 'ITR-1' ? schedule.ITR1_IncomeDeductions : schedule.IncomeDeductions;
+      block.GrossSalary = set.grossSalary;
+      if (set.salary17_1 !== undefined) block.Salary = set.salary17_1;
+      if (set.perquisites17_2 !== undefined) block.PerquisitesValue = set.perquisites17_2;
+      if (set.profits17_3 !== undefined) block.ProfitsInSalary = set.profits17_3;
+      block.AllwncExemptUs10.TotalAllwncExemptUs10 = exempt;
+      block.NetSalary = netSalary;
+      block.DeductionUs16ia = stdDeduction;
+      block.EntertainmentAlw16ii = 0;
+      block.ProfessionalTaxUs16iii = professionalTax;
+      block.DeductionUs16 = deduction16;
+      block.IncomeFromSal = incomeFromSal;
+      writeDetails(block, details);
+      schedule.TDSonSalaries.TDSonSalary = tdsRows;
+      schedule.TDSonSalaries.TotalTDSonSalaries = tdsTotal;
+    }
+
+    sectionTotals.grossThisSection = incomeFromSal;
+    return { sectionTotals, leftovers };
+  },
+  rules,
+};

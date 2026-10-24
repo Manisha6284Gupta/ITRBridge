@@ -29,7 +29,7 @@ describe('registry.apply — write permits', () => {
       }),
     ]);
     const form = emptyForm();
-    const result = registry.apply('identity', 'ITR-1', income, form);
+    const result = registry.apply('identity', 'ITR-1', income, form, { regime: 'new' });
     expect((form.PersonalInfo as { PAN: string }).PAN).toBe('ABCDE1234F');
     expect(result.sectionTotals).toEqual({ head: 'identity', grossThisSection: 0 });
   });
@@ -43,7 +43,7 @@ describe('registry.apply — write permits', () => {
       }),
     ]);
     const form = emptyForm();
-    expect(() => registry.apply('identity', 'ITR-1', income, form)).toThrow(PluginPermitError);
+    expect(() => registry.apply('identity', 'ITR-1', income, form, { regime: 'new' })).toThrow(PluginPermitError);
     expect((form.PersonalInfo as { PAN: string }).PAN).toBe('');
     expect((form.FilingStatus as { ReturnFileSec: number }).ReturnFileSec).toBe(0);
   });
@@ -52,6 +52,18 @@ describe('registry.apply — write permits', () => {
     const registry = registerPlugins([
       plugin('identity', ['ITR-1'], ['PersonalInfo'], () => ({ sectionTotals: {}, leftovers: [] })),
     ]);
-    expect(() => registry.apply('identity', 'ITR-2', income, emptyForm())).toThrow(/not registered/i);
+    expect(() => registry.apply('identity', 'ITR-2', income, emptyForm(), { regime: 'new' })).toThrow(/not registered/i);
+  });
+
+  it('passes the regime side to the plugin map', () => {
+    const registry = registerPlugins([
+      plugin('identity', ['ITR-1'], ['PersonalInfo'], (_form, _income, into, ctx) => {
+        (into as { PersonalInfo: { PAN: string } }).PersonalInfo.PAN = ctx.regime === 'old' ? 'OLD1234567A' : 'NEW1234567A';
+        return { sectionTotals: {}, leftovers: [] };
+      }),
+    ]);
+    const form = emptyForm();
+    registry.apply('identity', 'ITR-1', income, form, { regime: 'old' });
+    expect((form.PersonalInfo as { PAN: string }).PAN).toBe('OLD1234567A');
   });
 });

@@ -2,7 +2,7 @@
 // Refund bank block (or PartB_TTI.Refund), FilingStatus/Verification shells.
 // Fed only by IdentityFrag; no engine numbers. Unknown/incomplete fragment data
 // is surfaced in leftovers, never guessed (e.g. a bank without an account type).
-import type { IdentityFrag } from '../../modules/types';
+import type { IdentityFrag, RegimeFrag } from '../../modules/types';
 import type { FormKey, SectionPlugin } from '../_contract';
 import { rules } from './rules';
 
@@ -36,14 +36,26 @@ export const identity: SectionPlugin = {
     'ITR-2': ['PartA_GEN1', 'Verification', 'CreationInfo', 'Form_ITR2', 'PartB_TTI.Refund', 'TaxReturnPreparer'],
     'ITR-3': ['PartA_GEN1', 'Verification', 'CreationInfo', 'Form_ITR3', 'PartB_TTI.Refund', 'TaxReturnPreparer'],
   },
-  map(form, income, into) {
+  map(form, income, into, ctx) {
     const leftovers: string[] = [];
+    const formObject = into as AnyRec;
+    const filing = itr2Family(form) ? (formObject.PartA_GEN1.FilingStatus as AnyRec) : (formObject.FilingStatus as AnyRec);
+    if (form === 'ITR-1' || form === 'ITR-2') {
+      filing.OptOutNewTaxRegime = ctx.regime === 'old' ? 'Y' : 'N';
+    } else if (form === 'ITR-4') {
+      const regime = (income.fragments as { regime?: RegimeFrag }).regime;
+      if (regime?.form10IeaEarlierAYOldRegime !== undefined) {
+        filing.Form10IEAEarlierAYOldRegime = regime.form10IeaEarlierAYOldRegime;
+      } else {
+        leftovers.push('regime: Form10IEAEarlierAYOldRegime is a required user answer - not defaulted');
+      }
+    }
+
     const fragments = income.fragments as { identity?: IdentityFrag } | undefined;
     const fragment = fragments?.identity;
     const sectionTotals = { head: 'identity', grossThisSection: 0 };
     if (!fragment) return { sectionTotals, leftovers };
 
-    const formObject = into as AnyRec;
     const personal = personalInfo(form, formObject) as AnyRec;
 
     if (fragment.name) {

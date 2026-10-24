@@ -2,7 +2,7 @@
 // the write-permit table built from each plugin's schemaRef. The walker stays
 // pure: `apply` runs a plugin's map() against a draft, diffs EVERY write, and
 // refuses atomically anything outside the plugin's per-form permit.
-import type { FormKey, SectionPlugin } from '../sections/_contract';
+import type { FormKey, PluginContext, SectionPlugin } from '../sections/_contract';
 import type { Fragments, NormalizedIncome, SectionTotals } from '../modules/types';
 import { plugins as itr1 } from '../forms/itr1.manifest';
 import { plugins as itr2 } from '../forms/itr2.manifest';
@@ -43,6 +43,7 @@ export interface Registry {
     form: FormKey,
     income: NormalizedIncome & { fragments: Fragments },
     into: object,
+    ctx: PluginContext,
   ): PluginResult;
 }
 
@@ -121,14 +122,14 @@ export function registerPlugins(plugins: SectionPlugin[]): Registry {
     permitsFor(pluginId, form) {
       return [...(byId.get(pluginId)?.schemaRef[form] ?? [])];
     },
-    apply(pluginId, form, income, into) {
+    apply(pluginId, form, income, into, ctx) {
       const plugin = byId.get(pluginId);
       if (!plugin || !plugin.forms.includes(form)) {
         throw new Error(`Plugin ${pluginId} is not registered for ${form}.`);
       }
       const permits = plugin.schemaRef[form] ?? [];
       const draft = structuredClone(into) as object;
-      const result = plugin.map(form, income, draft);
+      const result = plugin.map(form, income, draft, ctx);
       const changes: string[] = [];
       changedPaths(into, draft, '', changes);
       for (const path of changes) {

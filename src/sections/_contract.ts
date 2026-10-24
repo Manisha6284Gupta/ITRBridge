@@ -9,6 +9,11 @@ export interface Rule {
   check(json: object): string | null;
 }
 
+/** The regime side being built. Required: a default would silently pick a side. */
+export interface PluginContext {
+  regime: 'old' | 'new';
+}
+
 export interface SectionPlugin {
   id: string;
   forms: FormKey[]; // verified at build time vs schemas (per form)
@@ -19,6 +24,7 @@ export interface SectionPlugin {
     form: FormKey,
     income: NormalizedIncome & { fragments: Fragments },
     into: object,
+    ctx: PluginContext,
   ): { sectionTotals: SectionTotals; leftovers: string[] };
   rules?: Rule[]; // scoped ONLY to this plugin's own block
 }

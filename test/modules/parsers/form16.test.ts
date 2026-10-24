@@ -31,9 +31,15 @@ describe.skipIf(!existsSync(CLEARTAX))('parseForm16 — ClearTax sample (Part A 
     const summary: Form16Summary = await parseForm16(load('cleartax_sample.pdf'));
     expect(summary).toMatchObject({
       employerName: 'DELOITTE SUPPORT SERVICES INDIA PRIVATE LIMITED',
+      employerTan: 'HYDD01619C',
+      employerAddressText: expect.stringContaining('HYDERABAD'),
+      otherEmployerSalary: 0,
       pan: 'ATOPM4017E',
       fy: '2021-22',
       grossSalary: 255_798_300,
+      salary17_1: 255_798_300,
+      perquisites17_2: 0,
+      profits17_3: 0,
       exemptTotal: 18_015_000,
       exemptRetirement: 0,
       exemptAllowances: 18_015_000,
@@ -45,6 +51,7 @@ describe.skipIf(!existsSync(CLEARTAX))('parseForm16 — ClearTax sample (Part A 
       tds: 48_374_000,
     });
     // HRA is the only section-10 exemption; 80C is the only Chapter VI-A claim.
+    expect(summary.section10Items).toEqual([{ code: '10(13A)', amount: 18_015_000 }]);
     expect(summary.deductionsOld).toEqual({ '80c': 15_000_000 });
     expect(summary.salaryByQuarter).toEqual([76_257_800, 57_150_600, 59_246_300, 63_143_600]);
     expect(summary.warnings).toEqual([]);
@@ -56,9 +63,15 @@ describe.skipIf(!existsSync(TRACES))('parseForm16 — TRACES Part B sample (AY 2
     const summary: Form16Summary = await parseForm16(load('traces_partb_sample.pdf'));
     expect(summary).toMatchObject({
       employerName: 'Skorydov Systems Private Limited',
+      employerTan: 'MUMM11122A',
+      employerAddressText: expect.stringContaining('MUMBAI'),
+      otherEmployerSalary: 0,
       pan: 'BYMPS1122K',
       fy: '2018-19',
       grossSalary: 310_760_000,
+      salary17_1: 310_760_000,
+      perquisites17_2: 0,
+      profits17_3: 0,
       exemptTotal: 188_193_300,
       // 2(b) 13,94,481 + 2(d) 3,00,000 retirement; 2(a) 96,000 + 2(g) 91,452 allowances.
       exemptRetirement: 169_448_100,
@@ -69,6 +82,11 @@ describe.skipIf(!existsSync(TRACES))('parseForm16 — TRACES Part B sample (AY 2
       reportedHouseProperty: 0,
       reportedOtherSources: 0,
     });
+    expect(summary.section10Items).toEqual([
+      { code: '10(5)', amount: 9_600_000 },
+      { code: '10(10)', amount: 139_448_100 },
+      { code: '10(10AA)', amount: 30_000_000 },
+    ]);
     expect(summary.deductionsOld).toEqual({ '80c': 5_613_900 });
     expect(summary.tds).toBeUndefined();
     expect(summary.salaryByQuarter).toEqual([]);

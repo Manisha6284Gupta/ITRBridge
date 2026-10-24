@@ -210,15 +210,81 @@ Whitelist = only keys with a mapping. Contract: camelCase Prefill keys map to **
 - [ ] **Step 2:** FAIL → implement contract + registry + identity plugin → PASS.
 - [ ] **Step 3:** Commit: `feat(core+sections): plugin contract, registry, identity`.
 
-### Task 14: Plugins — salary · houseProperty · otherSources (base incomes)
+### Task 14: Base incomes — salary, houseProperty, otherSources (rewritten 2026-10-23)
 
-**Files:** `src/sections/{salary,houseProperty,otherSources}/` (index.ts + rules.ts each), mirrored tests.
+**Founder directives (2026-10-23):** extraction-first (upload -> extract -> user confirms; **no AI in v1**);
+multiple Form 16s allowed; both regime returns built side by side (user chooses; Task 24); per-employer/per-row
+detail AND combined totals. "Form 12" in the founder's list = **Form 12BB/124** employee declaration (official
+Form 12 is a statutory authority form, not a taxpayer document). Documents: Form 16, Form 12BB/124, AIS
+(PDF/JSON/CSV), bank/FD/home-loan interest certificates; rent receipts/images fall back to manual entry in v1
+(no OCR/AI).
 
-**Interfaces (per-form schemaRefs from the arch §5 matrix):** salary — ITR-1/4: salary block inside `ITR1_IncomeDeductions`/`IncomeDeductions` + `TDSonSalaries` rows + `ScheduleEA10_13A` HRA worksheet; ITR-2/3: `ScheduleS` + `ScheduleTDS1`. houseProperty — ITR-1/4: HP block in the same defs; ITR-2/3: `ScheduleHP`. otherSources — ITR-1/4: OS block; ITR-2/3: `ScheduleOS` (+ 111A pass-through from `specialPlus`). Every map() returns `sectionTotals { head, grossThisSection }`; unmapped fragment keys → `leftovers[]` (loud). salary `rules.ts` owns: TDS-per-employer ≤ salary head; salary-TDS cross-check (Form 16 TDS vs `TDSonSalaries`/`ScheduleTDS1` rows).
+Split into three sequenced sub-tasks; each: tests first -> implement -> green -> single-purpose commit -> review.
 
-- [ ] **Step 1:** Tests: per-form fill table (4 forms × 3 plugins) from frozen fragment fixtures; TDS rows from Task 10's `Form16Summary`; leftovers loud.
-- [ ] **Step 2:** FAIL → implement three plugins → PASS.
-- [ ] **Step 3:** Commit: `feat(sections): salary / houseProperty / otherSources (per-form defs)`.
+#### Task 14A — Contract + salary end-to-end
+
+**Files:** `src/sections/_contract.ts`, `src/core/registry.ts`, `src/modules/types/index.ts`,
+`src/modules/parsers/form16.ts`, `src/core/form16Set.ts` (multi-employer aggregation),
+`src/sections/salary/{index,rules}.ts`, mirrored tests. Reuse the two real Form 16 fixtures; never generate
+Form 16 PDFs.
+
+**Interfaces:**
+- `map(form, income, into, ctx: { regime: 'old' | 'new' })` — ctx required, no default; `registry.apply`
+  threads it. Task 24 builds one side per regime; its recommendation is advisory only.
+- `Form16Summary` gains employer TAN + address, nature of employment (when printed), salary 1(a)/(b)/(c), and
+  per-code section-10 amounts. Parser extracts; anything absent is a loud leftover, never guessed.
+- `Fragments.form16?: Form16Summary[]` — multiple employers; `aggregateForm16` sums heads/TDS, detects
+  duplicate certificates, and cross-checks 1(e). Separate per-employer rows + combined totals are both required.
+- Salary plugin: ITR-1/4 salary block + `TDSonSalaries` rows; ITR-2/3 `ScheduleS` rows + `ScheduleTDS1`;
+  one row per employer + totals; both regimes. 16(ia) standard deduction from the regime (75k new / 50k old,
+  capped); exempt allowances + professional tax old-only. HRA worksheet is 14B.
+- Regime declaration: ITR-1/2 `OptOutNewTaxRegime` from ctx; ITR-3/4 Form10-IEA fields are user facts
+  (**D23**) — carrier + confirmation, no default.
+
+- [ ] **Step 1:** Tests: parser extracts employer identity + salary split from both real PDFs; two-summary
+  aggregation (same FY) yields per-employer and combined rows; both regimes; missing TAN/address -> leftover;
+  duplicate/1(e) warnings; salary rules (TDS per employer; cross-check).
+- [ ] **Step 2:** FAIL -> implement -> PASS.
+- [ ] **Step 3:** Commit: `feat(sections): salary intake + per-employer rows (both regimes)`.
+
+#### Task 14B — House property + Form 12BB/124
+
+**Files:** `src/modules/parsers/form12bb.ts` (HRA/home-loan/80C declaration; deterministic PDF text),
+`src/core/houseProperty.ts` (raw rows -> old/new net pair; D3 warning),
+`src/sections/houseProperty/{index,rules}.ts`, mirrored tests, real sample fixtures
+(+ README URLs/hashes; mask PII).
+
+**Interfaces:** `HousePropertyFrag` (per property: let-out/self-occupied/deemed, address, 100% share only in
+v1, rent received, municipal taxes, rent not realized, arrears, loan rows with lender/account/date/amounts/
+interest); `HraFrag` from Form 12BB (metro/non-metro, HRA received, rent paid, basic+DA via `basicPlusDa`).
+Normalizer mirrors the oracle's `{type, rent_received, municipal_taxes, interest_paid}` model; entries outside
+that model (co-ownership, multi-loan detail) are refused loudly (**D24**). HRA worksheet: ITR-1/4
+`ScheduleEA10_13A`; ITR-2/3 `ScheduleS.Section10_13A`; compute for cross-check only, never override the
+Form 16 printed 2(e) (no oracle — **D25**). HP plugin: property rows + `TotalIncomeChargeableUnHP` (schedule)
+both regimes; core summaries owns the income-block total.
+
+- [ ] **Step 1:** Tests: Form 12BB extraction; HP normalizer vs golden `house_property_*` cases both regimes;
+  HRA worksheet both form families + cross-check warning; missing/refused detail loud; per-form fill.
+- [ ] **Step 2:** Implement -> PASS. **Step 3:** Commit:
+  `feat(sections): house property + Form 12BB intake (both regimes)`.
+
+#### Task 14C — Other income (AIS + bank/FD)
+
+**Files:** `src/modules/parsers/ais.ts` (PDF/CSV/decrypted JSON), `src/modules/parsers/bankInterest.ts`
+(bank/FD certificate text; per-bank patterns, user confirmation), `src/core/otherSources.ts`,
+`src/sections/otherSources/{index,rules}.ts`, mirrored tests, real samples
+(+ README URLs/hashes; mask PII).
+
+**Interfaces:** `OtherSourcesFrag` nature-coded rows (`SAV`, `IFD`, `DIV`, `OTH`, family pension...).
+AIS/bank/FD extraction yields draft rows; user confirms/edits. Normalizer sums `dividend` + `otherIncome` and
+derives the `80tta_ttb` split (D10). OS plugin: ITR-1/4 nature rows; ITR-2/3
+`IncOthThanOwnRaceHorse` aggregates; totals both regimes. Bank layouts without a matching pattern fall back to
+manual entry (no AI in v1 — **D26**).
+
+- [ ] **Step 1:** Tests: AIS extraction (available format); bank/FD sample extraction + confirmation leftovers;
+  normalizer totals/80TTA-TTB; per-form fill both regimes.
+- [ ] **Step 2:** Implement -> PASS. **Step 3:** Commit:
+  `feat(sections): other income + AIS/bank intake (both regimes)`.
 
 ### Task 15: Plugin — deductions (chapter VIA)
 
@@ -309,6 +375,13 @@ Whitelist = only keys with a mapping. Contract: camelCase Prefill keys map to **
 **Files:** Create `src/core/orchestrator.ts`, `src/core/form16Income.ts`, `src/core/sourceReconciliation.ts`, `test/core/e2e.test.ts`, `test/core/form16Income.test.ts`, `test/core/sourceReconciliation.test.ts`, `test/fixtures/e2e/` (broker xlsx + prefill.json + form16.pdf per form scenario; the prefill sample follows Task 11's official-key-map fixture rule).
 
 **Interfaces:** `type LayerResult = { pass: boolean; errors: string[] }`; `type SourceAlert = { path: string; used: { source: string; value: string | number }; other: { source: string; value: string | number } }`; `mapForm16Income(summary: Form16Summary): { income: Partial<NormalizedIncome>; reported: { houseProperty?: number; otherSources?: number }; warnings: string[] }` — **the Form 16 → contract bridge (added 2026-10-23; it had no owner before)**: `salary = grossSalary − exemptRetirement` (an unreadable exemption split throws `IncomeError('FORM16_UNUSABLE')` — the `income.ts` code union gains that member), `salaryExemptAllowances`, `professionalTax`, `employerNps`, `deductionsOld` (zero entries dropped), and the 7(a)/7(b) numbers surfaced as `reported`. **Salary TDS is NOT emitted here** — Task 14's salary plugin owns `TDSonSalaries`/`ScheduleTDS1` from `Form16Summary`; putting it also into `TaxPaymentsFrag` would credit it twice in Task 20's `TaxesPaid`. **Line-7 policy (register D11):** `reported` is NEVER auto-added to the assembled income — the HP head requires the `houseProperty`/`housePropertyNew` pair (both required by the contract; one 7(a) net figure cannot derive them, and 7(a) may be a loss). The orchestrator surfaces a warning for each non-zero line ("Form 16 reports ₹X house-property / ₹Y other-sources income already offered for TDS - add it to that head if applicable"); zero means "none" and warns nothing. `compilePipeline(inputs: { form16?: ArrayBuffer; broker?: Workbook; prefill?: object; manual?: Partial<NormalizedIncome>; manualIdentity?: IdentityFrag; disqualifiers?: string[] }): Promise<{ json: object; warnings: string[]; alerts: SourceAlert[]; prefill: { unknownKeys: string[]; errors: string[] }; runs: { L1: LayerResult; L2: LayerResult[]; L3: LayerResult[]; selectedForm; regime; reasons } }>` — **every validation channel reaches the caller (architecture: output = JSON + warnings + reasons)**. **D22 (Task 13 carry-over):** `manualIdentity` must carry refund-bank `accountType`/`useForRefund`; when absent, identity reports a leftover and the refund bank block stays unfilled — never guessed. `disqualifiers` are the UI Q&A feeding Task 8's gate. Orchestrator order (locked): `mapPrefill` → `mapForm16Income` → **`reconcileSources`** → engine → gates → selectForm → dueDate (no-business → 2026-07-31, presumptive → 2026-08-31) → computeInterest → manifest → walker → plugin maps → summaries (receives interest `{a234, b234, c234}` from Task 7's output) → sanitize → L1 → L2 → L3; pinned `today` under test. A prefill `ok === false` never blocks: omissions proceed, `errors`/`unknownKeys` are returned. **Year consistency is a hard typed error, not an alert:** `form16.fy` must equal the prefill/rate-card year before any computation (two different years is a wrong-return risk). The printed 16(ia) is cross-checked against the engine's standard deduction — a warning only, distinct from D12's source-vs-source std-deduction row (do not duplicate). **Broker wiring (review 2026-10-23):** parse broker workbooks with `tableFromWorkbook` + `normalizeBroker`/`normalizeBrokerStatement`; feed `deriveTurnover` into Task 8's `fnoTurnover`/`intradayTurnover`; map only capital-gains data into the return. Actual F&O/intraday BUSINESS income is unsupported (no contract field, no oracle math) - hard-refuse with `manual_review_needed`; only 44AD/44ADA presumptive business is computable (register D17). Form 16 line 1(e) multi-employer salary is surfaced as a warning; aggregation is manual until owned (D18).
+
+**Dual-regime amendment (2026-10-23, reviewer-opined):** `compilePipeline` returns
+`forms: { old: RegimeSide; new: RegimeSide }` plus `recommended: { regime, reasonCode } | null`
+(advisory only). A `RegimeSide` carries `{ regime, form, json, reasons, totals, runs: { L1, L2, L3 }, manualReview }`.
+Gates, due date, interest and summaries run per side; regime-independent hard errors fire once before the loop.
+The old `json` / `runs.selectedForm` / `runs.regime` shape is superseded. ITR-4's required Form10-IEA answer
+is a user fact (D23), never defaulted.
 
 **Source reconciliation (register D12 — founder directives 2026-10-23):** module `src/core/sourceReconciliation.ts`: `reconcileSources(values: SourceValue[]): { alerts: SourceAlert[]; use: Array<{ path: string; source: string; value: string | number }> }` — **every field provided by more than one source is compared**, not only TDS/TCS: PAN/name/address/bank (identity requires `manualIdentity`, otherwise prefill-only fields are simply not compared), salary gross / section-10 split / professional tax / printed standard deduction, TDS + TCS (salary TDS via Form 16 vs prefill `head: 'salary'` rows; other TDS/TCS via prefill vs manual), advance + self-assessment tax, interest/dividend income, brought-forward losses, Chapter VI-A claims, and Form 16 line-7 income against manual entries. Every parsed/entered value carries its source (`prefill`, `form16`, `broker`, `manual`); agreement is exact to the paisa (identity exact). **A mismatch NEVER blocks** — it is a visible `SourceAlert` listing both values and their sources. Because completion is never blocked, the module ALSO returns the resolved `use` values (single owner of the precedence rule, resolved PER LEAF KEY so uncontested keys from a lower-precedence source survive): **manual > form16 > prefill**; manual > broker for capital-gains overlaps (alert names the broker figure); broker is the sole source for its own domain otherwise. `assembleIncome` receives only resolved values, so its conflict check never sees a source pair. **The onus for the figures stays with the user — the tool never files and never signs.** Tests: a fully matching matrix yields no alerts; each mismatch class yields one alert (never a throw) with both numbers and the used value per precedence; leaf-level resolution keeps form-16-only keys when a manual partial overlaps another key; a field present in only one source is not compared; broker-vs-manual CG produces an alert.
 
