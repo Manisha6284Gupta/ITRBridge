@@ -1,0 +1,115 @@
+// Task 17: tax payments (advance/self-assessment) and exempt agricultural
+// income. TaxPayments is ITR-1 only; every other form uses ScheduleIT.
+// Missing challan identity (BSR/serial) is a loud leftover, never a fake row.
+import type { NormalizedIncome, TaxPaymentsFrag } from '../../modules/types';
+import { toRupees } from '../../modules/money/money';
+import type { FormKey, SectionPlugin } from '../_contract';
+
+type AnyRec = Record<string, any>;
+
+const PAYMENT_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const BSR = /^[0-9]{3}[0-9A-Z]{4}$/;
+const SERIAL = /^\d{1,5}$/;
+
+const requireText = (value: string | undefined, label: string, leftovers: string[]): string | null => {
+  if (!value) {
+    leftovers.push(`Tax payment: ${label} is missing - the row was not written.`);
+    return null;
+  }
+  return value;
+};
+
+const paymentRows = (
+  rows: TaxPaymentsFrag['rows'],
+  form: FormKey,
+  formObject: AnyRec,
+  leftovers: string[],
+): number => {
+  const written: AnyRec[] = [];
+  for (const [index, row] of rows.entries()) {
+    if (row.kind !== 'advance' && row.kind !== 'selfAssessment') {
+      leftovers.push(`Tax payment ${index + 1}: unknown kind "${String(row.kind)}" - no form target.`);
+      continue;
+    }
+    const bsr = requireText(row.bsrCode, `BSR code (row ${index + 1})`, leftovers);
+    const serial = requireText(row.serial, `challan serial (row ${index + 1})`, leftovers);
+    if (bsr === null || serial === null) continue;
+    if (!BSR.test(bsr)) {
+      leftovers.push(`Tax payment ${index + 1}: BSR code "${bsr}" is not 3 digits + 4 alphanumerics.`);
+      continue;
+    }
+    if (!SERIAL.test(serial)) {
+      leftovers.push(`Tax payment ${index + 1}: challan serial "${serial}" is not 1-5 digits.`);
+      continue;
+    }
+    if (!PAYMENT_DATE.test(row.date)) {
+      leftovers.push(`Tax payment ${index + 1}: date "${row.date}" is not YYYY-MM-DD.`);
+      continue;
+    }
+    if (!Number.isSafeInteger(row.amount) || row.amount < 0) {
+      leftovers.push(`Tax payment ${index + 1}: amount is not non-negative integer paise.`);
+      continue;
+    }
+    written.push({
+      BSRCode: bsr,
+      DateDep: row.date,
+      SrlNoOfChaln: parseInt(serial, 10),
+      Amt: toRupees(row.amount),
+    });
+  }
+
+  const total = written.reduce((sum, row) => sum + row.Amt, 0);
+  const target = form === 'ITR-1' ? formObject.TaxPayments : formObject.ScheduleIT;
+  target.TaxPayment = written;
+  target.TotalTaxPayments = total;
+  return total;
+};
+
+const exemptRow = (amount: number): AnyRec => ({
+  Category: 'AGRI',
+  SubCategory: '10(1)',
+  Description: 'Agricultural income',
+  OthAmount: toRupees(amount),
+});
+
+const writeExempt = (form: FormKey, formObject: AnyRec, amount: number): void => {
+  if (amount <= 0) return;
+  if (form === 'ITR-1') {
+    const node = formObject.ITR1_IncomeDeductions.ExemptIncAgriOthUs10;
+    node.ExemptIncAgriOthUs10Dtls = [exemptRow(amount)];
+    node.ExemptIncAgriOthUs10Total = toRupees(amount);
+    return;
+  }
+  if (form === 'ITR-2' || form === 'ITR-3') {
+    const node = formObject.ScheduleEI;
+    node.GrossAgriRecpt = toRupees(amount);
+    node.ExpIncAgri = 0;
+    node.NetAgriIncOrOthrIncRule7 = toRupees(amount);
+    node.TotalExemptInc = toRupees(amount);
+    node.Others = 0;
+    node.IncNotChrgblToTax = 0;
+    return;
+  }
+  const node = formObject.TaxExmpIntIncDtls.OthersInc;
+  node.OthersIncDtls = [exemptRow(amount)];
+  node.OthersTotalTaxExe = toRupees(amount);
+};
+
+export const taxes: SectionPlugin = {
+  id: 'taxes',
+  forms: ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'],
+  schemaRef: {
+    'ITR-1': ['TaxPayments', 'ITR1_IncomeDeductions.ExemptIncAgriOthUs10'],
+    'ITR-2': ['ScheduleIT', 'ScheduleEI'],
+    'ITR-3': ['ScheduleIT', 'ScheduleEI'],
+    'ITR-4': ['ScheduleIT', 'TaxExmpIntIncDtls'],
+  },
+  map(form, income, into) {
+    const leftovers: string[] = [];
+    const target = into as AnyRec;
+    const payments = (income.fragments as { taxPayments?: TaxPaymentsFrag }).taxPayments;
+    const total = payments ? paymentRows(payments.rows, form, target, leftovers) : 0;
+    writeExempt(form, target, income.agricultural);
+    return { sectionTotals: { head: 'taxes', grossThisSection: total }, leftovers };
+  },
+};

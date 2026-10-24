@@ -371,8 +371,8 @@ skipped on the new side. The 80E golden was restored (65 total).
 
 **D19 (review 2026-10-23):** `definitions.TDSonOthThanSal` requires `TDSSection` and `DeductedYr`, which the official prefill map does not carry - source them from the user/Form 16A or keep non-salary TDS rows display-only; never fabricate.
 
-- [ ] **Step 1:** Tests: per-form variant matrix (esp. `TaxPayments` vs `ScheduleIT`); TDS3-empty assertion; a payment row with no plugin target → `leftovers[]`, not silence.
-- [ ] **Step 2:** FAIL → implement both → PASS. Commit: `feat(sections): tdsTcs + taxes plugins`.
+- [x] **Step 1:** Tests: per-form variant matrix (esp. `TaxPayments` vs `ScheduleIT`); TDS3-empty assertion; a payment row with no plugin target → `leftovers[]`, not silence.
+- [x] **Step 2:** FAIL → implement both → PASS. **Implemented 2026-10-24; 467/467 tests, `tsc --noEmit` exit 0.** Commit: `feat(sections): tdsTcs + taxes plugins`.
 
 ### Task 18: Plugin — lossoffset (CYLA/BFLA/CFL, ITR-2/3) + engine loss blame
 

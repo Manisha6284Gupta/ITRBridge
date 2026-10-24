@@ -463,6 +463,12 @@ export interface TdsTcsFrag {
     /** Amount deducted by the deductor, paise. */
     deductedAmount?: number;
     amount: number;
+    /** TDS section code from Form 16A/user — required by the TDS schedules (D19). */
+    tdsSection?: string;
+    /** Assessment-year code shown in the form (e.g. "2025" for 2025-26). */
+    deductedYear?: string;
+    /** TCS collection-year code (e.g. "2025" for 2025-26). */
+    collectedYear?: string;
     source: 'prefill' | 'manual';
   }>;
 }
@@ -486,6 +492,10 @@ export interface Fragments {
   otherSources?: OtherSourcesFrag;
   /** Broker P&L rows (Task 9); capGains classifies them, never re-parses money. */
   broker?: BrokerRow[];
+  /** Advance/self-assessment tax payment rows (Task 11 → Task 17). */
+  taxPayments?: TaxPaymentsFrag;
+  /** Non-salary TDS/TCS rows (Task 11 → Task 17). */
+  tdsTcs?: TdsTcsFrag;
   /** Itemized Chapter VI-A schedules (Task 15A/D32). */
   deductions?: DeductionsFrag;
 }

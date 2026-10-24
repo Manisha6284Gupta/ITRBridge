@@ -1,0 +1,182 @@
+// Task 17: non-salary TDS/TCS. Salary TDS belongs to Task 14. Rows that lack
+// the section/year/reference fields the form requires are loud leftovers (D19),
+// never invented. TDS3 (taxpayer-deducted) is skeleton-empty in v1.
+import type { FormKey, SectionPlugin } from '../_contract';
+import type { TdsTcsFrag } from '../../modules/types';
+import { toRupees } from '../../modules/money/money';
+
+type AnyRec = Record<string, any>;
+type Row = TdsTcsFrag['rows'][number];
+
+const need = (value: string | undefined, label: string, leftovers: string[]): string | null => {
+  if (!value) {
+    leftovers.push(`TDS/TCS: ${label} is missing - the row was not written.`);
+    return null;
+  }
+  return value;
+};
+
+const money = (value: number | undefined, label: string, leftovers: string[], required = true): number | null => {
+  if (value === undefined) {
+    if (required) leftovers.push(`TDS/TCS: ${label} is missing - the row was not written.`);
+    return null;
+  }
+  if (!Number.isSafeInteger(value) || value < 0) {
+    leftovers.push(`TDS/TCS: ${label} is not non-negative integer paise.`);
+    return null;
+  }
+  return value;
+};
+
+const writeTdsItr1 = (row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
+  const tan = need(row.deductorTan, 'deductor TAN', leftovers);
+  const name = need(row.deductorName, 'deductor name', leftovers);
+  const section = need(row.tdsSection, 'TDS section (D19)', leftovers);
+  const year = need(row.deductedYear, 'deducted year (D19)', leftovers);
+  const gross = money(row.grossAmount, 'gross amount', leftovers);
+  const amount = money(row.amount, 'TDS claimed', leftovers);
+  if (!tan || !name || !section || !year || gross === null || amount === null) return;
+  const deducted = money(row.deductedAmount, 'TDS deducted', leftovers, false) ?? amount;
+  form.TDSonOthThanSals.TDSonOthThanSal.push({
+    EmployerOrDeductorOrCollectDetl: { TAN: tan, EmployerOrDeductorOrCollecterName: name },
+    TDSSection: section,
+    AmtForTaxDeduct: toRupees(gross),
+    DeductedYr: year,
+    TotTDSOnAmtPaid: toRupees(deducted),
+    ClaimOutOfTotTDSOnAmtPaid: toRupees(amount),
+  });
+  total.value += amount;
+};
+
+const writeTdsItr4 = (row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
+  const tan = need(row.deductorTan, 'deductor TAN', leftovers);
+  const section = need(row.tdsSection, 'TDS section (D19)', leftovers);
+  const amount = money(row.amount, 'TDS claimed', leftovers);
+  if (!tan || !section || amount === null) return;
+  const deducted = money(row.deductedAmount, 'TDS deducted', leftovers, false) ?? amount;
+  const gross = money(row.grossAmount, 'gross amount', leftovers, false);
+  form.TDSonOthThanSals.TDSonOthThanSalDtls.push({
+    TANOfDeductor: tan,
+    ...(row.deductedYear ? { DeductedYr: row.deductedYear } : {}),
+    BroughtFwdTDSAmt: 0,
+    TDSDeducted: toRupees(deducted),
+    TDSSection: section,
+    TDSClaimed: toRupees(amount),
+    ...(gross === null ? {} : { GrossAmount: toRupees(gross) }),
+    TDSCreditCarriedFwd: 0,
+  });
+  total.value += amount;
+};
+
+const writeTdsItr23 = (row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
+  const tan = need(row.deductorTan, 'deductor TAN', leftovers);
+  const section = need(row.tdsSection, 'TDS section (D19)', leftovers);
+  const amount = money(row.amount, 'TDS claimed', leftovers);
+  if (!tan || !section || amount === null) return;
+  const deducted = money(row.deductedAmount, 'TDS deducted', leftovers, false) ?? amount;
+  const gross = money(row.grossAmount, 'gross amount', leftovers, false);
+  form.ScheduleTDS2.TDSOthThanSalaryDtls.push({
+    TDSCreditName: 'S',
+    TANOfDeductor: tan,
+    TDSSection: section,
+    ...(row.deductedYear ? { DeductedYr: row.deductedYear } : {}),
+    ...(gross === null ? {} : { GrossAmount: toRupees(gross) }),
+    TaxDeductCreditDtls: {
+      TaxDeductedOwnHands: toRupees(deducted),
+      ...(gross === null ? {} : { TaxDeductedIncome: toRupees(gross) }),
+      TaxDeductedTDS: toRupees(deducted),
+      TaxClaimedOwnHands: toRupees(amount),
+      ...(gross === null ? {} : { TaxClaimedIncome: toRupees(gross) }),
+      TaxClaimedTDS: toRupees(amount),
+    },
+    AmtCarriedFwd: 0,
+  });
+  total.value += amount;
+};
+
+const writeTcs = (
+  form: FormKey,
+  formObject: AnyRec,
+  row: Row,
+  leftovers: string[],
+  total: { value: number },
+): void => {
+  const tan = need(row.deductorTan, 'collector TAN', leftovers);
+  const amount = money(row.amount, 'TCS claimed', leftovers);
+  if (!tan || amount === null) return;
+  if (form === 'ITR-1' || form === 'ITR-4') {
+    const name = need(row.deductorName, 'collector name', leftovers);
+    if (!name) return;
+    if (form === 'ITR-1') {
+      const collectedYear = need(row.collectedYear, 'collection year', leftovers);
+      if (!collectedYear) return;
+      const gross = money(row.grossAmount, 'gross amount', leftovers);
+      if (gross === null) return;
+      formObject.ScheduleTCS.TCS.push({
+        EmployerOrDeductorOrCollectDetl: { TAN: tan, EmployerOrDeductorOrCollecterName: name },
+        AmtTaxCollected: toRupees(gross),
+        CollectedYr: collectedYear,
+        TotalTCS: toRupees(amount),
+        AmtTCSClaimedThisYear: toRupees(amount),
+      });
+    } else {
+      formObject.ScheduleTCS.TCS.push({
+        EmployerOrDeductorOrCollectDetl: { TAN: tan, EmployerOrDeductorOrCollecterName: name },
+        Amtfrom26AS: toRupees(amount),
+        TotalTCS: toRupees(amount),
+        AmtTCSClaimedThisYear: toRupees(amount),
+      });
+    }
+  } else {
+    formObject.ScheduleTCS.TCS.push({
+      TCSCreditOwner: '1',
+      EmployerOrDeductorOrCollectTAN: tan,
+      ...(row.collectedYear ? { DeductedYr: row.collectedYear } : {}),
+      BroughtFwdTDSAmt: 0,
+      TCSCurrFYDtls: { TCSAmtCollOwnHand: toRupees(amount), TCSAmtCollSpouseOrOthrHand: 0 },
+      TCSClaimedThisYearDtls: { TCSAmtCollOwnHand: toRupees(amount) },
+      AmtCarriedFwd: 0,
+    });
+  }
+  total.value += amount;
+};
+
+export const tdsTcs: SectionPlugin = {
+  id: 'tdsTcs',
+  forms: ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'],
+  schemaRef: {
+    'ITR-1': ['TDSonOthThanSals', 'ScheduleTCS'],
+    'ITR-2': ['ScheduleTDS2', 'ScheduleTCS'],
+    'ITR-3': ['ScheduleTDS2', 'ScheduleTCS'],
+    'ITR-4': ['TDSonOthThanSals', 'ScheduleTCS'],
+  },
+  map(form, income, into) {
+    const leftovers: string[] = [];
+    const target = into as AnyRec;
+    const rows = (income.fragments as { tdsTcs?: TdsTcsFrag }).tdsTcs?.rows ?? [];
+    const tdsTotal = { value: 0 };
+    const tcsTotal = { value: 0 };
+
+    for (const row of rows) {
+      if (row.kind === 'tds') {
+        if (row.head !== 'other') continue; // salary TDS is Task 14's row
+        if (form === 'ITR-1') writeTdsItr1(row, target, leftovers, tdsTotal);
+        else if (form === 'ITR-4') writeTdsItr4(row, target, leftovers, tdsTotal);
+        else writeTdsItr23(row, target, leftovers, tdsTotal);
+      } else {
+        writeTcs(form, target, row, leftovers, tcsTotal);
+      }
+    }
+
+    if (form === 'ITR-1' || form === 'ITR-4') {
+      target.TDSonOthThanSals.TotalTDSonOthThanSals = toRupees(tdsTotal.value);
+    } else {
+      target.ScheduleTDS2.TotalTDSonOthThanSals = toRupees(tdsTotal.value);
+    }
+    target.ScheduleTCS.TotalSchTCS = toRupees(tcsTotal.value);
+    return {
+      sectionTotals: { head: 'tdsTcs', grossThisSection: tdsTotal.value + tcsTotal.value },
+      leftovers,
+    };
+  },
+};
