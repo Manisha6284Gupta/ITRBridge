@@ -310,7 +310,7 @@ carries the tests.
 
 #### Task 15B — Engine/oracle + itemized D33 sections (split)
 
-**15B1 — oracle + engine contract + founder-reviewed goldens [implemented 2026-10-23; golden review pending]**
+**15B1 — oracle + engine contract + founder-reviewed goldens [implemented 2026-10-23; 65 goldens frozen 2026-10-23 under founder delegation]**
 **Files:** local `tax_engine.py` patch + committed diff/sha256, `src/modules/engine/{constants,compute}.ts`,
 `src/modules/types/index.ts`, `test/golden/cases.json`, tests.
 **Interfaces:** add old-regime keys `80dd`, `80u`, `80ddb`, `80ee`, `80eea`, `80eeb`, `80ggc`,
@@ -390,11 +390,27 @@ skipped on the new side. The 80E golden was restored (65 total).
 - [ ] **Step 1:** Tests: presumptive fill per form; books def list; skeleton-empty assertions for every cut def; manifest coverage (D21) across all four forms once every manifest plugin is registered.
 - [ ] **Step 2:** FAIL → implement both → PASS. Commit: `feat(sections): business plugins`.
 
+### Task 19A: s.89 salary-arrears relief (D2)
+
+**Files:** `src/modules/types/index.ts`, `src/modules/engine/compute.ts`, `scripts/build-golden.mjs`,
+`test/golden/cases.json`, mirrored tests; Task 20 writes the form field.
+
+**Interfaces:** `NormalizedIncome.relief89?: number` — the **transcribed Form 10E relief**, user-confirmed
+(never auto-computed from raw arrears in v1). Engine applies it **after cess**, capped at the pre-relief tax,
+and emits the oracle warning that Form 10E must be filed before the return. The interest stage uses the
+post-relief assessed tax for 234A/B/C (Explanation 1 to s.234B); Task 24 wires that input. Task 20 writes
+`Section89` in `ITR1_TaxComputation`/`TaxComputation` (ITR-1/4) or `TaxRelief` (ITR-2/3) from the engine result.
+Enable the existing `relief_89` golden case (currently excluded) and pin both regimes; founder reviews the new
+golden value before freeze.
+
+- [ ] Step 1: contract + oracle-pinned engine test + golden (RED). Step 2: implement -> PASS.
+  Step 3: commit `feat(engine): s.89 salary-arrears relief`.
+
 ### Task 20: Core summaries pass (single owner of shared computed blocks)
 
 **Files:** `src/core/summaries.ts`, `test/core/summaries.test.ts`, `test/core/reconciliation.test.ts`; committed `test/golden/itr1-populated.json` (first run writes; founder reviews, then frozen).
 
-**Interfaces:** `applySummaries(form, sectionTotals[], engine: { tax: TaxResult & CGResult; interest: { a234: number; b234: number; c234: number } }, skeleton): object` — writes the blocks NO plugin owns: `ITR1_IncomeDeductions`/`IncomeDeductions` head-total rows (`GrossTotIncome`, `GrossTotIncomeIncLTCG112A`, `TotalIncome`), `PartB-TI` + `PartB_TTI` (exact names — hyphen TI, underscore TTI, verified; ITR-2/3 only — no `PartB_*` defs exist in ITR-1/4, their counterparts are `TaxComputation`/`ITR1_TaxComputation`), `TaxComputation`/`ITR1_TaxComputation` incl. `IntrstPay` (fed by the interest param), and `TaxPaid` (ITR-1/4 direct form-object child; ITR-2/3 → `PartB_TTI.TaxPaid`) derived as TaxesPaid = TDS/TCS sectionTotals + `TaxPaymentsFrag` rows + interest 234A/B/C (totals computed, never typed — spec §5). Core reconciliation rules born here (never in a plugin — removal invariant #1): section sums ↔ block totals ↔ PartB ↔ engine results — paise drift re-checked against review-focus 3 (a ₹1 mismatch fails).
+**Interfaces:** `applySummaries(form, sectionTotals[], engine: { tax: TaxResult & CGResult; interest: { a234: number; b234: number; c234: number } }, skeleton): object` — writes the blocks NO plugin owns: `ITR1_IncomeDeductions`/`IncomeDeductions` head-total rows (`GrossTotIncome`, `GrossTotIncomeIncLTCG112A`, `TotalIncome`), `PartB-TI` + `PartB_TTI` (exact names — hyphen TI, underscore TTI, verified; ITR-2/3 only — no `PartB_*` defs exist in ITR-1/4, their counterparts are `TaxComputation`/`ITR1_TaxComputation`), `TaxComputation`/`ITR1_TaxComputation` incl. `IntrstPay` (fed by the interest param), and `TaxPaid` (ITR-1/4 direct form-object child; ITR-2/3 → `PartB_TTI.TaxPaid`) derived as TaxesPaid = TDS/TCS sectionTotals + `TaxPaymentsFrag` rows + interest 234A/B/C (totals computed, never typed — spec §5). Core reconciliation rules born here (never in a plugin — removal invariant #1): section sums ↔ block totals ↔ PartB ↔ engine results — paise drift re-checked against review-focus 3 (a ₹1 mismatch fails). It also writes the s.89 `Section89` field from the engine result (Task 19A).
 
 **HP income-block total (S5, Task 14B):** the houseProperty plugin writes only the property rows on
 ITR-1/4; core summaries writes `ITR1_IncomeDeductions.TotalIncomeChargeableUnHP` /

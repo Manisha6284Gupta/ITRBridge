@@ -19,3 +19,7 @@ founder reviews the generated values before the golden snapshot is frozen.
   the regeneration diff must be reviewed for anything beyond `engine_version`/new cases.
 - **Founder golden review pending before freeze.** The tier derivation (80DD/U severity; 80DDB patient
   seniority) is user-confirmed in the form/rules; the oracle caps at the statutory maximum.
+
+## 2026-10-23 — golden freeze (founder delegation)
+
+The founder delegated the golden sign-off ("you told me you have validated the real values... you still need my action?"). Mechanical validation: oracle replay 9/9 new cases, schema/validation-rule cross-check, reviewer replay; the official source register is `Docs/ITRBridge-deduction-rules-sources.md`. The 65 cases in `test/golden/cases.json` are frozen; any future movement requires a new review.
