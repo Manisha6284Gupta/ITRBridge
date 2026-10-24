@@ -10,6 +10,8 @@ import type { Fragments, NormalizedIncome } from '../../../src/modules/types';
 import { deductions } from '../../../src/sections/deductions';
 import { rules } from '../../../src/sections/deductions/rules';
 
+type AnyRec = Record<string, any>;
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const itr1Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'));
 
@@ -66,5 +68,66 @@ describe('deduction rules', () => {
     registry.apply('deductions', 'ITR-1', income(), form, { regime: 'old', age: 18 });
     form.ITR1_IncomeDeductions.DeductUndChapVIA.Section80D = 4_000_000;
     expect(claimRule.check({ ITR: { ITR1: form } })).toMatch(/exceeds the claim/i);
+  });
+});
+
+describe('deduction eligibility rules', () => {
+  const rule = (id: string) => rules.find((entry) => entry.id === id)!;
+  const json = (form: AnyRec) => ({ ITR: { ITR1: form } });
+
+  it('enforces exact 80DD/80U/80DDB tier amounts', () => {
+    const dd = rule('deductions.tier-amounts');
+    expect(dd.check(json({ Schedule80DD: { NatureOfDisability: '1', DeductionAmount: 100_000 } }))).toMatch(/75,000|75000|must be/i);
+    expect(dd.check(json({ Schedule80DD: { NatureOfDisability: '1', DeductionAmount: 75_000 } }))).toBeNull();
+    expect(dd.check(json({ Schedule80U: { NatureOfDisability: '2', DeductionAmount: 125_000 } }))).toBeNull();
+    expect(dd.check(json({
+      ITR1_IncomeDeductions: {
+        UsrDeductUndChapVIA: { Section80DDB: 100_000, Section80DDBUsrType: '1' },
+        DeductUndChapVIA: {},
+      },
+    }))).toMatch(/40,000|40000|must be/i);
+  });
+
+  it('enforces the 80EE family windows and exclusivity', () => {
+    const ee = rule('deductions.80ee-windows');
+    expect(ee.check(json({ Schedule80EE: { Schedule80EEDtls: [{ DateofLoan: '2018-01-01', TotalLoanAmt: 100_000 }] } }))).toMatch(/outside/i);
+    expect(ee.check(json({ Schedule80EE: { Schedule80EEDtls: [{ DateofLoan: '2016-06-01', TotalLoanAmt: 3_000_000 }] } }))).toBeNull();
+    expect(ee.check(json({
+      Schedule80EE: { Schedule80EEDtls: [{ DateofLoan: '2016-06-01', TotalLoanAmt: 1 }] },
+      Schedule80EEA: { Schedule80EEADtls: [{ DateofLoan: '2020-06-01', TotalLoanAmt: 1 }] },
+    }))).toMatch(/cannot both/i);
+    expect(ee.check(json({ Schedule80EEA: { PropStmpDtyVal: 5_000_000 } }))).toMatch(/45,00,000|4500000/i);
+    expect(ee.check(json({ Schedule80EEB: { Schedule80EEBDtls: [{ DateofLoan: '2024-01-01', TotalLoanAmt: 1 }] } }))).toMatch(/outside/i);
+  });
+
+  it('rejects 80GGC cash', () => {
+    const ruleGgc = rule('deductions.80ggc-cash');
+    expect(ruleGgc.check(json({ Schedule80GGC: { Schedule80GGCDetails: [{ DonationAmtCash: 1 }] } }))).toMatch(/cash/i);
+    expect(ruleGgc.check(json({ Schedule80GGC: { Schedule80GGCDetails: [{ DonationAmtCash: 0 }] } }))).toBeNull();
+  });
+
+  it('bars 80GGA when business income is present', () => {
+    const ruleGga = rule('deductions.80gga-business');
+    expect(ruleGga.check(json({
+      FilingStatus: { IncFrmBusOrProf: 'Y' },
+      ITR1_IncomeDeductions: { DeductUndChapVIA: { Section80GGA: 1 } },
+    }))).toMatch(/business/i);
+    expect(ruleGga.check(json({
+      FilingStatus: { IncFrmBusOrProf: 'N' },
+      ITR1_IncomeDeductions: { DeductUndChapVIA: { Section80GGA: 1 } },
+    }))).toBeNull();
+  });
+
+  it('rejects claiming 80DD and 80U together', () => {
+    const exclusive = rule('deductions.80dd-u-exclusive');
+    expect(exclusive.check(json({
+      ITR1_IncomeDeductions: { UsrDeductUndChapVIA: { Section80DD: 1, Section80U: 1 } },
+    }))).toMatch(/both/i);
+  });
+
+  it('enforces 80D tier caps', () => {
+    const rule80d = rule('deductions.80d-tiers');
+    expect(rule80d.check(json({ Schedule80D: { Sec80DSelfFamSrCtznHealth: { SelfAndFamily: 30_000 } } }))).toMatch(/cap/i);
+    expect(rule80d.check(json({ Schedule80D: { Sec80DSelfFamSrCtznHealth: { SelfAndFamily: 25_000 } } }))).toBeNull();
   });
 });

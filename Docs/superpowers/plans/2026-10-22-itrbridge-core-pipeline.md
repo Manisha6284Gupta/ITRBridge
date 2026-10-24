@@ -336,7 +336,7 @@ changing; **founder reviews the oracle diff and values before freeze**.
 80DD/80DDB/80U/80GGA/80GGC/80EE/EEA/EEB labels or records a loud intake gap.
 - [ ] Step 1: tests per form + details. Step 2: implement -> PASS. Step 3: commit.
 
-**15B3 — rules**
+**15B3 — rules [implemented 2026-10-23; golden review pending]**
 **Files:** `src/sections/deductions/rules.ts`, mirrored tests.
 **Interfaces:** exact tier membership + severity/UsrType consistency; 80EE loan window 1-Apr-2016–31-Mar-2017
 and ₹35L/₹50L limits; 80EEA 1-Apr-2019–31-Mar-2022 + stamp ≤₹45L + not with 80EE; 80EEB 1-Apr-2019–31-Mar-2023
