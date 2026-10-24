@@ -103,6 +103,7 @@ const cases = [
   { id: 'old_80eeb_cap', note: '80EEB above ₹1.5L: old-regime cap/warning, new-regime skip.', input: ret(salary(1_500_000), { deductions: { '80eeb': 160_000 } }) },
   { id: 'old_80ggc_uncapped', note: '80GGC political donation: 100% uncapped, old-only.', input: ret(salary(1_500_000), { deductions: { '80ggc': 100_000 } }) },
   { id: 'old_80gga_uncapped', note: '80GGA scientific-research donation: 100% uncapped, old-only.', input: ret(salary(1_500_000), { deductions: { '80gga': 100_000 } }) },
+  { id: 'old_80e_education_loan', note: 's.80E education-loan interest: old-regime deduction, new-regime loud skip (register D16).', input: ret(salary(1_200_000), { deductions: { '80e': 40_000 } }) },
   { id: 'all_new_va_deductions', note: 'All new Chapter VI-A sections at their caps: pins the new-regime skip label order.', input: ret(salary(2_000_000), { deductions: { '80dd': 125_000, '80u': 75_000, '80ddb': 40_000, '80ee': 50_000, '80eea': 150_000, '80eeb': 150_000, '80ggc': 100_000, '80gga': 100_000 } }) },
 ];
 

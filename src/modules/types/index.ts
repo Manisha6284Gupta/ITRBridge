@@ -281,8 +281,10 @@ export interface DeductionsFrag {
     parentsSenior: 'Y' | 'N' | 'P';
     eligibleAmount: number;
     selfFamilyPremium?: number;
+    selfFamilyEligible?: number;
     selfFamilyPreventive?: number;
     parentsPremium?: number;
+    parentsEligible?: number;
     parentsPreventive?: number;
   };
   section80E?: Array<{
@@ -302,8 +304,7 @@ export interface DeductionsFrag {
       addrDetail: string;
       cityOrTownOrDistrict: string;
       stateCode: string;
-      countryCode: string;
-      pinCode?: number;
+      pinCode: number;
     };
     category: '100' | '50_no_appr' | '100_appr' | '50_appr';
     donationCash: number;
@@ -313,7 +314,7 @@ export interface DeductionsFrag {
   section80DD?: {
     nature: '1' | '2';
     type: '1' | '2';
-    dependentType: '1' | '2' | '3' | '4' | '5' | '6' | '7';
+    dependentType: '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8';
     dependentPan?: string;
     dependentAadhaar?: string;
     form10IaAck?: string;
@@ -328,6 +329,7 @@ export interface DeductionsFrag {
   section80DDB?: {
     usrType: '1' | '2';
     disease: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n';
+    amount: number;
   };
   section80EE?: Array<{
     lenderType: 'B' | 'I';
@@ -378,8 +380,7 @@ export interface DeductionsFrag {
       addrDetail: string;
       cityOrTownOrDistrict: string;
       stateCode: string;
-      countryCode: string;
-      pinCode?: number;
+      pinCode: number;
     };
     donationCash: number;
     donationOther: number;

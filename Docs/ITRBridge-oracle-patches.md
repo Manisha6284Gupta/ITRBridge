@@ -15,7 +15,7 @@ founder reviews the generated values before the golden snapshot is frozen.
   - New-regime skipped list and names: add the eight keys in the engine's order.
 - Generated golden cases: `old_80dd_cap`, `old_80u_cap`, `old_80ddb_cap`, `old_80ee_cap`,
   `old_80eea_cap`, `old_80eeb_cap`, `old_80ggc_uncapped`, `old_80gga_uncapped`,
-  `all_new_va_deductions` (64 total cases). Existing cases changed only if the oracle changes their output;
+  `all_new_va_deductions` (65 total cases). Existing cases changed only if the oracle changes their output;
   the regeneration diff must be reviewed for anything beyond `engine_version`/new cases.
 - **Founder golden review pending before freeze.** The tier derivation (80DD/U severity; 80DDB patient
   seniority) is user-confirmed in the form/rules; the oracle caps at the statutory maximum.

@@ -118,13 +118,6 @@ describe('deduction eligibility rules', () => {
     }))).toBeNull();
   });
 
-  it('rejects claiming 80DD and 80U together', () => {
-    const exclusive = rule('deductions.80dd-u-exclusive');
-    expect(exclusive.check(json({
-      ITR1_IncomeDeductions: { UsrDeductUndChapVIA: { Section80DD: 1, Section80U: 1 } },
-    }))).toMatch(/both/i);
-  });
-
   it('enforces 80D tier caps', () => {
     const rule80d = rule('deductions.80d-tiers');
     expect(rule80d.check(json({ Schedule80D: { Sec80DSelfFamSrCtznHealth: { SelfAndFamily: 30_000 } } }))).toMatch(/cap/i);

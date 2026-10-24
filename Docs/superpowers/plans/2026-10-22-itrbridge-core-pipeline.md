@@ -341,8 +341,14 @@ changing; **founder reviews the oracle diff and values before freeze**.
 **Interfaces:** exact tier membership + severity/UsrType consistency; 80EE loan window 1-Apr-2016–31-Mar-2017
 and ₹35L/₹50L limits; 80EEA 1-Apr-2019–31-Mar-2022 + stamp ≤₹45L + not with 80EE; 80EEB 1-Apr-2019–31-Mar-2023
 + EV; 80GGC cash never eligible; 80GGA barred when GTI includes PGBP and cash eligibility unresolved
-(**D34**: v1 excludes cash with a warning); 80DD/80U not both for the same person.
+(**D34**: v1 excludes cash with a warning); 80DD (dependent) and 80U (self) may both be claimed when the facts support both.
 - [ ] Step 1: rule tests positive/negative. Step 2: implement -> PASS. Step 3: commit.
+
+**Review corrections (2026-10-23):** 80D writes premiums to `HealthInsPrem*` and eligible amounts to
+`SelfAndFamily*`/`Parents*` by senior flag; 80DDB carries the actual paid amount and is capped (not a flat
+tier); 80G/80GGA require PIN on all forms; ITR-3 80GGC requires party name/PAN; ITR-3 rollups group Part B
+(80C..80GGC), Part C (80IA..80RRB) and Part C-A/D (80TTA/80TTB/80U/AnyOth); old-regime detail schedules are
+skipped on the new side. The 80E golden was restored (65 total).
 
 ### Task 16: Plugin — capGains (all four forms)
 

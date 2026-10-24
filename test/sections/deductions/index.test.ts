@@ -109,7 +109,6 @@ describe('deductions.map — ITR-1 family', () => {
                 addrDetail: '1 Charity Road',
                 cityOrTownOrDistrict: 'PUNE',
                 stateCode: '19',
-                countryCode: '91',
                 pinCode: 411001,
               },
               category: '100',
@@ -174,6 +173,30 @@ describe('deductions.map — ITR-1 family', () => {
     expect(result.leftovers.some((entry) => /detail schedules/i.test(entry))).toBe(true);
   });
 
+  it('does not write old-regime detail schedules on the new side', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        deductionsOld: { '80c': 20_000_000, '80dd': 12_500_000 },
+        employerNps: 1_000_000,
+        fragments: {
+          deductions: {
+            section80C: [{ identificationNo: 'ELSS-1', amount: 20_000_000 }],
+            section80DD: { nature: '2', type: '1', dependentType: '1' },
+          },
+        },
+      },
+      form,
+      { regime: 'new', age: 18 },
+    );
+    expect(form.Schedule80C.TotalAmt).toBe(0);
+    expect(form.Schedule80DD.DeductionAmount).toBe(0);
+    expect(form.ITR1_IncomeDeductions.DeductUndChapVIA.Section80C).toBe(0);
+  });
+
   it('writes the D33 detail schedules and ITR-3 rollups without inventing amounts', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     const result = registry.apply(
@@ -197,7 +220,7 @@ describe('deductions.map — ITR-1 family', () => {
           deductions: {
             section80DD: { nature: '2', type: '1', dependentType: '1' },
             section80U: { nature: '1', type: '2' },
-            section80DDB: { usrType: '2', disease: 'a' },
+            section80DDB: { usrType: '2', disease: 'a', amount: 10_000_000 },
             section80EE: [
               { lenderType: 'B', lenderName: 'HDFC', accountNo: 'EE1', date: '2016-06-01', totalLoan: 3_000_000_00, outstanding: 2_000_000_00, interest: 5_000_000 },
             ],
@@ -218,7 +241,7 @@ describe('deductions.map — ITR-1 family', () => {
                 relevantClause: '80GGA2a',
                 doneeName: 'SCIENCE TRUST',
                 doneePan: 'ABCDE1234F',
-                address: { addrDetail: '1 Lab Road', cityOrTownOrDistrict: 'PUNE', stateCode: '19', countryCode: '91', pinCode: 411001 },
+                address: { addrDetail: '1 Lab Road', cityOrTownOrDistrict: 'PUNE', stateCode: '19', pinCode: 411001 },
                 donationCash: 0,
                 donationOther: 5_000_000,
                 eligible: 5_000_000,
@@ -283,9 +306,66 @@ describe('deductions.map — ITR-2 family', () => {
     const form = formRoot(itr3Schema, 'ITR-3');
     registry.apply('deductions', 'ITR-3', income(), form, { regime: 'old', age: 18 });
     const via = form.ScheduleVIA;
-    expect(via.UsrDeductUndChapVIA.TotPartBchapterVIA).toBe(toRupees(48_200_000));
+    expect(via.UsrDeductUndChapVIA.TotPartBchapterVIA).toBe(toRupees(47_000_000));
     expect(via.UsrDeductUndChapVIA.TotPartCchapterVIA).toBe(0);
-    expect(via.UsrDeductUndChapVIA.TotPartCAandDchapterVIA).toBe(0);
-    expect(via.DeductUndChapVIA.TotPartBchapterVIA).toBe(toRupees(39_000_000));
+    expect(via.UsrDeductUndChapVIA.TotPartCAandDchapterVIA).toBe(toRupees(1_200_000));
+    expect(via.DeductUndChapVIA.TotPartBchapterVIA).toBe(toRupees(38_000_000));
+    expect(via.DeductUndChapVIA.TotPartCAandDchapterVIA).toBe(toRupees(1_000_000));
+  });
+
+  it('skips ITR-3 80GGC rows without the required party name/PAN', () => {
+    const form = formRoot(itr3Schema, 'ITR-3');
+    const result = registry.apply(
+      'deductions',
+      'ITR-3',
+      {
+        ...income(),
+        deductionsOld: { '80ggc': 4_000_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+        fragments: {
+          deductions: {
+            section80GGC: [{ donationDate: '2025-06-01', donationCash: 0, donationOther: 4_000_000, eligible: 4_000_000 }],
+          },
+        },
+      },
+      form,
+      { regime: 'old', age: 18 },
+    );
+    expect(result.leftovers.some((entry) => /party/i.test(entry))).toBe(true);
+    expect(form.Schedule80GGC.Schedule80GGCDetails).toEqual([]);
+  });
+
+  it('excludes 80GGA cash from the eligible amount', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        deductionsOld: { '80gga': 5_000_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+        fragments: {
+          deductions: {
+            section80GGA: [
+              {
+                relevantClause: '80GGA2a',
+                doneeName: 'SCIENCE TRUST',
+                doneePan: 'ABCDE1234F',
+                address: { addrDetail: '1 Lab Road', cityOrTownOrDistrict: 'PUNE', stateCode: '19', pinCode: 411001 },
+                donationCash: 1_000_000,
+                donationOther: 4_000_000,
+                eligible: 5_000_000,
+              },
+            ],
+          },
+        },
+      },
+      form,
+      { regime: 'old', age: 18 },
+    );
+    expect(form.Schedule80GGA.TotalEligibleDonationAmt80GGA).toBe(toRupees(4_000_000));
+    expect(result.leftovers.some((entry) => /cash/i.test(entry))).toBe(true);
   });
 });

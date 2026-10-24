@@ -1,6 +1,24 @@
 // Task 15: Chapter VI-A rules — statutory caps, total reconciliation, and
 // allowed <= claimed. Uses the aggregate block only (detail schedules D32).
 import type { Rule } from '../_contract';
+import { toRupees } from '../../modules/money/money';
+import {
+  CAP_80C,
+  CAP_80CCD_1B,
+  CAP_80D,
+  CAP_80DD,
+  CAP_80DDB,
+  CAP_80EE,
+  CAP_80EEA,
+  CAP_80EEB,
+  CAP_80GG,
+  CAP_80TTA,
+  CAP_80TTB,
+  CAP_80U,
+  DEDUCTION_80D,
+  DEDUCTION_LOAN_LIMITS,
+  DEDUCTION_TIERS,
+} from '../../modules/engine/constants';
 
 type AnyRec = Record<string, any>;
 
@@ -28,21 +46,20 @@ const SECTION_FIELDS = [
 ] as const;
 
 const CAPS: Partial<Record<(typeof SECTION_FIELDS)[number], number>> = {
-  Section80C: 150_000,
-  Section80CCC: 150_000,
-  Section80CCDEmployeeOrSE: 150_000,
-  Section80CCD1B: 50_000,
-  Section80D: 100_000,
-  Section80DD: 125_000,
-  Section80DDB: 100_000,
-  Section80EE: 50_000,
-  Section80EEA: 150_000,
-  Section80EEB: 150_000,
-  Section80GG: 60_000,
-  Section80U: 125_000,
-  Section80TTA: 10_000,
-  Section80TTB: 50_000,
-  AnyOthSec80CCH: 288_000,
+  Section80C: toRupees(CAP_80C),
+  Section80CCC: toRupees(CAP_80C),
+  Section80CCDEmployeeOrSE: toRupees(CAP_80C),
+  Section80CCD1B: toRupees(CAP_80CCD_1B),
+  Section80D: toRupees(CAP_80D),
+  Section80DD: toRupees(CAP_80DD),
+  Section80DDB: toRupees(CAP_80DDB),
+  Section80EE: toRupees(CAP_80EE),
+  Section80EEA: toRupees(CAP_80EEA),
+  Section80EEB: toRupees(CAP_80EEB),
+  Section80GG: toRupees(CAP_80GG),
+  Section80U: toRupees(CAP_80U),
+  Section80TTA: toRupees(CAP_80TTA),
+  Section80TTB: toRupees(CAP_80TTB),
 };
 
 const rowFor = (json: object): AnyRec | null => {
@@ -109,7 +126,9 @@ export const rules: Rule[] = [
         if (!schedule) continue;
         const nature = schedule.NatureOfDisability;
         const amount = schedule.DeductionAmount;
-        const expected = nature === '2' ? 125_000 : 75_000;
+        const expected = toRupees(
+          nature === '2' ? DEDUCTION_TIERS[prefix === '80DD' ? '80dd' : '80u'].severe : DEDUCTION_TIERS[prefix === '80DD' ? '80dd' : '80u'].normal,
+        );
         if (nature !== '1' && nature !== '2') {
           return `Deductions: ${prefix} NatureOfDisability must be 1 or 2.`;
         }
@@ -120,12 +139,15 @@ export const rules: Rule[] = [
       const block = rowFor(json);
       const usr = block?.UsrDeductUndChapVIA as AnyRec | undefined;
       if (usr && (usr.Section80DDB ?? 0) > 0) {
-        const expected = usr.Section80DDBUsrType === '2' ? 100_000 : 40_000;
         if (usr.Section80DDBUsrType !== '1' && usr.Section80DDBUsrType !== '2') {
           return 'Deductions: 80DDB Section80DDBUsrType must be 1 or 2.';
         }
-        if (usr.Section80DDB !== expected) {
-          return `Deductions: 80DDB must be ${expected} for patient type ${usr.Section80DDBUsrType}.`;
+        const cap = toRupees(
+          usr.Section80DDBUsrType === '2' ? DEDUCTION_TIERS['80ddb'].senior : DEDUCTION_TIERS['80ddb'].normal,
+        );
+        const allowed = block?.DeductUndChapVIA?.Section80DDB ?? 0;
+        if (allowed !== Math.min(usr.Section80DDB, cap)) {
+          return `Deductions: 80DDB allowed (${allowed}) must equal min(claim, ₹${cap}).`;
         }
       }
       return null;
@@ -143,9 +165,9 @@ export const rules: Rule[] = [
         return 'Deductions: 80EE and 80EEA cannot both be claimed.';
       }
       for (const [label, rows, start, end, cap] of [
-        ['80EE', ee, '2016-04-01', '2017-03-31', 3_500_000],
-        ['80EEA', eea, '2019-04-01', '2022-03-31', null],
-        ['80EEB', eeb, '2019-04-01', '2023-03-31', null],
+        ['80EE', ee, DEDUCTION_LOAN_LIMITS['80ee'].start, DEDUCTION_LOAN_LIMITS['80ee'].end, DEDUCTION_LOAN_LIMITS['80ee'].loanCap],
+        ['80EEA', eea, DEDUCTION_LOAN_LIMITS['80eea'].start, DEDUCTION_LOAN_LIMITS['80eea'].end, null],
+        ['80EEB', eeb, DEDUCTION_LOAN_LIMITS['80eeb'].start, DEDUCTION_LOAN_LIMITS['80eeb'].end, null],
       ] as const) {
         for (const row of rows ?? []) {
           if (typeof row.DateofLoan !== 'string' || row.DateofLoan < start || row.DateofLoan > end) {
@@ -157,7 +179,7 @@ export const rules: Rule[] = [
         }
       }
       const stamp = form.Schedule80EEA?.PropStmpDtyVal;
-      if (typeof stamp === 'number' && stamp > 4_500_000) {
+      if (typeof stamp === 'number' && stamp > toRupees(DEDUCTION_LOAN_LIMITS['80eea'].stampCap)) {
         return 'Deductions: 80EEA stamp-duty value exceeds ₹45,00,000.';
       }
       return null;
@@ -186,14 +208,16 @@ export const rules: Rule[] = [
     },
   },
   {
-    id: 'deductions.80dd-u-exclusive',
+    id: 'deductions.80gga-cash',
     check(json) {
-      const block = rowFor(json);
-      const usr = block?.UsrDeductUndChapVIA as AnyRec | undefined;
-      if (!usr) return null;
-      return (usr.Section80DD ?? 0) > 0 && (usr.Section80U ?? 0) > 0
-        ? 'Deductions: 80DD and 80U cannot both be claimed for the same person.'
-        : null;
+      const form = formFor(json);
+      const rows = form?.Schedule80GGA?.DonationDtlsSciRsrchRuralDev as AnyRec[] | undefined;
+      for (const row of rows ?? []) {
+        if ((row.EligibleDonationAmt ?? 0) > (row.DonationAmtOtherMode ?? 0)) {
+          return 'Deductions: 80GGA eligible amount cannot include cash; cap it to the non-cash donation.';
+        }
+      }
+      return null;
     },
   },
   {
@@ -203,15 +227,15 @@ export const rules: Rule[] = [
       const health = form?.Schedule80D?.Sec80DSelfFamSrCtznHealth as AnyRec | undefined;
       if (!health) return null;
       const checks: Array<[string, number]> = [
-        ['SelfAndFamily', 25_000],
-        ['SelfAndFamilySeniorCitizen', 50_000],
-        ['PrevHlthChckUpSlfFam', 5_000],
-        ['PrevHlthChckUpSlfFamSrCtzn', 5_000],
-        ['Parents', 25_000],
-        ['ParentsSeniorCitizen', 50_000],
-        ['PrevHlthChckUpParents', 5_000],
-        ['PrevHlthChckUpParentsSrCtzn', 5_000],
-        ['EligibleAmountOfDedn', 100_000],
+        ['SelfAndFamily', toRupees(DEDUCTION_80D.selfNormal)],
+        ['SelfAndFamilySeniorCitizen', toRupees(DEDUCTION_80D.selfSenior)],
+        ['PrevHlthChckUpSlfFam', toRupees(DEDUCTION_80D.preventive)],
+        ['PrevHlthChckUpSlfFamSrCtzn', toRupees(DEDUCTION_80D.preventive)],
+        ['Parents', toRupees(DEDUCTION_80D.parentsNormal)],
+        ['ParentsSeniorCitizen', toRupees(DEDUCTION_80D.parentsSenior)],
+        ['PrevHlthChckUpParents', toRupees(DEDUCTION_80D.preventive)],
+        ['PrevHlthChckUpParentsSrCtzn', toRupees(DEDUCTION_80D.preventive)],
+        ['EligibleAmountOfDedn', toRupees(DEDUCTION_80D.eligibleCap)],
       ];
       for (const [field, cap] of checks) {
         if (typeof health[field] === 'number' && health[field] > cap) {

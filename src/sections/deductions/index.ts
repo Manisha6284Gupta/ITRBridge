@@ -1,7 +1,7 @@
 // Task 15: deductions plugin. Writes the aggregate Chapter VI-A block for
 // the engine-supported keys, both regime sides. Itemized 80* schedules and
 // unsupported sections are D32/D33: loud leftovers, never fabricated rows.
-import { CAP_80EE, CAP_80EEA, CAP_80EEB } from '../../modules/engine/constants';
+import { CAP_80EE, CAP_80EEA, CAP_80EEB, DEDUCTION_TIERS } from '../../modules/engine/constants';
 import { normalizeDeductions } from '../../core/deductions';
 import { toRupees } from '../../modules/money/money';
 import type { DeductionsFrag } from '../../modules/types';
@@ -61,6 +61,9 @@ const writeDetails = (
     const schedule = formObject.Schedule80C;
     schedule.Schedule80CDtls = rows;
     schedule.TotalAmt = toRupees(total);
+    if (total > claims.Section80C) {
+      leftovers.push(`80C detail (${total} paise) exceeds the aggregate claim (${claims.Section80C} paise) - confirm.`);
+    }
   }
 
   if (details.section80D) {
@@ -69,10 +72,26 @@ const writeDetails = (
     target.SeniorCitizenFlag = d.seniorSelfFamily;
     target.ParentsSeniorCitizenFlag = d.parentsSenior;
     target.EligibleAmountOfDedn = toRupees(d.eligibleAmount);
-    if (d.selfFamilyPremium !== undefined) target.SelfAndFamily = toRupees(d.selfFamilyPremium);
-    if (d.selfFamilyPreventive !== undefined) target.PrevHlthChckUpSlfFam = toRupees(d.selfFamilyPreventive);
-    if (d.parentsPremium !== undefined) target.Parents = toRupees(d.parentsPremium);
-    if (d.parentsPreventive !== undefined) target.PrevHlthChckUpParents = toRupees(d.parentsPreventive);
+    const selfSenior = d.seniorSelfFamily === 'Y';
+    const parentsSenior = d.parentsSenior === 'Y';
+    if (d.selfFamilyPremium !== undefined) {
+      target[selfSenior ? 'HlthInsPremSlfFamSrCtzn' : 'HealthInsPremSlfFam'] = toRupees(d.selfFamilyPremium);
+    }
+    if (d.selfFamilyEligible !== undefined) {
+      target[selfSenior ? 'SelfAndFamilySeniorCitizen' : 'SelfAndFamily'] = toRupees(d.selfFamilyEligible);
+    }
+    if (d.selfFamilyPreventive !== undefined) {
+      target[selfSenior ? 'PrevHlthChckUpSlfFamSrCtzn' : 'PrevHlthChckUpSlfFam'] = toRupees(d.selfFamilyPreventive);
+    }
+    if (d.parentsPremium !== undefined) {
+      target[parentsSenior ? 'HlthInsPremParentsSrCtzn' : 'HlthInsPremParents'] = toRupees(d.parentsPremium);
+    }
+    if (d.parentsEligible !== undefined) {
+      target[parentsSenior ? 'ParentsSeniorCitizen' : 'Parents'] = toRupees(d.parentsEligible);
+    }
+    if (d.parentsPreventive !== undefined) {
+      target[parentsSenior ? 'PrevHlthChckUpParentsSrCtzn' : 'PrevHlthChckUpParents'] = toRupees(d.parentsPreventive);
+    }
     if (d.eligibleAmount !== claims.Section80D) {
       leftovers.push(
         `80D detail eligible amount (${d.eligibleAmount} paise) differs from the aggregate claim (${claims.Section80D} paise) - confirm.`,
@@ -122,8 +141,12 @@ const writeDetails = (
         leftovers.push(`80G donee ${index + 1}: name/PAN/address missing - row not written.`);
         return;
       }
-      if ((form === 'ITR-1' || form === 'ITR-4') && row.address.pinCode === undefined) {
-        leftovers.push(`80G donee ${index + 1}: PIN code required on this form - row not written.`);
+      if (row.eligible > row.donationCash + row.donationOther) {
+        leftovers.push(`80G donee ${index + 1}: eligible amount exceeds the donation - capped.`);
+      }
+      const eligible = Math.min(row.eligible, row.donationCash + row.donationOther);
+      if (row.address.pinCode === undefined) {
+        leftovers.push(`80G donee ${index + 1}: PIN code missing - row not written.`);
         return;
       }
       const group = groups[row.category];
@@ -131,7 +154,7 @@ const writeDetails = (
         AddrDetail: row.address.addrDetail,
         CityOrTownOrDistrict: row.address.cityOrTownOrDistrict,
         StateCode: row.address.stateCode,
-        CountryCode: row.address.countryCode,
+        PinCode: row.address.pinCode,
       };
       if (row.address.pinCode !== undefined) address.PinCode = row.address.pinCode;
       const detail: AnyRec = {
@@ -141,13 +164,13 @@ const writeDetails = (
         DonationAmtCash: toRupees(row.donationCash),
         DonationAmtOtherMode: toRupees(row.donationOther),
         DonationAmt: toRupees(row.donationCash + row.donationOther),
-        EligibleDonationAmt: toRupees(row.eligible),
+        EligibleDonationAmt: toRupees(eligible),
       };
       if (row.arn) detail.ArnNbr = row.arn;
       group.rows.push(detail);
       group.cash += row.donationCash;
       group.other += row.donationOther;
-      group.eligible += row.eligible;
+      group.eligible += eligible;
     });
     const schedule = formObject.Schedule80G;
     const writeGroup = (key: string, node: AnyRec, cashKey: string, otherKey: string, totalKey: string, eligibleKey: string): void => {
@@ -179,7 +202,7 @@ const writeDetails = (
 
   if (details.section80DD) {
     const dd = details.section80DD;
-    const amount = dd.nature === '2' ? 12_500_000 : 7_500_000;
+    const amount = dd.nature === '2' ? DEDUCTION_TIERS['80dd'].severe : DEDUCTION_TIERS['80dd'].normal;
     const schedule = formObject.Schedule80DD;
     schedule.NatureOfDisability = dd.nature;
     schedule.TypeOfDisability = dd.type;
@@ -198,7 +221,7 @@ const writeDetails = (
 
   if (details.section80U) {
     const u = details.section80U;
-    const amount = u.nature === '2' ? 12_500_000 : 7_500_000;
+    const amount = u.nature === '2' ? DEDUCTION_TIERS['80u'].severe : DEDUCTION_TIERS['80u'].normal;
     const schedule = formObject.Schedule80U;
     schedule.NatureOfDisability = u.nature;
     schedule.TypeOfDisability = u.type;
@@ -214,17 +237,17 @@ const writeDetails = (
 
   if (details.section80DDB) {
     const ddb = details.section80DDB;
-    const amount = ddb.usrType === '2' ? 10_000_000 : 4_000_000;
+    const cap = ddb.usrType === '2' ? DEDUCTION_TIERS['80ddb'].senior : DEDUCTION_TIERS['80ddb'].normal;
     const block = form === 'ITR-1' || form === 'ITR-2' || form === 'ITR-3'
       ? (form === 'ITR-1' ? formObject.ITR1_IncomeDeductions : formObject.ScheduleVIA)
       : formObject.IncomeDeductions;
     const usr = block.UsrDeductUndChapVIA;
     usr.Section80DDBUsrType = ddb.usrType;
     usr.NameOfSpecDisease80DDB = ddb.disease;
-    usr.Section80DDB = toRupees(amount);
-    block.DeductUndChapVIA.Section80DDB = toRupees(Math.min(amount, 10_000_000));
-    if (amount !== claims.Section80DDB) {
-      leftovers.push(`80DDB detail derives ${amount} paise but the aggregate claim is ${claims.Section80DDB} paise - confirm.`);
+    usr.Section80DDB = toRupees(ddb.amount);
+    block.DeductUndChapVIA.Section80DDB = toRupees(Math.min(ddb.amount, cap));
+    if (Math.min(ddb.amount, cap) !== claims.Section80DDB) {
+      leftovers.push(`80DDB detail (${ddb.amount} paise, capped ${cap}) differs from the aggregate claim (${claims.Section80DDB} paise) - confirm.`);
     }
   } else if (claims.Section80DDB > 0) {
     leftovers.push('80DDB is claimed but the patient/disease detail is missing - flags not written.');
@@ -272,6 +295,9 @@ const writeDetails = (
     const { rows, total } = loanRows(details.section80EE, 'Interest80EE');
     formObject.Schedule80EE.Schedule80EEDtls = rows;
     formObject.Schedule80EE.TotalInterest80EE = toRupees(total);
+    if (total > CAP_80EE) {
+      leftovers.push(`80EE detail interest (${total} paise) exceeds the ₹50,000 cap - the allowed claim is capped.`);
+    }
     if (Math.min(total, CAP_80EE) !== claims.Section80EE) {
       leftovers.push(`80EE detail interest (${total} paise) differs from the capped aggregate claim (${claims.Section80EE} paise) - confirm.`);
     }
@@ -284,6 +310,9 @@ const writeDetails = (
     formObject.Schedule80EEA.PropStmpDtyVal = toRupees(details.section80EEA.propertyStampDutyValue);
     formObject.Schedule80EEA.Schedule80EEADtls = rows;
     formObject.Schedule80EEA.TotalInterest80EEA = toRupees(total);
+    if (total > CAP_80EEA) {
+      leftovers.push(`80EEA detail interest (${total} paise) exceeds the ₹1,50,000 cap - the allowed claim is capped.`);
+    }
     if (Math.min(total, CAP_80EEA) !== claims.Section80EEA) {
       leftovers.push(`80EEA detail interest (${total} paise) differs from the capped aggregate claim (${claims.Section80EEA} paise) - confirm.`);
     }
@@ -301,6 +330,9 @@ const writeDetails = (
     });
     formObject.Schedule80EEB.Schedule80EEBDtls = rows;
     formObject.Schedule80EEB.TotalInterest80EEB = toRupees(total);
+    if (total > CAP_80EEB) {
+      leftovers.push(`80EEB detail interest (${total} paise) exceeds the ₹1,50,000 cap - the allowed claim is capped.`);
+    }
     if (Math.min(total, CAP_80EEB) !== claims.Section80EEB) {
       leftovers.push(`80EEB detail interest (${total} paise) differs from the capped aggregate claim (${claims.Section80EEB} paise) - confirm.`);
     }
@@ -312,21 +344,29 @@ const writeDetails = (
     const rows: AnyRec[] = [];
     let cash = 0;
     let other = 0;
-    let eligible = 0;
+    let eligibleTotal = 0;
     details.section80GGC.forEach((row, index) => {
       if (!row.donationDate) {
         leftovers.push(`80GGC donation ${index + 1}: date missing - row not written.`);
         return;
       }
+      if (form === 'ITR-3' && (!row.partyName || !row.partyPan)) {
+        leftovers.push(`80GGC donation ${index + 1}: ITR-3 requires the political party name and PAN - row not written.`);
+        return;
+      }
       if (row.donationCash > 0) {
         leftovers.push(`80GGC donation ${index + 1}: cash is not eligible - excluded from the eligible amount.`);
+      }
+      const eligible = Math.min(row.eligible, row.donationOther);
+      if (eligible < row.eligible) {
+        leftovers.push(`80GGC donation ${index + 1}: eligible amount capped to the non-cash donation.`);
       }
       const mapped: AnyRec = {
         DonationDate: row.donationDate,
         DonationAmtCash: toRupees(row.donationCash),
         DonationAmtOtherMode: toRupees(row.donationOther),
         DonationAmt: toRupees(row.donationCash + row.donationOther),
-        EligibleDonationAmt: toRupees(row.eligible),
+        EligibleDonationAmt: toRupees(eligible),
       };
       if (row.partyName) mapped.PoliticalPartyName = row.partyName;
       if (row.partyPan) mapped.PoliticalPartyPAN = row.partyPan;
@@ -335,16 +375,16 @@ const writeDetails = (
       rows.push(mapped);
       cash += row.donationCash;
       other += row.donationOther;
-      eligible += row.eligible;
+      eligibleTotal += eligible;
     });
     const schedule = formObject.Schedule80GGC;
     schedule.Schedule80GGCDetails = rows;
     schedule.TotalDonationAmtCash80GGC = toRupees(cash);
     schedule.TotalDonationAmtOtherMode80GGC = toRupees(other);
     schedule.TotalDonationsUs80GGC = toRupees(cash + other);
-    schedule.TotalEligibleDonationAmt80GGC = toRupees(eligible);
-    if (eligible !== claims.Section80GGC) {
-      leftovers.push(`80GGC eligible detail (${eligible} paise) differs from the aggregate claim (${claims.Section80GGC} paise) - confirm.`);
+    schedule.TotalEligibleDonationAmt80GGC = toRupees(eligibleTotal);
+    if (eligibleTotal !== claims.Section80GGC) {
+      leftovers.push(`80GGC eligible detail (${eligibleTotal} paise) differs from the aggregate claim (${claims.Section80GGC} paise) - confirm.`);
     }
   } else if (claims.Section80GGC > 0) {
     leftovers.push('80GGC is claimed but the donation detail is missing - the 80GGC schedule is not written.');
@@ -355,15 +395,22 @@ const writeDetails = (
       const rows: AnyRec[] = [];
       let cash = 0;
       let other = 0;
-      let eligible = 0;
+      let eligibleTotal = 0;
       details.section80GGA.forEach((row, index) => {
         if (!row.doneeName || !row.doneePan || !row.address) {
           leftovers.push(`80GGA donation ${index + 1}: donee name/PAN/address missing - row not written.`);
           return;
         }
-        if (form === 'ITR-1' && row.address.pinCode === undefined) {
-          leftovers.push(`80GGA donation ${index + 1}: PIN code required on this form - row not written.`);
+        if (row.address.pinCode === undefined) {
+          leftovers.push(`80GGA donation ${index + 1}: PIN code missing - row not written.`);
           return;
+        }
+        if (row.donationCash > 0) {
+          leftovers.push(`80GGA donation ${index + 1}: cash is excluded from the eligible amount (D34).`);
+        }
+        const eligible = Math.min(row.eligible, row.donationOther);
+        if (eligible < row.eligible) {
+          leftovers.push(`80GGA donation ${index + 1}: eligible amount capped to the non-cash donation.`);
         }
         const address: AnyRec = {
           AddrDetail: row.address.addrDetail,
@@ -379,21 +426,21 @@ const writeDetails = (
           DonationAmtCash: toRupees(row.donationCash),
           DonationAmtOtherMode: toRupees(row.donationOther),
           DonationAmt: toRupees(row.donationCash + row.donationOther),
-          EligibleDonationAmt: toRupees(row.eligible),
+          EligibleDonationAmt: toRupees(eligible),
         };
         rows.push(mapped);
         cash += row.donationCash;
         other += row.donationOther;
-        eligible += row.eligible;
+        eligibleTotal += eligible;
       });
       const schedule = formObject.Schedule80GGA;
       schedule.DonationDtlsSciRsrchRuralDev = rows;
       schedule.TotalDonationAmtCash80GGA = toRupees(cash);
       schedule.TotalDonationAmtOtherMode80GGA = toRupees(other);
       schedule.TotalDonationsUs80GGA = toRupees(cash + other);
-      schedule.TotalEligibleDonationAmt80GGA = toRupees(eligible);
-      if (eligible !== claims.Section80GGA) {
-        leftovers.push(`80GGA eligible detail (${eligible} paise) differs from the aggregate claim (${claims.Section80GGA} paise) - confirm.`);
+      schedule.TotalEligibleDonationAmt80GGA = toRupees(eligibleTotal);
+      if (eligibleTotal !== claims.Section80GGA) {
+        leftovers.push(`80GGA eligible detail (${eligibleTotal} paise) differs from the aggregate claim (${claims.Section80GGA} paise) - confirm.`);
       }
     } else if (claims.Section80GGA > 0) {
       leftovers.push('80GGA is claimed but the donation detail is missing - the 80GGA schedule is not written.');
@@ -489,12 +536,28 @@ export const deductions: SectionPlugin = {
         [via.UsrDeductUndChapVIA, computed.claims],
         [via.DeductUndChapVIA, computed.allowed],
       ] as const) {
-        target.TotPartBchapterVIA = toRupees(fields.TotalChapVIADeductions);
+        const partB = fields.Section80C
+          + fields.Section80CCD1B
+          + fields.Section80CCDEmployer
+          + fields.Section80D
+          + fields.Section80DD
+          + fields.Section80DDB
+          + fields.Section80E
+          + fields.Section80EE
+          + fields.Section80EEA
+          + fields.Section80EEB
+          + fields.Section80G
+          + fields.Section80GGA
+          + fields.Section80GGC;
+        const partD = fields.Section80TTA + fields.Section80TTB + fields.Section80U;
+        target.TotPartBchapterVIA = toRupees(partB);
         target.TotPartCchapterVIA = 0;
-        target.TotPartCAandDchapterVIA = 0;
+        target.TotPartCAandDchapterVIA = toRupees(partD);
       }
     }
-    writeDetails(formObject, form, details, computed.claims, leftovers);
+    if (ctx.regime === 'old') {
+      writeDetails(formObject, form, details, computed.claims, leftovers);
+    }
 
     return {
       sectionTotals: {

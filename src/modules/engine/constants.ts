@@ -79,6 +79,7 @@ export const CAP_80TTA = 1_000_000;
 export const CAP_80TTB = 5_000_000;
 /** 80D aggregate maximum in the filing schema (₹1,00,000). Tier caps need itemized inputs (D32). */
 export const CAP_80D = 10_000_000;
+export const CAP_80GG = 6_000_000;
 /** 80DD/80U statutory maxima; the tier amount (75k/1.25L) is derived from the confirmed severity. */
 export const CAP_80DD = 12_500_000;
 export const CAP_80U = 12_500_000;
@@ -87,6 +88,29 @@ export const CAP_80DDB = 10_000_000;
 export const CAP_80EE = 5_000_000;
 export const CAP_80EEA = 15_000_000;
 export const CAP_80EEB = 15_000_000;
+
+// Chapter VI-A detail data (Task 15B). Statutory amounts/windows live here,
+// never inline in plugin/rules logic.
+export const DEDUCTION_TIERS = {
+  '80dd': { normal: 7_500_000, severe: 12_500_000 },
+  '80u': { normal: 7_500_000, severe: 12_500_000 },
+  '80ddb': { normal: 4_000_000, senior: 10_000_000 },
+} as const;
+
+export const DEDUCTION_80D = {
+  selfNormal: 2_500_000,
+  selfSenior: 5_000_000,
+  parentsNormal: 2_500_000,
+  parentsSenior: 5_000_000,
+  preventive: 500_000,
+  eligibleCap: 10_000_000,
+} as const;
+
+export const DEDUCTION_LOAN_LIMITS = {
+  '80ee': { start: '2016-04-01', end: '2017-03-31', loanCap: 3_500_000 },
+  '80eea': { start: '2019-04-01', end: '2022-03-31', stampCap: 4_500_000 },
+  '80eeb': { start: '2019-04-01', end: '2023-03-31' },
+} as const;
 
 export const CG = {
   LTCG112A_EXEMPT: 12_500_000,
