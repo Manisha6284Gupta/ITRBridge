@@ -110,6 +110,12 @@ export interface CGRow {
   sale: number;
   cost: number;
   expenses: number;
+  /** Broker detail used by the Schedule 112A / Table F writers; optional for engine-only rows. */
+  isin?: string;
+  symbol?: string;
+  qty?: string;
+  buyDate?: string;
+  sellDate?: string;
 }
 
 export interface CGResult {
@@ -476,6 +482,8 @@ export interface Fragments {
   hra?: HraFrag;
   /** Confirmed other-income rows (Task 14C). */
   otherSources?: OtherSourcesFrag;
+  /** Broker P&L rows (Task 9); capGains classifies them, never re-parses money. */
+  broker?: BrokerRow[];
   /** Itemized Chapter VI-A schedules (Task 15A/D32). */
   deductions?: DeductionsFrag;
 }

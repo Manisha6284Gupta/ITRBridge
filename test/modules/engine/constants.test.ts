@@ -109,6 +109,15 @@ describe('capital-gain rate card', () => {
       LTCG112A_BP: 1250,
       STCG111A_BP: 2000,
       LTCG112_BP: 1250,
+      LISTED_EQUITY_LONG_TERM_MONTHS: 12,
+      LTCG112A_GRANDFATHER_CUTOFF: '2018-01-31',
+      QUARTERS_AY26: [
+        { key: 'Upto15Of6', start: '2025-04-01', end: '2025-06-15' },
+        { key: 'Upto15Of9', start: '2025-06-16', end: '2025-09-15' },
+        { key: 'Up16Of9To15Of12', start: '2025-09-16', end: '2025-12-15' },
+        { key: 'Up16Of12To15Of3', start: '2025-12-16', end: '2026-03-15' },
+        { key: 'Up16Of3To31Of3', start: '2026-03-16', end: '2026-03-31' },
+      ],
     });
   });
 });

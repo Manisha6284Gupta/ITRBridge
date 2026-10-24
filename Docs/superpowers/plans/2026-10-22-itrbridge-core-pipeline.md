@@ -358,8 +358,8 @@ skipped on the new side. The 80E golden was restored (65 total).
 
 **Interfaces:** ITR-1/4 → aggregate `LTCG112A` node (`TotSaleCnsdrn` / `TotCstAcqisn` / `LongCap112A` columns — verified; the schema has NO exempt field, the ₹1,25,000 exemption is engine math — the "112A ≤ ₹1,25,000 no-loss stays ITR-1/4" headline keeps its writer); ITR-2/3 → `Schedule112A` ISIN-wise rows + `ScheduleCGFor23`; `ScheduleVDA` def exists but is v1-cut (skeleton-empty, never mapped). `classifyCG(row: BrokerRow): CGRow | { business: 'intraday'|'fno' }` — listed-equity ST → 111a; LT → 112a; other LT → 112; intraday → business (never CG); losses pass as negative nets. Plugin writes only; the math stays in Task 6's engine and must match it. **D20 (review 2026-10-23):** the utility requires quarter-wise CG accrual (Table F) to tie to BFLA; broker rows carry buy/sell dates only when the file has them - extend `CGRow` with dates at assembly or refuse Table F loudly when dates are missing.
 
-- [ ] **Step 1:** Tests: classification table (ST/LT/other/intraday/loss); aggregate-writer vs ISIN-row-writer per form; 112A boundary rides on Task 6's engine tests (no new math).
-- [ ] **Step 2:** FAIL → implement → PASS. Commit: `feat(sections): capGains plugin (+ classifier)`.
+- [x] **Step 1:** Tests: classification table (ST/LT/other/intraday/loss); aggregate-writer vs ISIN-row-writer per form; 112A boundary rides on Task 6's engine tests (no new math).
+- [x] **Step 2:** FAIL → implement → PASS. **Implemented 2026-10-24; 446/446 tests, `tsc --noEmit` exit 0.** Commit: `feat(sections): capGains plugin (+ classifier)`.
 
 ### Task 17: Plugins — tdsTcs · taxes
 
