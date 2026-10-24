@@ -12,6 +12,8 @@ export interface Rule {
 /** The regime side being built. Required: a default would silently pick a side. */
 export interface PluginContext {
   regime: 'old' | 'new';
+  /** 18/60/80 for the old-regime slabs and the 80TTA/80TTB split. */
+  age?: 18 | 60 | 80;
 }
 
 export interface SectionPlugin {

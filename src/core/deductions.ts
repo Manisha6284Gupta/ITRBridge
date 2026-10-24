@@ -1,0 +1,131 @@
+// Task 15: deduction caps for the engine-supported Chapter VI-A keys.
+// Aggregate claims only: itemized 80C/80D/80E/80G schedules and unsupported
+// sections (80DD/80U/80GGC/80GGA/80EE/EEA/EEB) have no contract/oracle fields
+// yet (D32/D33) — they are refused/warned, never fabricated.
+import {
+  CAP_80C,
+  CAP_80CCD_1B,
+  CAP_80D,
+  CAP_80TTA,
+  CAP_80TTB,
+  NPS_80CCD2_BP,
+} from '../modules/engine/constants';
+import { assertMoney } from '../modules/money/money';
+import type { NormalizedIncome } from '../modules/types';
+
+export type DeductionRegime = 'old' | 'new';
+
+export interface DeductionFieldSet {
+  Section80C: number;
+  Section80CCD1B: number;
+  Section80CCDEmployer: number;
+  Section80D: number;
+  Section80E: number;
+  Section80G: number;
+  Section80TTA: number;
+  Section80TTB: number;
+  TotalChapVIADeductions: number;
+}
+
+export interface DeductionComputation {
+  /** User claims, in form field names (paise). */
+  claims: DeductionFieldSet;
+  /** Capped / regime-allowed amounts, in form field names (paise). */
+  allowed: DeductionFieldSet;
+  warnings: string[];
+}
+
+const sum = (fields: DeductionFieldSet): number =>
+  fields.Section80C
+  + fields.Section80CCD1B
+  + fields.Section80CCDEmployer
+  + fields.Section80D
+  + fields.Section80E
+  + fields.Section80G
+  + fields.Section80TTA
+  + fields.Section80TTB;
+
+const emptyFields = (): DeductionFieldSet => ({
+  Section80C: 0,
+  Section80CCD1B: 0,
+  Section80CCDEmployer: 0,
+  Section80D: 0,
+  Section80E: 0,
+  Section80G: 0,
+  Section80TTA: 0,
+  Section80TTB: 0,
+  TotalChapVIADeductions: 0,
+});
+
+const knownKeys = new Set(['80c', '80ccd_1b', '80d', '80e', '80g', '80tta_ttb', 'other']);
+
+export function normalizeDeductions(
+  income: NormalizedIncome,
+  regime: DeductionRegime,
+  age?: 18 | 60 | 80,
+): DeductionComputation {
+  const warnings: string[] = [];
+  const claims = emptyFields();
+  const allowed = emptyFields();
+
+  const npsClaim = income.employerNps ?? 0;
+  assertMoney(npsClaim, 'employerNps');
+  let npsAllowed = npsClaim;
+  const basic = income.basicPlusDa ?? 0;
+  assertMoney(basic, 'basicPlusDa');
+  if (basic > 0 && npsClaim > 0) {
+    const cap = Math.round((basic * NPS_80CCD2_BP[regime]) / 10_000);
+    if (npsClaim > cap) {
+      warnings.push(`Employer NPS (${npsClaim} paise) capped at ${cap} paise (basic+DA limit).`);
+    }
+    npsAllowed = Math.min(npsClaim, cap);
+  }
+  claims.Section80CCDEmployer = npsClaim;
+  allowed.Section80CCDEmployer = npsAllowed;
+
+  if (regime === 'old') {
+    for (const [key, value] of Object.entries(income.deductionsOld)) {
+      assertMoney(value, `deductionsOld.${key}`);
+      if (!knownKeys.has(key)) {
+        warnings.push(`Deduction key "${key}" is not supported by the engine/form mapping - not written.`);
+      }
+    }
+    const c = income.deductionsOld['80c'] ?? 0;
+    claims.Section80C = c;
+    allowed.Section80C = Math.min(c, CAP_80C);
+
+    const ccd1b = income.deductionsOld['80ccd_1b'] ?? 0;
+    claims.Section80CCD1B = ccd1b;
+    allowed.Section80CCD1B = Math.min(ccd1b, CAP_80CCD_1B);
+
+    const d = income.deductionsOld['80d'] ?? 0;
+    claims.Section80D = d;
+    allowed.Section80D = Math.min(d, CAP_80D);
+
+    claims.Section80E = income.deductionsOld['80e'] ?? 0;
+    allowed.Section80E = claims.Section80E;
+    claims.Section80G = income.deductionsOld['80g'] ?? 0;
+    allowed.Section80G = claims.Section80G;
+
+    const ttaTtb = income.deductionsOld['80tta_ttb'] ?? 0;
+    if (ttaTtb > 0) {
+      if (age === undefined) {
+        throw new Error('Deductions: age 18/60/80 is required for the 80TTA/80TTB split.');
+      }
+      if (age >= 60) {
+        claims.Section80TTB = ttaTtb;
+        allowed.Section80TTB = Math.min(ttaTtb, CAP_80TTB);
+      } else {
+        claims.Section80TTA = ttaTtb;
+        allowed.Section80TTA = Math.min(ttaTtb, CAP_80TTA);
+      }
+    }
+    if ((income.deductionsOld['other'] ?? 0) > 0) {
+      warnings.push('Generic "other" Chapter VI-A claim has no specific form field - not written; confirm the section.');
+    }
+  }
+
+  claims.TotalChapVIADeductions = sum(claims);
+  allowed.TotalChapVIADeductions = sum(allowed);
+  return { claims, allowed, warnings };
+}

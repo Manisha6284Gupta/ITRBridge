@@ -134,7 +134,7 @@ export interface SectionPlugin {
   // Entries are node paths — a def name or dotted path inside the form object (e.g. `PartB_TTI.Refund`).
   schemaRef: Partial<Record<FormKey, string[]>>;
   map(form: FormKey, income: NormalizedIncome & { fragments: Fragments },
-      into: object, ctx: { regime: 'old' | 'new' })
+      into: object, ctx: { regime: 'old' | 'new'; age?: 18 | 60 | 80 })
     : { sectionTotals: SectionTotals; leftovers: string[] };
   rules?: Rule[];                                          // scoped ONLY to this plugin's own block
 }
