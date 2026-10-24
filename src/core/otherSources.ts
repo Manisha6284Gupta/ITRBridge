@@ -1,0 +1,82 @@
+// Task 14C: other-sources normalizer (core-owned math). Sums the confirmed
+// nature-coded rows, applies the s.57(iia) family-pension deduction per regime,
+// and derives the s.80TTA/80TTB split (D10) from savings/FD interest.
+// The 80TTA/80TTB split is old-regime only; age comes from the pipeline.
+import { CAP_57IIA, CAP_80TTA, CAP_80TTB } from '../modules/engine/constants';
+import { assertMoney } from '../modules/money/money';
+import type { OtherSourcesFrag, OtherSourcesNature } from '../modules/types';
+
+export type OtherSourcesRegime = 'old' | 'new';
+
+const NATURES: ReadonlySet<OtherSourcesNature> = new Set(['SAV', 'IFD', 'TAX', 'FAP', 'DIV', 'OTH']);
+
+export interface OtherSourcesComputation {
+  rows: OtherSourcesFrag['rows'];
+  savings: number;
+  fd: number;
+  tax: number;
+  dividend: number;
+  familyPension: number;
+  other: number;
+  gross: number;
+  familyPensionDeduction: number;
+  net: number;
+  warnings: string[];
+}
+
+export function normalizeOtherSources(
+  frag: OtherSourcesFrag,
+  regime: OtherSourcesRegime,
+): OtherSourcesComputation {
+  const warnings: string[] = [];
+  const totals: Record<OtherSourcesNature, number> = { SAV: 0, IFD: 0, TAX: 0, FAP: 0, DIV: 0, OTH: 0 };
+  const seen = new Set<string>();
+
+  frag.rows.forEach((row, index) => {
+    if (!NATURES.has(row.nature)) {
+      throw new Error(`Other income row ${index + 1}: unknown nature "${row.nature}".`);
+    }
+    assertMoney(row.amount, `otherSources.rows[${index}].amount`);
+    const key = `${row.nature}|${row.amount}|${row.description ?? ''}`;
+    if (seen.has(key)) {
+      warnings.push(`Other income row ${index + 1}: duplicate ${row.nature} amount - remove one row.`);
+    }
+    seen.add(key);
+    totals[row.nature] += row.amount;
+  });
+
+  const gross = Object.values(totals).reduce((sum, value) => sum + value, 0);
+  const familyPensionDeduction = totals.FAP > 0
+    ? Math.min(Math.round(totals.FAP / 3), CAP_57IIA[regime])
+    : 0;
+  return {
+    rows: frag.rows,
+    savings: totals.SAV,
+    fd: totals.IFD,
+    tax: totals.TAX,
+    dividend: totals.DIV,
+    familyPension: totals.FAP,
+    other: totals.OTH,
+    gross,
+    familyPensionDeduction,
+    net: gross - familyPensionDeduction,
+    warnings,
+  };
+}
+
+/** s.80TTA (regular) / s.80TTB (senior) split; old regime only. */
+export function derive80TtaTtb(
+  frag: OtherSourcesFrag,
+  age: 18 | 60 | 80,
+  regime: OtherSourcesRegime,
+): { amount: number; warnings: string[] } {
+  if (regime === 'new') return { amount: 0, warnings: [] };
+  const totals = normalizeOtherSources(frag, regime);
+  const amount = age >= 60
+    ? Math.min(totals.savings + totals.fd, CAP_80TTB)
+    : Math.min(totals.savings, CAP_80TTA);
+  const warnings = totals.savings === 0 && totals.fd === 0
+    ? ['80TTA/80TTB: no savings/FD interest found - the deduction is zero.']
+    : [];
+  return { amount, warnings };
+}

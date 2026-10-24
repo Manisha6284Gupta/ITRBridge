@@ -246,6 +246,21 @@ export interface HraFrag {
   da: number;
 }
 
+/** Nature codes used by the ITR other-sources schedule. */
+export type OtherSourcesNature = 'SAV' | 'IFD' | 'TAX' | 'FAP' | 'DIV' | 'OTH';
+
+/** One confirmed other-income row (AIS / bank certificate / manual). */
+export interface OtherSourcesRow {
+  nature: OtherSourcesNature;
+  amount: number;
+  description?: string;
+  source: 'ais' | 'bank' | 'manual';
+}
+
+export interface OtherSourcesFrag {
+  rows: OtherSourcesRow[];
+}
+
 /**
  * Regime declaration facts that cannot be derived from the engine's selection.
  * ITR-4 requires `form10IeaEarlierAYOldRegime` (Y/N/NA); ITR-3's IEA fields are optional.
@@ -332,6 +347,8 @@ export interface Fragments {
   houseProperty?: HousePropertyFrag;
   /** HRA worksheet facts (Task 14B). */
   hra?: HraFrag;
+  /** Confirmed other-income rows (Task 14C). */
+  otherSources?: OtherSourcesFrag;
 }
 
 export interface SectionTotals {

@@ -74,6 +74,9 @@ export const CAP_80CCD_1B = 5_000_000;
 export const NPS_80CCD2_BP = { new: 1400, old: 1000 } as const;
 /** s.57(iia) family-pension deduction cap, paise. */
 export const CAP_57IIA = { new: 2_500_000, old: 1_500_000 } as const;
+/** s.80TTA / s.80TTB caps, paise (old regime only). */
+export const CAP_80TTA = 1_000_000;
+export const CAP_80TTB = 5_000_000;
 
 export const CG = {
   LTCG112A_EXEMPT: 12_500_000,
