@@ -46,10 +46,12 @@ AY 2026-27 is governed by the **Income-tax Act, 1961**; the Income-tax Act 2025 
 
 - **80CCD(2) old regime**: 14% of salary for Central/State Government employers, 10% for other employers
   (CBDT ITR-1 rules #120/#4; ITR-2 #339/#345; ITR-4 #47). The engine currently uses 10% for every old-regime
-  employer — under-deduction for government employees. **D42; Task 15/24 follow-up.**
+  employer — under-deduction for government employees. **D42; Task 19F.**
 - **80CCD(1)**: 10% of salary (20% of GTI where no salary) in addition to the ₹1.5L 80C/80CCC/80CCD(1)
   aggregate (CBDT ITR-1 rule #3). The engine folds it into the 80C bucket and does not apply the sub-cap;
-  Form 16 amounts are pre-capped, manual aggregates are not. **D42; Task 15/24 follow-up.**
+  Form 16 amounts are pre-capped, manual aggregates are not. **D42; Task 19F.**
+- **80EEA stamp cap**: statutory ceiling is ₹45 lakh; the current rules call `toRupees` on a rupee value,
+  making the effective ceiling ₹45,000. **D44; Task 19F.**
 - **80G 10%-AGI**: official rule is 10% of adjusted gross total income for limited categories; implementation
   is Task 20 (rule) + Task 24 (e2e), not yet built.
 - **80GGA cash**: official AY 2026-27 help says >₹2,000 (post-1-Jun-2020); older Act text/instructions use

@@ -3,9 +3,10 @@
 Audit date: **2026-10-24**. Scope: every statutory rule implemented in Tasks 1–15B3 (engine, deductions,
 salary/HRA/HP/other-sources, interest, gates, due dates). This is the Task 19B audit.
 
-**Bottom line: not all rules are validated.** The audit found **6 code/golden mismatches** and **6
+**Bottom line: not all rules are validated.** The audit found **8 code/golden mismatches** and **6
 implementation gaps/partials**. A frozen golden is a regression pin, not legal proof. F1 is a frozen golden
-whose tax number is wrong; it must be reopened.
+whose tax number is wrong; it must be reopened. F17 (gate money units) and F18 (80EEA stamp-cap units) were
+found during the task-mapping pass.
 
 Status legend: **Verified** = official source confirms the rule and the code matches; **Partial** = rule
 sourced but code only partly implements it (loud warning/limitation); **Mismatch** = official source
@@ -128,10 +129,10 @@ status, not a second source register.
 |---|---|---|
 | ITR-1/4 house properties | Up to **two** from AY 2026-27 | **Mismatch F2** (`hpCount > 1`) |
 | ITR-1/4 112A | Up to ₹1.25L allowed | Implemented |
-| ITR-1/4 ₹50L cap | Excludes 112A up to ₹1.25L | **Mismatch F5** (uses total including 112A) |
-| 44AD | ₹3Cr if cash ≤5%, else ₹2Cr; 6% digital / 8% cash minimum | Implemented |
-| 44ADA | ₹75L if cash ≤5%, else ₹50L; 50% minimum | **Mismatch F4** (cash condition missing) |
-| 44AB | ₹1Cr / ₹10Cr cash-condition; tool refuses audit cases | Conservative ₹1Cr refusal (scope limitation, not understatement) |
+| ITR-1/4 ₹50L cap | Excludes 112A up to ₹1.25L | **Mismatch F5** (uses total including 112A); constant 10× — F17 |
+| 44AD | ₹3Cr if cash ≤5%, else ₹2Cr; 6% digital / 8% cash minimum | Rule implemented; caps 10× — F17 |
+| 44ADA | ₹75L if cash ≤5%, else ₹50L; 50% minimum | **Mismatch F4** (cash condition missing); caps 10× — F17 |
+| 44AB | ₹1Cr / ₹10Cr cash-condition; tool refuses audit cases | Conservative refusal; constant 10× — F17 |
 | Agricultural income | ₹5,000 carve-out; above = loud refusal | Implemented |
 | ITR-1/4 disqualifiers | 111A, 112, slab CG, capital loss, VDA, winnings, B/F loss, intraday, >2 HP, foreign/director/unlisted/194N | Implemented except HP count (F2) |
 
@@ -139,18 +140,20 @@ status, not a second source register.
 
 | ID | Finding | Evidence / effect | Owner |
 |---|---|---|---|
-| **F1** | **New-regime 87A tests total income including special-rate income and gives marginal relief against slab+special tax.** | Finance Bill 2025 memo IV.3/IV.5 and Circular 13/2025: 111A/112/112A/115BB etc. are excluded from 115BAC(1A) for 87A. Frozen golden `new_rebate_special_note` (salary ₹11L + 112A ₹2L) expects ₹26,000; official computation gives rebate ₹42,500 on slab tax, special tax ₹9,375, cess ₹375 = **₹9,750**. | **Task 5 follow-up + oracle/golden review — D38** |
-| **F2** | ITR-1/4 gate rejects two house properties. | ITR-1 FAQ/Notification 45: up to two HP in ITR-1/4 from AY 2026-27. `gates.ts` uses `hpCount > 1`; test expects ITR-2. | **Task 8 follow-up — D39** |
-| **F3** | HP self-occupied model is per-property, not aggregate; ₹30k branch absent; self-occupied NAV can be non-zero. | s.24(b)/ITD self-occupied page: ₹2L aggregate across two SOPs; ₹30k for repairs/pre-1999/construction >5 years; SOP NAV nil. Code caps each property at ₹2L, computes NAV from `rentReceived` for SOPs. | **Task 14B follow-up — D40** |
-| **F4** | 44ADA gate ignores the cash ≤5% condition. | ITR-4 FAQ: ₹75L only if cash ≤5%, else ₹50L. `gates.ts` checks turnover ≤₹75L only. | **Task 8 follow-up — D39** |
-| **F5** | ₹50L gate uses total income including 112A. | ITR-1 page: cap excludes 112A up to ₹1.25L; ITR-4 rule #267 says total income excluding 112A ≤₹50L. `gates.ts` compares `totalIncome`. | **Task 8 follow-up — D39** |
-| **F6** | Old-regime 80CCD(2) uses 10% for all employers. | Old cap is 14% for CG/SG, 10% for others (ITR-1 #120/#4; ITR-2 #339/#345; ITR-4 #47). Engine old is 10%; government employees are under-deducted. | **Task 15/24 follow-up — D42** |
-| **F7** | 80CCD(2) cap is skipped when `basicPlusDa` is missing/zero, with no warning. | Official cap is a % of salary; D14 already records the missing input. `compute.ts`/`core/deductions.ts` leave the claim uncapped when basic=0 — a silent overclaim path. | **Task 24 / D14** |
-| **F8** | s.16(ii) entertainment allowance is missing. | Old CG/SG/PSU employees may deduct ₹5,000 or 1/5 salary (ITR-1 #57; ITR-4 #36). Parser/contract/writer force 0. | **Task 14A/24 follow-up — D41** |
-| **F9** | 80CCD(1) 10%-of-salary (20%-GTI) sub-cap is not applied. | ITR-1 rule #3/instructions. Engine folds 80CCD(1) into the 80C bucket and caps only ₹1.5L; Form 16 path is pre-capped, manual path can overclaim. | **Task 15/24 follow-up — D42** |
+| **F1** | **New-regime 87A tests total income including special-rate income and gives marginal relief against slab+special tax.** | Finance Bill 2025 memo IV.3/IV.5 and Circular 13/2025: 111A/112/112A/115BB etc. are excluded from 115BAC(1A) for 87A. Frozen golden `new_rebate_special_note` (salary ₹11L + 112A ₹2L) expects ₹26,000; official computation gives rebate ₹42,500 on slab tax, special tax ₹9,375, cess ₹375 = **₹9,750**. | **Task 19C — D38** |
+| **F2** | ITR-1/4 gate rejects two house properties. | ITR-1 FAQ/Notification 45: up to two HP in ITR-1/4 from AY 2026-27. `gates.ts` uses `hpCount > 1`; test expects ITR-2. | **Task 19D — D39** |
+| **F3** | HP self-occupied model is per-property, not aggregate; ₹30k branch absent; self-occupied NAV can be non-zero. | s.24(b)/ITD self-occupied page: ₹2L aggregate across two SOPs; ₹30k for repairs/pre-1999/construction >5 years; SOP NAV nil. Code caps each property at ₹2L, computes NAV from `rentReceived` for SOPs. | **Task 19E — D40** |
+| **F4** | 44ADA gate ignores the cash ≤5% condition. | ITR-4 FAQ: ₹75L only if cash ≤5%, else ₹50L. `gates.ts` checks turnover ≤₹75L only. | **Task 19D — D39** |
+| **F5** | ₹50L gate uses total income including 112A. | ITR-1 page: cap excludes 112A up to ₹1.25L; ITR-4 rule #267 says total income excluding 112A ≤₹50L. `gates.ts` compares `totalIncome`. | **Task 19D — D39** |
+| **F17** | **Gate money thresholds are 10× the statutory rupee amounts.** | `GATE_LIMITS.income50L = 5,000,000,000` paise = ₹5 crore (not ₹50L); `auditTurnover1Cr = 10,000,000,000` = ₹10 crore (not ₹1Cr); `PRESUMPTIVE_CAPS` are ₹30Cr/₹20Cr/₹75Cr (not ₹3Cr/₹2Cr/₹75L). Tests pin the same 10× values. Effect: ITR-1/4, 44AD/44ADA and audit gates are far too permissive. | **Task 19D — D39** |
+| **F6** | Old-regime 80CCD(2) uses 10% for all employers. | Old cap is 14% for CG/SG, 10% for others (ITR-1 #120/#4; ITR-2 #339/#345; ITR-4 #47). Engine old is 10%; government employees are under-deducted. | **Task 19F — D42** |
+| **F7** | 80CCD(2) cap is skipped when `basicPlusDa` is missing/zero, with no warning. | Official cap is a % of salary; D14 already records the missing input. `compute.ts`/`core/deductions.ts` leave the claim uncapped when basic=0 — a silent overclaim path. | **Task 19F (loud refusal) + Task 24 (input) — D14** |
+| **F8** | s.16(ii) entertainment allowance is missing. | Old CG/SG/PSU employees may deduct ₹5,000 or 1/5 salary (ITR-1 #57; ITR-4 #36). Parser/contract/writer force 0. | **Task 19F — D41** |
+| **F9** | 80CCD(1) 10%-of-salary (20%-GTI) sub-cap is not applied. | ITR-1 rule #3/instructions. Engine folds 80CCD(1) into the 80C bucket and caps only ₹1.5L; Form 16 path is pre-capped, manual path can overclaim. | **Task 19F — D42** |
+| **F18** | **80EEA stamp-duty cap is effectively ₹45,000, not ₹45 lakh.** | `DEDUCTION_LOAN_LIMITS['80eea'].stampCap` is a rupee value (`4_500_000`), but `sections/deductions/rules.ts` calls `toRupees(...)` on it, producing `45_000`. A ₹1L stamp-value property wrongly fails; the test passes only because a ₹50L value also exceeds the wrong cap. | **Task 19F — D44** |
 | **F10** | 80G 10%-AGI, 100/50 split, cash >₹2k and 80GGC party PAN are not fully enforced. | 80G FAQ + ITR rules. Engine accepts the aggregate claim; detail schedules/caps are D32. | **Task 20/24 — D32** |
 | **F11** | 234F fee is not implemented. | Section 234F: ₹1k/₹5k. No engine/form path; final payable understated. | **Task 20 — D1** |
-| **F12** | 234C special-income exception not modeled; interest ₹10 rounding not applied. | ITD 234C page: no interest for CG/dividend/winnings shortfall if paid by next instalment/31-Mar. Engine warns but overstates. ITD interest page says computed interest rounded to ₹10; code returns raw paise. | **Task 7/20 follow-up — D43** |
+| **F12** | 234C special-income exception not modeled; interest ₹10 rounding not applied. | ITD 234C page: no interest for CG/dividend/winnings shortfall if paid by next instalment/31-Mar. Engine warns but overstates. ITD interest page says computed interest rounded to ₹10; code returns raw paise. | **Task 19G — D43** |
 | **F13** | HRA worksheet excludes commission. | HRA salary base includes commission as fixed % of turnover; code uses basic+DA only. Form 16 printed 10(13A) stays authoritative, so this is a worksheet limitation. | D25 |
 | **F14** | Surcharge marginal relief/dividend 15% cap are approximations for mixed special-rate income. | Code emits warnings; official formula requires the actual income mix. Utility comparison still needed. | Task 20 golden/utility |
 | **F15** | 80GGC party name/PAN not plugin-enforced. | ITR-3 rule requires party name/PAN; form validation catches it. | Task 20/24 — D32 |
@@ -160,8 +163,11 @@ status, not a second source register.
 
 - **F1 reopens `new_rebate_special_note`.** The current expected value is legally wrong; the corrected
   total on that input is **₹9,750**, not ₹26,000. Regenerate the oracle value, founder-review, then re-freeze.
-- F2/F4/F5 are gate tests, not engine goldens. The existing `two house properties → ITR-2` test must become
-  `two → ITR-1/4; three → ITR-2`; add 44ADA cash >5% and 112A-excluded ₹50L cases.
+- F2/F4/F5/F17 are gate tests, not engine goldens. The existing `two house properties → ITR-2` test must
+  become `two → ITR-1/4; three → ITR-2`; add 44ADA cash >5% and 112A-excluded ₹50L cases; replace the 10×
+  gate constant/test pins with statutory rupee values.
+- F18 is a deduction-rule unit test: add a ₹1L stamp-value pass and ₹50L fail; the current test passes only
+  because ₹50L also exceeds the wrong ₹45,000 cap.
 - F3/F6/F7/F8/F9/F10/F11/F12 need new tests when their owning tasks land. No current golden covers a
   government-employer NPS claim, two self-occupied loans, s.16(ii), 80CCD(1) sub-cap or 234F.
 - The other 64 frozen goldens remain a regression baseline; none is legal proof.

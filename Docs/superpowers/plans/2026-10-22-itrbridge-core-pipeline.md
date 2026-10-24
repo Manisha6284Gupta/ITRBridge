@@ -416,10 +416,107 @@ mismatch is found. Mirrored tests.
 due dates; old-regime 80CCD(2) 10%; 15% surcharge-cap interactions. A rule is not “validated” until the audit
 doc cites an official URL. **Audit-only:** every mismatch is recorded in the audit doc + deferred register
 with its owning task. Task 19B does not edit engine/oracle/golden code; the owning task fixes it before the
-affected final-payable or form claim.
+affected final-payable or form claim. F1–F9/F12/F17/F18 are fixed by Tasks 19C–19G; F10/F11/F15 stay with
+Task 20/24; F13 with D25; F14 with the Task 20 utility comparison; F16 with Task 19A.
 
 - [ ] Step 1: source every rule; mark Verified/Partial/Mismatch/Not implemented. Step 2: record findings +
   owners (no code). Step 3: commit `docs: statutory rules audit`.
+
+### Task 19C: 87A new-regime special-rate correction (D38)
+
+**Files:** `src/modules/engine/compute.ts`, `test/modules/engine/compute.test.ts` (mirrored),
+`scripts/build-golden.mjs`, `test/golden/cases.json`, `Docs/ITRBridge-rules-audit.md`.
+
+**Rule:** the new-regime 87A threshold and marginal relief use the **s.288A-rounded slab-rate income**
+(`round10r(slabIncome)`), not `taxableTotal` (which includes special-rate income). Rebate and marginal relief
+offset only `taxSlab`; `taxSpecial` is never rebated. Replace the “special-rate income erodes the rebate”
+warning with “special-rate income is outside 87A; only slab-rate income is tested.” `taxableTotal` still feeds
+surcharge/other tests unchanged.
+
+**Oracle:** patch the local `tax_engine.py` 87A block to the same rule; `new_rebate_special_note` now computes
+42,500 rebate + 9,375 special tax + 375 cess = **₹9,750** (not ₹26,000). Founder reviews the regenerated
+golden before re-freeze.
+
+- [ ] Step 1: RED tests: 10.25L slab + 2L 112A -> rebate 42,500, total 9,750; 12.1L slab -> marginal relief
+  51,500, total 10,400; 12.1L slab + 1L special -> 1L special tax untouched; 12L boundary.
+  Step 2: oracle + engine -> PASS. Step 3: regenerate goldens, founder review/freeze, commit
+  `fix(engine): 87A special-rate rebate (D38)`.
+
+### Task 19D: AY 2026-27 gate corrections (D39)
+
+**Files:** `src/modules/engine/gates.ts`, `src/modules/engine/constants.ts`,
+`test/modules/engine/gates.test.ts`, `test/modules/engine/constants.test.ts`.
+
+**Rule:** ITR-1/4 allow up to **two** house properties (`hpCount > 2` disqualifies, not `> 1`). The ₹50L gate
+uses total income **minus positive 112A up to ₹1.25L**. 44ADA is eligible at turnover ≤₹50L, or ≤₹75L only
+when cash receipts ≤5%; above that it is ITR-3. Gate constants are statutory paise values:
+`income50L=500_000_000`, `auditTurnover1Cr=1_000_000_000`, `ad3cr=3_000_000_000`, `ad2cr=2_000_000_000`,
+`ada75l=750_000_000`, new `ada50l=500_000_000`. Tests use the real rupee values; delete the 10× test pins.
+
+- [ ] Step 1: RED table tests (paise): 2 HP -> ITR-1/4, 3 -> ITR-2; `totalIncome=510_000_000` +
+  `ltcg112a=10_000_000` -> ITR-1/4; 44ADA turnover `600_000_000` cash 0 -> ITR-4, same turnover cash
+  `60_000_000` -> ITR-3, turnover `500_000_000` cash `50_000_000` -> ITR-4; 44AD turnover
+  `3_000_000_000` cash `150_000_000` -> ITR-4, turnover `2_500_000_000` cash `250_000_000` -> ITR-3;
+  F&O `1_000_000_000` -> audit error. Step 2: implement -> PASS. Step 3: commit
+  `fix(gates): AY 2026-27 thresholds and two-house eligibility (D39)`.
+
+### Task 19E: House-property self-occupied correction (D40)
+
+**Files:** `src/core/houseProperty.ts`, `src/sections/houseProperty/index.ts`,
+`src/sections/houseProperty/rules.ts`, `src/modules/types/index.ts`, `src/modules/engine/constants.ts`,
+mirrored tests.
+
+**Rule:** a self-occupied property’s annual value is **nil**; a non-zero rent on a self-occupied row is a loud
+`HP_SOP_RENT` refusal, never silently taxed. Add a user-confirmed `loan.qualifiesFor2L: boolean` to the HP
+contract: true = purchase/construction 2L category; false = repair/pre-1999/construction >5 years 30k category;
+missing with interest >0 = loud `HP_LOAN_QUALIFICATION_MISSING` refusal (never default 2L). Apply the old-regime
+cap **aggregate across all self-occupied properties** (₹2L for the 2L category; ₹30k where the 30k category
+applies); mixed categories are a loud manual-review refusal in v1. Allocate the aggregate cap in input order so
+form rows sum to the allowed total. New regime self-occupied interest remains 0.
+
+- [ ] Step 1: RED tests: two SOP loans 1.5L+1L -> total 2L; one repair loan 1L -> 30k; missing qualification ->
+  refusal; SOP rent -> refusal; new regime 0. Step 2: implement -> PASS. Step 3: commit
+  `fix(house-property): aggregate SOP cap and NAV (D40)`.
+
+### Task 19F: Salary/NPS/deduction-cap corrections (D41/D42/D14/D44)
+
+**Files:** `src/modules/types/index.ts`, `src/modules/parsers/form16.ts`, `src/core/form16Set.ts`,
+`src/sections/salary/index.ts`, `src/modules/engine/constants.ts`, `src/modules/engine/compute.ts`,
+`src/core/deductions.ts`, `src/sections/deductions/rules.ts`, mirrored tests, `scripts/build-golden.mjs`,
+`test/golden/cases.json`.
+
+**Rules:**
+- **s.16(ii) entertainment allowance:** parser reads 16(ii); contract carries it; old regime only; allowed
+  ₹5,000 or 1/5 of salary under 17(1), whichever is lower, for CGOV/SGOV/PSU employers. Others get 0 with a
+  loud leftover if claimed. Salary plugin writes `EntertainmntalwncUs16ii` and includes it in the 16 deduction;
+  engine subtracts it in the old regime only and warns in the new.
+- **80CCD(2):** old cap is 14% of basic+DA for CGOV/SGOV employers, 10% for others; new is 14% for all. Add an
+  assembly-supplied `employerNpsGovernment` flag; unknown old category uses 10% plus a loud warning. If
+  `basicPlusDa` is missing/zero and NPS is claimed, throw a typed refusal (D14) — never leave it uncapped.
+- **80CCD(1):** add a separate `80ccd_1` claim; cap at 10% of salary (20% of GTI when no salary), inside the
+  ₹1.5L 80C/80CCC/80CCD(1) aggregate. If only the Form 16 aggregate is available, emit a loud warning that
+  the sub-cap cannot be proven; never treat the aggregate as fully 80CCD(1).
+- **80EEA stamp cap:** keep units consistent (paise internally, rupees in the form). The statutory ceiling is
+  ₹45 lakh; fix the current `toRupees(4_500_000)` path that makes it ₹45,000. Add a ₹1L pass / ₹50L fail test.
+
+- [ ] Step 1: RED tests for each rule; Step 2: implement + oracle patch where the new inputs affect goldens ->
+  PASS; Step 3: founder-review changes, commit `fix(salary,deductions): 16(ii), NPS caps, 80EEA units`.
+
+### Task 19G: 234C special-income exception and ₹10 rounding (D43)
+
+**Files:** `src/modules/engine/interest.ts`, `src/modules/engine/compute.ts` (export the s.288B rounding helper
+if reused), `src/modules/types/index.ts`, mirrored tests, `scripts/build-golden.mjs`, `test/golden/cases.json`.
+
+**Rule:** 234C must not charge interest on the shortfall attributable to capital gains/dividend/winnings when
+that tax is paid by the next instalment or 31-March. Add `specialRateTax` and `specialRateTaxPaidBy` to
+`InterestArgs`: if the tax is paid by FY-end, subtract `specialRateTax` from the 234C shortfall base; if the
+timing is absent, keep the current warning and do not pretend it was exempt. Round each computed 234A/234B/234C
+component to the nearest ₹10 at the output boundary (ITD “Interest and Fees”); use the same half-up rule as
+s.288B. `234F` stays D1/Task 20.
+
+- [ ] Step 1: RED tests: special-income shortfall paid by 31-Mar -> no 234C on that slice; unpaid -> interest
+  remains; ordinary shortfall unchanged; ₹10 rounding boundaries. Step 2: oracle + engine -> PASS. Step 3:
+  founder-review changed interest goldens, commit `fix(engine): 234C special-income and ₹10 rounding (D43)`.
 
 ### Task 20: Core summaries pass (single owner of shared computed blocks)
 
