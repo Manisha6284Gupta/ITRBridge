@@ -198,7 +198,14 @@ export interface IdentityFrag {
     countryCode?: string;
     pinCode?: string;
   };
-  banks?: Array<{ bankName?: string; accountNumber: string; ifsc: string }>;
+  banks?: Array<{
+    bankName?: string;
+    accountNumber: string;
+    ifsc: string;
+    /** BankDetailType requires it; no default exists, so omission is a loud leftover. */
+    accountType?: 'SB' | 'CA' | 'CC' | 'OD' | 'NRO' | 'OTH';
+    useForRefund?: boolean;
+  }>;
 }
 
 /**
