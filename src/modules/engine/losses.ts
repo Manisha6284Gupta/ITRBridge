@@ -2,8 +2,9 @@
 // head; BFLA set-off is restricted to the same head; CFL is placed into the
 // AY column the form actually exposes. No tax math and no compute() change.
 import type { LossCflHead, LossCylaHead, LossFrag, NormalizedIncome } from '../types';
-import { EngineError } from './compute';
+import { EngineError } from './errors';
 import { LOSS_CF } from './constants';
+import { isRealDate } from '../validation/patterns';
 
 export interface PlacedCyla {
   head: LossCylaHead;
@@ -22,13 +23,13 @@ export interface PlacedCfl {
   fromAY: string;
   amount: number;
   column: string;
+  dateOfFiling: string;
 }
 
 export interface PlacedLosses {
   cyla: PlacedCyla[];
   bfla: PlacedBfla[];
   cfl: PlacedCfl[];
-  dateOfFiling?: string;
   totalBflaSetOff: number;
   totalAfterBfla: number;
 }
@@ -63,6 +64,10 @@ const CF_HEADS = new Set<LossCflHead>([
 
 /** Heads whose BFLA schema has no brought-forward set-off column. */
 const NO_BFLA_SETOFF = new Set<LossCylaHead>(['Salary', 'OthSrcExclRaceHorse']);
+export const hasBflaSetoff = (head: string): boolean => !NO_BFLA_SETOFF.has(head as LossCylaHead);
+
+/** CYLA rows the v1 tax engine cannot price; non-zero values are refusals. */
+const UNSUPPORTED_CYLA = new Set<LossCylaHead>(['STCG30Per', 'SpeculativeInc', 'SpecifiedInc']);
 
 const assertHead = (form: 'ITR-2' | 'ITR-3', head: string): LossCylaHead => {
   if (form === 'ITR-2' && !ITR2_HEADS.has(head as LossCylaHead)) {
@@ -102,10 +107,10 @@ const assertAmount = (value: number, label: string): void => {
 };
 
 const assertDate = (value: string | undefined): string => {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (!value || !isRealDate(value)) {
     throw new EngineError(
-      'LOSS_CF_DATE_MISSING',
-      'ScheduleCFL requires a filing date; supply dateOfFiling (YYYY-MM-DD) before writing carry-forward rows.',
+      'LOSS_CF_DATE_INVALID',
+      'ScheduleCFL requires a real filing date (YYYY-MM-DD); supply dateOfFiling before writing carry-forward rows.',
     );
   }
   return value;
@@ -140,6 +145,12 @@ export function placeBFLossesBucketed(form: 'ITR-2' | 'ITR-3', loss: LossFrag): 
       throw new EngineError('LOSS_DUPLICATE_BUCKET', `ScheduleCYLA head "${head}" is repeated.`);
     }
     assertAmount(row.currentYear, `CYLA ${head}`);
+    if (UNSUPPORTED_CYLA.has(head) && row.currentYear !== 0) {
+      throw new EngineError(
+        'LOSS_HEAD_UNSUPPORTED',
+        `${head} has no engine tax bucket; current-year income cannot be written to ScheduleCYLA.`,
+      );
+    }
     seenCyla.add(head);
     cyla.push({ head, currentYear: row.currentYear });
   }
@@ -155,6 +166,12 @@ export function placeBFLossesBucketed(form: 'ITR-2' | 'ITR-3', loss: LossFrag): 
       throw new EngineError(
         'LOSS_BFLA_HEAD_UNSUPPORTED',
         `ScheduleBFLA has no brought-forward set-off column for "${head}".`,
+      );
+    }
+    if (row.amount > 0 && UNSUPPORTED_CYLA.has(head)) {
+      throw new EngineError(
+        'LOSS_HEAD_UNSUPPORTED',
+        `${head} has no engine tax bucket; BF set-off cannot be written.`,
       );
     }
     bflaByHead.set(head, row.amount);
@@ -187,9 +204,9 @@ export function placeBFLossesBucketed(form: 'ITR-2' | 'ITR-3', loss: LossFrag): 
     }
   }
 
-  const dateOfFiling = loss.cfl.length > 0 ? assertDate(loss.dateOfFiling) : loss.dateOfFiling;
   const cfl: PlacedCfl[] = [];
   const seenCfl = new Set<string>();
+  const columnDates = new Map<string, string>();
   for (const row of loss.cfl) {
     const head = assertCflHead(form, row.head);
     assertAmount(row.amount, `CFL ${head}`);
@@ -207,14 +224,22 @@ export function placeBFLossesBucketed(form: 'ITR-2' | 'ITR-3', loss: LossFrag): 
         `No ScheduleCFL column for ${form} AY ${row.fromAY}.`,
       );
     }
-    cfl.push({ head, fromAY: row.fromAY, amount: row.amount, column });
+    const dateOfFiling = assertDate(row.dateOfFiling ?? loss.dateOfFiling);
+    const columnDate = columnDates.get(column);
+    if (columnDate !== undefined && columnDate !== dateOfFiling) {
+      throw new EngineError(
+        'LOSS_CF_DATE_CONFLICT',
+        `ScheduleCFL column ${column} has two filing dates (${columnDate}, ${dateOfFiling}).`,
+      );
+    }
+    columnDates.set(column, dateOfFiling);
+    cfl.push({ head, fromAY: row.fromAY, amount: row.amount, column, dateOfFiling });
   }
 
   return {
     cyla,
     bfla,
     cfl,
-    ...(dateOfFiling === undefined ? {} : { dateOfFiling }),
     totalBflaSetOff,
     totalAfterBfla,
   };
@@ -256,17 +281,10 @@ export function applyLossSetOff(
       );
     }
     switch (head) {
-      case 'HP': {
-        if (row.amount > next.houseProperty && row.amount > next.housePropertyNew) {
-          throw new EngineError(
-            'LOSS_SETOFF_EXCEEDS_INCOME',
-            `BF loss set-off ${row.amount} paise exceeds both house-property nets.`,
-          );
-        }
-        next.houseProperty = Math.max(0, next.houseProperty - row.amount);
-        next.housePropertyNew = Math.max(0, next.housePropertyNew - row.amount);
+      case 'HP':
+        // The old/new HP nets can differ. computeRegime applies this amount
+        // inside each regime, so a loss is never erased or clamped here.
         break;
-      }
       case 'STCG20Per':
         next.specialPlus.stcg111a = take(next.specialPlus.stcg111a, row.amount, head);
         break;

@@ -79,10 +79,17 @@ describe('classifyCG', () => {
     expect(classifyCG(row({ segment: 'FNO' }))).toEqual({ business: 'fno' });
   });
 
-  it('routes long-term OTHER rows to 112 and refuses unsupported short-term OTHER rows', () => {
-    expect(classifyCG(row({ segment: 'OTHER' }))).toMatchObject({ kind: '112' });
-    expect(() => classifyCG(row({ segment: 'OTHER', buyDate: '2025-01-01', sellDate: '2025-06-01' })))
-      .toThrow(/other.*short|unsupported/i);
+  it('routes 24-month unlisted OTHER rows to 112 and refuses short-term ones', () => {
+    expect(classifyCG(row({ segment: 'OTHER', assetClass: 'UNLISTED_SHARES', buyDate: '2024-01-01', sellDate: '2026-03-20' })))
+      .toMatchObject({ kind: '112' });
+    expect(() => classifyCG(row({ segment: 'OTHER', assetClass: 'UNLISTED_SHARES', buyDate: '2025-01-01', sellDate: '2026-03-20' })))
+      .toThrow(/other|24|short|unsupported/i);
+  });
+
+  it('refuses OTHER rows without an asset class or with a debt fund', () => {
+    expect(() => classifyCG(row({ segment: 'OTHER' }))).toThrow(/asset class|guess/i);
+    expect(() => classifyCG(row({ segment: 'OTHER', assetClass: 'DEBT_FUND' })))
+      .toThrow(/debt|50AA|manual/i);
   });
 
   it('refuses a delivery row without both dates instead of guessing ST vs LT', () => {

@@ -88,6 +88,12 @@ describe('placeBFLossesBucketed', () => {
     delete loss.dateOfFiling;
     expect(() => placeBFLossesBucketed('ITR-2', loss)).toThrow(/filing date/i);
   });
+
+  it('rejects an impossible CFL filing date', () => {
+    const loss = base();
+    loss.dateOfFiling = '2026-02-31';
+    expect(() => placeBFLossesBucketed('ITR-2', loss)).toThrow(/real|filing date/i);
+  });
 });
 
 const capitalIncome = (): NormalizedIncome =>
@@ -127,7 +133,9 @@ describe('applyLossSetOff', () => {
       { ...applyLossSetOff(income, loss, 'ITR-2'), capitalLossBf: 0 },
       { age: 18 },
     );
-    expect(withLoss).toEqual(preAdjusted);
+    expect({ old: withLoss.old, new: withLoss.new, selected: withLoss.selected, reasonCode: withLoss.reasonCode })
+      .toEqual(preAdjusted);
+    expect(withLoss.lossSetOff?.total).toBe(10_000_000);
     expect(withLoss.new.total).toBeLessThan(noLoss.new.total);
   });
 
@@ -150,5 +158,82 @@ describe('applyLossSetOff', () => {
   it('refuses to compute tax from a scalar BF loss without buckets', () => {
     expect(() => computeBothRegimes(capitalIncome(), { age: 18 }))
       .toThrow(/loss buckets/i);
+  });
+
+  it('refuses an empty loss fragment even though the key exists', () => {
+    const empty: LossFrag = { cylaBuckets: [], bfla: [], cfl: [] };
+    expect(() => computeBothRegimes(capitalIncome(), { age: 18, loss: empty, form: 'ITR-2' }))
+      .toThrow(/empty|buckets/i);
+  });
+
+  it('does not erase a current-year HP loss with a BF set-off', () => {
+    const income = { ...capitalIncome(), houseProperty: -1_000, housePropertyNew: 2_000, capitalLossBf: 0 };
+    const loss: LossFrag = { cylaBuckets: [], bfla: [{ head: 'HP', amount: 1_000 }], cfl: [] };
+    expect(() => computeBothRegimes(income, { age: 18, loss, form: 'ITR-2' }))
+      .toThrow(/house-property|exceeds/i);
+  });
+
+  it('applies HP set-off inside each regime and reports the applied total', () => {
+    const income = { ...capitalIncome(), houseProperty: 2_000, housePropertyNew: 3_000, capitalLossBf: 0 };
+    const loss: LossFrag = { cylaBuckets: [], bfla: [{ head: 'HP', amount: 1_000 }], cfl: [] };
+    const result = computeBothRegimes(income, { age: 18, loss, form: 'ITR-2' });
+    expect(result.lossSetOff).toEqual({ total: 1_000, byHead: [{ head: 'HP', amount: 1_000 }] });
+  });
+
+  it('keeps each CFL row’s own filing date', () => {
+    const loss = base();
+    loss.cfl = [
+      { head: 'STCG20Per', fromAY: '2018-19', amount: 1_000, dateOfFiling: '2019-07-31' },
+      { head: 'HP', fromAY: '2025-26', amount: 1_000, dateOfFiling: '2026-07-31' },
+    ];
+    const placed = placeBFLossesBucketed('ITR-2', loss);
+    expect(placed.cfl.map((row) => row.dateOfFiling)).toEqual(['2019-07-31', '2026-07-31']);
+  });
+
+  it('refuses current-year income in a head the tax engine cannot price', () => {
+    const loss = base();
+    loss.cylaBuckets = [{ head: 'STCG30Per', currentYear: 1_000 }];
+    expect(() => placeBFLossesBucketed('ITR-3', loss)).toThrow(/STCG30Per|tax bucket/i);
+  });
+
+  it('reduces STCGAppRate, LTCG12_5Per, other-source and business heads', () => {
+    const income = assembleIncome({
+      salary: 0,
+      dividend: 5_000_000,
+      otherIncome: 10_000_000,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      stcgSlab: 8_000_000,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 3_000_000, ltcg112: 4_000_000 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: true, turnover: 0, profit: 6_000_000, cashShare: 0 },
+    });
+    const loss: LossFrag = {
+      cylaBuckets: [],
+      bfla: [
+        { head: 'STCGAppRate', amount: 1_000_000 },
+        { head: 'LTCG12_5Per', amount: 2_000_000 },
+        { head: 'BusProfExclSpecProf', amount: 4_000_000 },
+      ],
+      cfl: [],
+    };
+    const adjusted = applyLossSetOff(income, loss, 'ITR-3');
+    expect(adjusted.stcgSlab).toBe(7_000_000);
+    expect(adjusted.specialPlus.ltcg112).toBe(2_000_000);
+    expect(adjusted.specialPlus.ltcg112a).toBe(3_000_000);
+    expect(adjusted.otherIncome).toBe(10_000_000);
+    expect(adjusted.dividend).toBe(5_000_000);
+    expect(adjusted.presumptive.profit).toBe(2_000_000);
+  });
+
+  it('refuses BF set-off in STCG30Per, speculative or specified business', () => {
+    for (const head of ['STCG30Per', 'SpeculativeInc', 'SpecifiedInc'] as const) {
+      const loss = capitalLoss();
+      loss.bfla = [{ head, amount: 1_000 }];
+      expect(() => applyLossSetOff(capitalIncome(), loss, 'ITR-3')).toThrow(/tax bucket|manual/i);
+    }
   });
 });

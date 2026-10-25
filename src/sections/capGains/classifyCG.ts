@@ -11,6 +11,8 @@ export class CGClassifyError extends Error {
       | 'CG_DATE_MISSING'
       | 'CG_DATE_INVALID'
       | 'CG_UNSUPPORTED_OTHER_ST'
+      | 'CG_OTHER_ASSET_CLASS_MISSING'
+      | 'CG_OTHER_ASSET_UNSUPPORTED'
       | 'CG_SEGMENT_UNKNOWN'
       | 'CG_STT_EXCEEDS_TAXES',
     message: string,
@@ -117,8 +119,9 @@ function bucket(row: BrokerRow, kind: CGRow['kind'], dates: { buy: Date; sell: D
 
 /**
  * Classify one broker row. Delivery equity becomes 111A (≤12 months) or 112A
- * (>12 months); long-term OTHER becomes 112; intraday/F&O are business.
- * Short-term OTHER has no supported capital-gains bucket and is refused.
+ * (>12 months). OTHER requires an explicit asset class: unlisted shares use
+ * the 24-month test and s.112; debt funds are s.50AA and refuse this path.
+ * Intraday/F&O are business.
  */
 export function classifyCG(row: BrokerRow): CGRow | { business: 'intraday' | 'fno' } {
   if (row.segment === 'EQ_INTRADAY') return { business: 'intraday' };
@@ -128,14 +131,28 @@ export function classifyCG(row: BrokerRow): CGRow | { business: 'intraday' | 'fn
   }
 
   const dates = requireDates(row);
-  const longTerm = dates.sell.getTime() > addMonths(dates.buy, CG.LISTED_EQUITY_LONG_TERM_MONTHS).getTime();
   if (row.segment === 'EQ_DELIVERY') {
+    const longTerm = dates.sell.getTime() > addMonths(dates.buy, CG.LISTED_EQUITY_LONG_TERM_MONTHS).getTime();
     return bucket(row, longTerm ? '112a' : '111a', dates);
   }
+  if (row.assetClass === undefined) {
+    throw new CGClassifyError(
+      'CG_OTHER_ASSET_CLASS_MISSING',
+      `${row.symbol}: OTHER rows need an explicit asset class (unlisted shares or debt fund) — never guess from 12 months`,
+    );
+  }
+  if (row.assetClass === 'DEBT_FUND') {
+    throw new CGClassifyError(
+      'CG_OTHER_ASSET_UNSUPPORTED',
+      `${row.symbol}: debt funds are s.50AA short-term/slab income, not 111A/112A/112 — use the manual path`,
+    );
+  }
+  const longTerm = dates.sell.getTime()
+    > addMonths(dates.buy, CG.UNLISTED_SHARES_LONG_TERM_MONTHS).getTime();
   if (!longTerm) {
     throw new CGClassifyError(
       'CG_UNSUPPORTED_OTHER_ST',
-      `${row.symbol}: OTHER short-term rows are not 111A/112A/112 — use the manual capital-gains path`,
+      `${row.symbol}: unlisted shares held ≤24 months are short-term — use the manual capital-gains path`,
     );
   }
   return bucket(row, '112', dates);

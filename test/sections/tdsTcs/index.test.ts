@@ -110,6 +110,60 @@ describe('tdsTcs — ITR-1/4', () => {
     expect(form.TDSonOthThanSals.TotalTDSonOthThanSals).toBe(toRupees(1_000_000));
   });
 
+  it('derives the total from the rupee rows, not from a separately rounded paise sum', () => {
+    const form = formRoot('ITR-1');
+    const result = registry.apply(
+      'tdsTcs',
+      'ITR-1',
+      withRows([
+        tds({ amount: 10_050, deductedAmount: 10_050 }),
+        tds({ amount: 10_050, deductedAmount: 10_050 }),
+      ]),
+      form,
+      { regime: 'old' },
+    );
+    expect(result.leftovers).toEqual([]);
+    expect(form.TDSonOthThanSals.TotalTDSonOthThanSals).toBe(202);
+  });
+
+  it('rejects a TDS section outside the form enum', () => {
+    const form = formRoot('ITR-1');
+    const result = registry.apply(
+      'tdsTcs',
+      'ITR-1',
+      withRows([tds({ tdsSection: 'NOPE' })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.TDSonOthThanSals.TDSonOthThanSal).toEqual([]);
+    expect(result.leftovers.join(' ')).toMatch(/section|enum/i);
+  });
+
+  it('rejects an invalid TAN instead of writing it', () => {
+    const form = formRoot('ITR-1');
+    const result = registry.apply(
+      'tdsTcs',
+      'ITR-1',
+      withRows([tds({ deductorTan: 'BAD' })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.TDSonOthThanSals.TDSonOthThanSal).toEqual([]);
+    expect(result.leftovers.join(' ')).toMatch(/TAN/i);
+  });
+
+  it('reports when the deducted amount is missing instead of silently assuming it', () => {
+    const form = formRoot('ITR-1');
+    const result = registry.apply(
+      'tdsTcs',
+      'ITR-1',
+      withRows([tds({ deductedAmount: undefined })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(result.leftovers.join(' ')).toMatch(/deducted amount|claimed amount/i);
+  });
+
   it('skips a TDS row missing section/year and reports the missing D19 data', () => {
     const form = formRoot('ITR-1');
     const result = registry.apply(
@@ -139,8 +193,7 @@ describe('tdsTcs — ITR-2/3', () => {
       AmtCarriedFwd: 0,
       TaxDeductCreditDtls: {
         TaxClaimedOwnHands: toRupees(1_000_000),
-        TaxClaimedTDS: toRupees(1_000_000),
-        TaxDeductedTDS: toRupees(1_000_000),
+        TaxDeductedOwnHands: toRupees(1_000_000),
       },
     });
     expect(form.ScheduleTDS2.TotalTDSonOthThanSals).toBe(toRupees(1_000_000));

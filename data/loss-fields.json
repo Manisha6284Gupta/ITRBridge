@@ -1,0 +1,24 @@
+{
+  "cflField": {
+    "HP": "TotalHPPTILossCF",
+    "STCG20Per": "TotalSTCGPTILossCF",
+    "STCG30Per": "TotalSTCGPTILossCF",
+    "STCGAppRate": "TotalSTCGPTILossCF",
+    "LTCG12_5Per": "TotalLTCGPTILossCF",
+    "BusProfExclSpecProf": "BusLossOthThanSpecLossCF",
+    "SpeculativeInc": "LossFrmSpecBusCF",
+    "SpecifiedInc": "LossFrmSpecifiedBusCF"
+  },
+  "summaryFields": {
+    "ITR-2": ["TotalHPPTILossCF", "TotalSTCGPTILossCF", "TotalLTCGPTILossCF"],
+    "ITR-3": [
+      "TotalHPPTILossCF",
+      "BusLossOthThanSpecLossCF",
+      "LossFrmSpecBusCF",
+      "LossFrmSpecifiedBusCF",
+      "TotalSTCGPTILossCF",
+      "TotalLTCGPTILossCF",
+      "OthSrcLossRaceHorseCF"
+    ]
+  }
+}

@@ -191,6 +191,28 @@ describe('ISIN/date extension on the flat shape', () => {
     });
     expect(rows[0].stt).toBe('12.00');
   });
+
+  it('leaves a blank STT cell undefined instead of treating it as zero', () => {
+    const workbook = inMemoryWorkbook(
+      [
+        'Symbol',
+        'Segment',
+        'Quantity',
+        'Buy Value',
+        'Sell Value',
+        'Brokerage',
+        'Taxes and Charges',
+        'STT',
+        'Realised P&L',
+      ],
+      [['INFY', 'EQ', '12', '18420.00', '20160.00', '61.20', '28.43', '', '1650.37']],
+    );
+    const table = tableFromWorkbook(workbook).table;
+    const rows = normalizeBroker(table, zerodha, {
+      columns: { ...zerodha.columns, STT: 'stt' },
+    });
+    expect(rows[0].stt).toBeUndefined();
+  });
 });
 
 describe('deriveTurnover (feeds the Task 8 gates)', () => {

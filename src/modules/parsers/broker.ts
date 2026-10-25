@@ -162,7 +162,9 @@ export function normalizeBroker(
       taxes: money(row, taxesIndex, 'taxes', rowNumber, false),
       pnl: money(row, pnlIndex, 'P&L', rowNumber, true),
     };
-    if (sttIndex !== undefined) parsed.stt = money(row, sttIndex, 'STT', rowNumber, false);
+    if (sttIndex !== undefined && cell(row, sttIndex) !== '') {
+      parsed.stt = money(row, sttIndex, 'STT', rowNumber, false);
+    }
     const isin = cell(row, isinIndex);
     if (isin !== '') parsed.isin = isin;
     const buyDate = cell(row, buyDateIndex);

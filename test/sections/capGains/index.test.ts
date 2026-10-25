@@ -46,8 +46,9 @@ const st = row({
 const lt1 = row({ qty: '10', buy_value: '10000.00', sell_value: '15000.00' });
 const lt2 = row({ qty: '10', buy_value: '18000.00', sell_value: '20000.00', brokerage: '15.00', taxes: '5.00' });
 const other = row({
-  symbol: 'DEBT',
+  symbol: 'UNLISTED',
   segment: 'OTHER',
+  assetClass: 'UNLISTED_SHARES',
   isin: undefined,
   buy_value: '25000.00',
   sell_value: '30000.00',
@@ -112,6 +113,19 @@ describe('capGains.map — ITR-1/4 aggregate', () => {
       { regime: 'new' },
     );
     expect(form.LTCG112A.LongCap112A).toBe(toRupees(499_000));
+  });
+
+  it('refuses a pre-2018 112A row in the ITR-1/4 aggregate path', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    expect(() =>
+      registry.apply(
+        'capGains',
+        'ITR-1',
+        withRows([{ ...lt1, buyDate: '2017-01-01' }], { stcg111a: 0, ltcg112a: 499_000, ltcg112: 0 }),
+        form,
+        { regime: 'old' },
+      ),
+    ).toThrow(/31|grandfather|FMV|acquisition/i);
   });
 
   it('refuses a 112A aggregate above the ₹1.25L ITR-1/4 form limit', () => {
@@ -218,6 +232,66 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     expect(form.ScheduleVDA.ScheduleVDADtls).toEqual([]);
   });
 
+  it('derives Schedule 112A totals from the written rupee rows', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const a = row({
+      symbol: 'A', isin: 'INE000A01001', qty: '1',
+      buy_value: '0.00', sell_value: '100.50', brokerage: '0.00', taxes: '0.00',
+    });
+    const b = row({
+      symbol: 'B', isin: 'INE000B01002', qty: '1',
+      buy_value: '0.00', sell_value: '100.50', brokerage: '0.00', taxes: '0.00',
+    });
+    registry.apply(
+      'capGains', 'ITR-2',
+      withRows([a, b], { stcg111a: 0, ltcg112a: 20_100, ltcg112: 0 }),
+      form, { regime: 'old' },
+    );
+    expect(form.Schedule112A.Schedule112ADtls.map((d: any) => d.Balance)).toEqual([101, 101]);
+    expect(form.Schedule112A.Balance112A).toBe(202);
+    expect(form.ScheduleCGFor23.LongTermCapGain23.TotalLTCG).toBe(202);
+  });
+
+  it('accepts a fractional 112A quantity up to four decimals', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'capGains',
+      'ITR-2',
+      withRows([{ ...lt1, qty: '10.5' }], { stcg111a: 0, ltcg112a: 499_000, ltcg112: 0 }),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.Schedule112A.Schedule112ADtls[0].NumSharesUnits).toBe(10.5);
+  });
+
+  it('refuses a mixed gain/loss row set instead of writing a contradictory schedule', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    expect(() =>
+      registry.apply(
+        'capGains',
+        'ITR-2',
+        withRows(
+          [st, { ...lt1, sell_value: '5000.00' }],
+          { stcg111a: 99_500, ltcg112a: 0, ltcg112: 0 },
+        ),
+        form,
+        { regime: 'old' },
+      ),
+    ).toThrow(/loss|manual/i);
+  });
+
+  it('reports slab STCG and VDA/winnings when no broker rows exist', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const income = {
+      ...zero(),
+      stcgSlab: 5_000_000,
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0, vda: 1_000_000 },
+      fragments: {},
+    };
+    const result = registry.apply('capGains', 'ITR-2', income, form, { regime: 'old' });
+    expect(result.leftovers.join(' ')).toMatch(/slab|VDA|winnings|manual/i);
+  });
+
   it('writes the ITR-3 variant of the 112A detail row without TotalBalance112A', () => {
     const form = formRoot(itr3Schema, 'ITR-3');
     registry.apply(
@@ -268,6 +342,17 @@ describe('capGains.map — ITR-2/3 schedules', () => {
         { regime: 'old' },
       ),
     ).toThrow(/mismatch|specialPlus|111a/i);
+  });
+
+  it('reports VDA/winnings instead of writing a zero VDA field', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const income = {
+      ...withRows([lt1], { stcg111a: 0, ltcg112a: 499_000, ltcg112: 0 }),
+      specialPlus: { stcg111a: 0, ltcg112a: 499_000, ltcg112: 0, vda: 1_000_000, winnings: 500_000 },
+    };
+    const result = registry.apply('capGains', 'ITR-2', income, form, { regime: 'old' });
+    expect(result.leftovers.join(' ')).toMatch(/VDA|winnings|manual/i);
+    expect(form.ScheduleCGFor23.IncmFromVDATrnsf).toBe(0);
   });
 
   it('leaves the form untouched when broker rows are missing but specialPlus is non-zero', () => {

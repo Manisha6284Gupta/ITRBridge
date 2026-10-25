@@ -17,23 +17,28 @@ const schemas = {
   'ITR-3': JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8')),
 } as const;
 
-const zero = (): NormalizedIncome =>
+const zero = (salary = 0, business = 0, stcg111a = 0): NormalizedIncome =>
   assembleIncome({
-    salary: 0,
+    salary,
     dividend: 0,
     otherIncome: 0,
     houseProperty: 0,
     housePropertyNew: 0,
     deductionsOld: {},
-    specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+    specialPlus: { stcg111a, ltcg112a: 0, ltcg112: 0 },
     agricultural: 0,
     bflLoss: 0,
     capitalLossBf: 0,
-    presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    presumptive: { applicable: false, turnover: 0, profit: business, cashShare: 0 },
   });
 
-const withLoss = (loss: LossFrag): NormalizedIncome & { fragments: Fragments } => ({
-  ...zero(),
+const withLoss = (
+  loss: LossFrag,
+  salary = 0,
+  business = 0,
+  stcg111a = 0,
+): NormalizedIncome & { fragments: Fragments } => ({
+  ...zero(salary, business, stcg111a),
   fragments: { loss },
 });
 
@@ -60,7 +65,7 @@ const registry = registerPlugins([lossoffset]);
 describe('lossoffset — ITR-2', () => {
   it('fills CYLA/BFLA rows and the eight-column CFL placement', () => {
     const form = formRoot('ITR-2');
-    const result = registry.apply('lossoffset', 'ITR-2', withLoss(base()), form, { regime: 'old' });
+    const result = registry.apply('lossoffset', 'ITR-2', withLoss(base(), 10_000_000, 0, 2_000_000), form, { regime: 'old' });
 
     expect(form.ScheduleCYLA.Salary.IncCYLA.IncOfCurYrUnderThatHead).toBe(toRupees(10_000_000));
     expect(form.ScheduleCYLA.Salary.IncCYLA.IncOfCurYrAfterSetOff).toBe(toRupees(10_000_000));
@@ -90,6 +95,41 @@ describe('lossoffset — ITR-2', () => {
     expect(result.leftovers).toEqual([]);
   });
 
+  it('writes each CFL AY column with its own filing date', () => {
+    const form = formRoot('ITR-2');
+    const loss = base();
+    loss.dateOfFiling = undefined;
+    loss.cfl = [
+      { head: 'STCG20Per', fromAY: '2018-19', amount: 100_000, dateOfFiling: '2019-07-31' },
+      { head: 'HP', fromAY: '2025-26', amount: 200_000, dateOfFiling: '2026-07-31' },
+    ];
+    registry.apply('lossoffset', 'ITR-2', withLoss(loss, 10_000_000, 0, 2_000_000), form, { regime: 'old' });
+    expect(form.ScheduleCFL.LossCFFromPrev8thYearFromAY.CarryFwdLossDetail.DateOfFiling).toBe('2019-07-31');
+    expect(form.ScheduleCFL.LossCFFromPrevYrToAY.CarryFwdLossDetail.DateOfFiling).toBe('2026-07-31');
+  });
+
+  it('uses the selected regime’s house-property income for the CYLA check', () => {
+    const form = formRoot('ITR-2');
+    const loss: LossFrag = {
+      cylaBuckets: [{ head: 'HP', currentYear: 1_000 }],
+      bfla: [],
+      cfl: [],
+    };
+    const income = {
+      ...withLoss(loss),
+      houseProperty: 1_000,
+      housePropertyNew: 2_000,
+    };
+    expect(() => registry.apply('lossoffset', 'ITR-2', income, form, { regime: 'new' }))
+      .toThrow(/HP|one income source/i);
+  });
+
+  it('refuses CYLA buckets that disagree with the return income', () => {
+    const form = formRoot('ITR-2');
+    expect(() => registry.apply('lossoffset', 'ITR-2', withLoss(base(), 0), form, { regime: 'old' }))
+      .toThrow(/CYLA.*Salary|one income source/i);
+  });
+
   it('reports a brought-forward loss scalar with no loss buckets', () => {
     const form = formRoot('ITR-2');
     const income = { ...zero(), bflLoss: 1_000_000, fragments: {} as Fragments };
@@ -101,7 +141,7 @@ describe('lossoffset — ITR-2', () => {
     const form = formRoot('ITR-2');
     const loss = base();
     loss.cfl = [{ head: 'HP', fromAY: '2017-18', amount: 1_000 }];
-    expect(() => registry.apply('lossoffset', 'ITR-2', withLoss(loss), form, { regime: 'old' }))
+    expect(() => registry.apply('lossoffset', 'ITR-2', withLoss(loss, 10_000_000, 0, 2_000_000), form, { regime: 'old' }))
       .toThrow(/eight|2017-18/i);
   });
 });
@@ -115,7 +155,7 @@ describe('lossoffset — ITR-3 business buckets', () => {
       cfl: [{ head: 'BusProfExclSpecProf', fromAY: '2025-26', amount: 3_000_000 }],
       dateOfFiling: '2026-07-31',
     };
-    registry.apply('lossoffset', 'ITR-3', withLoss(loss), form, { regime: 'old' });
+    registry.apply('lossoffset', 'ITR-3', withLoss(loss, 0, 10_000_000), form, { regime: 'old' });
 
     expect(form.ScheduleCYLA.BusProfExclSpecProf.IncCYLA.IncOfCurYrUnderThatHead).toBe(toRupees(10_000_000));
     expect(form.ScheduleBFLA.BusProfExclSpecProf.IncBFLA).toMatchObject({

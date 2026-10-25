@@ -5,7 +5,10 @@
 // nearest ₹10 (= 1,000 paise), half up. The committed golden snapshot proves
 // the port; on conflict the oracle wins, never a hand value.
 import type { LossFrag, NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
+import { EngineError } from './errors';
 import { applyLossSetOff } from './losses';
+
+export { EngineError } from './errors';
 import { assertMoney } from '../money/money';
 import { toRupees } from '../money/money';
 import {
@@ -37,16 +40,6 @@ import {
   SECTION_LABELS_FY26 as L,
   type Slab,
 } from './constants';
-
-export class EngineError extends Error {
-  constructor(
-    public code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'EngineError';
-  }
-}
 
 // Project rule: exempt agricultural income must be ≤ ₹5,000 (the engine has no
 // partial-integration support; the oracle models no agricultural income at all) —
@@ -280,7 +273,13 @@ export function singlePresumptiveInstalment(income: NormalizedIncome): boolean {
     && (income.specialPlus.vda ?? 0) === 0 && (income.specialPlus.winnings ?? 0) === 0;
 }
 
-function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: RegimeKey, filedLate: boolean): TaxResult {
+function computeRegime(
+  income: NormalizedIncome,
+  age: 18 | 60 | 80,
+  regime: RegimeKey,
+  filedLate: boolean,
+  hpSetOff = 0,
+): TaxResult {
   const isNew = regime === 'new';
   const slabs = isNew ? NEW_REGIME_SLABS_AY26 : OLD_REGIME_SLABS[age];
   const basicExemption = slabs[0].upto ?? 0;
@@ -303,7 +302,17 @@ function computeRegime(income: NormalizedIncome, age: 18 | 60 | 80, regime: Regi
   }
   const salaryNet = pos(base - std - ptax);
 
-  const hp = isNew ? income.housePropertyNew : income.houseProperty;
+  const hpBeforeSetOff = isNew ? income.housePropertyNew : income.houseProperty;
+  let hp = hpBeforeSetOff;
+  if (hpSetOff > 0) {
+    if (hpBeforeSetOff < hpSetOff) {
+      throw new EngineError(
+        'LOSS_SETOFF_EXCEEDS_INCOME',
+        `BF house-property set-off ${hpSetOff} paise exceeds the ${regime}-regime HP income ${hpBeforeSetOff} paise.`,
+      );
+    }
+    hp = hpBeforeSetOff - hpSetOff;
+  }
   const hpInterest = pos(income.hpSelfOccInterest ?? 0);
   // shortcut: the ₹30,000 test uses the SUM of self-occupied interest; two
   // small loans can fire where the oracle's per-property test stays silent.
@@ -598,13 +607,26 @@ export function computeBothRegimes(
   if (opts.loss && !opts.form) {
     throw new EngineError('LOSS_FORM_REQUIRED', 'A loss form (ITR-2/ITR-3) is required to apply B/F set-off.');
   }
+  if (
+    opts.loss
+    && opts.loss.cylaBuckets.length === 0
+    && opts.loss.bfla.length === 0
+    && opts.loss.cfl.length === 0
+    && (income.bflLoss > 0 || income.capitalLossBf > 0)
+  ) {
+    throw new EngineError(
+      'LOSS_BUCKETS_REQUIRED',
+      'Brought-forward loss is present but the loss fragment is empty - supply the set-off/carry-forward rows.',
+    );
+  }
   const effective = opts.loss && opts.form
     ? applyLossSetOff(income, opts.loss, opts.form)
     : income;
   if (effective !== income) validate(effective);
+  const hpSetOff = opts.loss?.bfla.find((row) => row.head === 'HP')?.amount ?? 0;
   const filedLate = opts.filedLate ?? false;
-  const old = computeRegime(effective, opts.age, 'old', filedLate);
-  const nw = computeRegime(effective, opts.age, 'new', filedLate);
+  const old = computeRegime(effective, opts.age, 'old', filedLate, hpSetOff);
+  const nw = computeRegime(effective, opts.age, 'new', filedLate, hpSetOff);
   let selected: 'old' | 'new';
   let reasonCode: string;
   if (opts.filedLate) {
@@ -622,5 +644,12 @@ export function computeBothRegimes(
     selected = 'new'; // tie → new (oracle: better = "new" if n <= o or belated)
     reasonCode = 'tie_default_new';
   }
-  return { old, new: nw, selected, reasonCode };
+  const applied = opts.loss?.bfla.filter((row) => row.amount > 0) ?? [];
+  const lossSetOff = applied.length === 0
+    ? undefined
+    : {
+        total: applied.reduce((sum, row) => sum + row.amount, 0),
+        byHead: applied.map((row) => ({ head: row.head, amount: row.amount })),
+      };
+  return { old, new: nw, selected, reasonCode, ...(lossSetOff === undefined ? {} : { lossSetOff }) };
 }

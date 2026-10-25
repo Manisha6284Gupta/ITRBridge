@@ -119,6 +119,8 @@ export const CG = {
   LTCG112_BP: 1250,
   /** Listed equity is long-term only after more than 12 months. */
   LISTED_EQUITY_LONG_TERM_MONTHS: 12,
+  /** Unlisted shares use the 24-month s.2(42A) test. */
+  UNLISTED_SHARES_LONG_TERM_MONTHS: 24,
   /** Shares bought on/before this date need 31-Jan-2018 FMV grandfathering. */
   LTCG112A_GRANDFATHER_CUTOFF: '2018-01-31',
   /** Schedule CG Table F quarter windows for AY 2026-27 (FY 2025-26). */

@@ -51,7 +51,9 @@ export interface NormalizedIncome {
    */
   deductionsOld: Record<string, number>;
 
-  // --- special-rate buckets (gross amounts, pre-set-off) ---
+  // --- special-rate buckets (non-negative gross amounts, pre-set-off) ---
+  // Current-year capital losses are refused by capGains v1; never put a
+  // negative net into these fields (use the manual capital-gains path).
   specialPlus: {
     stcg111a: number;
     ltcg112a: number;
@@ -100,12 +102,19 @@ export interface TaxResult {
   warnings: string[];
 }
 
+export interface LossSetOffSummary {
+  total: number;
+  byHead: Array<{ head: LossCylaHead; amount: number }>;
+}
+
 export type RegimeOutcome = {
   old: TaxResult;
   new: TaxResult;
   selected: 'old' | 'new';
   /** 'belated_locked' | 'lower_total' | 'tie_default_new' — selection only; never asserted vs golden. */
   reasonCode: string;
+  /** BF set-off actually fed into the tax computation; Task 20 reconciles it. */
+  lossSetOff?: LossSetOffSummary;
 };
 
 /** Schedule-view capital-gains row (Task 6). Integer paise; `net` goes negative for losses. */
@@ -132,10 +141,14 @@ export interface CGResult {
 
 /** Broker P&L row (Task 9 copy). Money fields are decimal strings, paise-exact at the boundary. */
 export type BrokerSegment = 'EQ_DELIVERY' | 'EQ_INTRADAY' | 'FNO' | 'OTHER';
+/** Required to classify an OTHER row; broker files do not carry it by default. */
+export type BrokerAssetClass = 'UNLISTED_SHARES' | 'DEBT_FUND';
 
 export interface BrokerRow {
   symbol: string;
   segment: BrokerSegment;
+  /** Optional manual classification for OTHER rows; absent means refuse, never guess. */
+  assetClass?: BrokerAssetClass;
   qty: string;
   buy_value: string;
   sell_value: string;
@@ -508,7 +521,7 @@ export interface LossFrag {
   /** Brought-forward loss set off under the same head this year. */
   bfla: Array<{ head: LossCylaHead; amount: number }>;
   /** Loss remaining to carry forward, by originating AY. */
-  cfl: Array<{ head: LossCflHead; fromAY: string; amount: number }>;
+  cfl: Array<{ head: LossCflHead; fromAY: string; amount: number; dateOfFiling?: string }>;
   /** ScheduleCFL's required DateOfFiling; Task 24 supplies the pinned filing date. */
   dateOfFiling?: string;
 }

@@ -86,6 +86,7 @@ describe('taxes — tax payments', () => {
       { BSRCode: '0001235', DateDep: '2026-03-31', SrlNoOfChaln: 2, Amt: toRupees(500_000) },
     ]);
     expect(form.TaxPayments.TotalTaxPayments).toBe(toRupees(1_500_000));
+    expect(result.sectionTotals.grossThisSection).toBe(1_500_000);
     expect(result.leftovers).toEqual([]);
   });
 
@@ -94,6 +95,19 @@ describe('taxes — tax payments', () => {
     registry.apply('taxes', formName, withPayments([payment()]), form, { regime: 'old' });
     expect(form.ScheduleIT.TaxPayment).toHaveLength(1);
     expect(form.ScheduleIT.TotalTaxPayments).toBe(toRupees(1_000_000));
+  });
+
+  it('rejects an impossible calendar date instead of writing it', () => {
+    const form = formRoot('ITR-1');
+    const result = registry.apply(
+      'taxes',
+      'ITR-1',
+      withPayments([payment({ date: '2026-02-31' })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.TaxPayments.TaxPayment).toEqual([]);
+    expect(result.leftovers.join(' ')).toMatch(/real|date/i);
   });
 
   it('skips a payment row without BSR/serial and reports the missing data', () => {
@@ -168,6 +182,22 @@ describe('taxes — exempt agricultural income per form', () => {
       TotalExemptInc: toRupees(500_000),
     });
     expect(result.leftovers).toEqual([]);
+  });
+
+  it('reports a one-sided agricultural split and a mismatched split', () => {
+    const one = formRoot('ITR-2');
+    const oneResult = registry.apply(
+      'taxes', 'ITR-2', withPayments([], 500_000, 700_000), one, { regime: 'old' },
+    );
+    expect(oneResult.leftovers.join(' ')).toMatch(/both gross|split/i);
+    expect(one.ScheduleEI.GrossAgriRecpt).toBe(toRupees(500_000));
+
+    const bad = formRoot('ITR-2');
+    const badResult = registry.apply(
+      'taxes', 'ITR-2', withPayments([], 500_000, 700_000, 300_000), bad, { regime: 'old' },
+    );
+    expect(badResult.leftovers.join(' ')).toMatch(/does not equal|net/i);
+    expect(bad.ScheduleEI.ExpIncAgri).toBe(0);
   });
 
   it('writes ITR-4 TaxExmpIntIncDtls', () => {
