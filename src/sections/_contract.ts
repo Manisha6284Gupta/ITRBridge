@@ -1,6 +1,12 @@
 // src/sections/_contract.ts — the SectionPlugin contract (architecture §4).
 // Plugin folders arrive in Tasks 13–19; nothing registers yet.
-import type { Fragments, NormalizedIncome, SectionTotals } from '../modules/types';
+import type {
+  Fragments,
+  HpLossSetOffByHead,
+  LossFrag,
+  NormalizedIncome,
+  SectionTotals,
+} from '../modules/types';
 
 export type FormKey = 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4';
 
@@ -14,6 +20,12 @@ export interface PluginContext {
   regime: 'old' | 'new';
   /** 18/60/80 for the old-regime slabs and the 80TTA/80TTB split. */
   age?: 18 | 60 | 80;
+  /** Loss facts already fed to the engine; cross-schedule writers may consume them. */
+  loss?: LossFrag;
+  engine?: {
+    hpLossSetOff?: { old: number; new: number };
+    hpLossSetOffByHead?: { old: HpLossSetOffByHead; new: HpLossSetOffByHead };
+  };
 }
 
 export interface SectionPlugin {

@@ -4,7 +4,7 @@
 // Integer math only: paise amounts, basis-point rates; s.288A/288B rounding is
 // nearest ₹10 (= 1,000 paise), half up. The committed golden snapshot proves
 // the port; on conflict the oracle wins, never a hand value.
-import type { LossFrag, NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
+import type { HpLossSetOffByHead, LossFrag, NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
 import { EngineError } from './errors';
 import { applyLossSetOff, placeBFLossesBucketed } from './losses';
 
@@ -288,7 +288,7 @@ function computeRegime(
   regime: RegimeKey,
   filedLate: boolean,
   hpSetOff = 0,
-): { tax: TaxResult; hpSetOffApplied: number } {
+): { tax: TaxResult; hpSetOffApplied: number; hpSetOffByHead: HpLossSetOffByHead } {
   const isNew = regime === 'new';
   const slabs = isNew ? NEW_REGIME_SLABS_AY26 : OLD_REGIME_SLABS[age];
   const basicExemption = slabs[0].upto ?? 0;
@@ -365,11 +365,15 @@ function computeRegime(
   const hpResidual = pos(-slabGrossRaw);
   const slabGross = pos(slabGrossRaw);
   let setoff = 0;
+  const hpSetOffByHead = { stcg111a: 0, ltcg112a: 0, ltcg112: 0 };
   for (const key of ['111a', '112a', '112'] as const) {
     if (hpResidual - setoff <= 0) break;
     const take = Math.min(hpResidual - setoff, rem[key]);
     rem[key] -= take;
     setoff += take;
+    if (key === '111a') hpSetOffByHead.stcg111a += take;
+    else if (key === '112a') hpSetOffByHead.ltcg112a += take;
+    else hpSetOffByHead.ltcg112 += take;
   }
   const specialNet = pos(specialTotal - setoff);
   if (setoff > 0) {
@@ -589,6 +593,7 @@ function computeRegime(
       warnings,
     },
     hpSetOffApplied,
+    hpSetOffByHead,
   };
 }
 
@@ -667,6 +672,10 @@ export function computeBothRegimes(
     ...(lossSetOff === undefined ? {} : { lossSetOff }),
     ...(hpSetOff === 0 ? {} : {
       hpLossSetOff: { old: oldResult.hpSetOffApplied, new: newResult.hpSetOffApplied },
+      hpLossSetOffByHead: {
+        old: oldResult.hpSetOffByHead,
+        new: newResult.hpSetOffByHead,
+      },
     }),
   };
 }

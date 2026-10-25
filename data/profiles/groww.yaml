@@ -10,6 +10,7 @@ match:
 columns:
   Stock Name: symbol
   Asset Class: asset_class
+  FMV 31 Jan 2018: fmv_31_jan_2018
   Transaction Type: segment
   Quantity: qty
   Buy Value: buy_value

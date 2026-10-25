@@ -130,6 +130,7 @@ export function normalizeBroker(
   const taxesIndex = optionalIndex(table, columns, 'taxes');
   const sttIndex = optionalIndex(table, columns, 'stt');
   const assetClassIndex = optionalIndex(table, columns, 'asset_class');
+  const fmvIndex = optionalIndex(table, columns, 'fmv_31_jan_2018');
   const isinIndex = optionalIndex(table, columns, 'isin');
   const buyDateIndex = optionalIndex(table, columns, 'buy_date');
   const sellDateIndex = optionalIndex(table, columns, 'sell_date');
@@ -174,6 +175,9 @@ export function normalizeBroker(
     }
     const parsedAssetClass = assetClass(cell(row, assetClassIndex), rowNumber);
     if (parsedAssetClass !== undefined) parsed.assetClass = parsedAssetClass;
+    if (fmvIndex !== undefined && cell(row, fmvIndex) !== '') {
+      parsed.fmv31Jan2018 = money(row, fmvIndex, '31-Jan-2018 FMV', rowNumber, false);
+    }
     const isin = cell(row, isinIndex);
     if (isin !== '') parsed.isin = isin;
     const buyDate = cell(row, buyDateIndex);

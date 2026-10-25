@@ -121,10 +121,34 @@ export const lossoffset: SectionPlugin = {
     }
     const placed = placeBFLossesBucketed(form as 'ITR-2' | 'ITR-3', loss);
 
+    const hpLoss = Math.max(
+      0,
+      ctx.regime === 'old' ? -income.houseProperty : -income.housePropertyNew,
+    );
+    const hpSetOff = ctx.engine?.hpLossSetOff?.[ctx.regime] ?? 0;
+    const hpByHead = ctx.engine?.hpLossSetOffByHead?.[ctx.regime];
+    const hpSetOffByHead = {
+      STCG20Per: hpByHead?.stcg111a ?? 0,
+      LTCG12_5Per: (hpByHead?.ltcg112a ?? 0) + (hpByHead?.ltcg112 ?? 0),
+    };
+
     for (const row of placed.cyla) {
       const inc = target.ScheduleCYLA[row.head].IncCYLA;
+      const setOff = row.head === 'STCG20Per'
+        ? hpSetOffByHead.STCG20Per
+        : row.head === 'LTCG12_5Per'
+          ? hpSetOffByHead.LTCG12_5Per
+          : 0;
       inc.IncOfCurYrUnderThatHead = toRupees(row.currentYear);
-      inc.IncOfCurYrAfterSetOff = toRupees(row.currentYear);
+      if (setOff > 0) inc.HPlossCurYrSetoff = toRupees(setOff);
+      inc.IncOfCurYrAfterSetOff = toRupees(Math.max(0, row.currentYear - setOff));
+    }
+    if (hpLoss > 0) {
+      target.ScheduleCYLA.TotalCurYr.TotHPlossCurYr = toRupees(hpLoss);
+      target.ScheduleCYLA.TotalLossSetOff.TotHPlossCurYrSetoff = toRupees(hpSetOff);
+      target.ScheduleCYLA.LossRemAftSetOff.BalHPlossCurYrAftSetoff = toRupees(
+        Math.max(0, hpLoss - hpSetOff),
+      );
     }
 
     for (const row of placed.bfla) {

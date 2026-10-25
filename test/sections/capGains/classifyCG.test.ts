@@ -64,6 +64,28 @@ describe('classifyCG', () => {
     });
   });
 
+  it('applies 31-Jan-2018 FMV to a pre-2018 112A row', () => {
+    expect(classifyCG(row({
+      qty: '1',
+      buy_value: '100.00',
+      sell_value: '200.00',
+      buyDate: '2017-01-01',
+      sellDate: '2025-06-01',
+      fmv31Jan2018: '150.00',
+    }))).toMatchObject({
+      kind: '112a',
+      cost: 15_000,
+      actualCost: 10_000,
+      fmv31Jan2018: 15_000,
+      fmvTotal: 15_000,
+    });
+  });
+
+  it('refuses a pre-2018 112A row without FMV', () => {
+    expect(() => classifyCG(row({ buyDate: '2017-01-01', sellDate: '2025-06-01' })))
+      .toThrow(/31|FMV|grandfather/i);
+  });
+
   it('uses an STT split when the broker row carries it', () => {
     expect(classifyCG(row({ stt: '3.00' }))).toMatchObject({
       expenses: 1_200, // ₹10 brokerage + (₹5 taxes − ₹3 STT)

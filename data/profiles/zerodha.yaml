@@ -13,6 +13,7 @@ columns:
   Trading Symbol: symbol
   ISIN: isin
   Asset Class: asset_class
+  FMV 31 Jan 2018: fmv_31_jan_2018
   Segment: segment
   Quantity: qty
   Buy Date: buy_date

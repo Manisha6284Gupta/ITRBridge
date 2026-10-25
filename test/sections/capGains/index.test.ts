@@ -132,6 +132,27 @@ describe('capGains.map — ITR-1/4 aggregate', () => {
     expect(form.LTCG112A.LongCap112A).toBe(toRupees(499_000));
   });
 
+  it('writes the 112A grandfathering fields when FMV is supplied', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'capGains',
+      'ITR-2',
+      withRows(
+        [{ ...lt1, qty: '1', buyDate: '2017-01-01', buy_value: '100.00', sell_value: '200.00', fmv31Jan2018: '150.00' }],
+        { stcg111a: 0, ltcg112a: 4_000, ltcg112: 0 },
+      ),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.Schedule112A.Schedule112ADtls[0]).toMatchObject({
+      CostAcqWithoutIndx: 100,
+      AcquisitionCost: 150,
+      FairMktValuePerShareunit: 150,
+      TotFairMktValueCapAst: 150,
+      Balance: 40,
+    });
+  });
+
   it('refuses a pre-2018 112A row in the ITR-1/4 aggregate path', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     expect(() =>
@@ -280,6 +301,28 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       { regime: 'old' },
     );
     expect(form.Schedule112A.Schedule112ADtls[0].NumSharesUnits).toBe(10.5);
+  });
+
+  it('derives Table F from BFLA/HP set-off instead of gross CG', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'capGains',
+      'ITR-2',
+      withRows([st], { stcg111a: 99_500, ltcg112a: 0, ltcg112: 0 }),
+      form,
+      {
+        regime: 'old',
+        loss: { cylaBuckets: [], bfla: [{ head: 'STCG20Per', amount: 50_000 }], cfl: [] },
+        engine: {
+          hpLossSetOffByHead: {
+            old: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+            new: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+          },
+        },
+      },
+    );
+    expect(form.ScheduleCGFor23.AccruOrRecOfCG.ShortTermUnder20Per.DateRange.Upto15Of6).toBe(495);
+    expect(form.ScheduleCGFor23.ShortTermCapGainFor23.TotalSTCG).toBe(995);
   });
 
   it('refuses a mixed gain/loss row set instead of writing a contradictory schedule', () => {

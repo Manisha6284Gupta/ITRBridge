@@ -140,6 +140,33 @@ describe('lossoffset — ITR-2', () => {
     expect(form.ScheduleCYLA.OthSrcExclRaceHorse.IncCYLA.IncOfCurYrUnderThatHead).toBe(toRupees(300_000));
   });
 
+  it('writes the current-year HP loss and engine set-off into CYLA', () => {
+    const form = formRoot('ITR-2');
+    const loss: LossFrag = {
+      cylaBuckets: [{ head: 'Salary', currentYear: 0 }],
+      bfla: [],
+      cfl: [],
+    };
+    const income = {
+      ...withLoss(loss),
+      houseProperty: -1_000,
+      housePropertyNew: 2_000,
+    };
+    registry.apply('lossoffset', 'ITR-2', income, form, {
+      regime: 'old',
+      engine: {
+        hpLossSetOff: { old: 1_000, new: 0 },
+        hpLossSetOffByHead: {
+          old: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+          new: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+        },
+      },
+    });
+    expect(form.ScheduleCYLA.TotalCurYr.TotHPlossCurYr).toBe(toRupees(1_000));
+    expect(form.ScheduleCYLA.TotalLossSetOff.TotHPlossCurYrSetoff).toBe(toRupees(1_000));
+    expect(form.ScheduleCYLA.LossRemAftSetOff.BalHPlossCurYrAftSetoff).toBe(0);
+  });
+
   it('refuses CYLA buckets that disagree with the return income', () => {
     const form = formRoot('ITR-2');
     expect(() => registry.apply('lossoffset', 'ITR-2', withLoss(base(), 0), form, { regime: 'old' }))

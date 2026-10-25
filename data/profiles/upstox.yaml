@@ -22,6 +22,7 @@ statement:
       Symbol: symbol
       ISIN: isin
       Asset Class: asset_class
+      FMV 31 Jan 2018: fmv_31_jan_2018
       Qty: qty
       "Buy Date": buy_date
       "Buy Amt": buy_value

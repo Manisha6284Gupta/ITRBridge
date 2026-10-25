@@ -13,6 +13,8 @@ export class CGClassifyError extends Error {
       | 'CG_UNSUPPORTED_OTHER_ST'
       | 'CG_OTHER_ASSET_CLASS_MISSING'
       | 'CG_OTHER_ASSET_UNSUPPORTED'
+      | 'CG_112A_GRANDFATHER_MISSING'
+      | 'CG_QTY_INVALID'
       | 'CG_SEGMENT_UNKNOWN'
       | 'CG_STT_EXCEEDS_TAXES',
     message: string,
@@ -84,14 +86,29 @@ function requireDates(row: BrokerRow): { buy: Date; sell: Date } {
   };
 }
 
+const QTY_SCALE = 10_000;
+
+function qtyScaled(value: string, label: string): number {
+  const clean = value.replace(/,/g, '');
+  if (!/^\d+(?:\.\d{1,4})?$/.test(clean)) {
+    throw new CGClassifyError('CG_QTY_INVALID', `${label} quantity "${value}" is not a positive number with ≤4 decimals.`);
+  }
+  const [whole, fraction = ''] = clean.split('.');
+  const scaled = parseInt(whole, 10) * QTY_SCALE + parseInt(fraction.padEnd(4, '0'), 10);
+  if (!Number.isSafeInteger(scaled) || scaled <= 0) {
+    throw new CGClassifyError('CG_QTY_INVALID', `${label} quantity "${value}" is not positive.`);
+  }
+  return scaled;
+}
+
 function bucket(row: BrokerRow, kind: CGRow['kind'], dates: { buy: Date; sell: Date }): CGRow {
   const sale = toPaise(row.sell_value);
-  const cost = toPaise(row.buy_value);
+  const actualCost = toPaise(row.buy_value);
   const brokerage = toPaise(row.brokerage);
   const taxes = toPaise(row.taxes);
   const stt = row.stt === undefined ? 0 : toPaise(row.stt);
   assertMoney(sale, `${row.symbol} sale`);
-  assertMoney(cost, `${row.symbol} cost`);
+  assertMoney(actualCost, `${row.symbol} cost`);
   assertMoney(brokerage, `${row.symbol} brokerage`);
   assertMoney(taxes, `${row.symbol} taxes`);
   assertMoney(stt, `${row.symbol} STT`);
@@ -101,6 +118,23 @@ function bucket(row: BrokerRow, kind: CGRow['kind'], dates: { buy: Date; sell: D
       `${row.symbol}: STT ${row.stt} exceeds the taxes column ${row.taxes}`,
     );
   }
+
+  let cost = actualCost;
+  let fmvPerUnit: number | undefined;
+  let fmvTotal: number | undefined;
+  if (kind === '112a' && isoDate(dates.buy) <= CG.LTCG112A_GRANDFATHER_CUTOFF) {
+    if (!row.fmv31Jan2018) {
+      throw new CGClassifyError(
+        'CG_112A_GRANDFATHER_MISSING',
+        `${row.symbol}: 31-Jan-2018 FMV per share is required for a pre-2018 112A row - supply it, never invent it.`,
+      );
+    }
+    fmvPerUnit = toPaise(row.fmv31Jan2018);
+    const units = qtyScaled(row.qty, row.symbol);
+    fmvTotal = Math.round((fmvPerUnit * units) / QTY_SCALE);
+    cost = Math.max(actualCost, Math.min(fmvTotal, sale));
+  }
+
   // No STT split => only brokerage is provable; exclude taxes. With a split,
   // the non-STT balance is treated as deductible transfer charges.
   const deductibleTaxes = row.stt === undefined ? 0 : taxes - stt;
@@ -108,6 +142,9 @@ function bucket(row: BrokerRow, kind: CGRow['kind'], dates: { buy: Date; sell: D
     kind,
     sale,
     cost,
+    ...(cost !== actualCost ? { actualCost } : {}),
+    ...(fmvPerUnit === undefined ? {} : { fmv31Jan2018: fmvPerUnit }),
+    ...(fmvTotal === undefined ? {} : { fmvTotal }),
     expenses: brokerage + deductibleTaxes,
     ...(row.isin ? { isin: row.isin } : {}),
     ...(row.symbol ? { symbol: row.symbol } : {}),

@@ -110,6 +110,12 @@ export interface LossSetOffSummary {
   byHead: Array<{ head: LossCylaHead; amount: number }>;
 }
 
+export interface HpLossSetOffByHead {
+  stcg111a: number;
+  ltcg112a: number;
+  ltcg112: number;
+}
+
 export type RegimeOutcome = {
   old: TaxResult;
   new: TaxResult;
@@ -120,13 +126,23 @@ export type RegimeOutcome = {
   lossSetOff?: LossSetOffSummary;
   /** Current/BF house-property set-off actually absorbed, per regime. */
   hpLossSetOff?: { old: number; new: number };
+  hpLossSetOffByHead?: {
+    old: HpLossSetOffByHead;
+    new: HpLossSetOffByHead;
+  };
 };
 
 /** Schedule-view capital-gains row (Task 6). Integer paise; `net` goes negative for losses. */
 export interface CGRow {
   kind: '111a' | '112a' | '112';
   sale: number;
+  /** Deemed cost after 112A grandfathering when FMV is supplied. */
   cost: number;
+  /** Actual broker cost before grandfathering (112A form column). */
+  actualCost?: number;
+  /** Per-share 31-Jan-2018 FMV and total, paise. */
+  fmv31Jan2018?: number;
+  fmvTotal?: number;
   expenses: number;
   /** Broker detail used by the Schedule 112A / Table F writers; optional for engine-only rows. */
   isin?: string;
@@ -154,6 +170,8 @@ export interface BrokerRow {
   segment: BrokerSegment;
   /** Optional manual classification for OTHER rows; absent means refuse, never guess. */
   assetClass?: BrokerAssetClass;
+  /** Per-share FMV on 31-Jan-2018, required for pre-2018 112A rows. */
+  fmv31Jan2018?: string;
   qty: string;
   buy_value: string;
   sell_value: string;
