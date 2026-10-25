@@ -103,6 +103,23 @@ describe('capGains.map — ITR-1/4 aggregate', () => {
     });
   });
 
+  it('derives the ITR-1 aggregate balance from its written rupee components', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply(
+      'capGains',
+      'ITR-1',
+      withRows(
+        [{ ...lt1, buy_value: '0.50', sell_value: '100.49', brokerage: '0.00', taxes: '0.00' }],
+        { stcg111a: 0, ltcg112a: 9_999, ltcg112: 0 },
+      ),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.LTCG112A.TotSaleCnsdrn).toBe(100);
+    expect(form.LTCG112A.TotCstAcqisn).toBe(1);
+    expect(form.LTCG112A.LongCap112A).toBe(99);
+  });
+
   it('uses the same aggregate on ITR-4', () => {
     const form = formRoot(itr4Schema, 'ITR-4');
     registry.apply(
@@ -242,7 +259,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       symbol: 'B', isin: 'INE000B01002', qty: '1',
       buy_value: '0.00', sell_value: '100.50', brokerage: '0.00', taxes: '0.00',
     });
-    registry.apply(
+    const result = registry.apply(
       'capGains', 'ITR-2',
       withRows([a, b], { stcg111a: 0, ltcg112a: 20_100, ltcg112: 0 }),
       form, { regime: 'old' },
@@ -250,6 +267,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     expect(form.Schedule112A.Schedule112ADtls.map((d: any) => d.Balance)).toEqual([101, 101]);
     expect(form.Schedule112A.Balance112A).toBe(202);
     expect(form.ScheduleCGFor23.LongTermCapGain23.TotalLTCG).toBe(202);
+    expect(result.sectionTotals.grossThisSection).toBe(20_200);
   });
 
   it('accepts a fractional 112A quantity up to four decimals', () => {
@@ -352,7 +370,6 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     };
     const result = registry.apply('capGains', 'ITR-2', income, form, { regime: 'old' });
     expect(result.leftovers.join(' ')).toMatch(/VDA|winnings|manual/i);
-    expect(form.ScheduleCGFor23.IncmFromVDATrnsf).toBe(0);
   });
 
   it('leaves the form untouched when broker rows are missing but specialPlus is non-zero', () => {

@@ -23,7 +23,6 @@ const paymentRows = (
   leftovers: string[],
 ): number => {
   const written: AnyRec[] = [];
-  let paidPaise = 0;
   for (const [index, row] of rows.entries()) {
     if (row.kind !== 'advance' && row.kind !== 'selfAssessment') {
       leftovers.push(`Tax payment ${index + 1}: unknown kind "${String(row.kind)}" - no form target.`);
@@ -54,14 +53,14 @@ const paymentRows = (
       SrlNoOfChaln: parseInt(serial, 10),
       Amt: toRupees(row.amount),
     });
-    paidPaise += row.amount;
   }
 
   const total = written.reduce((sum, row) => sum + row.Amt, 0);
   const target = form === 'ITR-1' ? formObject.TaxPayments : formObject.ScheduleIT;
   target.TaxPayment = written;
   target.TotalTaxPayments = total;
-  return paidPaise;
+  // Section totals sit on the same rupee grid as the written rows.
+  return total * 100;
 };
 
 const exemptRow = (amount: number): AnyRec => ({

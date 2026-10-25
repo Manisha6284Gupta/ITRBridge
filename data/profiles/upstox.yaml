@@ -21,6 +21,7 @@ statement:
     columns:
       Symbol: symbol
       ISIN: isin
+      Asset Class: asset_class
       Qty: qty
       "Buy Date": buy_date
       "Buy Amt": buy_value

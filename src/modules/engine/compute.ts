@@ -6,7 +6,7 @@
 // the port; on conflict the oracle wins, never a hand value.
 import type { LossFrag, NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
 import { EngineError } from './errors';
-import { applyLossSetOff } from './losses';
+import { applyLossSetOff, placeBFLossesBucketed } from './losses';
 
 export { EngineError } from './errors';
 import { assertMoney } from '../money/money';
@@ -273,13 +273,22 @@ export function singlePresumptiveInstalment(income: NormalizedIncome): boolean {
     && (income.specialPlus.vda ?? 0) === 0 && (income.specialPlus.winnings ?? 0) === 0;
 }
 
+/** Salary head after s.16 deductions; shared by the engine and CYLA writer. */
+export function salaryHeadNet(income: NormalizedIncome, regime: RegimeKey): number {
+  const isNew = regime === 'new';
+  const base = pos(income.salary - (isNew ? 0 : pos(income.salaryExemptAllowances ?? 0)));
+  const std = Math.min(isNew ? STD_DED_NEW : STD_DED_OLD, base);
+  const ptax = isNew ? 0 : pos(income.professionalTax ?? 0);
+  return pos(base - std - ptax);
+}
+
 function computeRegime(
   income: NormalizedIncome,
   age: 18 | 60 | 80,
   regime: RegimeKey,
   filedLate: boolean,
   hpSetOff = 0,
-): TaxResult {
+): { tax: TaxResult; hpSetOffApplied: number } {
   const isNew = regime === 'new';
   const slabs = isNew ? NEW_REGIME_SLABS_AY26 : OLD_REGIME_SLABS[age];
   const basicExemption = slabs[0].upto ?? 0;
@@ -290,28 +299,21 @@ function computeRegime(
   // Salary head: input is gross net of both-regime exempt-retirement amounts.
   // Exempt allowances (s.16) are an OLD-regime-only subtraction — the new
   // regime taxes them again (golden hra_exempt_old proves the split).
-  const exemptAllowances = isNew ? 0 : pos(income.salaryExemptAllowances ?? 0);
   if (isNew && pos(income.salaryExemptAllowances ?? 0) > 0) {
     warnings.push('New regime: HRA/LTA and other exempt allowances ignored (not available). Retirement exemptions (gratuity, leave encashment, commuted pension) stay exempt - those belong in salary.exempt_retirement, applied in both regimes.');
   }
-  const base = pos(income.salary - exemptAllowances);
-  const std = Math.min(isNew ? STD_DED_NEW : STD_DED_OLD, base);
-  const ptax = isNew ? 0 : pos(income.professionalTax ?? 0);
   if (isNew && pos(income.professionalTax ?? 0) > 0) {
     warnings.push(`New regime: professional tax (${L.professionalTax}) not deductible - ignored.`);
   }
-  const salaryNet = pos(base - std - ptax);
+  const salaryNet = salaryHeadNet(income, regime);
 
   const hpBeforeSetOff = isNew ? income.housePropertyNew : income.houseProperty;
-  let hp = hpBeforeSetOff;
-  if (hpSetOff > 0) {
-    if (hpBeforeSetOff < hpSetOff) {
-      throw new EngineError(
-        'LOSS_SETOFF_EXCEEDS_INCOME',
-        `BF house-property set-off ${hpSetOff} paise exceeds the ${regime}-regime HP income ${hpBeforeSetOff} paise.`,
-      );
-    }
-    hp = hpBeforeSetOff - hpSetOff;
+  const hpSetOffApplied = Math.min(hpSetOff, Math.max(0, hpBeforeSetOff));
+  const hp = hpBeforeSetOff - hpSetOffApplied;
+  if (hpSetOffApplied < hpSetOff) {
+    warnings.push(
+      `BF house-property set-off of ${fmtRs(hpSetOff - hpSetOffApplied)} could not be absorbed in the ${regime} regime - carry it forward.`,
+    );
   }
   const hpInterest = pos(income.hpSelfOccInterest ?? 0);
   // shortcut: the ₹30,000 test uses the SUM of self-occupied interest; two
@@ -576,14 +578,17 @@ function computeRegime(
   // TaxResult components sit on the oracle's rupee display grid (round() at
   // each output station); `total` alone is s.288B-rounded at paise precision.
   return {
-    taxableTotal,
-    slabTax: rupeeRound(taxSlab),
-    specialTaxTotal: rupeeRound(chosen.taxSpecial),
-    rebate87a: rupeeRound(chosen.rebate) + rupeeRound(chosen.mr87a),
-    surcharge: rupeeRound(surcharge.gross) - rupeeRound(surcharge.relief),
-    cess: rupeeRound(cess),
-    total,
-    warnings,
+    tax: {
+      taxableTotal,
+      slabTax: rupeeRound(taxSlab),
+      specialTaxTotal: rupeeRound(chosen.taxSpecial),
+      rebate87a: rupeeRound(chosen.rebate) + rupeeRound(chosen.mr87a),
+      surcharge: rupeeRound(surcharge.gross) - rupeeRound(surcharge.relief),
+      cess: rupeeRound(cess),
+      total,
+      warnings,
+    },
+    hpSetOffApplied,
   };
 }
 
@@ -609,24 +614,26 @@ export function computeBothRegimes(
   }
   if (
     opts.loss
-    && opts.loss.cylaBuckets.length === 0
     && opts.loss.bfla.length === 0
     && opts.loss.cfl.length === 0
     && (income.bflLoss > 0 || income.capitalLossBf > 0)
   ) {
     throw new EngineError(
       'LOSS_BUCKETS_REQUIRED',
-      'Brought-forward loss is present but the loss fragment is empty - supply the set-off/carry-forward rows.',
+      'Brought-forward loss is present but no BFLA/CFL rows were supplied - supply the set-off/carry-forward rows.',
     );
   }
+  if (opts.loss && opts.form) placeBFLossesBucketed(opts.form, opts.loss);
   const effective = opts.loss && opts.form
     ? applyLossSetOff(income, opts.loss, opts.form)
     : income;
   if (effective !== income) validate(effective);
   const hpSetOff = opts.loss?.bfla.find((row) => row.head === 'HP')?.amount ?? 0;
   const filedLate = opts.filedLate ?? false;
-  const old = computeRegime(effective, opts.age, 'old', filedLate, hpSetOff);
-  const nw = computeRegime(effective, opts.age, 'new', filedLate, hpSetOff);
+  const oldResult = computeRegime(effective, opts.age, 'old', filedLate, hpSetOff);
+  const newResult = computeRegime(effective, opts.age, 'new', filedLate, hpSetOff);
+  const old = oldResult.tax;
+  const nw = newResult.tax;
   let selected: 'old' | 'new';
   let reasonCode: string;
   if (opts.filedLate) {
@@ -649,7 +656,17 @@ export function computeBothRegimes(
     ? undefined
     : {
         total: applied.reduce((sum, row) => sum + row.amount, 0),
+        totalRupees: applied.reduce((sum, row) => sum + toRupees(row.amount), 0),
         byHead: applied.map((row) => ({ head: row.head, amount: row.amount })),
       };
-  return { old, new: nw, selected, reasonCode, ...(lossSetOff === undefined ? {} : { lossSetOff }) };
+  return {
+    old,
+    new: nw,
+    selected,
+    reasonCode,
+    ...(lossSetOff === undefined ? {} : { lossSetOff }),
+    ...(hpSetOff === 0 ? {} : {
+      hpLossSetOff: { old: oldResult.hpSetOffApplied, new: newResult.hpSetOffApplied },
+    }),
+  };
 }

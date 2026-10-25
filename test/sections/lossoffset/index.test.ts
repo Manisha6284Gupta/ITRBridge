@@ -65,7 +65,7 @@ const registry = registerPlugins([lossoffset]);
 describe('lossoffset — ITR-2', () => {
   it('fills CYLA/BFLA rows and the eight-column CFL placement', () => {
     const form = formRoot('ITR-2');
-    const result = registry.apply('lossoffset', 'ITR-2', withLoss(base(), 10_000_000, 0, 2_000_000), form, { regime: 'old' });
+    const result = registry.apply('lossoffset', 'ITR-2', withLoss(base(), 15_000_000, 0, 2_000_000), form, { regime: 'old' });
 
     expect(form.ScheduleCYLA.Salary.IncCYLA.IncOfCurYrUnderThatHead).toBe(toRupees(10_000_000));
     expect(form.ScheduleCYLA.Salary.IncCYLA.IncOfCurYrAfterSetOff).toBe(toRupees(10_000_000));
@@ -103,7 +103,7 @@ describe('lossoffset — ITR-2', () => {
       { head: 'STCG20Per', fromAY: '2018-19', amount: 100_000, dateOfFiling: '2019-07-31' },
       { head: 'HP', fromAY: '2025-26', amount: 200_000, dateOfFiling: '2026-07-31' },
     ];
-    registry.apply('lossoffset', 'ITR-2', withLoss(loss, 10_000_000, 0, 2_000_000), form, { regime: 'old' });
+    registry.apply('lossoffset', 'ITR-2', withLoss(loss, 15_000_000, 0, 2_000_000), form, { regime: 'old' });
     expect(form.ScheduleCFL.LossCFFromPrev8thYearFromAY.CarryFwdLossDetail.DateOfFiling).toBe('2019-07-31');
     expect(form.ScheduleCFL.LossCFFromPrevYrToAY.CarryFwdLossDetail.DateOfFiling).toBe('2026-07-31');
   });
@@ -124,6 +124,22 @@ describe('lossoffset — ITR-2', () => {
       .toThrow(/HP|one income source/i);
   });
 
+  it('includes family pension net of 57(iia) in the other-source CYLA head', () => {
+    const form = formRoot('ITR-2');
+    const loss: LossFrag = {
+      cylaBuckets: [{ head: 'OthSrcExclRaceHorse', currentYear: 300_000 }],
+      bfla: [],
+      cfl: [],
+    };
+    const income = {
+      ...withLoss(loss),
+      otherIncome: 100_000,
+      familyPension: 300_000,
+    };
+    registry.apply('lossoffset', 'ITR-2', income, form, { regime: 'old' });
+    expect(form.ScheduleCYLA.OthSrcExclRaceHorse.IncCYLA.IncOfCurYrUnderThatHead).toBe(toRupees(300_000));
+  });
+
   it('refuses CYLA buckets that disagree with the return income', () => {
     const form = formRoot('ITR-2');
     expect(() => registry.apply('lossoffset', 'ITR-2', withLoss(base(), 0), form, { regime: 'old' }))
@@ -141,7 +157,7 @@ describe('lossoffset — ITR-2', () => {
     const form = formRoot('ITR-2');
     const loss = base();
     loss.cfl = [{ head: 'HP', fromAY: '2017-18', amount: 1_000 }];
-    expect(() => registry.apply('lossoffset', 'ITR-2', withLoss(loss, 10_000_000, 0, 2_000_000), form, { regime: 'old' }))
+    expect(() => registry.apply('lossoffset', 'ITR-2', withLoss(loss, 15_000_000, 0, 2_000_000), form, { regime: 'old' }))
       .toThrow(/eight|2017-18/i);
   });
 });

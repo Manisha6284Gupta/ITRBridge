@@ -163,21 +163,43 @@ describe('applyLossSetOff', () => {
   it('refuses an empty loss fragment even though the key exists', () => {
     const empty: LossFrag = { cylaBuckets: [], bfla: [], cfl: [] };
     expect(() => computeBothRegimes(capitalIncome(), { age: 18, loss: empty, form: 'ITR-2' }))
-      .toThrow(/empty|buckets/i);
+      .toThrow(/BFLA|CFL|buckets/i);
+  });
+
+  it('refuses a CYLA-only fragment when a BF scalar is still unaccounted for', () => {
+    const loss: LossFrag = {
+      cylaBuckets: [{ head: 'STCG20Per', currentYear: 50_000_000 }],
+      bfla: [],
+      cfl: [],
+    };
+    expect(() => computeBothRegimes(capitalIncome(), { age: 18, loss, form: 'ITR-2' }))
+      .toThrow(/BFLA|CFL|account/i);
   });
 
   it('does not erase a current-year HP loss with a BF set-off', () => {
     const income = { ...capitalIncome(), houseProperty: -1_000, housePropertyNew: 2_000, capitalLossBf: 0 };
-    const loss: LossFrag = { cylaBuckets: [], bfla: [{ head: 'HP', amount: 1_000 }], cfl: [] };
-    expect(() => computeBothRegimes(income, { age: 18, loss, form: 'ITR-2' }))
-      .toThrow(/house-property|exceeds/i);
+    const loss: LossFrag = {
+      cylaBuckets: [{ head: 'HP', currentYear: 1_000 }],
+      bfla: [{ head: 'HP', amount: 1_000 }],
+      cfl: [],
+    };
+    const result = computeBothRegimes(income, { age: 18, loss, form: 'ITR-2' });
+    expect(result.hpLossSetOff).toEqual({ old: 0, new: 1_000 });
   });
 
   it('applies HP set-off inside each regime and reports the applied total', () => {
     const income = { ...capitalIncome(), houseProperty: 2_000, housePropertyNew: 3_000, capitalLossBf: 0 };
-    const loss: LossFrag = { cylaBuckets: [], bfla: [{ head: 'HP', amount: 1_000 }], cfl: [] };
+    const loss: LossFrag = {
+      cylaBuckets: [{ head: 'HP', currentYear: 2_000 }],
+      bfla: [{ head: 'HP', amount: 1_000 }],
+      cfl: [],
+    };
     const result = computeBothRegimes(income, { age: 18, loss, form: 'ITR-2' });
-    expect(result.lossSetOff).toEqual({ total: 1_000, byHead: [{ head: 'HP', amount: 1_000 }] });
+    expect(result.lossSetOff).toEqual({
+      total: 1_000,
+      totalRupees: 10,
+      byHead: [{ head: 'HP', amount: 1_000 }],
+    });
   });
 
   it('keeps each CFL row’s own filing date', () => {

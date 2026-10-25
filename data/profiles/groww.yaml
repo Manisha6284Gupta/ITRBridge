@@ -9,6 +9,7 @@ match:
   filename: ["groww"]
 columns:
   Stock Name: symbol
+  Asset Class: asset_class
   Transaction Type: segment
   Quantity: qty
   Buy Value: buy_value

@@ -29,6 +29,7 @@ statement:
         - ["Net Profit/Loss"]
     columns:
       ISIN: isin
+      Asset Class: asset_class
       "Scrip Name": symbol
       Qty: qty
       "Buy Date": buy_date
@@ -48,6 +49,7 @@ statement:
         - ["Taxable P&L"]
     columns:
       ISIN: isin
+      Asset Class: asset_class
       "Scrip Name": symbol
       Qty: qty
       "Buy Value": buy_value

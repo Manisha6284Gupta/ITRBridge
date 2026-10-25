@@ -47,11 +47,11 @@ const deductedOrClaimed = (row: Row, amount: number, label: string, leftovers: s
   return money(row.deductedAmount, `${label} TDS deducted`, leftovers, false) ?? amount;
 };
 
-const writeTdsItr1 = (row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
+const writeTdsItr1 = (formKey: FormKey, row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
   const tan = validTan(row.deductorTan, 'deductor TAN', leftovers);
   const name = need(row.deductorName, 'deductor name', leftovers);
   const section = need(row.tdsSection, 'TDS section (D19)', leftovers);
-  if (section && !isTdsSection(section)) {
+  if (section && !isTdsSection(formKey, section)) {
     leftovers.push(`TDS/TCS: TDS section "${section}" is not in the form enum.`);
     return;
   }
@@ -71,10 +71,10 @@ const writeTdsItr1 = (row: Row, form: AnyRec, leftovers: string[], total: { valu
   total.value += amount;
 };
 
-const writeTdsItr4 = (row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
+const writeTdsItr4 = (formKey: FormKey, row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
   const tan = validTan(row.deductorTan, 'deductor TAN', leftovers);
   const section = need(row.tdsSection, 'TDS section (D19)', leftovers);
-  if (section && !isTdsSection(section)) {
+  if (section && !isTdsSection(formKey, section)) {
     leftovers.push(`TDS/TCS: TDS section "${section}" is not in the form enum.`);
     return;
   }
@@ -95,10 +95,10 @@ const writeTdsItr4 = (row: Row, form: AnyRec, leftovers: string[], total: { valu
   total.value += amount;
 };
 
-const writeTdsItr23 = (row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
+const writeTdsItr23 = (formKey: FormKey, row: Row, form: AnyRec, leftovers: string[], total: { value: number }): void => {
   const tan = validTan(row.deductorTan, 'deductor TAN', leftovers);
   const section = need(row.tdsSection, 'TDS section (D19)', leftovers);
-  if (section && !isTdsSection(section)) {
+  if (section && !isTdsSection(formKey, section)) {
     leftovers.push(`TDS/TCS: TDS section "${section}" is not in the form enum.`);
     return;
   }
@@ -187,29 +187,33 @@ export const tdsTcs: SectionPlugin = {
     for (const row of rows) {
       if (row.kind === 'tds') {
         if (row.head !== 'other') continue; // salary TDS is Task 14's row
-        if (form === 'ITR-1') writeTdsItr1(row, target, leftovers, tdsTotal);
-        else if (form === 'ITR-4') writeTdsItr4(row, target, leftovers, tdsTotal);
-        else writeTdsItr23(row, target, leftovers, tdsTotal);
+        if (form === 'ITR-1') writeTdsItr1(form, row, target, leftovers, tdsTotal);
+        else if (form === 'ITR-4') writeTdsItr4(form, row, target, leftovers, tdsTotal);
+        else writeTdsItr23(form, row, target, leftovers, tdsTotal);
       } else {
         writeTcs(form, target, row, leftovers, tcsTotal);
       }
     }
 
+    let tdsRupeeTotal = 0;
     if (form === 'ITR-1' || form === 'ITR-4') {
       const rowsWritten = target.TDSonOthThanSals.TDSonOthThanSal
         ?? target.TDSonOthThanSals.TDSonOthThanSalDtls
         ?? [];
-      target.TDSonOthThanSals.TotalTDSonOthThanSals = rowsWritten
+      tdsRupeeTotal = rowsWritten
         .reduce((sum: number, row: AnyRec) => sum + (row.ClaimOutOfTotTDSOnAmtPaid ?? row.TDSClaimed ?? 0), 0);
+      target.TDSonOthThanSals.TotalTDSonOthThanSals = tdsRupeeTotal;
     } else {
-      target.ScheduleTDS2.TotalTDSonOthThanSals = target.ScheduleTDS2.TDSOthThanSalaryDtls
+      tdsRupeeTotal = target.ScheduleTDS2.TDSOthThanSalaryDtls
         .reduce((sum: number, row: AnyRec) => sum + (row.TaxDeductCreditDtls?.TaxClaimedOwnHands ?? 0), 0);
+      target.ScheduleTDS2.TotalTDSonOthThanSals = tdsRupeeTotal;
     }
-    target.ScheduleTCS.TotalSchTCS = target.ScheduleTCS.TCS
+    const tcsRupeeTotal = target.ScheduleTCS.TCS
       .reduce((sum: number, row: AnyRec) => sum
         + (row.AmtTCSClaimedThisYear ?? row.TCSClaimedThisYearDtls?.TCSAmtCollOwnHand ?? 0), 0);
+    target.ScheduleTCS.TotalSchTCS = tcsRupeeTotal;
     return {
-      sectionTotals: { head: 'tdsTcs', grossThisSection: tdsTotal.value + tcsTotal.value },
+      sectionTotals: { head: 'tdsTcs', grossThisSection: (tdsRupeeTotal + tcsRupeeTotal) * 100 },
       leftovers,
     };
   },

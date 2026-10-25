@@ -256,8 +256,8 @@ const take = (value: number, amount: number, head: string): number => {
 };
 
 /**
- * Feed the same-head BFLA set-off into the income the tax engine computes.
- * The schedule writer and the tax result must use one set of loss facts.
+ * Feed the same-head BFLA set-off into the income the tax engine computes,
+ * except HP: computeRegime applies HP per regime so old/new nets stay separate.
  */
 export function applyLossSetOff(
   income: NormalizedIncome,

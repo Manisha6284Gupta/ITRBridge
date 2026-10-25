@@ -14,9 +14,6 @@ export class CapGainsError extends Error {
     public code:
       | 'CG_CURRENT_YEAR_LOSS_UNSUPPORTED'
       | 'CG_112A_GRANDFATHER_MISSING'
-      | 'CG_SLAB_STCG_UNSUPPORTED'
-      | 'CG_VDA_UNSUPPORTED'
-      | 'CG_WINNINGS_UNSUPPORTED'
       | 'CG_QTY_INVALID'
       | 'CG_ISIN_NAME_CONFLICT'
       | 'CG_INVALID',
@@ -82,7 +79,7 @@ function group112A(rows: CGRow[]): Group112A[] {
     const isin = requireString(row.isin, `${row.symbol ?? '112A'} ISIN`);
     const symbol = requireString(row.symbol, `${isin} share/unit name`);
     if (row.buyDate && row.buyDate <= CG.LTCG112A_GRANDFATHER_CUTOFF) {
-      throw new CapGainsError('CG_INVALID',
+      throw new CapGainsError('CG_112A_GRANDFATHER_MISSING',
         `capGains: ${isin} was acquired on/before ${CG.LTCG112A_GRANDFATHER_CUTOFF}; ` +
           '31-Jan-2018 FMV is required for the 112A grandfathering fields - supply it, never invent it.',
       );
@@ -123,7 +120,7 @@ function writeAggregate(form: AnyRec, rows: CGRow[]): void {
   // The aggregate node has no expense field; fold transfer expenses into cost
   // so LongCap112A still equals the engine's net.
   form.LTCG112A.TotCstAcqisn = toRupees(sum(rows, (row) => row.cost + row.expenses));
-  form.LTCG112A.LongCap112A = toRupees(gain);
+  form.LTCG112A.LongCap112A = form.LTCG112A.TotSaleCnsdrn - form.LTCG112A.TotCstAcqisn;
 }
 
 function writeSchedules(form: AnyRec, rows: CGRow[], formName: 'ITR-2' | 'ITR-3'): void {
@@ -229,11 +226,17 @@ function writeSchedules(form: AnyRec, rows: CGRow[], formName: 'ITR-2' | 'ITR-3'
   schedule112A.Balance112A = balance112A;
   if (formName === 'ITR-2') schedule112A.TotalBalance112A = balance112A;
 
+  const quarterPaise = new Map<string, number>();
   for (const row of rows) {
     const q = quarter(requireString(row.sellDate, `${row.symbol ?? row.kind} sell`));
     const bucket = row.kind === '111a' ? 'ShortTermUnder20Per' : 'LongTermUnder12_5Per';
+    const key = `${bucket}:${q.key}`;
+    quarterPaise.set(key, (quarterPaise.get(key) ?? 0) + net(row));
+  }
+  for (const [key, amount] of quarterPaise) {
+    const [bucket, quarterKey] = key.split(':');
     const range = cg.AccruOrRecOfCG[bucket].DateRange;
-    range[q.key] = (range[q.key] ?? 0) + toRupees(net(row));
+    range[quarterKey] = toRupees(amount);
   }
 }
 
@@ -311,17 +314,13 @@ export const capGains: SectionPlugin = {
         'ITR-1/4 LTCG112A has no transfer-expense column; transfer expenses are folded into TotCstAcqisn so LongCap112A matches the engine net.',
       );
     }
-    const total = rows.reduce((value, row) => value + net(row), 0);
-    sectionTotals.grossThisSection = total;
-    if (rows.some((row) => net(row) < 0)) {
-      leftovers.push('Current-year capital loss is present; the loss set-off/carry-forward schedules are not written by capGains.');
-    }
-
     const target = into as AnyRec;
     if (form === 'ITR-1' || form === 'ITR-4') {
       writeAggregate(target, rows);
+      sectionTotals.grossThisSection = target.LTCG112A.LongCap112A * 100;
     } else {
       writeSchedules(target, rows, form);
+      sectionTotals.grossThisSection = target.ScheduleCGFor23.SumOfCGIncm * 100;
     }
     return { sectionTotals, leftovers };
   },

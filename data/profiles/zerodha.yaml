@@ -12,6 +12,7 @@ columns:
   Tradingsymbol: symbol
   Trading Symbol: symbol
   ISIN: isin
+  Asset Class: asset_class
   Segment: segment
   Quantity: qty
   Buy Date: buy_date

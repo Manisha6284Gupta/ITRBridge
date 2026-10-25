@@ -192,6 +192,18 @@ describe('ISIN/date extension on the flat shape', () => {
     expect(rows[0].stt).toBe('12.00');
   });
 
+  it('reads an optional asset class for OTHER rows', () => {
+    const workbook = inMemoryWorkbook(
+      ['Symbol', 'Segment', 'Asset Class', 'Quantity', 'Buy Value', 'Sell Value', 'Brokerage', 'Taxes and Charges', 'Realised P&L'],
+      [['UNLISTED', 'OTHER', 'UNLISTED_SHARES', '1', '100.00', '200.00', '0.00', '0.00', '100.00']],
+    );
+    const table = tableFromWorkbook(workbook).table;
+    const rows = normalizeBroker(table, zerodha, {
+      columns: { ...zerodha.columns, 'Asset Class': 'asset_class' },
+    });
+    expect(rows[0].assetClass).toBe('UNLISTED_SHARES');
+  });
+
   it('leaves a blank STT cell undefined instead of treating it as zero', () => {
     const workbook = inMemoryWorkbook(
       [

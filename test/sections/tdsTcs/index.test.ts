@@ -124,6 +124,7 @@ describe('tdsTcs — ITR-1/4', () => {
     );
     expect(result.leftovers).toEqual([]);
     expect(form.TDSonOthThanSals.TotalTDSonOthThanSals).toBe(202);
+    expect(result.sectionTotals.grossThisSection).toBe(20_200);
   });
 
   it('rejects a TDS section outside the form enum', () => {

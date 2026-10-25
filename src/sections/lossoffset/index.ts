@@ -2,7 +2,9 @@
 // validation live in the pure engine helper; this plugin only fills the forms.
 import type { LossCflHead, LossFrag } from '../../modules/types';
 import { toRupees } from '../../modules/money/money';
-import { EngineError } from '../../modules/engine/compute';
+import { EngineError } from '../../modules/engine/errors';
+import { salaryHeadNet } from '../../modules/engine/compute';
+import { CAP_57IIA } from '../../modules/engine/constants';
 import { hasBflaSetoff, placeBFLossesBucketed } from '../../modules/engine/losses';
 import lossFields from '../../../data/loss-fields.json';
 import type { FormKey, SectionPlugin } from '../_contract';
@@ -35,7 +37,7 @@ const expectedCyla = (
 ): number => {
   switch (head) {
     case 'Salary':
-      return income.salary;
+      return salaryHeadNet(income, regime);
     case 'HP':
       return regime === 'old' ? income.houseProperty : income.housePropertyNew;
     case 'STCG20Per':
@@ -44,8 +46,13 @@ const expectedCyla = (
       return income.stcgSlab ?? 0;
     case 'LTCG12_5Per':
       return income.specialPlus.ltcg112 + income.specialPlus.ltcg112a;
-    case 'OthSrcExclRaceHorse':
-      return income.otherIncome + income.dividend;
+    case 'OthSrcExclRaceHorse': {
+      const familyPension = Math.max(0, income.familyPension ?? 0);
+      const familyDeduction = familyPension > 0
+        ? Math.min(Math.round(familyPension / 3), CAP_57IIA[regime])
+        : 0;
+      return income.otherIncome + income.dividend + familyPension - familyDeduction;
+    }
     case 'BusProfExclSpecProf':
       return income.presumptive.profit;
     case 'STCG30Per':
@@ -61,17 +68,6 @@ const assertCylaMatchesIncome = (
   regime: 'old' | 'new',
 ): void => {
   for (const row of loss.cylaBuckets) {
-    if (row.head === 'Salary') {
-      // Salary can be gross or net of the standard deduction depending on the
-      // caller; the schedule is allowed to be lower, never higher.
-      if (row.currentYear > income.salary) {
-        throw new EngineError(
-          'LOSS_CYLA_INCOME_MISMATCH',
-          `CYLA Salary says ${row.currentYear} paise but the return salary is only ${income.salary} paise.`,
-        );
-      }
-      continue;
-    }
     const expected = expectedCyla(row.head, income, regime);
     if (row.currentYear !== expected) {
       throw new EngineError(
@@ -102,8 +98,27 @@ export const lossoffset: SectionPlugin = {
       }
       return { sectionTotals: { head: 'lossoffset', grossThisSection: 0 }, leftovers };
     }
+    if (
+      (income.bflLoss > 0 || income.capitalLossBf > 0)
+      && loss.bfla.length === 0
+      && loss.cfl.length === 0
+    ) {
+      leftovers.push(
+        'Brought-forward loss is present but no BFLA/CFL rows were supplied - the CYLA rows alone cannot account for it.',
+      );
+      return { sectionTotals: { head: 'lossoffset', grossThisSection: 0 }, leftovers };
+    }
 
     assertCylaMatchesIncome(loss, income, ctx.regime);
+    const suppliedHeads = new Set(loss.cylaBuckets.map((row) => row.head));
+    for (const head of [
+      'Salary', 'HP', 'STCG20Per', 'STCGAppRate', 'LTCG12_5Per',
+      'OthSrcExclRaceHorse', 'BusProfExclSpecProf',
+    ] as const) {
+      if (expectedCyla(head, income, ctx.regime) > 0 && !suppliedHeads.has(head)) {
+        leftovers.push(`Loss schedule: ${head} income is present but has no Schedule CYLA row.`);
+      }
+    }
     const placed = placeBFLossesBucketed(form as 'ITR-2' | 'ITR-3', loss);
 
     for (const row of placed.cyla) {

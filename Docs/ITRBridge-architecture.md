@@ -91,7 +91,8 @@ src/
 │   ├── types/               # NormalizedIncome, Form16Summary, BrokerRows, TaxPaymentsFrag,
 │   │                        #   LossFrag, IdentityFrag, TaxResult, CGResult … (contract layer)
 │   ├── money/               # TallyBridge copy + toPaise/fromPaise
-│   ├── engine/              # constants.ts, compute.ts, capitalGains.ts, interest.ts, gates.ts
+│   ├── validation/          # shared form patterns + per-form TDS section data loader
+│   ├── engine/              # constants.ts, compute.ts, capitalGains.ts, interest.ts, gates.ts, losses.ts
 │   └── parsers/             # form16.ts, broker.ts, prefill.ts — never import each other
 ├── sections/                # ★ plugins — per-form schemaRef lists (§5 matrix); each owns
 │   ├── _contract.ts         #   index.ts + rules.ts (plugin-scoped L2 only)
@@ -114,7 +115,7 @@ src/
 └── core/                    # orchestrator, skeleton walker, plugin registry, summaries pass,
                              #   L1/L2/L3 runners, core reconciliation rules, sanitizer
 data/cbdt/                   # schemas + MANIFEST(url+sha256) + templates/ (L3)
-data/profiles/, data/prefill-map.json
+data/profiles/, data/prefill-map.json, data/loss-fields.json, data/tds-sections.json, data/validation-patterns.json
 test/                        # mirrors src/ 1:1 (test/<area>/<name>.test.ts) + golden/ + fixtures/
 scripts/                     # build-golden.mjs, oracle_run.py, build-profiles.mjs, gen-manifest.mjs
 ```

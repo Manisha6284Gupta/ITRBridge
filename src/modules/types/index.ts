@@ -103,7 +103,10 @@ export interface TaxResult {
 }
 
 export interface LossSetOffSummary {
+  /** Raw paise total (pre-row-rounding). */
   total: number;
+  /** Form-grid rupee total, so Task 20 can compare it with Schedule BFLA. */
+  totalRupees: number;
   byHead: Array<{ head: LossCylaHead; amount: number }>;
 }
 
@@ -115,6 +118,8 @@ export type RegimeOutcome = {
   reasonCode: string;
   /** BF set-off actually fed into the tax computation; Task 20 reconciles it. */
   lossSetOff?: LossSetOffSummary;
+  /** Current/BF house-property set-off actually absorbed, per regime. */
+  hpLossSetOff?: { old: number; new: number };
 };
 
 /** Schedule-view capital-gains row (Task 6). Integer paise; `net` goes negative for losses. */

@@ -87,6 +87,12 @@ function money(
   }
 }
 
+function assetClass(value: string, rowNumber: number): 'UNLISTED_SHARES' | 'DEBT_FUND' | undefined {
+  if (value === '') return undefined;
+  if (value === 'UNLISTED_SHARES' || value === 'DEBT_FUND') return value;
+  throw new NormalizeError(`Row ${rowNumber}: unknown asset class "${value}".`);
+}
+
 function quantity(row: string[], index: number, rowNumber: number): string {
   const raw = cell(row, index).replace(/,/g, '');
   if (!/^-?\d+(?:\.\d+)?$/.test(raw)) {
@@ -123,6 +129,7 @@ export function normalizeBroker(
   const brokerageIndex = optionalIndex(table, columns, 'brokerage');
   const taxesIndex = optionalIndex(table, columns, 'taxes');
   const sttIndex = optionalIndex(table, columns, 'stt');
+  const assetClassIndex = optionalIndex(table, columns, 'asset_class');
   const isinIndex = optionalIndex(table, columns, 'isin');
   const buyDateIndex = optionalIndex(table, columns, 'buy_date');
   const sellDateIndex = optionalIndex(table, columns, 'sell_date');
@@ -165,6 +172,8 @@ export function normalizeBroker(
     if (sttIndex !== undefined && cell(row, sttIndex) !== '') {
       parsed.stt = money(row, sttIndex, 'STT', rowNumber, false);
     }
+    const parsedAssetClass = assetClass(cell(row, assetClassIndex), rowNumber);
+    if (parsedAssetClass !== undefined) parsed.assetClass = parsedAssetClass;
     const isin = cell(row, isinIndex);
     if (isin !== '') parsed.isin = isin;
     const buyDate = cell(row, buyDateIndex);

@@ -97,6 +97,19 @@ describe('taxes — tax payments', () => {
     expect(form.ScheduleIT.TotalTaxPayments).toBe(toRupees(1_000_000));
   });
 
+  it('keeps sectionTotals on the same rupee grid as the written payment rows', () => {
+    const form = formRoot('ITR-1');
+    const result = registry.apply(
+      'taxes',
+      'ITR-1',
+      withPayments([payment({ amount: 10_050 })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.TaxPayments.TotalTaxPayments).toBe(101);
+    expect(result.sectionTotals.grossThisSection).toBe(10_100);
+  });
+
   it('rejects an impossible calendar date instead of writing it', () => {
     const form = formRoot('ITR-1');
     const result = registry.apply(
