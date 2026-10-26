@@ -11,6 +11,7 @@ const summary = (overrides: Partial<Form16Summary> = {}): Form16Summary => ({
   fy: '2025-26',
   grossSalary: 120_000_000,
   salary17_1: 120_000_000,
+  basicSalary: 120_000_000,
   perquisites17_2: 0,
   profits17_3: 0,
   exemptTotal: 0,
@@ -94,11 +95,23 @@ describe('aggregateForm16', () => {
     expect(set.warnings.some((warning) => /16\(ii\)/i.test(warning))).toBe(true);
   });
 
-  it('does not apply s.16(ii) when the 17(1) salary is unreadable', () => {
+  it('uses basic salary, not 17(1) salary, for the 20% limb', () => {
     const set = aggregateForm16([
-      summary({ entertainmentAllowance: 100_000, natureOfEmployment: 'PSU', salary17_1: undefined }),
+      summary({
+        entertainmentAllowance: 500_000,
+        natureOfEmployment: 'CGOV',
+        basicSalary: 2_000_000, // ₹20,000 → 20% = ₹4,000
+        salary17_1: 3_000_000, // ₹30,000 → 20% = ₹6,000
+      }),
+    ]);
+    expect(set.entertainmentAllowance16ii).toBe(400_000);
+  });
+
+  it('does not apply s.16(ii) when basic salary is unreadable', () => {
+    const set = aggregateForm16([
+      summary({ entertainmentAllowance: 100_000, natureOfEmployment: 'PSU', basicSalary: undefined }),
     ]);
     expect(set.entertainmentAllowance16ii).toBe(0);
-    expect(set.warnings.some((warning) => /17\(1\).*16\(ii\)|16\(ii\).*17\(1\)/i.test(warning))).toBe(true);
+    expect(set.warnings.some((warning) => /basic salary/i.test(warning))).toBe(true);
   });
 });

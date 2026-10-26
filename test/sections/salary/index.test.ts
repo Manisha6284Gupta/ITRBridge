@@ -58,6 +58,7 @@ const summary = (overrides: Partial<Form16Summary> = {}): Form16Summary => ({
   fy: '2025-26',
   grossSalary: 120_000_000,
   salary17_1: 120_000_000,
+  basicSalary: 120_000_000,
   perquisites17_2: 0,
   profits17_3: 0,
   exemptTotal: 9_600_000,

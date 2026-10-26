@@ -228,6 +228,8 @@ export interface Form16Summary {
   grossSalary: number;
   /** Part B 1(a): salary as per section 17(1). */
   salary17_1?: number;
+  /** Part B basic salary (s.16(ii) 20% base; excludes allowances, benefits and perquisites). */
+  basicSalary?: number;
   /** Part B 1(b): perquisites under section 17(2). */
   perquisites17_2?: number;
   /** Part B 1(c): profits in lieu of salary under section 17(3). */

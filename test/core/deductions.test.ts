@@ -137,6 +137,33 @@ describe('normalizeDeductions', () => {
     expect(result.allowed.Section80CCDEmployeeOrSE).toBe(2_000_000);
   });
 
+  it('caps 80CCD(1) at 10% of basic+DA, not gross salary', () => {
+    const result = normalizeDeductions(
+      income({
+        salary: 10_000_000, // ₹1L gross
+        basicPlusDa: 5_000_000, // ₹50k basic+DA
+        deductionsOld: { '80c': 10_000_000, '80ccd_1': 2_000_000 },
+        employerNps: 0,
+      }),
+      'old',
+      18,
+    );
+    expect(result.allowed.Section80CCDEmployeeOrSE).toBe(500_000);
+  });
+
+  it('refuses an 80CCD(1) salary claim without basic+DA', () => {
+    expect(() => normalizeDeductions(
+      income({
+        salary: 10_000_000,
+        basicPlusDa: 0,
+        deductionsOld: { '80ccd_1': 2_000_000 },
+        employerNps: 0,
+      }),
+      'old',
+      18,
+    )).toThrow(/CCD1_BASIC_DA_REQUIRED|basic\+DA/i);
+  });
+
   it('caps 80DD/80U/80DDB/80EE/80EEA/80EEB and leaves 80GGC/80GGA uncapped', () => {
     const result = normalizeDeductions(
       income({

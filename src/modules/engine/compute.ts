@@ -456,12 +456,20 @@ function computeRegime(
     }
     const ccd1Claim = pos(income.deductionsOld['80ccd_1'] ?? 0);
     if (ccd1Claim > 0) {
-      const ccd1Base = income.salary > 0 ? income.salary : slabGross + specialNet;
-      const ccd1Bp = income.salary > 0 ? CAP_80CCD_1_BP : CAP_80CCD_1_GTI_BP;
+      const hasSalary = income.salary > 0;
+      const ccd1Basic = pos(income.basicPlusDa ?? 0);
+      if (hasSalary && ccd1Basic === 0) {
+        throw new EngineError(
+          'CCD1_BASIC_DA_REQUIRED',
+          'Personal NPS (s.80CCD(1)) is claimed against salary but basic+DA is missing/zero - the 10% sub-cap cannot be tested; supply basic+DA.',
+        );
+      }
+      const ccd1Base = hasSalary ? ccd1Basic : slabGross + specialNet;
+      const ccd1Bp = hasSalary ? CAP_80CCD_1_BP : CAP_80CCD_1_GTI_BP;
       const ccd1Cap = paiseMul(ccd1Base, ccd1Bp);
       const ccd1Sub = Math.min(ccd1Claim, ccd1Cap);
       if (ccd1Claim > ccd1Cap) {
-        warnings.push(`Personal NPS (s.80CCD(1)) capped at ${ccd1Bp / 100}% of ${income.salary > 0 ? 'salary' : 'gross total income'} = ${fmtRs(round10r(ccd1Cap))}.`);
+        warnings.push(`Personal NPS (s.80CCD(1)) capped at ${ccd1Bp / 100}% of ${hasSalary ? 'basic+DA' : 'gross total income'} = ${fmtRs(round10r(ccd1Cap))}.`);
       }
       const ccd1Allowed = Math.min(ccd1Sub, pos(CAP_80C - c));
       if (ccd1Sub > ccd1Allowed) {

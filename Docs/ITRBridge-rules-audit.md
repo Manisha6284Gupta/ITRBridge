@@ -148,9 +148,11 @@ status, not a second source register.
 | **F17** | ~~Gate money thresholds are 10× the statutory rupee amounts.~~ **Fixed 2026-10-26 (commit `0d5d4cc`, found during Task 19).** | `GATE_LIMITS.income50L` is now 500,000,000 paise (₹50L); `auditTurnover1Cr` 1,000,000,000 (₹1Cr); `PRESUMPTIVE_CAPS` are ₹3Cr/₹2Cr/₹75L/₹50L. Boundary tests corrected (₹50L exactly vs +1 paisa, ₹1Cr audit, ₹3Cr/₹2Cr 44AD, ₹75L/₹50L 44ADA). | **Fixed — Task 19; F2/F4/F5 fixed by 19D** |
 | **F6** | ~~Old-regime 80CCD(2) uses 10% for all employers.~~ **Fixed 2026-10-26 (Task 19F).** | Old cap is 14% for CG/SG, 10% for others (ITR-1 #120/#4; ITR-2 #339/#345; ITR-4 #47). `NormalizedIncome.employerNpsGovernment` selects 14%; unknown old category falls back to 10% with a loud warning. | **Task 19F — D42 (fixed)** |
 | **F7** | ~~80CCD(2) cap is skipped when `basicPlusDa` is missing/zero, with no warning.~~ **Fixed 2026-10-26 (Task 19F).** | Official cap is a % of salary; D14 records the missing input. Both `compute.ts` and `core/deductions.ts` now throw typed `NPS_BASIC_DA_REQUIRED` when NPS is claimed without basic+DA — never an uncapped claim. | **Task 19F — D14 (fixed); Task 24 supplies the input** |
-| **F8** | ~~s.16(ii) entertainment allowance is missing.~~ **Fixed 2026-10-26 (Task 19F).** | Old CG/SG/PSU employees may deduct ₹5,000 or 1/5 of 17(1) salary (ITR-1 #57; ITR-4 #36). Parser/contract/salary plugin now carry it; non-government claims are dropped with a loud leftover, and the new regime warns. | **Task 19F — D41 (fixed)** |
-| **F9** | ~~80CCD(1) 10%-of-salary (20%-GTI) sub-cap is not applied.~~ **Fixed 2026-10-26 (Task 19F).** | ITR-1 rule #3/instructions. Parser keeps `80ccd_1` separate from 80C/80CCC; engine and deduction normalizer apply the sub-cap inside the ₹1.5L aggregate. An unreadable Form 16 line leaves the aggregate cross-check warning loud rather than treating the aggregate as 80CCD(1). | **Task 19F — D42 (fixed)** |
+| **F8** | ~~s.16(ii) entertainment allowance is missing.~~ **Fixed 2026-10-26 (Task 19F); base corrected in Task 19H.** | Old CG/SG/PSU employees may deduct ₹5,000 or 1/5 of **basic salary** (Act s.16(ii): salary exclusive of allowances/benefits/perquisites; ITR-1 #57; ITR-2 #35/#36; ITR-3 #172/#173; ITR-4 #67/#68). Parser/contract/salary plugin carry it; non-government claims are dropped loudly, the new regime warns, and a claim without basic salary is dropped loudly (F19). | **Task 19F/19H — D41 (fixed)** |
+| **F9** | ~~80CCD(1) 10%-of-salary (20%-GTI) sub-cap is not applied.~~ **Fixed 2026-10-26 (Task 19F); base corrected in Task 19H.** | s.80CCD(1) + Explanation: 10% of **basic+DA** (20% of GTI when no salary), inside the ₹1.5L 80C/80CCC/80CCD(1) aggregate. Parser keeps `80ccd_1` separate; engine and deduction normalizer apply the sub-cap; a salary-based claim without basic+DA throws `CCD1_BASIC_DA_REQUIRED` (F20). | **Task 19F/19H — D42 (fixed)** |
 | **F18** | ~~**80EEA stamp-duty cap is effectively ₹45,000, not ₹45 lakh.**~~ **Fixed 2026-10-26 (Task 19F).** | `DEDUCTION_LOAN_LIMITS['80eea'].stampCap` is a form-grid rupee value (`4_500_000`); `sections/deductions/rules.ts` compared it through `toRupees(...)`, producing `45_000`. The rule now compares directly; tests pin ₹1L pass and ₹50L fail. | **Task 19F — D44 (fixed)** |
+| **F19** | s.16(ii)'s 20% limb used 17(1) salary, which includes allowances. | Act s.16(ii) says “one-fifth of his salary (exclusive of any allowance, benefit or other perquisite)”; ITR-2/3/4 rules say “1/5th of basic salary”. The form now carries `basicSalary`; a claim without it is dropped with a loud leftover. Low impact because the ₹5,000 cap usually binds. | **Task 19H (fixed)** |
+| **F20** | 80CCD(1)'s 10% sub-cap used gross salary, which includes allowances/perquisites. | Act s.80CCD Explanation: salary includes DA but excludes all other allowances and perquisites. The cap now uses `basicPlusDa`; a salary-based claim without it throws `CCD1_BASIC_DA_REQUIRED`. | **Task 19H (fixed)** |
 | **F10** | 80G 10%-AGI, 100/50 split, cash >₹2k and 80GGC party PAN are not fully enforced. | 80G FAQ + ITR rules. Engine accepts the aggregate claim; detail schedules/caps are D32. | **Task 20/24 — D32** |
 | **F11** | 234F fee is not implemented. | Section 234F: ₹1k/₹5k. No engine/form path; final payable understated. | **Task 20 — D1** |
 | **F12** | ~~234C special-income exception not modeled; interest ₹10 rounding not applied.~~ **Fixed 2026-10-26 (Task 19G).** | s.234C proviso: no interest on the CG/dividend/winnings shortfall when that tax is paid by the next instalment/31-Mar. `InterestArgs.specialRateTax` + `specialRateTaxPaidBy` remove the slice from the 234C base when paid by FY-end; absent/late timing keeps the loud caveat. Each 234A/234B/234C component is now s.288B-rounded to ₹10, half-up. | **Task 19G — D43 (fixed)** |
@@ -178,6 +180,9 @@ status, not a second source register.
   when paid by FY-end; unit tests cover exempt, absent and late timing, plus ₹10 half-up boundaries for
   234A/234B/234C. The `interest_234c_special_rate_exempt` golden pins the oracle path; every existing interest
   golden was regenerated for the ₹10 rounding (tax/income fields unchanged). Founder freeze pending.
+- **F19/F20 fixed with unit tests (no golden change).** No current golden claims s.16(ii) or 80CCD(1); the
+  `old_regime_deductions` golden pins 80CCD(2)/80C/80CCD(1B), which are unaffected. The new tests pin the
+  basic-salary 20% limb, the missing-basic-salary drop, the basic+DA 80CCD(1) cap, and the typed refusal.
 - The other frozen goldens remain a regression baseline; none is legal proof.
 
 ## G. Audit conclusion
@@ -190,6 +195,35 @@ status, not a second source register.
   open items are 234F and the Task 20/24 wiring, each with an owning task in the register.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
   features added after 2026-10-24.
+
+## H. Freeze review (2026-10-26)
+
+The 19A/19C/19F goldens were checked against the 1961 Act (as amended for AY 2026-27), the Finance Act 2025,
+and the official CBDT ITR-1/2/3/4 AY 2026-27 validation rules. Recommendation: **freeze 19A, 19C and the 19F
+golden**; 19F's two base defects are fixed in Task 19H.
+
+- **19A — s.89 relief: freeze.** s.89(1) grants relief “as may be prescribed”; Form 10E is the prescribed
+  application and the official Form 10E manual says it must be filed before the return. ITR-1 rule 27 and
+  ITR-4 rule 56 apply relief as **Total Tax & Cess − Relief u/s 89**. The golden arithmetic matches:
+  new ₹93,750 + ₹3,750 − ₹50,000 = **₹47,500**; old ₹2,47,500 + ₹9,900 − ₹50,000 = **₹2,07,400**.
+  The engine transcribes Form 10E and caps at the pre-relief tax; it does not re-compute Rule 21A.
+- **19C — 87A rebate: freeze.** Finance Act 2025 (Act No. 7 of 2025), clause 20, raises the new-regime rebate
+  to ₹60,000 / ₹12,00,000 (AY 2026-27) and inserts the second proviso: the deduction “shall not exceed the
+  amount of income-tax payable as per the rates provided in sub-section (1A) of section 115BAC”. The golden
+  keeps the 112A tax outside the rebate: slab ₹42,500; 112A ₹9,375; rebate ₹42,500; cess ₹375; **₹9,750**.
+  The ₹12.10L marginal case also matches (₹61,500 − ₹10,000 = ₹51,500 relief; cess ₹400; **₹10,400**).
+  The `build-golden.mjs` note says “lifts total income over ₹12L”, but the case's total income is ₹11L; the
+  expected numbers and warning are correct.
+- **19F — NPS/80C/80EEA golden: freeze.** s.80CCD(2) gives 14% CG/SG and 10% others, with the new-regime
+  proviso substituting 14%; ITR-4 rule 47 and ITR-3 rules 754/783/797 confirm. s.80CCE caps 80C+80CCC+80CCD(1)
+  at ₹1.5L; 80CCD(1B) is a separate ₹50k. s.80EEA allows ₹1.5L with stamp value ≤ ₹45L and loan sanctioned
+  1-Apr-2019–31-Mar-2022. The golden's old/new totals (₹1,62,240 / ₹81,900) match. Two base defects found
+  outside the golden are fixed in Task 19H: F19 (s.16(ii) 20% base) and F20 (80CCD(1) 10% base).
+- **19G — interest goldens: freeze.** 234A/234B/234C are s.288B-rounded to ₹10; the `interest_234c_special_rate_exempt`
+  golden pins the s.234C proviso path. Tax/income fields are unchanged.
+
+Sources: Income-tax Act, 1961 ss.16, 80CCD, 80CCE, 80EEA, 87A, 89 (CBDT text as amended); Finance Act 2025
+(Act No. 7 of 2025); CBDT e-Filing ITR-1/2/3/4 Validation Rules AY 2026-27; Form 10E User Manual.
 
 ## Governance
 

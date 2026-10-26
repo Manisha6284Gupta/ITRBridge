@@ -120,7 +120,8 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
   }
 
   // s.16(ii): one employee-level cap across certificates, and only the
-  // government/PSU employers' 17(1) salary may form the 20% limb.
+  // government/PSU employers' basic salary may form the 20% limb. The Act
+  // measures salary exclusive of allowances/benefits/perquisites.
   let entertainmentClaimed = 0;
   let entertainmentEligibleClaim = 0;
   let entertainmentBase = 0;
@@ -135,14 +136,15 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
       );
       continue;
     }
-    if (entry.salary17_1 === undefined) {
+    const basic = entry.basicSalary;
+    if (basic === undefined || basic <= 0) {
       warnings.push(
-        `${label}: s.16(ii) entertainment allowance is claimed but 17(1) salary is unreadable - not deducted; confirm the certificate.`,
+        `${label}: s.16(ii) entertainment allowance is claimed but basic salary is unreadable - not deducted; enter basic salary.`,
       );
       continue;
     }
     entertainmentEligibleClaim += claim;
-    entertainmentBase += entry.salary17_1;
+    entertainmentBase += basic;
   }
   const entertainmentCap = Math.min(
     CAP_16II,
@@ -151,7 +153,7 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
   const entertainmentAllowed = Math.min(entertainmentEligibleClaim, entertainmentCap);
   if (entertainmentEligibleClaim > entertainmentCap) {
     warnings.push(
-      `s.16(ii) entertainment allowance capped at ${entertainmentCap} paise (₹5,000 / 20% of 17(1) salary).`,
+      `s.16(ii) entertainment allowance capped at ${entertainmentCap} paise (₹5,000 / 20% of basic salary).`,
     );
   }
 

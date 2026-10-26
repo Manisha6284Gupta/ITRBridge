@@ -552,6 +552,23 @@ s.288B. `234F` stays D1/Task 20.
   remains; ordinary shortfall unchanged; ₹10 rounding boundaries. Step 2: oracle + engine -> PASS. Step 3:
   founder-review changed interest goldens, commit `fix(engine): 234C special-income and ₹10 rounding (D43)`.
 
+### Task 19H: Statutory salary bases for s.16(ii) and 80CCD(1) (freeze review 2026-10-26)
+
+**Files:** `src/modules/types/index.ts`, `src/core/form16Set.ts`, `src/core/deductions.ts`,
+`src/modules/engine/compute.ts`, mirrored tests.
+
+**Rule:** s.16(ii)'s 20% limb is measured on **basic salary** — the Act says "his salary (exclusive of any
+allowance, benefit or other perquisite)", and the ITR-2/3/4 AY 2026-27 validation rules say "1/5th of basic
+salary". Add `Form16Summary.basicSalary`; a claim without it is dropped with a loud leftover, never computed
+from 17(1) salary. 80CCD(1)'s 10% sub-cap is measured on **basic + DA** — the s.80CCD Explanation includes DA
+and excludes all other allowances/perquisites. A salary-based 80CCD(1) claim without `basicPlusDa` throws typed
+`CCD1_BASIC_DA_REQUIRED` (the D14 pattern); the 20%-GTI branch is unchanged. This supersedes Task 19F's
+17(1)-salary and gross-salary base wording.
+
+- [ ] Step 1: RED tests: basic salary 20% limb below ₹5,000; missing basic salary drops the claim; 80CCD(1)
+  cap at 10% of basic+DA; missing basic+DA refusal. Step 2: implement -> PASS. Step 3: commit
+  `fix(salary,deductions): statutory salary bases (19H)`.
+
 ### Task 20: Core summaries pass (single owner of shared computed blocks)
 
 **Files:** `src/core/summaries.ts`, `test/core/summaries.test.ts`, `test/core/reconciliation.test.ts`; committed `test/golden/itr1-populated.json` (first run writes; founder reviews, then frozen).

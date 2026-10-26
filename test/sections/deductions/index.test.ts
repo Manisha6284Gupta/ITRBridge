@@ -86,7 +86,7 @@ describe('deductions.map — ITR-1 family', () => {
         salary: 10_000_000,
         deductionsOld: { '80c': 10_000_000, '80ccd_1': 2_000_000 },
         employerNps: 0,
-        basicPlusDa: 0,
+        basicPlusDa: 10_000_000,
       },
       form,
       { regime: 'old', age: 18 },

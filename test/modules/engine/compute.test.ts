@@ -285,17 +285,27 @@ describe('computeBothRegimes — ported behaviours', () => {
     expect(r.new.warnings.some((warning) => /entertainment/i.test(warning))).toBe(true);
   });
 
-  it('80CCD(1) is capped at 10% of salary and shares the 1.5L aggregate', () => {
+  it('80CCD(1) is capped at 10% of basic+DA and shares the 1.5L aggregate', () => {
     const subCap = computeBothRegimes(
-      { ...base, salary: 20_000_000, deductionsOld: { '80ccd_1': 5_000_000 } },
+      {
+        ...base,
+        salary: 20_000_000,
+        basicPlusDa: 10_000_000,
+        deductionsOld: { '80ccd_1': 5_000_000 },
+      },
       { age: 18 },
     );
-    expect(subCap.old.taxableTotal).toBe(13_000_000); // ₹2,00,000 − std ₹50,000 − ₹20,000
+    expect(subCap.old.taxableTotal).toBe(14_000_000); // ₹2,00,000 − std ₹50,000 − ₹10,000
     expect(subCap.old.warnings.some((warning) => /80CCD\(1\)/i.test(warning))).toBe(true);
     expect(subCap.new.warnings.some((warning) => /personal NPS/i.test(warning))).toBe(true);
 
     const aggregate = computeBothRegimes(
-      { ...base, salary: 30_000_000, deductionsOld: { '80c': 15_000_000, '80ccd_1': 5_000_000 } },
+      {
+        ...base,
+        salary: 30_000_000,
+        basicPlusDa: 30_000_000,
+        deductionsOld: { '80c': 15_000_000, '80ccd_1': 5_000_000 },
+      },
       { age: 18 },
     );
     expect(aggregate.old.taxableTotal).toBe(10_000_000); // ₹3,00,000 − std ₹50,000 − aggregate ₹1,50,000
@@ -308,6 +318,13 @@ describe('computeBothRegimes — ported behaviours', () => {
       { age: 18 },
     );
     expect(r.old.taxableTotal).toBe(8_000_000);
+  });
+
+  it('80CCD(1) with salary but no basic+DA is a typed refusal', () => {
+    expect(() => computeBothRegimes(
+      { ...base, salary: 20_000_000, deductionsOld: { '80ccd_1': 5_000_000 } },
+      { age: 18 },
+    )).toThrow(/CCD1_BASIC_DA_REQUIRED|basic\+DA/i);
   });
 
   it('agricultural income above ₹5,000 is a loud typed error; ≤ ₹5,000 changes nothing', () => {

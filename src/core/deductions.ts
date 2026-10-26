@@ -102,9 +102,18 @@ const knownKeys = new Set([
 const pos = (value: number): number => Math.max(0, value);
 const bpOf = (amount: number, bp: number): number => Math.round((amount * bp) / 10_000);
 
-/** 80CCD(1) cap: 10% of salary, or 20% of gross total income when there is no salary. */
+/** 80CCD(1) cap: 10% of basic+DA, or 20% of gross total income when there is no salary. */
 function ccd1Cap(income: NormalizedIncome): number {
-  if (income.salary > 0) return bpOf(income.salary, CAP_80CCD_1_BP);
+  if (income.salary > 0) {
+    const basic = income.basicPlusDa ?? 0;
+    if (basic <= 0) {
+      throw new EngineError(
+        'CCD1_BASIC_DA_REQUIRED',
+        'Personal NPS (s.80CCD(1)) is claimed against salary but basic+DA is missing/zero - the 10% sub-cap cannot be tested; supply basic+DA.',
+      );
+    }
+    return bpOf(basic, CAP_80CCD_1_BP);
+  }
   const fp = income.familyPension ?? 0;
   const fpDed = fp > 0 ? Math.min(Math.round(fp / 3), CAP_57IIA.old) : 0;
   const special = income.specialPlus;
@@ -180,7 +189,7 @@ export function normalizeDeductions(
       const sub = Math.min(ccd1, cap);
       if (ccd1 > cap) {
         warnings.push(
-          `Personal NPS (80CCD(1)) capped at ${cap} paise (${income.salary > 0 ? '10% of salary' : '20% of GTI'}).`,
+          `Personal NPS (80CCD(1)) capped at ${cap} paise (${income.salary > 0 ? '10% of basic+DA' : '20% of GTI'}).`,
         );
       }
       const aggregateRoom = pos(CAP_80C - allowedC);
