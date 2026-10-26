@@ -119,6 +119,22 @@ describe('validateTemplateL3 - malformed template syntax is loud', () => {
       bad: 'ITR.ITR1.PersonalInfo.Rows[]',
     })).toThrow(TemplateSyntaxError);
   });
+
+  it('rejects empty or doubled dot segments', () => {
+    for (const bad of ['ITR.ITR1..PersonalInfo.PAN', '.ITR.ITR1.PersonalInfo.PAN', 'ITR.ITR1.PersonalInfo.PAN.']) {
+      expect(() => validateTemplateL3(compiled, { bad })).toThrow(TemplateSyntaxError);
+    }
+  });
+
+  it('rejects a path that starts with a bracket group', () => {
+    expect(() => validateTemplateL3(compiled, { bad: '[PersonalInfo.PAN]' })).toThrow(TemplateSyntaxError);
+  });
+
+  it('rejects unterminated template metadata', () => {
+    expect(() => validateTemplateL3(compiled, {
+      bad: 'ITR.ITR1.PersonalInfo.PAN$$(string|foo|required',
+    })).toThrow(TemplateSyntaxError);
+  });
 });
 
 describe('validateTemplateL3 - every extracted template parses', () => {
@@ -171,6 +187,12 @@ describe('totals-ok.json entries exist as numeric schema fields', () => {
     ITR3: JSON.parse(readFileSync(join(HERE, '../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8')) as Record<string, unknown>,
     ITR4: JSON.parse(readFileSync(join(HERE, '../../data/cbdt/ITR-4_2026_Main_V1.1.json'), 'utf8')) as Record<string, unknown>,
   };
+  const templateFiles: Record<string, string> = {
+    ITR1: 'uploaditr1_2024.json',
+    ITR2: 'uploaditr2_2024.json',
+    ITR3: 'uploaditr3_2024.json',
+    ITR4: 'uploaditr4_2024.json',
+  };
 
   const deref = (node: any, root: Record<string, unknown>): any => {
     while (node?.$ref) {
@@ -205,6 +227,19 @@ describe('totals-ok.json entries exist as numeric schema fields', () => {
       const node = at(schemas[form], path);
       expect(node, path).toBeDefined();
       expect(['integer', 'number'], path).toContain(node.type);
+    }
+  });
+
+  it('exempts only paths the AY-2024 utility template does not map', () => {
+    const raw = Object.fromEntries(
+      Object.entries(templateFiles).map(([form, file]) => [
+        form,
+        readFileSync(join(HERE, `../../data/cbdt/templates/${file}`), 'utf8'),
+      ]),
+    );
+    for (const path of totals) {
+      const form = path.split('.')[1];
+      expect(raw[form], path).not.toContain(path);
     }
   });
 });

@@ -166,18 +166,12 @@ const deductionClaim = (via: DeductionBlocks, field: string): number => Math.max
 );
 
 const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
-  const via = deductionBlock(form, root);
-  const claimed = deductionClaim(via, 'Section80G');
   const schedule = root.Schedule80G;
-  if (!isRecord(schedule)) {
-    return claimed > 0
-      ? [{
-        id: 'core.80g-detail-missing',
-        path: `${via.path}.Section80G`,
-        message: '80G is claimed but Schedule80G is missing; the cash cap cannot be verified.',
-      }]
-      : [];
-  }
+  // Aggregate-only claims are a documented v1 path (D32): the deductions
+  // plugin keeps the aggregate, writes no donee rows, and leaves a loud
+  // leftover. L2 has no cash rows to test in that case, so it does not
+  // duplicate or escalate the plugin's warning.
+  if (!isRecord(schedule)) return [];
 
   const byPan = new Map<string, Array<{ cash: number; other: number; eligible: number; rate: number }>>();
   let rowCount = 0;
@@ -195,8 +189,8 @@ const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
         throw new L2TypeError(`${base}.DoneePAN`, 'L2: 80G DoneePAN is required for the cash-cap check.');
       }
       const entry = {
-        cash: requiredAmount(row.DonationAmtCash, `${base}.DonationAmtCash`),
-        other: requiredAmount(row.DonationAmtOtherMode, `${base}.DonationAmtOtherMode`),
+        cash: amount(row.DonationAmtCash, `${base}.DonationAmtCash`),
+        other: amount(row.DonationAmtOtherMode, `${base}.DonationAmtOtherMode`),
         eligible: requiredAmount(row.EligibleDonationAmt, `${base}.EligibleDonationAmt`),
         rate: group.rate,
       };
@@ -208,15 +202,7 @@ const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
     });
   }
 
-  if (rowCount === 0) {
-    return claimed > 0
-      ? [{
-        id: 'core.80g-detail-missing',
-        path: `${via.path}.Section80G`,
-        message: '80G is claimed but Schedule80G has no donee rows; the cash cap cannot be verified.',
-      }]
-      : [];
-  }
+  if (rowCount === 0) return [];
 
   const out: L2Violation[] = [];
   for (const [pan, rows] of byPan) {

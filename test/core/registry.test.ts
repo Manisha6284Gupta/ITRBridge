@@ -72,6 +72,7 @@ describe('isPermitted', () => {
     expect(isPermitted('PersonalInfo', ['PersonalInfo'])).toBe(true);
     expect(isPermitted('PersonalInfo.PAN', ['PersonalInfo'])).toBe(true);
     expect(isPermitted('Rows[0].PAN', ['Rows'])).toBe(true);
+    expect(isPermitted('PartB-TI.CapGain', ['PartB-TI'])).toBe(true);
   });
 
   it('rejects sibling blocks and malformed paths that only share a prefix', () => {

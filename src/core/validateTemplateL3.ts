@@ -32,6 +32,16 @@ interface TemplateContext {
   raw: string;
 }
 
+const TEMPLATE_SEGMENT = /^[A-Za-z0-9_$-]+$/;
+
+const addTemplatePath = (path: string, out: Set<string>, context: TemplateContext): void => {
+  const segments = path.split('.');
+  if (segments.some((segment) => segment === '' || !TEMPLATE_SEGMENT.test(segment))) {
+    throw new TemplateSyntaxError(context.key, context.raw, `invalid path "${path}"`);
+  }
+  out.add(path);
+};
+
 /** Split on commas that are outside every `[...]` group. */
 function splitTopLevel(value: string, context: TemplateContext): string[] {
   const parts: string[] = [];
@@ -70,7 +80,7 @@ function expandTemplatePath(
     if (path.includes(']')) {
       throw new TemplateSyntaxError(context.key, context.raw, 'unmatched closing bracket');
     }
-    out.add(prefix + path);
+    addTemplatePath(prefix + path, out, context);
     return;
   }
 
@@ -95,6 +105,7 @@ function templatePaths(template: object): Set<string> {
     if (typeof raw !== 'string') continue;
     const clean = raw.replace(/\$\$[\s\S]*?\$\$/g, '').trim();
     if (clean === '') throw new TemplateSyntaxError(key, raw, 'empty mapping');
+    if (clean.includes('$$')) throw new TemplateSyntaxError(key, raw, 'unterminated template metadata');
     const context = { key, raw };
     for (const entry of splitTopLevel(clean, context)) expandTemplatePath(entry, '', paths, context);
   }

@@ -42,6 +42,11 @@ export const identity: SectionPlugin = {
     formObject[`Form_ITR${form.slice(-1)}`] = { ...FORM_META[form] };
     formObject.CreationInfo = { ...CREATION_INFO_DEFAULTS };
     const filing = itr2Family(form) ? (formObject.PartA_GEN1.FilingStatus as AnyRec) : (formObject.FilingStatus as AnyRec);
+    if (form === 'ITR-3') {
+      // ITR-3 is selected only for a business/profession head (selectForm);
+      // the skeleton's neutral "N" would otherwise disable the 80GGA bar.
+      filing.IncFrmBusOrProf = 'Y';
+    }
     if (form === 'ITR-1' || form === 'ITR-2') {
       filing.OptOutNewTaxRegime = ctx.regime === 'old' ? 'Y' : 'N';
     } else if (form === 'ITR-3' || form === 'ITR-4') {

@@ -180,7 +180,7 @@ Rules the matrix dictates (verified, then applied):
 - ITR-1 and ITR-4 share one def family (TDSonSalaries/TDSonOthThanSals/ScheduleTDS3Dtls/ScheduleEA10_13A/LTCG112A); ITR-2/3 share the other. A plugin's `schemaRef` is per-form (§4), never a flat list.
 - **Def-level "ITR-2 ⊇ ITR-1" is false**; plugin-level reuse is what compiles (§0.4 stays true).
 - ITR-4 covers 112A the same as ITR-1 (aggregate `LTCG112A` node) — the plan's headline "₹1.25L stays in ITR-1/ITR-4" keeps its writer under `capGains` for all four forms.
-- identity nodes (verified against `ITR1..ITR4` form-object properties): ITR-1/4 → `PersonalInfo`, `FilingStatus`, `Verification`, `CreationInfo`, `Form_ITRx`, `Refund`, `TaxReturnPreparer`; ITR-2/3 → the identity block is `PartA_GEN1` (`PersonalInfo`+`FilingStatus` inside) plus `Verification`/`CreationInfo`/`Form_ITRx`, while `Refund`+`TaxPaid` live inside `PartB_TTI` there.
+- identity nodes (verified against `ITR1..ITR4` form-object properties): ITR-1/4 → `PersonalInfo`, `FilingStatus`, `Verification`, `CreationInfo`, `Form_ITRx`, `Refund`, `TaxReturnPreparer`; ITR-2/3 → the identity block is `PartA_GEN1` (`PersonalInfo`+`FilingStatus` inside) plus `Verification`/`CreationInfo`/`Form_ITRx`, while `Refund`+`TaxPaid` live inside `PartB_TTI` there. The identity plugin also stamps ITR-3's `FilingStatus.IncFrmBusOrProf='Y'`: selecting ITR-3 is itself the business/profession form decision, and the core 80GGA bar must not read the skeleton's neutral `N`.
 - `LTCG112A` columns (verified): `TotSaleCnsdrn`, `TotCstAcqisn`, `LongCap112A` — no exempt field in the schema; the ₹1,25,000 exemption is engine math only.
 
 ## 6. Runtime call order

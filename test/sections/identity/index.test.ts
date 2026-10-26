@@ -177,4 +177,10 @@ describe('identity.map — regime declaration', () => {
     );
     expect((((itr3.PartA_GEN1 as Record<string, any>).FilingStatus as Record<string, unknown>).Form10IEAEarlierAYOldRegime)).toBe('N');
   });
+
+  it('marks ITR-3 as a business/profession return for the 80GGA bar', () => {
+    const itr3 = formRoot(itr3Schema, 'ITR-3');
+    registry.apply('identity', 'ITR-3', withIdentity(), itr3, { regime: 'new' });
+    expect((((itr3.PartA_GEN1 as Record<string, any>).FilingStatus as Record<string, unknown>).IncFrmBusOrProf)).toBe('Y');
+  });
 });

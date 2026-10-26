@@ -72,7 +72,7 @@ function changedPaths(before: unknown, after: unknown, prefix: string, out: stri
   out.push(prefix);
 }
 
-const FORM_PATH_SEGMENT = /^[A-Za-z_$][A-Za-z0-9_$]*(?:\[\d+\])*$/;
+const FORM_PATH_SEGMENT = /^[A-Za-z_$][A-Za-z0-9_$-]*(?:\[\d+\])*$/;
 
 /** Reject empty/doubled segments so a malformed path cannot fake a permit. */
 export const isValidFormPath = (path: string): boolean =>
