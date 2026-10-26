@@ -193,7 +193,9 @@ export function normalizeDeductions(
       const sub = Math.min(ccd1, cap);
       if (ccd1 > cap) {
         warnings.push(
-          `Personal NPS (80CCD(1)) capped at ${cap} paise (${income.salary > 0 ? '10% of basic+DA' : '20% of GTI'}).`,
+          engineCcd1Allowed === undefined
+            ? `Personal NPS (80CCD(1)) capped at ${cap} paise (${income.salary > 0 ? '10% of basic+DA' : '20% of GTI'}).`
+            : `Personal NPS (80CCD(1)) capped at ${cap} paise by the engine's allowed amount.`,
         );
       }
       const aggregateRoom = pos(CAP_80C - allowedC);

@@ -99,7 +99,9 @@ export const lossoffset: SectionPlugin = {
     const loss = (income.fragments as { loss?: LossFrag }).loss;
     const hpLoss = Math.max(
       0,
-      ctx.regime === 'old' ? -income.houseProperty : -income.housePropertyNew,
+      -(ctx.regime === 'old'
+        ? (income.hpPreClampNet ?? income.houseProperty)
+        : income.housePropertyNew),
     );
     // A current-year HP loss cannot be guessed: the engine's set-off result is required.
     if (hpLoss > 0 && ctx.engine?.hpCurLossSetOff === undefined) {

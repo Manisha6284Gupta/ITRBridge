@@ -241,6 +241,9 @@ permits, manifest order, core-only cross-schedule reconciliation). Seven finding
   engine's s.288B paise total, so valid returns could throw by one ₹10 step. The tie now allows only the
   station-rounding envelope (≤900 paise) and still fails a full-step drift; a non-round-salary compile is pinned.
   Form rules 25/26/27/140 keep the written fields internally exact; the utility's own recomputation is D29.
+- **Full s.89 relief (Critical).** The relief guard compared the rupee-rounded relief with the station-rounded
+  gross and refused a valid return when a full relief sat ₹1 above it. The applied relief is now clamped to the
+  gross with a ₹9 drift guard, and both the ITR-1/4 and ITR-2/3 branches are pinned at the boundary.
 - **ITR-3 `TaxPayableOnTI` (Critical).** ITR-3's node requires 13 fields; the code wrote ITR-2's 4, replacing the
   seeded block. The 9 extra fields are now written for ITR-3 and an ITR-3 compile pins them.
 - **44ADA cash condition (Critical).** The plugin always used the ₹75L cap; it now uses ₹50L when cash receipts
@@ -251,8 +254,10 @@ permits, manifest order, core-only cross-schedule reconciliation). Seven finding
   the form writes it, so the form and the tax computation cannot use different bases.
 - **Part B special income.** `TaxResult.special` carries the post-HP-set-off 111A/112A/112 buckets; Part B-TI and
   the 80G limit read those instead of the pre-set-off CG rows.
-- **Current-year carry-forward.** `ScheduleCFL.CurrentAYloss` is populated from the engine's unabsorbed HP loss
-  and tied in summaries; `Part B-TI.LossesOfCurrentYearCarriedFwd` reads that node, not the all-years total.
+- **Current-year carry-forward.** `ScheduleCFL.CurrentAYloss` is populated from the unabsorbed HP loss — the
+  pre-clamp net when `hpPreClampNet` is supplied, so a let-out loss above the ₹2L s.71(3A) set-off cap is carried
+  in full — and tied in summaries; `Part B-TI.LossesOfCurrentYearCarriedFwd` reads that node, not the all-years
+  total.
 
 Still open from the same review: `parseForm16` has no basic-salary producer (19H's s.16(ii) path only fires on a
 manually supplied `basicSalary`), and the 80G split/cash/party checks remain Task 22/24. Minors recorded in the

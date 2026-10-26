@@ -36,6 +36,8 @@ export interface SummaryEngine {
   hpCurLossSetOff?: number;
   /** Gross current-year HP loss before set-off, selected regime, paise. */
   hpCurLoss?: number;
+  /** Pre-clamp old-regime HP net (the true loss for the year when s.71(3A) bites). */
+  hpPreClampNet?: number;
   /** Selected-regime HP set-off split, for the Table F tie. */
   hpCurLossSetOffByHead?: HpLossSetOffByHead;
 }
@@ -71,8 +73,8 @@ const assertRound10 = (path: string, valuePaise: number, enginePaise: number): v
 /**
  * The form's net tax is the sum of its rupee-rounded stations (ITR-1 rules
  * 25/26/27/140), while the engine's `total` applies s.288B to the raw net.
- * The two legitimately sit up to ₹9 apart (four station roundings + the 288B
- * half-step); anything wider is drift, not rounding.
+ * The two legitimately sit up to ₹9 apart (every component station rounds by
+ * up to 50 paise, and s.288B adds a half-step of 500); anything wider is drift.
  */
 const assertNetTaxTie = (path: string, formNetRupees: number, enginePaise: number): void => {
   const formPaise = formNetRupees * 100;
@@ -80,7 +82,7 @@ const assertNetTaxTie = (path: string, formNetRupees: number, enginePaise: numbe
   if (delta > 900) {
     throw new SummaryError(
       'SUMMARY_MISMATCH',
-      `${path}: the form net ${formPaise} paise is ${delta} paise away from the engine's ${enginePaise} paise - outside the ₹10 station-rounding band.`,
+      `${path}: the form net ${formPaise} paise is ${delta} paise away from the engine's ${enginePaise} paise - outside the station-rounding envelope.`,
     );
   }
 };
@@ -351,10 +353,15 @@ export function applySummaries(
       requireBlock(root, 'ScheduleCFL').CurrentAYloss?.LossSummaryDetail,
     );
     partBTI.LossesOfCurrentYearCarriedFwd = carriedForward;
+    // The ₹2L s.71(3A) cap hides the loss above it; the pre-clamp net is the
+    // true carry-forward base when the orchestrator supplies it.
+    const currentLossPaise = engine.hpPreClampNet !== undefined
+      ? pos(-engine.hpPreClampNet)
+      : pos(engine.hpCurLoss ?? 0);
     assertEq(
       `${form}.ScheduleCFL.CurrentAYloss`,
       carriedForward,
-      toRupees(pos((engine.hpCurLoss ?? 0) - (engine.hpCurLossSetOff ?? 0))),
+      toRupees(pos(currentLossPaise - (engine.hpCurLossSetOff ?? 0))),
     );
     partBTI.DeemedIncomeUs115JC = 0;
 
@@ -440,10 +447,14 @@ export function applySummaries(
       );
     }
     const gross = afterRebate + cess;
-    if (relief > gross) {
-      throw new SummaryError('SUMMARY_MISMATCH', `s.89 relief ${relief} exceeds the gross tax ${gross}.`);
+    // The engine's relief is rupee-rounded and capped at the RAW pre-relief
+    // tax; the form's gross is the sum of rounded stations. A full relief can
+    // sit one rupee above the form gross - clamp it, and refuse real drift.
+    if (relief - gross > 9) {
+      throw new SummaryError('SUMMARY_MISMATCH', `s.89 relief ${relief} exceeds the gross tax ${gross} beyond the rounding band.`);
     }
-    const net = gross - relief;
+    const reliefApplied = Math.min(relief, gross);
+    const net = gross - reliefApplied;
     assertNetTaxTie(`${form}.NetTaxLiability`, net, engine.tax.total);
 
     taxBlock.TotalTaxPayable = totalTaxPayable;
@@ -451,7 +462,7 @@ export function applySummaries(
     taxBlock.TaxPayableOnRebate = afterRebate;
     taxBlock.EducationCess = cess;
     taxBlock.GrossTaxLiability = gross;
-    taxBlock.Section89 = relief;
+    taxBlock.Section89 = reliefApplied;
     taxBlock.NetTaxLiability = net;
     const interestBlock = taxBlock.IntrstPay;
     interestBlock.IntrstPayUs234A = a234;
@@ -476,10 +487,12 @@ export function applySummaries(
     refundBlock.RefundDue = pos(totalPaid - totalTaxInterest);
   } else {
     const gross = afterRebate + surcharge + cess;
-    if (relief > gross) {
-      throw new SummaryError('SUMMARY_MISMATCH', `s.89 relief ${relief} exceeds the gross tax ${gross}.`);
+    // Same s.89 station-rounding clamp as the ITR-1/4 branch.
+    if (relief - gross > 9) {
+      throw new SummaryError('SUMMARY_MISMATCH', `s.89 relief ${relief} exceeds the gross tax ${gross} beyond the rounding band.`);
     }
-    const net = gross - relief;
+    const reliefApplied = Math.min(relief, gross);
+    const net = gross - reliefApplied;
     assertNetTaxTie(`${form}.NetTaxLiability`, net, engine.tax.total);
     const computation = taxBlock;
     computation.TaxPayableOnTI = {
@@ -518,10 +531,10 @@ export function applySummaries(
     computation.CreditUS115JD = 0;
     computation.TaxPayAfterCreditUs115JD = gross;
     computation.TaxRelief = {
-      Section89: relief,
+      Section89: reliefApplied,
       Section90: 0,
       Section91: 0,
-      TotTaxRelief: relief,
+      TotTaxRelief: reliefApplied,
     };
     computation.NetTaxLiability = net;
     computation.IntrstPay = {

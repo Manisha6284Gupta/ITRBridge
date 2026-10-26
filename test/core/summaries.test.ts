@@ -249,6 +249,7 @@ function compile(options: CompileOptions) {
       interest,
       lossSetOff: outcome.lossSetOff,
       hpCurLoss: outcome.hpCurLoss?.[regime],
+      hpPreClampNet: options.income.hpPreClampNet,
       hpCurLossSetOff: outcome.hpCurLossSetOff?.[regime],
       hpCurLossSetOffByHead: outcome.hpCurLossSetOffByHead?.[regime],
     },
@@ -575,6 +576,7 @@ describe('applySummaries - tax rounding and per-form blocks', () => {
     expect(form.ITR1_TaxComputation.GrossTaxLiability).toBe(1_24_805);
     expect(form.ITR1_TaxComputation.NetTaxLiability).toBe(1_24_805);
     expect(form.ITR1_TaxComputation.TotTaxPlusIntrstPay).toBe(1_24_805);
+    expect(form.ITR1_TaxComputation.NetTaxLiability * 100 - selected.total).toBe(500);
   });
 
   it('writes every required ITR-3 TaxPayableOnTI field', () => {
@@ -622,6 +624,41 @@ describe('applySummaries - tax rounding and per-form blocks', () => {
       TotalSurcharge: 0,
       EducationCess: 1_000,
       GrossTaxLiability: 26_000,
+    });
+  });
+
+  it('mirrors the ITR-3 tax block into TaxPayableOnTI when surcharge applies', () => {
+    const summary = salarySummary({
+      grossSalary: 800_000_000, // ₹80,00,000
+      salary17_1: 800_000_000,
+      tds: 0,
+    });
+    const income = assembleIncome({
+      salary: 800_000_000,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const { form } = compile({ form: 'ITR-3', income, fragments: { form16: [summary] } });
+    const ctl = form.PartB_TTI.ComputationOfTaxLiability;
+    expect(ctl.TotalSurcharge).toBeGreaterThan(0);
+    expect(ctl.TaxPayableOnTI).toMatchObject({
+      Rebate87A: ctl.Rebate87A,
+      TaxPayableOnRebate: ctl.TaxPayableOnRebate,
+      Surcharge25ofSI: ctl.Surcharge25ofSI,
+      SurchargeOnAboveCrore: ctl.SurchargeOnAboveCrore,
+      Surcharge25ofSIBeforeMarginal: ctl.Surcharge25ofSIBeforeMarginal,
+      SurchargeOnAboveCroreBeforeMarginal: ctl.SurchargeOnAboveCroreBeforeMarginal,
+      TotalSurcharge: ctl.TotalSurcharge,
+      EducationCess: ctl.EducationCess,
+      GrossTaxLiability: ctl.GrossTaxLiability,
     });
   });
 });
@@ -740,6 +777,113 @@ describe('applySummaries - current-year loss carried forward', () => {
   });
 });
 
+describe('applySummaries - s.89 and pre-clamp carry-forward boundaries', () => {
+  const salaryOf = (grossPaise: number) => salarySummary({
+    grossSalary: grossPaise,
+    salary17_1: grossPaise,
+    stdDedCalculated: 7_500_000,
+    tds: 0,
+  });
+
+  it('clamps a full s.89 relief to the station-rounded gross (ITR-1)', () => {
+    const gross = 134_567_000; // ₹13,45,670
+    const income = assembleIncome({
+      salary: gross,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      relief89: 100_000_000, // ₹10,00,000, far above the pre-relief tax
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const { form } = compile({
+      form: 'ITR-1',
+      income,
+      fragments: { form16: [salaryOf(gross)] },
+      regime: 'new',
+    });
+    const tax = form.ITR1_TaxComputation;
+    expect(tax.Section89).toBe(tax.GrossTaxLiability);
+    expect(tax.NetTaxLiability).toBe(0);
+    expect(tax.TotTaxPlusIntrstPay).toBe(0);
+  });
+
+  it('clamps a full s.89 relief to the station-rounded gross (ITR-2)', () => {
+    const gross = 134_567_000;
+    const income = assembleIncome({
+      salary: gross,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      relief89: 100_000_000,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const { form } = compile({
+      form: 'ITR-2',
+      income,
+      fragments: { form16: [salaryOf(gross)] },
+      regime: 'new',
+    });
+    const computation = form.PartB_TTI.ComputationOfTaxLiability;
+    expect(computation.TaxRelief.Section89).toBe(computation.GrossTaxLiability);
+    expect(computation.TaxRelief.TotTaxRelief).toBe(computation.GrossTaxLiability);
+    expect(computation.NetTaxLiability).toBe(0);
+    expect(computation.AggregateTaxInterestLiability).toBe(0);
+  });
+
+  it('carries the pre-clamp let-out loss above the ₹2L set-off cap', () => {
+    const letOutFrag: HousePropertyFrag = {
+      properties: [{
+        type: 'let_out',
+        address,
+        owner: 'SE',
+        sharePercent: 100,
+        rentReceived: 0,
+        municipalTaxes: 0,
+        interestPaid: 50_000_000, // ₹5,00,000
+      }],
+    };
+    const hp = normalizeHouseProperty(letOutFrag);
+    expect(hp.old).toBe(-20_000_000); // s.71(3A) set-off cap
+    expect(hp.preClampOld).toBe(-50_000_000); // the real loss for the year
+    const gross = 200_000_000;
+    const income = assembleIncome({
+      salary: gross,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: hp.old,
+      housePropertyNew: hp.new,
+      hpPreClampNet: hp.preClampOld,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const { form } = compile({
+      form: 'ITR-2',
+      income,
+      fragments: { form16: [salaryOf(gross)], houseProperty: letOutFrag },
+      regime: 'old',
+    });
+    expect(form.ScheduleCYLA.TotalLossSetOff.TotHPlossCurYrSetoff).toBe(2_00_000);
+    expect(form.ScheduleCFL.CurrentAYloss.LossSummaryDetail.TotalHPPTILossCF).toBe(3_00_000);
+    expect(form['PartB-TI'].LossesOfCurrentYearCarriedFwd).toBe(3_00_000);
+  });
+});
+
 describe('applySummaries - 80G 10% adjusted-GTI limit', () => {
   const with80G = (eligible: number) => {
     const income = assembleIncome({
@@ -816,7 +960,7 @@ describe('applySummaries — reconciliation', () => {
         interest: base.interest,
       },
       base.root,
-    )).toThrow(/288A|tie to the engine|rounding band/i);
+    )).toThrow(/NetTaxLiability|station-rounding envelope/i);
   });
 
   it('fails when a section total is duplicated', () => {
