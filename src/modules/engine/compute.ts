@@ -26,6 +26,8 @@ import {
   SURCHARGE_CAP_SPECIAL_BP,
   CAP_80C,
   CAP_80CCD_1B,
+  CAP_80CCD_1_BP,
+  CAP_80CCD_1_GTI_BP,
   NPS_80CCD2_BP,
   CAP_57IIA,
   CAP_80DD,
@@ -45,7 +47,7 @@ import {
 // partial-integration support; the oracle models no agricultural income at all) —
 // the limit lives in GATE_LIMITS (single source, shared with the form gates).
 const OLD_ONLY_DEDUCTIONS = [
-  '80c', '80ccd_1b', '80d', '80e', '80tta_ttb', '80g',
+  '80c', '80ccd_1', '80ccd_1b', '80d', '80e', '80tta_ttb', '80g',
   '80dd', '80u', '80ddb', '80ee', '80eea', '80eeb', '80ggc', '80gga', 'other',
 ] as const;
 const KNOWN_DEDUCTION_KEYS = new Set<string>([...OLD_ONLY_DEDUCTIONS, '80ccd_2']);
@@ -111,12 +113,19 @@ function validate(income: NormalizedIncome): void {
   assertMoney(income.salary, 'salary');
   assertMoney(income.salaryExemptAllowances ?? 0, 'salaryExemptAllowances');
   assertMoney(income.professionalTax ?? 0, 'professionalTax');
+  assertMoney(income.entertainmentAllowance16ii ?? 0, 'entertainmentAllowance16ii');
   assertMoney(income.dividend, 'dividend');
   assertMoney(income.otherIncome, 'otherIncome');
   assertMoney(income.stcgSlab ?? 0, 'stcgSlab');
   assertMoney(income.familyPension ?? 0, 'familyPension');
   assertMoney(income.employerNps ?? 0, 'employerNps');
   assertMoney(income.basicPlusDa ?? 0, 'basicPlusDa');
+  if (pos(income.employerNps ?? 0) > 0 && pos(income.basicPlusDa ?? 0) === 0) {
+    throw new EngineError(
+      'NPS_BASIC_DA_REQUIRED',
+      'Employer NPS (s.80CCD(2)) is claimed but basic+DA is missing/zero - the statutory cap cannot be tested; supply basic+DA.',
+    );
+  }
   assertMoney(income.houseProperty, 'houseProperty', true);
   assertMoney(income.housePropertyNew, 'housePropertyNew', true);
   assertMoney(income.agricultural, 'agricultural');
@@ -280,7 +289,8 @@ export function salaryHeadNet(income: NormalizedIncome, regime: RegimeKey): numb
   const base = pos(income.salary - (isNew ? 0 : pos(income.salaryExemptAllowances ?? 0)));
   const std = Math.min(isNew ? STD_DED_NEW : STD_DED_OLD, base);
   const ptax = isNew ? 0 : pos(income.professionalTax ?? 0);
-  return pos(base - std - ptax);
+  const entertainment = isNew ? 0 : pos(income.entertainmentAllowance16ii ?? 0);
+  return pos(base - std - ptax - entertainment);
 }
 
 function computeRegime(
@@ -311,6 +321,9 @@ function computeRegime(
   }
   if (isNew && pos(income.professionalTax ?? 0) > 0) {
     warnings.push(`New regime: professional tax (${L.professionalTax}) not deductible - ignored.`);
+  }
+  if (isNew && pos(income.entertainmentAllowance16ii ?? 0) > 0) {
+    warnings.push('New regime: entertainment allowance (s.16(ii)) not deductible - ignored.');
   }
   const salaryNet = salaryHeadNet(income, regime);
 
@@ -419,10 +432,18 @@ function computeRegime(
   const ded = new Map<string, number>();
   const basic = pos(income.basicPlusDa ?? 0);
   let nps = pos(income.employerNps ?? 0);
-  if (basic > 0) {
-    const cap = paiseMul(basic, isNew ? NPS_80CCD2_BP.new : NPS_80CCD2_BP.old);
+  if (nps > 0) {
+    const npsBp = isNew
+      ? NPS_80CCD2_BP.new
+      : income.employerNpsGovernment === true
+        ? NPS_80CCD2_BP.oldGovernment
+        : NPS_80CCD2_BP.old;
+    if (!isNew && income.employerNpsGovernment === undefined) {
+      warnings.push(`Employer NPS (${L.employerNps}): employer category is unknown - 10% cap applied; confirm whether the employer is CGOV/SGOV (14%).`);
+    }
+    const cap = paiseMul(basic, npsBp);
     if (nps > cap) {
-      warnings.push(`Employer NPS (${L.employerNps}) capped at ${(isNew ? NPS_80CCD2_BP.new : NPS_80CCD2_BP.old) / 100}% of basic+DA = ${fmtRs(round10r(cap))}.`);
+      warnings.push(`Employer NPS (${L.employerNps}) capped at ${npsBp / 100}% of basic+DA = ${fmtRs(round10r(cap))}.`);
     }
     nps = Math.min(nps, cap);
   }
@@ -432,6 +453,21 @@ function computeRegime(
     if (c > 0) ded.set('80c', c);
     if (pos(income.deductionsOld['80c'] ?? 0) > CAP_80C) {
       warnings.push(`Eligible savings deduction (${L.savings}) capped at 1,50,000.`);
+    }
+    const ccd1Claim = pos(income.deductionsOld['80ccd_1'] ?? 0);
+    if (ccd1Claim > 0) {
+      const ccd1Base = income.salary > 0 ? income.salary : slabGross + specialNet;
+      const ccd1Bp = income.salary > 0 ? CAP_80CCD_1_BP : CAP_80CCD_1_GTI_BP;
+      const ccd1Cap = paiseMul(ccd1Base, ccd1Bp);
+      const ccd1Sub = Math.min(ccd1Claim, ccd1Cap);
+      if (ccd1Claim > ccd1Cap) {
+        warnings.push(`Personal NPS (s.80CCD(1)) capped at ${ccd1Bp / 100}% of ${income.salary > 0 ? 'salary' : 'gross total income'} = ${fmtRs(round10r(ccd1Cap))}.`);
+      }
+      const ccd1Allowed = Math.min(ccd1Sub, pos(CAP_80C - c));
+      if (ccd1Sub > ccd1Allowed) {
+        warnings.push('Chapter VI-A 80C/80CCC/80CCD(1) aggregate capped at 1,50,000.');
+      }
+      if (ccd1Allowed > 0) ded.set('80ccd_1', ccd1Allowed);
     }
     const ccd1b = Math.min(pos(income.deductionsOld['80ccd_1b'] ?? 0), CAP_80CCD_1B);
     if (ccd1b > 0) ded.set('80ccd_1b', ccd1b);
@@ -460,6 +496,7 @@ function computeRegime(
     // engine cannot tell a user claim from an automatic derivation.
     const names: Array<[string, string]> = [
       ['80c', 'eligible savings'],
+      ['80ccd_1', 'personal NPS (80CCD(1))'],
       ['80ccd_1b', 'personal NPS'],
       ['80d', 'medical insurance'],
       ['80e', 'education-loan interest'],

@@ -86,7 +86,8 @@ export const salary: SectionPlugin = {
     }
     const stdDeduction = Math.min(netSalary, ctx.regime === 'old' ? STD_DED_OLD : STD_DED_NEW);
     const professionalTax = ctx.regime === 'old' ? set.professionalTax : 0;
-    const deduction16 = stdDeduction + professionalTax;
+    const entertainmentAllowance = ctx.regime === 'old' ? set.entertainmentAllowance16ii : 0;
+    const deduction16 = stdDeduction + professionalTax + entertainmentAllowance;
     const incomeFromSal = netSalary - deduction16;
     if (incomeFromSal < 0) {
       throw new Error(`Salary: section-16 deductions (${deduction16}) exceed net salary (${netSalary}).`);
@@ -197,7 +198,7 @@ export const salary: SectionPlugin = {
       schedule.ScheduleS.NetSalary = toRupees(netSalary);
       schedule.ScheduleS.DeductionUS16 = toRupees(deduction16);
       schedule.ScheduleS.DeductionUnderSection16ia = toRupees(stdDeduction);
-      schedule.ScheduleS.EntertainmntalwncUs16ii = 0;
+      schedule.ScheduleS.EntertainmntalwncUs16ii = toRupees(entertainmentAllowance);
       schedule.ScheduleS.ProfessionalTaxUs16iii = toRupees(professionalTax);
       schedule.ScheduleS.TotIncUnderHeadSalaries = toRupees(incomeFromSal);
       writeDetails(schedule.ScheduleS, details);
@@ -213,8 +214,8 @@ export const salary: SectionPlugin = {
       block.AllwncExemptUs10.TotalAllwncExemptUs10 = toRupees(exempt);
       block.NetSalary = toRupees(netSalary);
       block.DeductionUs16ia = toRupees(stdDeduction);
-      if (form === 'ITR-4') block.EntertainmntalwncUs16ii = 0;
-      else block.EntertainmentAlw16ii = 0;
+      if (form === 'ITR-4') block.EntertainmntalwncUs16ii = toRupees(entertainmentAllowance);
+      else block.EntertainmentAlw16ii = toRupees(entertainmentAllowance);
       block.ProfessionalTaxUs16iii = toRupees(professionalTax);
       block.DeductionUs16 = toRupees(deduction16);
       block.IncomeFromSal = toRupees(incomeFromSal);

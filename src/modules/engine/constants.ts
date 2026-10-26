@@ -70,8 +70,14 @@ export const SURCHARGE_CAP_SPECIAL_BP = 1500;
 // Chapter VI-A / s.57 caps (paise).
 export const CAP_80C = 15_000_000;
 export const CAP_80CCD_1B = 5_000_000;
-/** 80CCD(2) cap as bp of basic+DA; applies in BOTH regimes (old keeps full claim at 14% when uncapped-eligible). */
-export const NPS_80CCD2_BP = { new: 1400, old: 1000 } as const;
+/** 80CCD(1) sub-cap: 10% of salary, or 20% of GTI when there is no salary. */
+export const CAP_80CCD_1_BP = 1000;
+export const CAP_80CCD_1_GTI_BP = 2000;
+/** s.16(ii): ₹5,000 or 20% of 17(1) salary, whichever is lower. */
+export const CAP_16II = 500_000;
+export const RATE_16II_BP = 2000;
+/** 80CCD(2) cap as bp of basic+DA; applies in BOTH regimes (old government keeps the 14% cap). */
+export const NPS_80CCD2_BP = { new: 1400, old: 1000, oldGovernment: 1400 } as const;
 /** s.57(iia) family-pension deduction cap, paise. */
 export const CAP_57IIA = { new: 2_500_000, old: 1_500_000 } as const;
 /** s.80TTA / s.80TTB caps, paise (old regime only). */

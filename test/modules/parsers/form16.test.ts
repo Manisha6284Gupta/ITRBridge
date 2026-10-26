@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseForm16, chapterVia, section10, otherEmployerSalary, type Line } from '../../../src/modules/parsers/form16';
+import { parseForm16, chapterVia, section10, otherEmployerSalary, entertainmentAllowance16ii, type Line } from '../../../src/modules/parsers/form16';
 import type { Form16Summary } from '../../../src/modules/types';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/form16');
@@ -142,6 +142,22 @@ describe('layout extraction — synthetic line tests (drift branches)', () => {
       line(8, [[420, '25000.00']]),
     ];
     expect(chapterVia(lines)).toEqual({ '80e': 2_500_000 });
+  });
+
+  it('keeps 80CCD(1) separate from the 80C/80CCC bucket', () => {
+    const lines: Line[] = [
+      line(10, [[58, 'Life insurance premia'], [420, '1000.00']]),
+      line(9, [[58, 'Contribution by taxpayer to pension scheme'], [420, '500.00']]),
+      line(8, [[58, 'Certain pension funds'], [420, '250.00']]),
+    ];
+    expect(chapterVia(lines)).toEqual({ '80c': 125_000, '80ccd_1': 50_000 });
+  });
+
+  it('reads the section 16(ii) entertainment allowance', () => {
+    const lines: Line[] = [
+      line(9, [[58, 'Entertainment allowance under section 16(ii)'], [420, '5000.00']]),
+    ];
+    expect(entertainmentAllowance16ii(lines)).toBe(500_000);
   });
 
   it('reads 80DD and 80GGC labels into their claims', () => {

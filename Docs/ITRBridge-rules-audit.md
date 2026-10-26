@@ -80,9 +80,9 @@ contradicts code or golden; **Not implemented** = no code; **Pending** = not sou
 | Winnings | 30% (115BB/115BBJ) | ITD tax table; Notification 46/2026 | Verified |
 | HP 30% / ₹2L / ₹2L | 30% of NAV; ₹2L aggregate self-occupied interest (₹30k repair/pre-1999); self-occupied NAV nil; old HP loss set-off ₹2L | ITD HP page; s.24(b); s.71(3A) | Verified — Task 19E (D40) |
 | Family pension | 1/3, ₹25k new / ₹15k old | ITR-4 rule #261; ITR-2 rule #215 | Verified |
-| 80CCD(2) | 14% new; 10% old (engine) | ITR-4 #263; ITR-1 #120/#4; ITR-2 #339/#345 | **Partial/Mismatch — F6/F7** |
-| 80CCD(1) | 10% salary / 20% GTI | ITR-1 rules #3; instructions | **Partial — F9** |
-| s.16(ii) entertainment | ₹5k or 1/5 salary, CG/SG/PSU old only | ITR-1 rule #57; ITR-4 #36 | **Not implemented — F8** |
+| 80CCD(2) | 14% new; 14% old CG/SG, 10% others; basic+DA required | ITR-4 #263; ITR-1 #120/#4; ITR-2 #339/#345 | Verified — Task 19F (F6/F7/D14) |
+| 80CCD(1) | 10% salary / 20% GTI; inside ₹1.5L 80C aggregate | ITR-1 rules #3; instructions | Verified — Task 19F (F9/D42) |
+| s.16(ii) entertainment | ₹5k or 1/5 of 17(1) salary, CG/SG/PSU old only | ITR-1 rule #57; ITR-4 #36 | Verified — Task 19F (F8/D41) |
 | HRA worksheet | Least of actual HRA, rent−10% basic+DA, 50/40% | ITD salary/HRA instructions | Verified; commission not in worksheet (F13, D25) |
 | s.89 relief | Transcribed Form 10E amount, after cess, capped | Form 10E manual/FAQ | **Not implemented — Task 19A/D2** |
 | 234A/B/C | 1%/month or part; periods/bases | ITD interest page; Rule 119A | Verified; **Partial F12** |
@@ -96,14 +96,14 @@ status, not a second source register.
 
 | Rule | Implemented | Status |
 |---|---|---|
-| 80C / 80CCC / 80CCD(1) aggregate | ₹1.5L; 80CCD(1) sub-cap missing | Verified cap; **Partial F9** |
+| 80C / 80CCC / 80CCD(1) aggregate | ₹1.5L; 80CCD(1) 10%-salary/20%-GTI sub-cap | Verified — Task 19F (F9) |
 | 80CCD(1B) | ₹50k | Verified |
-| 80CCD(2) | 14% new / 10% old; basic+DA cap | **Partial/Mismatch F6/F7** |
+| 80CCD(2) | 14% new; 14% old CG/SG, 10% others; basic+DA required | Verified — Task 19F (F6/F7) |
 | 80D | self/family ₹25k (₹50k senior), parents ₹25k (₹50k senior), preventive ₹5k, eligible ≤₹1L | Verified rule; tier detail D32 |
 | 80DD / 80U | flat ₹75k / ₹1.25L; dependent vs self | Verified; tier/resident D36 |
 | 80DDB | actual, cap ₹40k / ₹1L senior | Verified; tier/resident D36 |
 | 80E | actual education-loan interest, no cap | Verified |
-| 80EE / 80EEA / 80EEB | ₹50k / ₹1.5L / ₹1.5L; windows/stamp/loan caps | Verified |
+| 80EE / 80EEA / 80EEB | ₹50k / ₹1.5L / ₹1.5L; windows/stamp/loan caps | Verified — Task 19F fixed the 80EEA stamp-cap units (F18) |
 | 80G | 100/50%, cash >₹2k disallowed, 10% AGI for limited categories | Verified rule; **implementation F10/D32** |
 | 80GGA | 100%; no business income; cash excluded in v1 | Verified; D34 closed (safe no-overclaim) |
 | 80GGC | 100%, no cash; party name/PAN on ITR-3 | Verified; party fields are form-validation, not plugin-enforced |
@@ -146,11 +146,11 @@ status, not a second source register.
 | **F4** | ~~44ADA gate ignores the cash ≤5% condition.~~ **Fixed 2026-10-26 (Task 19D).** | ITR-4 FAQ: ₹75L only if cash ≤5%, else ₹50L. `gates.ts` now applies ₹75L only when cash ≤5%, else ₹50L; tests pin both sides. | **Task 19D — D39 (fixed)** |
 | **F5** | ~~₹50L gate uses total income including 112A.~~ **Fixed 2026-10-26 (Task 19D).** | ITR-1 page: cap excludes 112A up to ₹1.25L; ITR-4 rule #267 says total income excluding 112A ≤₹50L. `gates.ts` now subtracts positive 112A capped at the ₹1.25L exemption; tests pin the boundary. | **Task 19D — D39 (fixed)** |
 | **F17** | ~~Gate money thresholds are 10× the statutory rupee amounts.~~ **Fixed 2026-10-26 (commit `0d5d4cc`, found during Task 19).** | `GATE_LIMITS.income50L` is now 500,000,000 paise (₹50L); `auditTurnover1Cr` 1,000,000,000 (₹1Cr); `PRESUMPTIVE_CAPS` are ₹3Cr/₹2Cr/₹75L/₹50L. Boundary tests corrected (₹50L exactly vs +1 paisa, ₹1Cr audit, ₹3Cr/₹2Cr 44AD, ₹75L/₹50L 44ADA). | **Fixed — Task 19; F2/F4/F5 fixed by 19D** |
-| **F6** | Old-regime 80CCD(2) uses 10% for all employers. | Old cap is 14% for CG/SG, 10% for others (ITR-1 #120/#4; ITR-2 #339/#345; ITR-4 #47). Engine old is 10%; government employees are under-deducted. | **Task 19F — D42** |
-| **F7** | 80CCD(2) cap is skipped when `basicPlusDa` is missing/zero, with no warning. | Official cap is a % of salary; D14 already records the missing input. `compute.ts`/`core/deductions.ts` leave the claim uncapped when basic=0 — a silent overclaim path. | **Task 19F (loud refusal) + Task 24 (input) — D14** |
-| **F8** | s.16(ii) entertainment allowance is missing. | Old CG/SG/PSU employees may deduct ₹5,000 or 1/5 salary (ITR-1 #57; ITR-4 #36). Parser/contract/writer force 0. | **Task 19F — D41** |
-| **F9** | 80CCD(1) 10%-of-salary (20%-GTI) sub-cap is not applied. | ITR-1 rule #3/instructions. Engine folds 80CCD(1) into the 80C bucket and caps only ₹1.5L; Form 16 path is pre-capped, manual path can overclaim. | **Task 19F — D42** |
-| **F18** | **80EEA stamp-duty cap is effectively ₹45,000, not ₹45 lakh.** | `DEDUCTION_LOAN_LIMITS['80eea'].stampCap` is a rupee value (`4_500_000`), but `sections/deductions/rules.ts` calls `toRupees(...)` on it, producing `45_000`. A ₹1L stamp-value property wrongly fails; the test passes only because a ₹50L value also exceeds the wrong cap. | **Task 19F — D44** |
+| **F6** | ~~Old-regime 80CCD(2) uses 10% for all employers.~~ **Fixed 2026-10-26 (Task 19F).** | Old cap is 14% for CG/SG, 10% for others (ITR-1 #120/#4; ITR-2 #339/#345; ITR-4 #47). `NormalizedIncome.employerNpsGovernment` selects 14%; unknown old category falls back to 10% with a loud warning. | **Task 19F — D42 (fixed)** |
+| **F7** | ~~80CCD(2) cap is skipped when `basicPlusDa` is missing/zero, with no warning.~~ **Fixed 2026-10-26 (Task 19F).** | Official cap is a % of salary; D14 records the missing input. Both `compute.ts` and `core/deductions.ts` now throw typed `NPS_BASIC_DA_REQUIRED` when NPS is claimed without basic+DA — never an uncapped claim. | **Task 19F — D14 (fixed); Task 24 supplies the input** |
+| **F8** | ~~s.16(ii) entertainment allowance is missing.~~ **Fixed 2026-10-26 (Task 19F).** | Old CG/SG/PSU employees may deduct ₹5,000 or 1/5 of 17(1) salary (ITR-1 #57; ITR-4 #36). Parser/contract/salary plugin now carry it; non-government claims are dropped with a loud leftover, and the new regime warns. | **Task 19F — D41 (fixed)** |
+| **F9** | ~~80CCD(1) 10%-of-salary (20%-GTI) sub-cap is not applied.~~ **Fixed 2026-10-26 (Task 19F).** | ITR-1 rule #3/instructions. Parser keeps `80ccd_1` separate from 80C/80CCC; engine and deduction normalizer apply the sub-cap inside the ₹1.5L aggregate. An unreadable Form 16 line leaves the aggregate cross-check warning loud rather than treating the aggregate as 80CCD(1). | **Task 19F — D42 (fixed)** |
+| **F18** | ~~**80EEA stamp-duty cap is effectively ₹45,000, not ₹45 lakh.**~~ **Fixed 2026-10-26 (Task 19F).** | `DEDUCTION_LOAN_LIMITS['80eea'].stampCap` is a form-grid rupee value (`4_500_000`); `sections/deductions/rules.ts` compared it through `toRupees(...)`, producing `45_000`. The rule now compares directly; tests pin ₹1L pass and ₹50L fail. | **Task 19F — D44 (fixed)** |
 | **F10** | 80G 10%-AGI, 100/50 split, cash >₹2k and 80GGC party PAN are not fully enforced. | 80G FAQ + ITR rules. Engine accepts the aggregate claim; detail schedules/caps are D32. | **Task 20/24 — D32** |
 | **F11** | 234F fee is not implemented. | Section 234F: ₹1k/₹5k. No engine/form path; final payable understated. | **Task 20 — D1** |
 | **F12** | 234C special-income exception not modeled; interest ₹10 rounding not applied. | ITD 234C page: no interest for CG/dividend/winnings shortfall if paid by next instalment/31-Mar. Engine warns but overstates. ITD interest page says computed interest rounded to ₹10; code returns raw paise. | **Task 19G — D43** |
@@ -167,11 +167,13 @@ status, not a second source register.
 - F2/F4/F5 are fixed as gate tests (not engine goldens): `two → ITR-1/4; three → ITR-2`, 44ADA cash >5%
   vs ≤5% caps, and the 112A-excluded ₹50L boundary. F17 is also fixed: the gate constants and their tests
   use statutory paise values (₹50L/₹1Cr/₹3Cr/₹2Cr/₹75L/₹50L).
-- F18 is a deduction-rule unit test: add a ₹1L stamp-value pass and ₹50L fail; the current test passes only
-  because ₹50L also exceeds the wrong ₹45,000 cap.
-- F6/F7/F8/F9/F10/F11/F12 need new tests when their owning tasks land. No current golden covers a
-  government-employer NPS claim, s.16(ii), 80CCD(1) sub-cap or 234F. F3 is fixed with unit tests for the
-  aggregate self-occupied cap (₹2L and ₹30k), SOP rent, missing loan purpose and mixed categories.
+- F18 is fixed with deduction-rule unit tests: ₹1L stamp value passes, ₹50L fails, and the ceiling is the
+  statutory ₹45,00,000 in form-grid rupees.
+- F6/F7/F8/F9 are fixed with unit tests (no new golden needed): government-employer 80CCD(2) at 14% old,
+  unknown-category 10% warning, missing basic+DA refusal, s.16(ii) government/non-government branches, and the
+  80CCD(1) 10%-salary/20%-GTI sub-cap inside the ₹1.5L aggregate. The `old_regime_deductions` golden now
+  declares `employer_nps_government: false` so its pinned 10% cap/warning stays explicit. No current golden
+  covers a government-employer NPS claim, s.16(ii), or 80CCD(1). F10/F11/F12 still need their owning tasks.
 - The other 64 frozen goldens remain a regression baseline; none is legal proof.
 
 ## G. Audit conclusion
@@ -180,7 +182,8 @@ status, not a second source register.
   deduction caps, 234A/B/C mechanics, due dates) is source-backed.
 - The 87A special-rate issue was a **tax error in a frozen golden**, not a missing citation; Task 19C fixed the
   oracle/engine and regenerated the golden, with founder freeze still pending.
-- The remaining NPS/salary findings can change form selection or tax; each has an owning task in the register.
+- The NPS/salary findings from the 2026-10-24 audit are fixed; the remaining open items are 234C/234F and the
+  Task 20/24 wiring, each with an owning task in the register.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
   features added after 2026-10-24.
 

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeDeductions } from '../../src/core/deductions';
 import type { NormalizedIncome } from '../../src/modules/types';
+import { EngineError } from '../../src/modules/engine/errors';
 
 const income = (overrides: Partial<NormalizedIncome> = {}): NormalizedIncome => ({
   salary: 0,
@@ -21,6 +22,7 @@ const income = (overrides: Partial<NormalizedIncome> = {}): NormalizedIncome => 
   agricultural: 0,
   employerNps: 2_000_000,
   basicPlusDa: 10_000_000,
+  employerNpsGovernment: false,
   bflLoss: 0,
   capitalLossBf: 0,
   presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
@@ -62,6 +64,77 @@ describe('normalizeDeductions', () => {
   it('warns that a generic "other" claim has no specific field', () => {
     const result = normalizeDeductions(income({ deductionsOld: { other: 1_000_000 } }), 'old', 18);
     expect(result.warnings.some((warning) => /other/i.test(warning))).toBe(true);
+  });
+
+  it('uses the 14% employer-NPS cap for a government employer in the old regime', () => {
+    const result = normalizeDeductions(
+      income({ employerNpsGovernment: true, employerNps: 2_000_000, basicPlusDa: 10_000_000 }),
+      'old',
+      18,
+    );
+    expect(result.allowed.Section80CCDEmployer).toBe(1_400_000);
+    expect(result.warnings.some((warning) => /government|category/i.test(warning))).toBe(false);
+  });
+
+  it('warns and uses 10% when the old-regime employer category is unknown', () => {
+    const result = normalizeDeductions(
+      income({ employerNpsGovernment: undefined }),
+      'old',
+      18,
+    );
+    expect(result.allowed.Section80CCDEmployer).toBe(1_000_000);
+    expect(result.warnings.some((warning) => /government|category/i.test(warning))).toBe(true);
+  });
+
+  it('refuses an employer-NPS claim with no basic+DA', () => {
+    expect(() => normalizeDeductions(
+      income({ employerNps: 1_000_000, basicPlusDa: 0 }),
+      'old',
+      18,
+    )).toThrow(EngineError);
+  });
+
+  it('caps 80CCD(1) at 10% of salary inside the 1.5L aggregate', () => {
+    const result = normalizeDeductions(
+      income({
+        salary: 10_000_000,
+        deductionsOld: { '80c': 15_000_000, '80ccd_1': 2_000_000 },
+      }),
+      'old',
+      18,
+    );
+    expect(result.claims.Section80CCDEmployeeOrSE).toBe(2_000_000);
+    expect(result.allowed.Section80CCDEmployeeOrSE).toBe(0);
+    expect(result.allowed.Section80C).toBe(15_000_000);
+  });
+
+  it('caps 80CCD(1) at 10% of salary when the aggregate has room', () => {
+    const result = normalizeDeductions(
+      income({
+        salary: 10_000_000,
+        deductionsOld: { '80c': 10_000_000, '80ccd_1': 2_000_000 },
+      }),
+      'old',
+      18,
+    );
+    expect(result.allowed.Section80C).toBe(10_000_000);
+    expect(result.allowed.Section80CCDEmployeeOrSE).toBe(1_000_000);
+    expect(result.warnings.some((warning) => /80CCD\(1\)/i.test(warning))).toBe(true);
+  });
+
+  it('caps 80CCD(1) at 20% of GTI when there is no salary', () => {
+    const result = normalizeDeductions(
+      income({
+        salary: 0,
+        otherIncome: 10_000_000,
+        deductionsOld: { '80ccd_1': 3_000_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+      }),
+      'old',
+      18,
+    );
+    expect(result.allowed.Section80CCDEmployeeOrSE).toBe(2_000_000);
   });
 
   it('caps 80DD/80U/80DDB/80EE/80EEA/80EEB and leaves 80GGC/80GGA uncapped', () => {

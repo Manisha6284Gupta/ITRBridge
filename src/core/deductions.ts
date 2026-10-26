@@ -5,6 +5,8 @@
 import {
   CAP_80C,
   CAP_80CCD_1B,
+  CAP_80CCD_1_BP,
+  CAP_80CCD_1_GTI_BP,
   CAP_80D,
   CAP_80DD,
   CAP_80DDB,
@@ -14,8 +16,10 @@ import {
   CAP_80TTA,
   CAP_80TTB,
   CAP_80U,
+  CAP_57IIA,
   NPS_80CCD2_BP,
 } from '../modules/engine/constants';
+import { EngineError } from '../modules/engine/errors';
 import { assertMoney } from '../modules/money/money';
 import type { NormalizedIncome } from '../modules/types';
 
@@ -24,6 +28,7 @@ export type DeductionRegime = 'old' | 'new';
 export interface DeductionFieldSet {
   Section80C: number;
   Section80CCD1B: number;
+  Section80CCDEmployeeOrSE: number;
   Section80CCDEmployer: number;
   Section80D: number;
   Section80DD: number;
@@ -52,6 +57,7 @@ export interface DeductionComputation {
 const sum = (fields: DeductionFieldSet): number =>
   fields.Section80C
   + fields.Section80CCD1B
+  + fields.Section80CCDEmployeeOrSE
   + fields.Section80CCDEmployer
   + fields.Section80D
   + fields.Section80DD
@@ -70,6 +76,7 @@ const sum = (fields: DeductionFieldSet): number =>
 const emptyFields = (): DeductionFieldSet => ({
   Section80C: 0,
   Section80CCD1B: 0,
+  Section80CCDEmployeeOrSE: 0,
   Section80CCDEmployer: 0,
   Section80D: 0,
   Section80DD: 0,
@@ -88,9 +95,31 @@ const emptyFields = (): DeductionFieldSet => ({
 });
 
 const knownKeys = new Set([
-  '80c', '80ccd_1b', '80d', '80dd', '80ddb', '80e', '80ee', '80eea', '80eeb',
+  '80c', '80ccd_1', '80ccd_1b', '80d', '80dd', '80ddb', '80e', '80ee', '80eea', '80eeb',
   '80g', '80gga', '80ggc', '80tta_ttb', '80u', 'other',
 ]);
+
+const pos = (value: number): number => Math.max(0, value);
+const bpOf = (amount: number, bp: number): number => Math.round((amount * bp) / 10_000);
+
+/** 80CCD(1) cap: 10% of salary, or 20% of gross total income when there is no salary. */
+function ccd1Cap(income: NormalizedIncome): number {
+  if (income.salary > 0) return bpOf(income.salary, CAP_80CCD_1_BP);
+  const fp = income.familyPension ?? 0;
+  const fpDed = fp > 0 ? Math.min(Math.round(fp / 3), CAP_57IIA.old) : 0;
+  const special = income.specialPlus;
+  const gti = pos(
+    income.houseProperty
+    + income.otherIncome
+    + income.dividend
+    + (income.stcgSlab ?? 0)
+    + income.presumptive.profit
+    + fp - fpDed
+    + special.stcg111a + special.ltcg112a + special.ltcg112
+    + (special.vda ?? 0) + (special.winnings ?? 0),
+  );
+  return bpOf(gti, CAP_80CCD_1_GTI_BP);
+}
 
 export function normalizeDeductions(
   income: NormalizedIncome,
@@ -103,13 +132,29 @@ export function normalizeDeductions(
 
   const npsClaim = income.employerNps ?? 0;
   assertMoney(npsClaim, 'employerNps');
-  let npsAllowed = npsClaim;
   const basic = income.basicPlusDa ?? 0;
   assertMoney(basic, 'basicPlusDa');
-  if (basic > 0 && npsClaim > 0) {
-    const cap = Math.round((basic * NPS_80CCD2_BP[regime]) / 10_000);
+  if (npsClaim > 0 && basic <= 0) {
+    throw new EngineError(
+      'NPS_BASIC_DA_REQUIRED',
+      'Employer NPS (s.80CCD(2)) is claimed but basic+DA is missing/zero - the statutory cap cannot be tested; supply basic+DA.',
+    );
+  }
+  let npsAllowed = npsClaim;
+  if (npsClaim > 0) {
+    const npsBp = regime === 'new'
+      ? NPS_80CCD2_BP.new
+      : income.employerNpsGovernment === true
+        ? NPS_80CCD2_BP.oldGovernment
+        : NPS_80CCD2_BP.old;
+    if (regime === 'old' && income.employerNpsGovernment === undefined) {
+      warnings.push(
+        'Employer NPS (s.80CCD(2)): employer category is unknown - 10% cap applied; confirm whether the employer is CGOV/SGOV (14%).',
+      );
+    }
+    const cap = bpOf(basic, npsBp);
     if (npsClaim > cap) {
-      warnings.push(`Employer NPS (${npsClaim} paise) capped at ${cap} paise (basic+DA limit).`);
+      warnings.push(`Employer NPS (${npsClaim} paise) capped at ${cap} paise (${npsBp / 100}% of basic+DA).`);
     }
     npsAllowed = Math.min(npsClaim, cap);
   }
@@ -125,7 +170,26 @@ export function normalizeDeductions(
     }
     const c = income.deductionsOld['80c'] ?? 0;
     claims.Section80C = c;
-    allowed.Section80C = Math.min(c, CAP_80C);
+    const allowedC = Math.min(c, CAP_80C);
+    allowed.Section80C = allowedC;
+
+    const ccd1 = income.deductionsOld['80ccd_1'] ?? 0;
+    claims.Section80CCDEmployeeOrSE = ccd1;
+    if (ccd1 > 0) {
+      const cap = ccd1Cap(income);
+      const sub = Math.min(ccd1, cap);
+      if (ccd1 > cap) {
+        warnings.push(
+          `Personal NPS (80CCD(1)) capped at ${cap} paise (${income.salary > 0 ? '10% of salary' : '20% of GTI'}).`,
+        );
+      }
+      const aggregateRoom = pos(CAP_80C - allowedC);
+      const final = Math.min(sub, aggregateRoom);
+      if (sub > final) {
+        warnings.push('Chapter VI-A 80C/80CCC/80CCD(1) aggregate capped at 1,50,000.');
+      }
+      allowed.Section80CCDEmployeeOrSE = final;
+    }
 
     const ccd1b = income.deductionsOld['80ccd_1b'] ?? 0;
     claims.Section80CCD1B = ccd1b;

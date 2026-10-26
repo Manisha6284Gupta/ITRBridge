@@ -60,7 +60,7 @@ const cases = [
   { id: 'presumptive_44ad_income', note: '44AD declared presumptive income; business due date.', input: business({ business_presumptive_income: 1_500_000, presumptive_section: '44AD' }) },
   { id: 'presumptive_44ada_income', note: '44ADA declared presumptive income; business due date.', input: business({ business_presumptive_income: 1_200_000, presumptive_section: '44ADA' }) },
   { id: 'presumptive_with_salary', note: 'Mixed presumptive business and salary: engine emits its mixed-income warning.', input: business({ salary: { gross: 600_000 }, business_presumptive_income: 800_000, presumptive_section: '44AD' }) },
-  { id: 'old_regime_deductions', note: '80C/80CCD(1B)/80D/80CCD(2) claims; 80CCD(2) differs by regime.', input: ret({ salary: { gross: 1_500_000, basic_plus_da: 800_000 } }, { deductions: { '80c': 150_000, '80ccd_1b': 50_000, '80d': 25_000, '80ccd_2': 100_000 } }) },
+  { id: 'old_regime_deductions', note: '80C/80CCD(1B)/80D/80CCD(2) claims; 80CCD(2) differs by regime.', input: ret({ salary: { gross: 1_500_000, basic_plus_da: 800_000, employer_nps_government: false } }, { deductions: { '80c': 150_000, '80ccd_1b': 50_000, '80d': 25_000, '80ccd_2': 100_000 } }) },
   { id: 'hra_exempt_old', note: 'HRA/LTA exempt allowances and professional tax (old regime only).', input: ret({ salary: { gross: 1_500_000, exempt_allowances: 300_000, professional_tax: 2_400 } }) },
   { id: 'senior_80ttb', note: 'Senior savings+FD interest: 80TTB auto-derivation.', input: ret({ other_sources: { savings_interest: 100_000, fd_interest: 300_000 } }, { age_category: 'senior' }) },
   { id: 'tds_refund', note: 'TDS above liability: refund case.', input: ret(salary(1_200_000), { taxes_paid: { tds: 50_000 } }) },

@@ -23,6 +23,8 @@ export interface NormalizedIncome {
   salaryExemptAllowances?: number;
   /** s.16(iii) professional tax: old-regime-only deduction. */
   professionalTax?: number;
+  /** s.16(ii) entertainment allowance (allowed amount): old-regime-only deduction. */
+  entertainmentAllowance16ii?: number;
 
   // --- other slab-rate income ---
   /** Slab-rate income; excluded from the 25%/37% surcharge-tier measures. */
@@ -39,10 +41,12 @@ export interface NormalizedIncome {
   // --- deductions ---
   /** Gross family pension; engine applies s.57(iia) one-third, capped ₹25k (new) / ₹15k (old). */
   familyPension?: number;
-  /** Employer NPS 80CCD(2): claimed in BOTH regimes, capped 14%/10% of basicPlusDa (uncapped without it). */
+  /** Employer NPS 80CCD(2): claimed in BOTH regimes, capped 14%/10% of basicPlusDa (a claim without it is refused). */
   employerNps?: number;
   /** Cap base for employerNps (basic + DA). */
   basicPlusDa?: number;
+  /** True when the employer is CGOV/SGOV (old-regime 80CCD(2) cap is 14%, not 10%). */
+  employerNpsGovernment?: boolean;
   /**
    * Old-regime Chapter VI-A claims. Engine caps `80c` ₹1.5L and `80ccd_1b` ₹50k; `80d`,
    * `80e` (education-loan interest, uncapped), `80g`, `80tta_ttb` pass through uncapped. `80tta_ttb`
@@ -236,6 +240,8 @@ export interface Form16Summary {
   exemptRetirement?: number;
   /** Part B 2(a)+2(e)+2(g): LTA + HRA + other allowances — old-regime-only deductions. */
   exemptAllowances?: number;
+  /** Part B 16(ii): entertainment allowance claimed (deductible only for CGOV/SGOV/PSU, old regime). */
+  entertainmentAllowance?: number;
   /** Part B 16(iii): professional tax (old-regime deduction). */
   professionalTax?: number;
   /** Part B 16(ia): the standard deduction printed on the certificate (informational; the engine applies its own). */
@@ -245,6 +251,7 @@ export interface Form16Summary {
   /** Part B Chapter VI-A deductible amounts that the engine consumes (old regime). */
   deductionsOld: {
     '80c'?: number;
+    '80ccd_1'?: number;
     '80ccd_1b'?: number;
     '80d'?: number;
     '80dd'?: number;

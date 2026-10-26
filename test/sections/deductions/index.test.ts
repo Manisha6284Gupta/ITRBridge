@@ -36,6 +36,7 @@ const income = (): NormalizedIncome & { fragments: Fragments } => ({
     agricultural: 0,
     employerNps: 2_000_000,
     basicPlusDa: 10_000_000,
+    employerNpsGovernment: false,
     bflLoss: 0,
     capitalLossBf: 0,
     presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
@@ -73,6 +74,29 @@ describe('deductions.map — ITR-1 family', () => {
     expect(block.UsrDeductUndChapVIA.Section80CCDEmployer).toBe(toRupees(2_000_000));
     expect(block.DeductUndChapVIA.Section80CCDEmployer).toBe(toRupees(1_400_000));
     expect(block.DeductUndChapVIA.TotalChapVIADeductions).toBe(toRupees(1_400_000));
+  });
+
+  it('writes 80CCD(1) to its own field inside the 80C aggregate', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        salary: 10_000_000,
+        deductionsOld: { '80c': 10_000_000, '80ccd_1': 2_000_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+      },
+      form,
+      { regime: 'old', age: 18 },
+    );
+    const block = form.ITR1_IncomeDeductions;
+    expect(block.UsrDeductUndChapVIA.Section80CCDEmployeeOrSE).toBe(toRupees(2_000_000));
+    expect(block.UsrDeductUndChapVIA.Section80C).toBe(toRupees(10_000_000));
+    expect(block.DeductUndChapVIA.Section80CCDEmployeeOrSE).toBe(toRupees(1_000_000));
+    expect(block.DeductUndChapVIA.Section80C).toBe(toRupees(10_000_000));
+    expect(block.DeductUndChapVIA.TotalChapVIADeductions).toBe(toRupees(11_000_000));
   });
 
   it('writes itemized 80C/80D/80E/80G schedules and cross-checks them', () => {

@@ -247,18 +247,67 @@ describe('computeBothRegimes — ported behaviours', () => {
     expect(r.old.total).toBeGreaterThan(r.new.total);
   });
 
-  it('employer NPS caps differ by regime; absent basic+DA means uncapped', () => {
+  it('employer NPS caps differ by regime and employer type; missing basic+DA is refused', () => {
     const capped = computeBothRegimes(
-      { ...base, salary: 150_000_000, employerNps: 10_000_000, basicPlusDa: 80_000_000 }, { age: 18 },
+      { ...base, salary: 150_000_000, employerNps: 10_000_000, basicPlusDa: 80_000_000, employerNpsGovernment: false },
+      { age: 18 },
     );
     expect(capped.old.taxableTotal).toBe(137_000_000); // ₹14,50,000 − ₹80,000 (10% cap)
     expect(capped.new.taxableTotal).toBe(132_500_000); // ₹14,25,000 − ₹1,00,000 (under the 14% cap)
 
-    const uncapped = computeBothRegimes(
-      { ...base, salary: 150_000_000, employerNps: 10_000_000 }, { age: 18 },
+    const government = computeBothRegimes(
+      { ...base, salary: 150_000_000, employerNps: 10_000_000, basicPlusDa: 80_000_000, employerNpsGovernment: true },
+      { age: 18 },
     );
-    expect(uncapped.old.taxableTotal).toBe(135_000_000); // ₹14,50,000 − ₹1,00,000 (no basic → no cap)
-    expect(uncapped.new.taxableTotal).toBe(132_500_000);
+    expect(government.old.taxableTotal).toBe(135_000_000); // ₹14,50,000 − ₹1,00,000 (14% cap)
+    expect(government.new.taxableTotal).toBe(132_500_000);
+
+    const unknown = computeBothRegimes(
+      { ...base, salary: 150_000_000, employerNps: 10_000_000, basicPlusDa: 80_000_000 },
+      { age: 18 },
+    );
+    expect(unknown.old.taxableTotal).toBe(137_000_000);
+    expect(unknown.old.warnings.some((warning) => /government|category/i.test(warning))).toBe(true);
+
+    expect(() => computeBothRegimes(
+      { ...base, salary: 150_000_000, employerNps: 10_000_000 },
+      { age: 18 },
+    )).toThrow(EngineError);
+  });
+
+  it('s.16(ii) entertainment allowance is subtracted in the old regime only', () => {
+    const r = computeBothRegimes(
+      { ...base, salary: 10_000_000, entertainmentAllowance16ii: 500_000 },
+      { age: 18 },
+    );
+    expect(r.old.taxableTotal).toBe(4_500_000); // ₹1,00,000 − std ₹50,000 − entertainment ₹5,000
+    expect(r.new.taxableTotal).toBe(2_500_000); // new std ₹75,000; entertainment ignored
+    expect(r.new.warnings.some((warning) => /entertainment/i.test(warning))).toBe(true);
+  });
+
+  it('80CCD(1) is capped at 10% of salary and shares the 1.5L aggregate', () => {
+    const subCap = computeBothRegimes(
+      { ...base, salary: 20_000_000, deductionsOld: { '80ccd_1': 5_000_000 } },
+      { age: 18 },
+    );
+    expect(subCap.old.taxableTotal).toBe(13_000_000); // ₹2,00,000 − std ₹50,000 − ₹20,000
+    expect(subCap.old.warnings.some((warning) => /80CCD\(1\)/i.test(warning))).toBe(true);
+    expect(subCap.new.warnings.some((warning) => /personal NPS/i.test(warning))).toBe(true);
+
+    const aggregate = computeBothRegimes(
+      { ...base, salary: 30_000_000, deductionsOld: { '80c': 15_000_000, '80ccd_1': 5_000_000 } },
+      { age: 18 },
+    );
+    expect(aggregate.old.taxableTotal).toBe(10_000_000); // ₹3,00,000 − std ₹50,000 − aggregate ₹1,50,000
+    expect(aggregate.old.warnings.some((warning) => /aggregate/i.test(warning))).toBe(true);
+  });
+
+  it('80CCD(1) uses 20% of GTI when there is no salary', () => {
+    const r = computeBothRegimes(
+      { ...base, otherIncome: 10_000_000, deductionsOld: { '80ccd_1': 3_000_000 } },
+      { age: 18 },
+    );
+    expect(r.old.taxableTotal).toBe(8_000_000);
   });
 
   it('agricultural income above ₹5,000 is a loud typed error; ≤ ₹5,000 changes nothing', () => {

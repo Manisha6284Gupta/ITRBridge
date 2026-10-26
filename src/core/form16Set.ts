@@ -4,6 +4,9 @@
 // averaged or dropped.
 import type { Form16Summary } from '../modules/types';
 import { assertMoney } from '../modules/money/money';
+import { CAP_16II, RATE_16II_BP } from '../modules/engine/constants';
+
+const GOVERNMENT_EMPLOYERS = new Set(['CGOV', 'SGOV', 'PSU']);
 
 export interface Form16Set {
   employers: Form16Summary[];
@@ -14,6 +17,10 @@ export interface Form16Set {
   exemptAllowances: number;
   professionalTax: number;
   employerNps: number;
+  /** s.16(ii) claimed across certificates, paise. */
+  entertainmentAllowance16iiClaimed: number;
+  /** s.16(ii) allowed after the 5,000/20%-of-17(1) cap, paise. */
+  entertainmentAllowance16ii: number;
   tds: number;
   salary17_1?: number;
   perquisites17_2?: number;
@@ -40,7 +47,7 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
     const label = entry.employerName || 'employer';
     assertMoney(entry.grossSalary, `${label}.grossSalary`);
     assertMoney(entry.exemptTotal, `${label}.exemptTotal`);
-    for (const key of ['exemptRetirement', 'exemptAllowances', 'professionalTax', 'employerNps', 'tds', 'salary17_1', 'perquisites17_2', 'profits17_3'] as const) {
+    for (const key of ['exemptRetirement', 'exemptAllowances', 'professionalTax', 'employerNps', 'entertainmentAllowance', 'tds', 'salary17_1', 'perquisites17_2', 'profits17_3'] as const) {
       const value = entry[key];
       if (value !== undefined) assertMoney(value, `${label}.${key}`);
     }
@@ -112,6 +119,42 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
     }
   }
 
+  // s.16(ii): one employee-level cap across certificates, and only the
+  // government/PSU employers' 17(1) salary may form the 20% limb.
+  let entertainmentClaimed = 0;
+  let entertainmentEligibleClaim = 0;
+  let entertainmentBase = 0;
+  for (const entry of summaries) {
+    const claim = entry.entertainmentAllowance ?? 0;
+    if (claim === 0) continue;
+    entertainmentClaimed += claim;
+    const label = entry.employerName || 'employer';
+    if (!entry.natureOfEmployment || !GOVERNMENT_EMPLOYERS.has(entry.natureOfEmployment)) {
+      warnings.push(
+        `${label}: s.16(ii) entertainment allowance (${claim} paise) is allowed only to CGOV/SGOV/PSU employees - not deducted.`,
+      );
+      continue;
+    }
+    if (entry.salary17_1 === undefined) {
+      warnings.push(
+        `${label}: s.16(ii) entertainment allowance is claimed but 17(1) salary is unreadable - not deducted; confirm the certificate.`,
+      );
+      continue;
+    }
+    entertainmentEligibleClaim += claim;
+    entertainmentBase += entry.salary17_1;
+  }
+  const entertainmentCap = Math.min(
+    CAP_16II,
+    Math.round((entertainmentBase * RATE_16II_BP) / 10_000),
+  );
+  const entertainmentAllowed = Math.min(entertainmentEligibleClaim, entertainmentCap);
+  if (entertainmentEligibleClaim > entertainmentCap) {
+    warnings.push(
+      `s.16(ii) entertainment allowance capped at ${entertainmentCap} paise (₹5,000 / 20% of 17(1) salary).`,
+    );
+  }
+
   return {
     employers: summaries,
     fy,
@@ -121,6 +164,8 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
     exemptAllowances: sumDefined(summaries, (entry) => entry.exemptAllowances),
     professionalTax: sumDefined(summaries, (entry) => entry.professionalTax),
     employerNps: sumDefined(summaries, (entry) => entry.employerNps),
+    entertainmentAllowance16iiClaimed: entertainmentClaimed,
+    entertainmentAllowance16ii: entertainmentAllowed,
     tds: sumDefined(summaries, (entry) => entry.tds),
     salary17_1: optional('salary17_1', '17(1)'),
     perquisites17_2: optional('perquisites17_2', '17(2)'),

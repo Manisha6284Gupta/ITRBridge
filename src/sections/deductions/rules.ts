@@ -179,7 +179,8 @@ export const rules: Rule[] = [
         }
       }
       const stamp = form.Schedule80EEA?.PropStmpDtyVal;
-      if (typeof stamp === 'number' && stamp > toRupees(DEDUCTION_LOAN_LIMITS['80eea'].stampCap)) {
+      // DEDUCTION_LOAN_LIMITS holds form-grid rupees, so compare directly.
+      if (typeof stamp === 'number' && stamp > DEDUCTION_LOAN_LIMITS['80eea'].stampCap) {
         return 'Deductions: 80EEA stamp-duty value exceeds ₹45,00,000.';
       }
       return null;

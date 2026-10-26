@@ -5622,7 +5622,8 @@
         "income": {
           "salary": {
             "gross": 1500000,
-            "basic_plus_da": 800000
+            "basic_plus_da": 800000,
+            "employer_nps_government": false
           }
         },
         "deductions": {

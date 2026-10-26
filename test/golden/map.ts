@@ -44,7 +44,7 @@ function housePropertyNets(
 
 export function fromOracleInput(inp: Record<string, unknown>): NormalizedIncome {
   const income = (inp.income ?? {}) as Record<string, unknown>;
-  const sal = (income.salary ?? {}) as Record<string, number>;
+  const sal = (income.salary ?? {}) as Record<string, any>;
   const gross = sal.gross ?? 0;
   const retire = Math.min(sal.exempt_retirement ?? 0, gross);
   const os = (income.other_sources ?? {}) as Record<string, number>;
@@ -83,6 +83,9 @@ export function fromOracleInput(inp: Record<string, unknown>): NormalizedIncome 
     familyPension: os.family_pension ? rupees(os.family_pension) : undefined,
     employerNps: ded['80ccd_2'] ? rupees(ded['80ccd_2']) : undefined,
     basicPlusDa: sal.basic_plus_da ? rupees(sal.basic_plus_da) : undefined,
+    employerNpsGovernment: typeof sal.employer_nps_government === 'boolean'
+      ? sal.employer_nps_government
+      : undefined,
     agricultural: 0,
     // Warning-channel inputs only (mixed-presumptive condition, HP note flags).
     tds: taxes.tds ? rupees(taxes.tds) : undefined,

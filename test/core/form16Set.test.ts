@@ -72,4 +72,33 @@ describe('aggregateForm16', () => {
   it('refuses an empty employer set', () => {
     expect(() => aggregateForm16([])).toThrow(/at least one/i);
   });
+
+  it('aggregates s.16(ii) only for government employers and caps at 5,000/20%', () => {
+    const set = aggregateForm16([
+      summary({ entertainmentAllowance: 300_000, natureOfEmployment: 'CGOV' }),
+      summary({
+        employerName: 'BETA LTD',
+        employerTan: 'MUMM11122A',
+        entertainmentAllowance: 300_000,
+        natureOfEmployment: 'SGOV',
+      }),
+    ]);
+    expect(set.entertainmentAllowance16iiClaimed).toBe(600_000);
+    expect(set.entertainmentAllowance16ii).toBe(500_000);
+    expect(set.warnings.some((warning) => /16\(ii\).*capped/i.test(warning))).toBe(true);
+  });
+
+  it('drops s.16(ii) claimed by a non-government employer with a loud warning', () => {
+    const set = aggregateForm16([summary({ entertainmentAllowance: 100_000, natureOfEmployment: 'PE' })]);
+    expect(set.entertainmentAllowance16ii).toBe(0);
+    expect(set.warnings.some((warning) => /16\(ii\)/i.test(warning))).toBe(true);
+  });
+
+  it('does not apply s.16(ii) when the 17(1) salary is unreadable', () => {
+    const set = aggregateForm16([
+      summary({ entertainmentAllowance: 100_000, natureOfEmployment: 'PSU', salary17_1: undefined }),
+    ]);
+    expect(set.entertainmentAllowance16ii).toBe(0);
+    expect(set.warnings.some((warning) => /17\(1\).*16\(ii\)|16\(ii\).*17\(1\)/i.test(warning))).toBe(true);
+  });
 });

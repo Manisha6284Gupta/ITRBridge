@@ -87,6 +87,7 @@ export function assembleIncome(
   // Trust boundary: money is integer paise. HP nets may be losses (negative).
   const money: Array<[string, boolean]> = [
     ['salary', false], ['salaryExemptAllowances', false], ['professionalTax', false],
+    ['entertainmentAllowance16ii', false],
     ['dividend', false], ['otherIncome', false], ['stcgSlab', false],
     ['houseProperty', true], ['housePropertyNew', true],
     ['familyPension', false], ['employerNps', false], ['basicPlusDa', false],

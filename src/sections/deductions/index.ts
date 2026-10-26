@@ -19,6 +19,7 @@ const writeFields = (
 ): void => {
   target.Section80C = toRupees(fields.Section80C);
   target.Section80CCD1B = toRupees(fields.Section80CCD1B);
+  target.Section80CCDEmployeeOrSE = toRupees(fields.Section80CCDEmployeeOrSE);
   target.Section80CCDEmployer = toRupees(fields.Section80CCDEmployer);
   target.Section80D = toRupees(fields.Section80D);
   target.Section80DD = toRupees(fields.Section80DD);
@@ -497,6 +498,7 @@ export const deductions: SectionPlugin = {
 
     const hasOldClaims = computed.claims.Section80C > 0
       || computed.claims.Section80CCD1B > 0
+      || computed.claims.Section80CCDEmployeeOrSE > 0
       || computed.claims.Section80CCDEmployer > 0
       || computed.claims.Section80D > 0
       || computed.claims.Section80DD > 0
@@ -538,6 +540,7 @@ export const deductions: SectionPlugin = {
       ] as const) {
         const partB = fields.Section80C
           + fields.Section80CCD1B
+          + fields.Section80CCDEmployeeOrSE
           + fields.Section80CCDEmployer
           + fields.Section80D
           + fields.Section80DD

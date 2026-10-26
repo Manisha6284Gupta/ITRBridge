@@ -380,9 +380,15 @@ export function otherEmployerSalary(lines: Line[]): number | undefined {
   return labelAmount(lines, /reported total amount of salary received from other employer/i);
 }
 
+/** Part B 16(ii): entertainment allowance claimed (deductible only for government employers). */
+export function entertainmentAllowance16ii(lines: Line[]): number | undefined {
+  return labelAmount(lines, /entertainment allowance under section 16\s*\(ii\)/i);
+}
+
 /**
- * Chapter VI-A deductible amounts (exported for drift tests). 80C+80CCC+80CCD(1)
- * share one statutory bucket, so they sum into '80c'.
+ * Chapter VI-A deductible amounts (exported for drift tests). 80C+80CCC share
+ * one bucket; 80CCD(1) is kept separate because it has its own 10%-of-salary
+ * sub-cap inside the same ₹1.5L aggregate.
  */
 export function chapterVia(lines: Line[]): Form16Summary['deductionsOld'] {
   const ded = {
@@ -405,11 +411,12 @@ export function chapterVia(lines: Line[]): Form16Summary['deductionsOld'] {
     other: labelAmount(lines, /total of amount deductible under any other provision/i),
   };
   const deductions: Form16Summary['deductionsOld'] = {};
-  const c80Parts = [ded.c80, ded.ccc, ded.ccd1];
+  const c80Parts = [ded.c80, ded.ccc];
   if (c80Parts.some((value) => value !== undefined)) {
     const sum = c80Parts.reduce<number>((total, value) => total + (value ?? 0), 0);
     if (sum > 0) deductions['80c'] = sum;
   }
+  if ((ded.ccd1 ?? 0) > 0) deductions['80ccd_1'] = ded.ccd1;
   if ((ded.ccd1b ?? 0) > 0) deductions['80ccd_1b'] = ded.ccd1b;
   if ((ded.d80 ?? 0) > 0) deductions['80d'] = ded.d80;
   if ((ded.e80 ?? 0) > 0) deductions['80e'] = ded.e80;
@@ -445,12 +452,7 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
   if (professionalTax === undefined) {
     warnings.push('Section 16(iii) professional tax could not be read - confirm the certificate.');
   }
-  const entertainment = labelAmount(lines, /entertainment allowance under section 16\s*\(ii\)/i);
-  if ((entertainment ?? 0) > 0) {
-    warnings.push(
-      'Section 16(ii) entertainment allowance is printed but is not modelled by the engine - adjust the regimes manually.',
-    );
-  }
+  const entertainment = entertainmentAllowance16ii(lines);
   const employerNps = labelAmount(lines, /contribution by employer to pension/i);
   if (employerNps === undefined) {
     warnings.push('Section 80CCD(2) employer NPS could not be read - confirm the certificate.');
@@ -483,7 +485,7 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
       + (employerNps ?? 0);
     if (composed !== chapterTotal) {
       warnings.push(
-        `Chapter VI-A line items (${composed} paise) do not match the printed aggregate (${chapterTotal} paise) - confirm the certificate.`,
+        `Chapter VI-A line items (${composed} paise) do not match the printed aggregate (${chapterTotal} paise) - confirm the certificate; a missing 80CCD(1) line means its 10%-of-salary sub-cap cannot be proven.`,
       );
     }
   }
@@ -535,6 +537,7 @@ export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
   if (section10Result.retirement !== undefined) summary.exemptRetirement = section10Result.retirement;
   if (section10Result.allowances !== undefined) summary.exemptAllowances = section10Result.allowances;
   if (professionalTax !== undefined) summary.professionalTax = professionalTax;
+  if (entertainment !== undefined) summary.entertainmentAllowance = entertainment;
   if (employerNps !== undefined) summary.employerNps = employerNps;
   if (reportedHouseProperty !== undefined) summary.reportedHouseProperty = reportedHouseProperty;
   if (reportedOtherSources !== undefined) summary.reportedOtherSources = reportedOtherSources;

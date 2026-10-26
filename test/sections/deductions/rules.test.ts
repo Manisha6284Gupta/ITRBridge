@@ -96,7 +96,8 @@ describe('deduction eligibility rules', () => {
       Schedule80EE: { Schedule80EEDtls: [{ DateofLoan: '2016-06-01', TotalLoanAmt: 1 }] },
       Schedule80EEA: { Schedule80EEADtls: [{ DateofLoan: '2020-06-01', TotalLoanAmt: 1 }] },
     }))).toMatch(/cannot both/i);
-    expect(ee.check(json({ Schedule80EEA: { PropStmpDtyVal: 5_000_000 } }))).toMatch(/45,00,000|4500000/i);
+    expect(ee.check(json({ Schedule80EEA: { PropStmpDtyVal: 50_000_000 } }))).toMatch(/45,00,000|4500000/i);
+    expect(ee.check(json({ Schedule80EEA: { PropStmpDtyVal: 1_000_000 } }))).toBeNull();
     expect(ee.check(json({ Schedule80EEB: { Schedule80EEBDtls: [{ DateofLoan: '2024-01-01', TotalLoanAmt: 1 }] } }))).toMatch(/outside/i);
   });
 

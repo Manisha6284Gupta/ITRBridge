@@ -137,6 +137,38 @@ describe('salary.map — ITR-1 family', () => {
     expect(form.ScheduleEA10_13A.ActlHRARecv).toBe(0);
   });
 
+  it('writes s.16(ii) entertainment allowance in the old regime only', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const certified = summary({
+      entertainmentAllowance: 500_000,
+      natureOfEmployment: 'CGOV',
+    });
+    registry.apply('salary', 'ITR-1', withForm16([certified]), form, { regime: 'old' });
+    const block = form.ITR1_IncomeDeductions;
+    expect(block.EntertainmentAlw16ii).toBe(toRupees(500_000));
+    expect(block.DeductionUs16).toBe(toRupees(5_740_000));
+    expect(block.IncomeFromSal).toBe(toRupees(104_660_000));
+
+    const newForm = formRoot(itr1Schema, 'ITR-1');
+    registry.apply('salary', 'ITR-1', withForm16([certified]), newForm, { regime: 'new' });
+    expect(newForm.ITR1_IncomeDeductions.EntertainmentAlw16ii).toBe(0);
+    expect(newForm.ITR1_IncomeDeductions.DeductionUs16).toBe(toRupees(7_500_000));
+  });
+
+  it('does not allow s.16(ii) to a private employer and reports it loudly', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'salary',
+      'ITR-1',
+      withForm16([summary({ entertainmentAllowance: 500_000, natureOfEmployment: 'PE' })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(result.leftovers.some((entry) => /16\(ii\)/i.test(entry))).toBe(true);
+    expect(form.ITR1_IncomeDeductions.EntertainmentAlw16ii).toBe(0);
+    expect(form.ITR1_IncomeDeductions.DeductionUs16).toBe(toRupees(5_240_000));
+  });
+
   it('flags an HRA worksheet that disagrees with Form 16 and keeps Form 16 authoritative', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     const result = registry.apply(
@@ -249,6 +281,19 @@ describe('salary.map — ITR-4', () => {
     expect(block.EntertainmntalwncUs16ii).toBe(0);
     expect(block.EntertainmentAlw16ii).toBeUndefined();
   });
+
+  it('writes the ITR-4 s.16(ii) field for a government employer', () => {
+    const form = formRoot(itr4Schema, 'ITR-4');
+    registry.apply(
+      'salary',
+      'ITR-4',
+      withForm16([summary({ entertainmentAllowance: 500_000, natureOfEmployment: 'SGOV' })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.IncomeDeductions.EntertainmntalwncUs16ii).toBe(toRupees(500_000));
+    expect(form.IncomeDeductions.DeductionUs16).toBe(toRupees(5_740_000));
+  });
 });
 
 describe('salary.map — ITR-2 family', () => {
@@ -346,5 +391,18 @@ describe('salary.map — ITR-2 family', () => {
     );
     expect(result.leftovers.some((entry) => /17\(1\)/.test(entry))).toBe(true);
     expect(form.ScheduleS.Salaries).toEqual([]);
+  });
+
+  it('writes the ScheduleS s.16(ii) field for a government employer', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'salary',
+      'ITR-2',
+      withForm16([summary({ entertainmentAllowance: 500_000, natureOfEmployment: 'PSU' })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.ScheduleS.EntertainmntalwncUs16ii).toBe(toRupees(500_000));
+    expect(form.ScheduleS.DeductionUS16).toBe(toRupees(5_740_000));
   });
 });
