@@ -107,18 +107,6 @@ describe('deduction eligibility rules', () => {
     expect(ruleGgc.check(json({ Schedule80GGC: { Schedule80GGCDetails: [{ DonationAmtCash: 0 }] } }))).toBeNull();
   });
 
-  it('bars 80GGA when business income is present', () => {
-    const ruleGga = rule('deductions.80gga-business');
-    expect(ruleGga.check(json({
-      FilingStatus: { IncFrmBusOrProf: 'Y' },
-      ITR1_IncomeDeductions: { DeductUndChapVIA: { Section80GGA: 1 } },
-    }))).toMatch(/business/i);
-    expect(ruleGga.check(json({
-      FilingStatus: { IncFrmBusOrProf: 'N' },
-      ITR1_IncomeDeductions: { DeductUndChapVIA: { Section80GGA: 1 } },
-    }))).toBeNull();
-  });
-
   it('enforces 80D tier caps', () => {
     const rule80d = rule('deductions.80d-tiers');
     expect(rule80d.check(json({ Schedule80D: { Sec80DSelfFamSrCtznHealth: { SelfAndFamily: 30_000 } } }))).toMatch(/cap/i);

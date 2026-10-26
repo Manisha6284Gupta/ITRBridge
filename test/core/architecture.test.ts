@@ -28,12 +28,13 @@ describe('module law', () => {
     for (const file of files) {
       const imports = importsOf(file);
       const normalized = file.replace(/\\/g, '/');
+      // `_contract` is a type-only coupling point (arch §0.5), not a plugin implementation.
+      expect(imports.some((path) => /sections\/(?!_contract)/.test(path)), `${file}`).toBe(false);
       if (normalized.endsWith('src/core/registry.ts')) {
-        expect(imports.some((path) => /sections\/(?!_contract)/.test(path))).toBe(false);
         expect(imports.some((path) => /forms\//.test(path) && !/\.manifest$/.test(path))).toBe(false);
-        continue;
+      } else {
+        expect(imports.some((path) => /forms\//.test(path)), `${file}`).toBe(false);
       }
-      expect(imports.some((path) => /(sections|forms)\//.test(path)), `${file}`).toBe(false);
     }
   });
 

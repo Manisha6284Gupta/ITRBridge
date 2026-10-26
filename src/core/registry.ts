@@ -72,7 +72,7 @@ function changedPaths(before: unknown, after: unknown, prefix: string, out: stri
   out.push(prefix);
 }
 
-const permitted = (path: string, permits: string[]): boolean =>
+export const isPermitted = (path: string, permits: string[]): boolean =>
   permits.some(
     (permit) => path === permit || path.startsWith(`${permit}.`) || path.startsWith(`${permit}[`),
   );
@@ -137,7 +137,7 @@ export function registerPlugins(plugins: SectionPlugin[]): Registry {
       const changes: string[] = [];
       changedPaths(into, draft, '', changes);
       for (const path of changes) {
-        if (!permitted(path, permits)) {
+        if (!isPermitted(path, permits)) {
           throw new PluginPermitError(pluginId, form, path);
         }
       }

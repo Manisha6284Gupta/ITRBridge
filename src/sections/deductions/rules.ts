@@ -195,19 +195,6 @@ export const rules: Rule[] = [
     },
   },
   {
-    id: 'deductions.80gga-business',
-    check(json) {
-      const form = formFor(json);
-      if (!form) return null;
-      const block = rowFor(json);
-      if ((block?.DeductUndChapVIA?.Section80GGA ?? 0) === 0) return null;
-      const filing = form.FilingStatus ?? form.PartA_GEN1?.FilingStatus;
-      return filing?.IncFrmBusOrProf === 'Y'
-        ? 'Deductions: 80GGA is not available when total income includes business/profession income.'
-        : null;
-    },
-  },
-  {
     id: 'deductions.80gga-cash',
     check(json) {
       const form = formFor(json);

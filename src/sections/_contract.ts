@@ -10,9 +10,12 @@ import type {
 
 export type FormKey = 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4';
 
+/** A rule may name the exact form path it found; L2 refuses a path outside the plugin permit. */
+export type RuleFinding = string | { path: string; message: string };
+
 export interface Rule {
   id: string;
-  check(json: object): string | null;
+  check(json: object): RuleFinding | null;
 }
 
 /** The regime side being built. Required: a default would silently pick a side. */
