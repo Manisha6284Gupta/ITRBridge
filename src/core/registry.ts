@@ -72,10 +72,19 @@ function changedPaths(before: unknown, after: unknown, prefix: string, out: stri
   out.push(prefix);
 }
 
-export const isPermitted = (path: string, permits: string[]): boolean =>
-  permits.some(
-    (permit) => path === permit || path.startsWith(`${permit}.`) || path.startsWith(`${permit}[`),
+const FORM_PATH_SEGMENT = /^[A-Za-z_$][A-Za-z0-9_$]*(?:\[\d+\])*$/;
+
+/** Reject empty/doubled segments so a malformed path cannot fake a permit. */
+export const isValidFormPath = (path: string): boolean =>
+  path.length > 0 && path.split('.').every((part) => FORM_PATH_SEGMENT.test(part));
+
+export const isPermitted = (path: string, permits: string[]): boolean => {
+  if (!isValidFormPath(path)) return false;
+  return permits.some(
+    (permit) => isValidFormPath(permit)
+      && (path === permit || path.startsWith(`${permit}.`) || path.startsWith(`${permit}[`)),
   );
+};
 
 export function registerPlugins(plugins: SectionPlugin[]): Registry {
   const byId = new Map<string, SectionPlugin>();
@@ -100,6 +109,11 @@ export function registerPlugins(plugins: SectionPlugin[]): Registry {
       const refs = plugin.schemaRef[form];
       if (!Array.isArray(refs) || refs.length === 0) {
         throw new Error(`Plugin "${plugin.id}" declares no ${form} schemaRef paths.`);
+      }
+      for (const ref of refs) {
+        if (!isValidFormPath(ref)) {
+          throw new Error(`Plugin "${plugin.id}" declares malformed ${form} schemaRef path "${ref}".`);
+        }
       }
       if (!MANIFESTS[form].includes(plugin.id)) {
         throw new Error(

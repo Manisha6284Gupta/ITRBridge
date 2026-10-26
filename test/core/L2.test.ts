@@ -1,15 +1,25 @@
 // Task 22: L2 rule wiring. Plugin rules run against a read-scoped projection of
 // the compiled form; core rules cover the cross-schedule batch. Every finding
 // carries a form-root path and the list is sorted, so callers get deterministic
-// output.
+// output. Compiled forms are in whole rupees (D29), so the 80G cash cap is
+// compared in rupees, never in the engine's internal paise.
 import { describe, expect, it } from 'vitest';
-import { L2ScopeError, runL2 } from '../../src/core/L2';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { assembleIncome } from '../../src/core/income';
+import { L2ScopeError, L2TypeError, runL2 } from '../../src/core/L2';
+import { registerPlugins } from '../../src/core/registry';
+import { buildSkeleton } from '../../src/core/skeleton';
 import { deductions } from '../../src/sections/deductions';
 import { houseProperty } from '../../src/sections/houseProperty';
 import { identity } from '../../src/sections/identity';
 import { otherSources } from '../../src/sections/otherSources';
 import { salary } from '../../src/sections/salary';
 import type { FormKey, SectionPlugin } from '../../src/sections/_contract';
+import type { Fragments, NormalizedIncome } from '../../src/modules/types';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
 
 type AnyRec = Record<string, any>;
 
@@ -24,6 +34,12 @@ const verification = (): AnyRec => ({
 });
 
 const form = (): AnyRec => ({ Verification: verification() });
+
+const itr3Form = (): AnyRec => {
+  const root = form();
+  root.Verification.Date = '2026-10-27';
+  return root;
+};
 
 const compiled = (key: FormKey, root: AnyRec): AnyRec => ({
   ITR: { [key.replace('-', '')]: root },
@@ -41,11 +57,12 @@ const fakePlugin = (
   rules,
 });
 
-const schedule80G = (rows: AnyRec[]): AnyRec => ({
-  Don100Percent: { DoneeWithPan: rows },
+const schedule80G = (rows: AnyRec[], group = 'Don100Percent'): AnyRec => ({
+  Don100Percent: { DoneeWithPan: [] },
   Don50PercentNoApprReqd: { DoneeWithPan: [] },
   Don100PercentApprReqd: { DoneeWithPan: [] },
   Don50PercentApprReqd: { DoneeWithPan: [] },
+  [group]: { DoneeWithPan: rows },
 });
 
 const donee = (pan: string, cash: number, other: number, eligible: number): AnyRec => ({
@@ -53,6 +70,10 @@ const donee = (pan: string, cash: number, other: number, eligible: number): AnyR
   DonationAmtCash: cash,
   DonationAmtOtherMode: other,
   EligibleDonationAmt: eligible,
+});
+
+const claim80g = (amount: number): AnyRec => ({
+  ITR1_IncomeDeductions: { DeductUndChapVIA: { Section80G: amount } },
 });
 
 describe('runL2 - core batch', () => {
@@ -90,9 +111,23 @@ describe('runL2 - core batch', () => {
     ]);
   });
 
+  it('names the form-specific verification capacity values', () => {
+    const itr1 = form();
+    delete itr1.Verification.Capacity;
+    expect(runL2('ITR-1', compiled('ITR-1', itr1), []).violations).toEqual([
+      expect.objectContaining({ path: 'Verification.Capacity', message: expect.stringMatching(/S\/R/) }),
+    ]);
+
+    const itr4 = form();
+    delete itr4.Verification.Capacity;
+    expect(runL2('ITR-4', compiled('ITR-4', itr4), []).violations).toEqual([
+      expect.objectContaining({ path: 'Verification.Capacity', message: expect.stringMatching(/S\/R\/K\/P/) }),
+    ]);
+  });
+
   it('flags cash above ₹2,000 per donee PAN when it stays in the eligible amount', () => {
     const root = form();
-    root.Schedule80G = schedule80G([donee('AAAAA1111A', 300_000, 0, 300_000)]);
+    root.Schedule80G = schedule80G([donee('AAAAA1111A', 3_000, 0, 3_000)]);
     const result = runL2('ITR-1', compiled('ITR-1', root), []);
     expect(result.violations).toEqual([expect.objectContaining({
       id: 'core.80g-cash-limit',
@@ -103,12 +138,56 @@ describe('runL2 - core batch', () => {
 
   it('accepts cash at the ₹2,000 limit and cash excluded from the eligible amount', () => {
     const atLimit = form();
-    atLimit.Schedule80G = schedule80G([donee('AAAAA1111A', 200_000, 100_000, 300_000)]);
+    atLimit.Schedule80G = schedule80G([donee('AAAAA1111A', 2_000, 1_000, 3_000)]);
     expect(runL2('ITR-1', compiled('ITR-1', atLimit), []).violations).toEqual([]);
 
     const excluded = form();
-    excluded.Schedule80G = schedule80G([donee('AAAAA1111A', 300_000, 100_000, 100_000)]);
+    excluded.Schedule80G = schedule80G([donee('AAAAA1111A', 3_000, 1_000, 1_000)]);
     expect(runL2('ITR-1', compiled('ITR-1', excluded), []).violations).toEqual([]);
+  });
+
+  it('accepts the first ₹2,000 of cash when the eligible amount includes it', () => {
+    const root = form();
+    root.Schedule80G = schedule80G([donee('AAAAA1111A', 3_000, 0, 2_000)]);
+    expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([]);
+  });
+
+  it('applies the cash cap inside a 50% group', () => {
+    const valid = form();
+    valid.Schedule80G = schedule80G([donee('AAAAA1111A', 3_000, 0, 1_000)], 'Don50PercentNoApprReqd');
+    expect(runL2('ITR-1', compiled('ITR-1', valid), []).violations).toEqual([]);
+
+    const invalid = form();
+    invalid.Schedule80G = schedule80G([donee('AAAAA1111A', 3_000, 0, 1_500)], 'Don50PercentNoApprReqd');
+    expect(runL2('ITR-1', compiled('ITR-1', invalid), []).violations).toEqual([expect.objectContaining({
+      id: 'core.80g-cash-limit',
+    })]);
+  });
+
+  it('aggregates cash per donee PAN across categories', () => {
+    const root = form();
+    root.Schedule80G = schedule80G([donee('AAAAA1111A', 2_000, 0, 2_000)]);
+    root.Schedule80G.Don100PercentApprReqd = {
+      DoneeWithPan: [donee('AAAAA1111A', 2_000, 0, 2_000)],
+    };
+    expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([expect.objectContaining({
+      id: 'core.80g-cash-limit',
+    })]);
+  });
+
+  it('requires the 80G schedule when a claim is present', () => {
+    const root = form();
+    Object.assign(root, claim80g(1_000));
+    expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([expect.objectContaining({
+      id: 'core.80g-detail-missing',
+      path: 'ITR1_IncomeDeductions.DeductUndChapVIA.Section80G',
+    })]);
+  });
+
+  it('throws on malformed 80G amounts instead of treating them as zero', () => {
+    const root = form();
+    root.Schedule80G = schedule80G([donee('AAAAA1111A', '3000' as unknown as number, 0, 3_000)]);
+    expect(() => runL2('ITR-1', compiled('ITR-1', root), [])).toThrow(L2TypeError);
   });
 
   it('refuses 80GG while HRA is claimed in both form layouts', () => {
@@ -129,24 +208,107 @@ describe('runL2 - core batch', () => {
     })]);
   });
 
-  it('allows 80GG when no HRA is claimed', () => {
+  it('refuses 80GG when HRA is received even if the exemption is zero', () => {
     const root = form();
-    root.ScheduleEA10_13A = { EligbleExmpAllwncUs13A: 0 };
+    root.ScheduleEA10_13A = { ActlHRARecv: 100_000, EligbleExmpAllwncUs13A: 0 };
+    root.ITR1_IncomeDeductions = { DeductUndChapVIA: { Section80GG: 60_000 } };
+    expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([expect.objectContaining({
+      id: 'core.hra-80gg-exclusive',
+    })]);
+  });
+
+  it('checks the user claim as well as the allowed 80GG amount', () => {
+    const root = form();
+    root.ScheduleEA10_13A = { ActlHRARecv: 100_000 };
+    root.ITR1_IncomeDeductions = {
+      UsrDeductUndChapVIA: { Section80GG: 60_000 },
+      DeductUndChapVIA: { Section80GG: 0 },
+    };
+    expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([expect.objectContaining({
+      id: 'core.hra-80gg-exclusive',
+    })]);
+  });
+
+  it('allows 80GG when no HRA is received or exempt', () => {
+    const root = form();
+    root.ScheduleEA10_13A = { ActlHRARecv: 0, EligbleExmpAllwncUs13A: 0 };
     root.ITR1_IncomeDeductions = { DeductUndChapVIA: { Section80GG: 60_000 } };
     expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([]);
   });
 
-  it('bars 80GGA when the return includes business/profession income', () => {
-    const root = form();
-    root.FilingStatus = { IncFrmBusOrProf: 'Y' };
-    root.ITR1_IncomeDeductions = { DeductUndChapVIA: { Section80GGA: 10_000 } };
-    expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([expect.objectContaining({
+  it('bars 80GGA on ITR-3 when the return includes business/profession income', () => {
+    const root = itr3Form();
+    root.PartA_GEN1 = { FilingStatus: { IncFrmBusOrProf: 'Y' } };
+    root.ScheduleVIA = { DeductUndChapVIA: { Section80GGA: 10_000 } };
+    expect(runL2('ITR-3', compiled('ITR-3', root), []).violations).toEqual([expect.objectContaining({
       id: 'core.80gga-business',
-      path: 'ITR1_IncomeDeductions.DeductUndChapVIA.Section80GGA',
+      path: 'ScheduleVIA.DeductUndChapVIA.Section80GGA',
     })]);
 
-    root.FilingStatus.IncFrmBusOrProf = 'N';
-    expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([]);
+    root.PartA_GEN1.FilingStatus.IncFrmBusOrProf = 'N';
+    expect(runL2('ITR-3', compiled('ITR-3', root), []).violations).toEqual([]);
+  });
+
+  it('refuses to guess the ITR-3 business flag when 80GGA is claimed', () => {
+    const root = itr3Form();
+    root.PartA_GEN1 = { FilingStatus: {} };
+    root.ScheduleVIA = { DeductUndChapVIA: { Section80GGA: 10_000 } };
+    expect(runL2('ITR-3', compiled('ITR-3', root), []).violations).toEqual([expect.objectContaining({
+      id: 'core.80gga-business',
+      path: 'PartA_GEN1.FilingStatus.IncFrmBusOrProf',
+    })]);
+  });
+});
+
+describe('runL2 - real deductions map units', () => {
+  it('reads plugin-written 80G amounts as whole rupees', () => {
+    const schema = JSON.parse(
+      readFileSync(join(HERE, '../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'),
+    ) as Record<string, unknown>;
+    const form = buildSkeleton(schema, 'ITR-1') as { ITR: { ITR1: AnyRec } };
+    const income: NormalizedIncome & { fragments: Fragments } = {
+      ...assembleIncome({
+        salary: 0,
+        dividend: 0,
+        otherIncome: 0,
+        houseProperty: 0,
+        housePropertyNew: 0,
+        deductionsOld: { '80g': 300_000 },
+        specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+        agricultural: 0,
+        employerNps: 0,
+        basicPlusDa: 0,
+        bflLoss: 0,
+        capitalLossBf: 0,
+        presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+      }),
+      fragments: {
+        deductions: {
+          section80G: [{
+            doneeName: 'HELP FOUNDATION',
+            doneePan: 'ABCDE1234F',
+            address: {
+              addrDetail: '1 Charity Road',
+              cityOrTownOrDistrict: 'PUNE',
+              stateCode: '19',
+              pinCode: 411001,
+            },
+            category: '100',
+            donationCash: 300_000,
+            donationOther: 0,
+            eligible: 300_000,
+          }],
+        },
+      },
+    };
+    const registry = registerPlugins([deductions]);
+    registry.apply('deductions', 'ITR-1', income, form.ITR.ITR1, { regime: 'old', age: 18 });
+
+    expect(form.ITR.ITR1.Schedule80G.Don100Percent.DoneeWithPan[0].DonationAmtCash).toBe(3_000);
+    const result = runL2('ITR-1', form, [deductions]);
+    expect(result.violations).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'core.80g-cash-limit' }),
+    ]));
   });
 });
 
@@ -154,7 +316,7 @@ describe('runL2 - plugin rules', () => {
   it('aggregates plugin and core findings in path order', () => {
     const root = form();
     delete root.Verification.Declaration.FatherName;
-    root.Schedule80G = schedule80G([donee('AAAAA1111A', 300_000, 0, 300_000)]);
+    root.Schedule80G = schedule80G([donee('AAAAA1111A', 3_000, 0, 3_000)]);
     const plugin = fakePlugin([{
       id: 'fake.personal',
       check: () => ({ path: 'PersonalInfo.PAN', message: 'plugin says PAN is missing' }),
@@ -198,6 +360,14 @@ describe('runL2 - plugin rules', () => {
     }]);
     expect(() => runL2('ITR-1', compiled('ITR-1', form()), [plugin])).toThrow(L2ScopeError);
     expect(() => runL2('ITR-1', compiled('ITR-1', form()), [plugin])).toThrow(/outside its ITR-1 schemaRef/);
+  });
+
+  it('rejects a malformed plugin path that only looks like it is inside the permit', () => {
+    const plugin = fakePlugin([{
+      id: 'fake.malformed',
+      check: () => ({ path: 'PersonalInfo..FilingStatus', message: 'malformed path' }),
+    }]);
+    expect(() => runL2('ITR-1', compiled('ITR-1', form()), [plugin])).toThrow(L2ScopeError);
   });
 
   it('runs every real ITR-1 plugin rule through the scoped view', () => {

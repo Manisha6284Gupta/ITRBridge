@@ -2,7 +2,7 @@
 // the write-permit table built from each plugin's schemaRef; registration
 // refuses a plugin whose declared form has no manifest entry.
 import { describe, expect, it } from 'vitest';
-import { registerPlugins } from '../../src/core/registry';
+import { isPermitted, registerPlugins } from '../../src/core/registry';
 import type { FormKey, SectionPlugin } from '../../src/sections/_contract';
 
 const stub = (id: string, forms: FormKey[], refs: string[] = ['PersonalInfo']): SectionPlugin => ({
@@ -58,5 +58,30 @@ describe('registerPlugins', () => {
 
   it('refuses a plugin that declares no forms', () => {
     expect(() => registerPlugins([stub('identity', [])])).toThrow(/form/i);
+  });
+
+  it('rejects malformed schemaRef paths instead of treating them as permits', () => {
+    expect(() => registerPlugins([stub('identity', ['ITR-1'], ['PersonalInfo..FilingStatus'])])).toThrow(
+      /malformed.*schemaRef/i,
+    );
+  });
+});
+
+describe('isPermitted', () => {
+  it('accepts the permitted node and its descendants', () => {
+    expect(isPermitted('PersonalInfo', ['PersonalInfo'])).toBe(true);
+    expect(isPermitted('PersonalInfo.PAN', ['PersonalInfo'])).toBe(true);
+    expect(isPermitted('Rows[0].PAN', ['Rows'])).toBe(true);
+  });
+
+  it('rejects sibling blocks and malformed paths that only share a prefix', () => {
+    expect(isPermitted('PersonalInfoX', ['PersonalInfo'])).toBe(false);
+    expect(isPermitted('PersonalInfo..FilingStatus', ['PersonalInfo'])).toBe(false);
+    expect(isPermitted('.PersonalInfo', ['PersonalInfo'])).toBe(false);
+    expect(isPermitted('PersonalInfo[abc]', ['PersonalInfo'])).toBe(false);
+  });
+
+  it('rejects a malformed permit even when the path starts with it', () => {
+    expect(isPermitted('PersonalInfo.PAN', ['PersonalInfo..'])).toBe(false);
   });
 });

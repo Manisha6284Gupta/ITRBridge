@@ -3,6 +3,9 @@
 // permit; core owns the cross-schedule batch. Task 20 reconciliation is not
 // re-run here: applySummaries writes the totals and throws on drift before the
 // validation layers, so L2 has no section/engine inputs to re-derive them from.
+// Compiled-form money is whole rupees (D29); engine constants stay in paise and
+// are converted once at this boundary.
+import { CAP_80G_CASH } from '../modules/engine/constants';
 import { toRupees } from '../modules/money/money';
 import type { FormKey, SectionPlugin } from '../sections/_contract';
 import { isPermitted } from './registry';
@@ -32,25 +35,58 @@ export class L2ScopeError extends Error {
   }
 }
 
+/** A compiled-form value that cannot be read as a non-negative integer amount. */
+export class L2TypeError extends Error {
+  constructor(
+    public readonly path: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'L2TypeError';
+  }
+}
+
 const isRecord = (value: unknown): value is AnyRec =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const nonEmpty = (value: unknown): boolean =>
   typeof value === 'string' && value.trim() !== '';
 
-const money = (value: unknown): number => (typeof value === 'number' ? value : 0);
+/** Absent optional amounts read as zero; malformed values are loud. */
+const amount = (value: unknown, path: string): number => {
+  if (value === undefined || value === null) return 0;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw new L2TypeError(path, `L2: ${path} must be a non-negative integer amount.`);
+  }
+  return value;
+};
+
+/** Schema-required amounts never disappear as zero. */
+const requiredAmount = (value: unknown, path: string): number => {
+  if (value === undefined || value === null) {
+    throw new L2TypeError(path, `L2: ${path} is missing.`);
+  }
+  return amount(value, path);
+};
 
 // --- core batch -----------------------------------------------------------
 
 /** ITR-1 rules 88/327, ITR-4 rule 108: cash above ₹2,000 per donee PAN is not eligible. */
-const CASH_80G_CAP = 200_000;
+const CASH_80G_CAP_RUPEES = toRupees(CAP_80G_CASH);
 
 const G_80G_GROUPS = [
-  'Don100Percent',
-  'Don50PercentNoApprReqd',
-  'Don100PercentApprReqd',
-  'Don50PercentApprReqd',
+  { key: 'Don100Percent', rate: 1 },
+  { key: 'Don50PercentNoApprReqd', rate: 0.5 },
+  { key: 'Don100PercentApprReqd', rate: 1 },
+  { key: 'Don50PercentApprReqd', rate: 0.5 },
 ] as const;
+
+const CAPACITY_VALUES: Record<FormKey, string> = {
+  'ITR-1': 'S/R',
+  'ITR-2': 'S/R/K/A',
+  'ITR-3': 'S/R/K/A',
+  'ITR-4': 'S/R/K/P',
+};
 
 const verificationViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
   const id = 'core.verification-complete';
@@ -74,7 +110,11 @@ const verificationViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
     }
   }
   if (!nonEmpty(block.Capacity)) {
-    out.push({ id, path: 'Verification.Capacity', message: 'Verification: Capacity is required (S/R/K/A).' });
+    out.push({
+      id,
+      path: 'Verification.Capacity',
+      message: `Verification: Capacity is required (${CAPACITY_VALUES[form]}).`,
+    });
   }
   // ITR-2's schema makes Place optional; ITR-1/3/4 require it.
   if (form !== 'ITR-2' && !nonEmpty(block.Place)) {
@@ -86,80 +126,169 @@ const verificationViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
   return out;
 };
 
-const cash80gViolations = (root: AnyRec): L2Violation[] => {
-  const schedule = root.Schedule80G;
-  if (!isRecord(schedule)) return [];
-  const byPan = new Map<string, { cash: number; other: number; eligible: number }>();
-  for (const groupName of G_80G_GROUPS) {
-    const group = schedule[groupName];
-    const rows = isRecord(group) ? group.DoneeWithPan : undefined;
-    if (!Array.isArray(rows)) continue;
-    for (const row of rows) {
-      if (!isRecord(row) || !nonEmpty(row.DoneePAN)) continue;
-      const pan = row.DoneePAN as string;
-      const entry = byPan.get(pan) ?? { cash: 0, other: 0, eligible: 0 };
-      entry.cash += money(row.DonationAmtCash);
-      entry.other += money(row.DonationAmtOtherMode);
-      entry.eligible += money(row.EligibleDonationAmt);
-      byPan.set(pan, entry);
-    }
+interface DeductionBlocks {
+  /** Allowed (post-cap) Chapter VI-A block. */
+  allowed?: AnyRec;
+  /** User-claimed Chapter VI-A block, when the form carries one. */
+  claimed?: AnyRec;
+  /** Form-root path of the allowed block. */
+  path: string;
+}
+
+const deductionBlock = (form: FormKey, root: AnyRec): DeductionBlocks => {
+  if (form === 'ITR-1') {
+    const block = root.ITR1_IncomeDeductions;
+    return {
+      allowed: isRecord(block) && isRecord(block.DeductUndChapVIA) ? block.DeductUndChapVIA : undefined,
+      claimed: isRecord(block) && isRecord(block.UsrDeductUndChapVIA) ? block.UsrDeductUndChapVIA : undefined,
+      path: 'ITR1_IncomeDeductions.DeductUndChapVIA',
+    };
   }
+  if (form === 'ITR-4') {
+    const block = root.IncomeDeductions;
+    return {
+      allowed: isRecord(block) && isRecord(block.DeductUndChapVIA) ? block.DeductUndChapVIA : undefined,
+      claimed: isRecord(block) && isRecord(block.UsrDeductUndChapVIA) ? block.UsrDeductUndChapVIA : undefined,
+      path: 'IncomeDeductions.DeductUndChapVIA',
+    };
+  }
+  const block = root.ScheduleVIA;
+  return {
+    allowed: isRecord(block) && isRecord(block.DeductUndChapVIA) ? block.DeductUndChapVIA : undefined,
+    claimed: isRecord(block) && isRecord(block.UsrDeductUndChapVIA) ? block.UsrDeductUndChapVIA : undefined,
+    path: 'ScheduleVIA.DeductUndChapVIA',
+  };
+};
+
+const deductionClaim = (via: DeductionBlocks, field: string): number => Math.max(
+  amount(via.claimed?.[field], `${via.path}.${field}`),
+  amount(via.allowed?.[field], `${via.path}.${field}`),
+);
+
+const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
+  const via = deductionBlock(form, root);
+  const claimed = deductionClaim(via, 'Section80G');
+  const schedule = root.Schedule80G;
+  if (!isRecord(schedule)) {
+    return claimed > 0
+      ? [{
+        id: 'core.80g-detail-missing',
+        path: `${via.path}.Section80G`,
+        message: '80G is claimed but Schedule80G is missing; the cash cap cannot be verified.',
+      }]
+      : [];
+  }
+
+  const byPan = new Map<string, Array<{ cash: number; other: number; eligible: number; rate: number }>>();
+  let rowCount = 0;
+  for (const group of G_80G_GROUPS) {
+    const node = schedule[group.key];
+    const rows = isRecord(node) ? node.DoneeWithPan : undefined;
+    if (rows === undefined) continue;
+    if (!Array.isArray(rows)) {
+      throw new L2TypeError(`Schedule80G.${group.key}.DoneeWithPan`, 'L2: 80G DoneeWithPan must be an array.');
+    }
+    rows.forEach((row, index) => {
+      const base = `Schedule80G.${group.key}.DoneeWithPan[${index}]`;
+      if (!isRecord(row)) throw new L2TypeError(base, 'L2: 80G donee row must be an object.');
+      if (!nonEmpty(row.DoneePAN)) {
+        throw new L2TypeError(`${base}.DoneePAN`, 'L2: 80G DoneePAN is required for the cash-cap check.');
+      }
+      const entry = {
+        cash: requiredAmount(row.DonationAmtCash, `${base}.DonationAmtCash`),
+        other: requiredAmount(row.DonationAmtOtherMode, `${base}.DonationAmtOtherMode`),
+        eligible: requiredAmount(row.EligibleDonationAmt, `${base}.EligibleDonationAmt`),
+        rate: group.rate,
+      };
+      const pan = row.DoneePAN as string;
+      const list = byPan.get(pan) ?? [];
+      list.push(entry);
+      byPan.set(pan, list);
+      rowCount += 1;
+    });
+  }
+
+  if (rowCount === 0) {
+    return claimed > 0
+      ? [{
+        id: 'core.80g-detail-missing',
+        path: `${via.path}.Section80G`,
+        message: '80G is claimed but Schedule80G has no donee rows; the cash cap cannot be verified.',
+      }]
+      : [];
+  }
+
   const out: L2Violation[] = [];
-  for (const [pan, entry] of byPan) {
-    if (entry.cash > CASH_80G_CAP && entry.eligible > entry.other) {
+  for (const [pan, rows] of byPan) {
+    const cash = rows.reduce((sum, row) => sum + row.cash, 0);
+    if (cash <= CASH_80G_CAP_RUPEES) continue;
+    // Minimum cash that must have been included to support the claimed
+    // eligible amount. It is a per-PAN budget: only ₹2,000 of cash is eligible.
+    const needed = rows.reduce(
+      (sum, row) => sum + Math.max(0, Math.ceil(row.eligible / row.rate) - row.other),
+      0,
+    );
+    if (needed > CASH_80G_CAP_RUPEES) {
+      const eligible = rows.reduce((sum, row) => sum + row.eligible, 0);
       out.push({
         id: 'core.80g-cash-limit',
         path: 'Schedule80G',
-        message: `80G donee ${pan}: cash donations of ₹${toRupees(entry.cash)} exceed ₹2,000; cash above ₹2,000 is not eligible (ITR-1 rules 88/327; ITR-4 rule 108).`,
+        message: `80G donee ${pan}: eligible donation of ₹${eligible} cannot be supported by the first ₹2,000 of cash (cash donations ₹${cash}); cash above ₹2,000 is not eligible (ITR-1 rules 88/327; ITR-4 rule 108).`,
       });
     }
   }
   return out;
 };
 
-const deductionBlock = (
-  form: FormKey,
-  root: AnyRec,
-): { block: AnyRec | undefined; path: string } => {
-  if (form === 'ITR-1') {
-    return { block: root.ITR1_IncomeDeductions?.DeductUndChapVIA, path: 'ITR1_IncomeDeductions.DeductUndChapVIA' };
+const hraSection = (form: FormKey, root: AnyRec): { block?: AnyRec; path: string } => {
+  if (form === 'ITR-1' || form === 'ITR-4') {
+    return {
+      block: isRecord(root.ScheduleEA10_13A) ? root.ScheduleEA10_13A : undefined,
+      path: 'ScheduleEA10_13A',
+    };
   }
-  if (form === 'ITR-4') {
-    return { block: root.IncomeDeductions?.DeductUndChapVIA, path: 'IncomeDeductions.DeductUndChapVIA' };
-  }
-  return { block: root.ScheduleVIA?.DeductUndChapVIA, path: 'ScheduleVIA.DeductUndChapVIA' };
+  const scheduleS = root.ScheduleS;
+  return {
+    block: isRecord(scheduleS) && isRecord(scheduleS.Section10_13A) ? scheduleS.Section10_13A : undefined,
+    path: 'ScheduleS.Section10_13A',
+  };
 };
 
 const hra80ggViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
-  const hra = form === 'ITR-1' || form === 'ITR-4'
-    ? money(root.ScheduleEA10_13A?.EligbleExmpAllwncUs13A)
-    : money(root.ScheduleS?.Section10_13A?.EligbleExmpAllwncUs13A);
   const via = deductionBlock(form, root);
-  const claim = money(via.block?.Section80GG);
-  if (hra <= 0 || claim <= 0) return [];
+  if (deductionClaim(via, 'Section80GG') <= 0) return [];
+  const hra = hraSection(form, root);
+  const receipt = amount(hra.block?.ActlHRARecv, `${hra.path}.ActlHRARecv`);
+  const exempt = amount(hra.block?.EligbleExmpAllwncUs13A, `${hra.path}.EligbleExmpAllwncUs13A`);
+  if (receipt <= 0 && exempt <= 0) return [];
   return [{
     id: 'core.hra-80gg-exclusive',
     path: `${via.path}.Section80GG`,
-    message: '80GG cannot be claimed when HRA u/s 10(13A) is exempt (s.80GG; ITR-1 Validation Rule 119); remove one of the two claims.',
+    message: '80GG cannot be claimed when HRA is received or exempt u/s 10(13A) (s.80GG; ITR-1 Validation Rule 119); remove one of the two claims.',
   }];
 };
 
 const ggaBusinessViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
-  if (form === 'ITR-4') return [];
   const via = deductionBlock(form, root);
-  if (money(via.block?.Section80GGA) <= 0) return [];
-  const filing = form === 'ITR-1' ? root.FilingStatus : root.PartA_GEN1?.FilingStatus;
-  if (filing?.IncFrmBusOrProf !== 'Y') return [];
+  if (deductionClaim(via, 'Section80GGA') <= 0) return [];
+  if (form === 'ITR-2') return []; // ITR-2 cannot carry business/profession income.
+  if (form !== 'ITR-3') return [];
+  const path = 'PartA_GEN1.FilingStatus.IncFrmBusOrProf';
+  const filing = root.PartA_GEN1?.FilingStatus;
+  const flag = isRecord(filing) ? filing.IncFrmBusOrProf : undefined;
+  if (flag === 'N') return [];
   return [{
     id: 'core.80gga-business',
-    path: `${via.path}.Section80GGA`,
-    message: '80GGA is not available when total income includes business/profession income.',
+    path: flag === 'Y' ? `${via.path}.Section80GGA` : path,
+    message: flag === 'Y'
+      ? '80GGA is not available when total income includes business/profession income.'
+      : '80GGA is claimed but IncFrmBusOrProf is missing/unknown; the business-income bar cannot be verified.',
   }];
 };
 
 const CORE_RULES: Array<(form: FormKey, root: AnyRec) => L2Violation[]> = [
   verificationViolations,
-  (_form, root) => cash80gViolations(root),
+  cash80gViolations,
   hra80ggViolations,
   ggaBusinessViolations,
 ];
