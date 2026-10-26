@@ -199,8 +199,13 @@ export const GATE_LIMITS = {
   agriItrLimit: 500_000,
 } as const;
 
-/** Presumptive turnover caps for ITR-4 eligibility (paise): 44AD ₹3Cr (cash ≤5%) / ₹2Cr, 44ADA ₹75L. */
-export const PRESUMPTIVE_CAPS = { ad3cr: 3_000_000_000, ad2cr: 2_000_000_000, ada75l: 750_000_000 } as const;
+/** Presumptive turnover caps for ITR-4 eligibility (paise): 44AD ₹3Cr (cash ≤5%) / ₹2Cr; 44ADA ₹75L (cash ≤5%) / ₹50L. */
+export const PRESUMPTIVE_CAPS = {
+  ad3cr: 3_000_000_000,
+  ad2cr: 2_000_000_000,
+  ada75l: 750_000_000,
+  ada50l: 500_000_000,
+} as const;
 
 /** Presumptive minimum profit (basis-points of turnover): 44AD 8% cash / 6% digital, 44ADA 50%. */
 export const PRESUMPTIVE_MIN_BP = { ad44Cash: 800, ad44Digital: 600, ada44: 5_000 } as const;

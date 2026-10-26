@@ -68,6 +68,11 @@ describe('selectForm — ITR-1 eligibility', () => {
     expect(formOf(gate({ totalIncome: 500_000_001 }))).toBe('ITR-2');
   });
 
+  it('₹50L gate excludes positive 112A up to ₹1.25L', () => {
+    expect(formOf(gate({ totalIncome: 510_000_000, cgRows: [cg('112a', 10_000_000)] }))).toBe('ITR-1');
+    expect(formOf(gate({ totalIncome: 510_000_001, cgRows: [cg('112a', 10_000_000)] }))).toBe('ITR-2');
+  });
+
   it('112A exactly ₹1,25,000 with no loss → ITR-1 (the carve-out)', () => {
     expect(formOf(gate({ cgRows: [cg('112a', 12_500_000)] }))).toBe('ITR-1');
   });
@@ -100,8 +105,9 @@ describe('selectForm — ITR-1 eligibility', () => {
     expect(formOf(gate({ bflLoss: 1 }))).toBe('ITR-2');
   });
 
-  it('two house properties → ITR-2', () => {
-    expect(formOf(gate({ hpCount: 2 }))).toBe('ITR-2');
+  it('two house properties stay ITR-1; three → ITR-2', () => {
+    expect(formOf(gate({ hpCount: 2 }))).toBe('ITR-1');
+    expect(formOf(gate({ hpCount: 3 }))).toBe('ITR-2');
   });
 
   it('VDA income → ITR-2', () => {
@@ -173,7 +179,7 @@ describe('selectForm — business head', () => {
     expect(
       formOf(
         gate({
-          presumptive: { applicable: true, section: '44AD', turnover: 3_000_000_000, profit: 182_000_000, cashShare: 100_000_000 },
+          presumptive: { applicable: true, section: '44AD', turnover: 3_000_000_000, profit: 183_000_000, cashShare: 150_000_000 },
         }),
       ),
     ).toBe('ITR-4');
@@ -183,13 +189,13 @@ describe('selectForm — business head', () => {
     expect(
       formOf(
         gate({
-          presumptive: { applicable: true, section: '44AD', turnover: 2_000_000_100, profit: 200_000_000, cashShare: 200_000_000 },
+          presumptive: { applicable: true, section: '44AD', turnover: 2_500_000_000, profit: 155_000_000, cashShare: 250_000_000 },
         }),
       ),
     ).toBe('ITR-3');
   });
 
-  it('44ADA: ₹75L stays ITR-4, one paisa above → ITR-3', () => {
+  it('44ADA: ₹75L stays ITR-4 when cash receipts ≤5%, one paisa above → ITR-3', () => {
     expect(
       formOf(
         gate({
@@ -204,6 +210,26 @@ describe('selectForm — business head', () => {
         }),
       ),
     ).toBe('ITR-3');
+  });
+
+  it('44ADA: above ₹50L is ITR-4 only when cash receipts are ≤5%', () => {
+    const base = { applicable: true, section: '44ADA' as const, turnover: 600_000_000, profit: 300_000_000, cashShare: 0 };
+    expect(formOf(gate({ presumptive: base }))).toBe('ITR-4');
+    expect(formOf(gate({ presumptive: { ...base, cashShare: 60_000_000 } }))).toBe('ITR-3');
+    expect(
+      formOf(gate({ presumptive: { ...base, turnover: 500_000_000, profit: 250_000_000, cashShare: 50_000_000 } })),
+    ).toBe('ITR-4');
+  });
+
+  it('two house properties with eligible presumptive business → ITR-4', () => {
+    expect(
+      formOf(
+        gate({
+          hpCount: 2,
+          presumptive: { applicable: true, section: '44AD', turnover: 1_000_000, profit: 80_000, cashShare: 0 },
+        }),
+      ),
+    ).toBe('ITR-4');
   });
 
   it('presumptive eligibility without a section is not assumed → ITR-3', () => {
