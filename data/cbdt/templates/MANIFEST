@@ -1,0 +1,15 @@
+# CBDT offline utility upload templates (AY 2024-25), extracted 2026-10-26.
+# source: Research/cbdt-utility/u2024/resources/app.asar (sha256 04d8bfb6754ab6586fa715f3287cf489c0f6f82c95163060aecf08e921170d0f)
+# format: <sha256>  <filename>  <path inside app.asar>
+#
+# The AY 2026 utility container is encrypted, so these AY-2024 key-trees are the
+# forced fallback: they prove the L3 mechanism, not the exact AY-2026 tree.
+# TODO: regenerate the exact AY-2026 upload maps from a v1.2.5 utility unlock.
+8f82c17ca8254bebe66b050688f75005beba4e3aaf873ce0372aef9aea85dd2e  uploaditr1_2024.json  asar:dist/main/assets/js/uploaditr1_2024.json
+a8532ee6feec24ff83aeb4616d234f711f3ed13536626137d0c460d35d623258  uploaditr2_2024.json  asar:dist/main/assets/js/uploaditr2_2024.json
+7b67afa31e478415a3bb1db4da836071dbca5180c8d0c669b8a5633585556a5f  uploaditr3_2024.json  asar:dist/main/assets/js/uploaditr3_2024.json
+0141db02c5ef4ee28567f881cf90c9a4f890ebac4a25082e288230404a138c69  uploaditr4_2024.json  asar:dist/main/assets/js/uploaditr4_2024.json
+# totals-ok.json: unambiguous aggregate total leaves the utility recalculates;
+# L3 exempts them so a missing total never masks a missing input path.
+# Schedule-specific computed rows absent from the AY-2024 maps stay visible as
+# L3 errors (D46); only a v1.2.5 unlock can settle them.
