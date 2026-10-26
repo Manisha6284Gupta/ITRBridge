@@ -217,6 +217,44 @@ describe('businessPresumptive.map — refusals and defaults', () => {
     ).toThrow(/2,00,00,000/);
   });
 
+  it('applies the ₹50L 44ADA cap when cash receipts exceed 5%', () => {
+    // ₹60L turnover with 10% cash is outside 44ADA; the gate sends it to
+    // ITR-3, and the plugin must not then write a ₹75L-capped claim.
+    expect(() =>
+      registry.apply(
+        'businessPresumptive',
+        'ITR-3',
+        income({
+          applicable: true,
+          section: '44ADA',
+          turnover: 600_000_000,
+          cashShare: 60_000_000,
+          profit: 300_000_000,
+        }),
+        formRoot('ITR-3'),
+        { regime: 'new' },
+      ),
+    ).toThrow(/50,00,000/);
+  });
+
+  it('keeps the ₹75L 44ADA cap when cash receipts are within 5%', () => {
+    const form = formRoot('ITR-3');
+    registry.apply(
+      'businessPresumptive',
+      'ITR-3',
+      income({
+        applicable: true,
+        section: '44ADA',
+        turnover: 600_000_000,
+        cashShare: 0,
+        profit: 300_000_000,
+      }),
+      form,
+      { regime: 'new' },
+    );
+    expect(form.PARTA_PL.PersumptiveInc44ADA.GrsReceipt).toBe(6_000_000);
+  });
+
   it('refuses cash receipts above the turnover', () => {
     expect(() =>
       registry.apply(

@@ -448,6 +448,7 @@ function computeRegime(
     nps = Math.min(nps, cap);
   }
   if (nps > 0) ded.set('80ccd_2', nps);
+  let ccd1AllowedOut = 0;
   if (!isNew) {
     const c = Math.min(pos(income.deductionsOld['80c'] ?? 0), CAP_80C);
     if (c > 0) ded.set('80c', c);
@@ -476,6 +477,7 @@ function computeRegime(
         warnings.push('Chapter VI-A 80C/80CCC/80CCD(1) aggregate capped at 1,50,000.');
       }
       if (ccd1Allowed > 0) ded.set('80ccd_1', ccd1Allowed);
+      ccd1AllowedOut = ccd1Allowed;
     }
     const ccd1b = Math.min(pos(income.deductionsOld['80ccd_1b'] ?? 0), CAP_80CCD_1B);
     if (ccd1b > 0) ded.set('80ccd_1b', ccd1b);
@@ -675,6 +677,12 @@ function computeRegime(
       cess: rupeeRound(cess),
       total,
       relief89: rupeeRound(relief89),
+      special: {
+        '111a': rem['111a'],
+        '112a': rem['112a'],
+        '112': rem['112'],
+      },
+      ccd1Allowed: ccd1AllowedOut,
       warnings,
     },
     hpSetOffApplied,
@@ -761,6 +769,7 @@ export function computeBothRegimes(
       hpBfLossSetOff: { old: oldResult.hpSetOffApplied, new: newResult.hpSetOffApplied },
     }),
     ...(oldResult.hpCurLoss === 0 && newResult.hpCurLoss === 0 ? {} : {
+      hpCurLoss: { old: oldResult.hpCurLoss, new: newResult.hpCurLoss },
       hpCurLossSetOff: { old: oldResult.hpCurLossSetOff, new: newResult.hpCurLossSetOff },
       hpCurLossSetOffByHead: {
         old: oldResult.hpSetOffByHead,

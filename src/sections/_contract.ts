@@ -30,6 +30,8 @@ export interface PluginContext {
     /** Current-year HP loss set off (Schedule CYLA total + per-head split). */
     hpCurLossSetOff?: { old: number; new: number };
     hpCurLossSetOffByHead?: { old: HpLossSetOffByHead; new: HpLossSetOffByHead };
+    /** Selected regime's allowed s.80CCD(1), paise — the engine owns the tax base. */
+    ccd1Allowed?: number;
   };
 }
 

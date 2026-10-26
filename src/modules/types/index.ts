@@ -106,6 +106,14 @@ export interface TaxResult {
   total: number;
   /** s.89 relief actually applied, paise on the rupee display grid (0 when none). */
   relief89: number;
+  /**
+   * Income left in the 111A/112A/112 buckets AFTER the current-year HP-loss
+   * set-off (paise). Part B-TI and the 80G limit read these, never the
+   * pre-set-off CG rows.
+   */
+  special: { '111a': number; '112a': number; '112': number };
+  /** Allowed s.80CCD(1) after the 10%/20% sub-cap and the ₹1.5L aggregate, paise. */
+  ccd1Allowed: number;
   /** Oracle warnings for this regime, verbatim and in emission order (never silently dropped). */
   warnings: string[];
 }
@@ -142,6 +150,8 @@ export type RegimeOutcome = {
   hpBfLossSetOff?: { old: number; new: number };
   /** Current-year house-property loss set off against all heads (Schedule CYLA total), per regime. */
   hpCurLossSetOff?: { old: number; new: number };
+  /** Current-year house-property loss before set-off, per regime (Schedule CFL input). */
+  hpCurLoss?: { old: number; new: number };
   hpCurLossSetOffByHead?: {
     old: HpLossSetOffByHead;
     new: HpLossSetOffByHead;

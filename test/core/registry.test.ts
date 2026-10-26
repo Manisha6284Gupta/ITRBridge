@@ -13,20 +13,21 @@ const stub = (id: string, forms: FormKey[], refs: string[] = ['PersonalInfo']): 
 });
 
 describe('registerPlugins', () => {
-  it('resolves each manifest in its declared order, filtered to registered plugins', () => {
-    const registry = registerPlugins([
-      stub('taxes', ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4']),
-      stub('identity', ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4']),
-      stub('lossoffset', ['ITR-2', 'ITR-3']),
-    ]);
-    expect(registry.pluginsFor('ITR-1').map((plugin) => plugin.id)).toEqual(['identity', 'taxes']);
-    expect(registry.pluginsFor('ITR-2').map((plugin) => plugin.id)).toEqual([
-      'identity',
-      'taxes',
-      'lossoffset',
+  it('resolves each manifest in its declared order', () => {
+    const registry = registerPlugins(
+      ['identity', 'salary', 'houseProperty', 'otherSources', 'capGains', 'deductions', 'tdsTcs', 'taxes']
+        .map((id) => stub(id, ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'])),
+    );
+    expect(registry.pluginsFor('ITR-1').map((plugin) => plugin.id)).toEqual([
+      'identity', 'salary', 'houseProperty', 'otherSources', 'capGains', 'deductions', 'tdsTcs', 'taxes',
     ]);
     expect(registry.manifestFor('ITR-1')[0]).toBe('identity');
     expect(registry.manifestFor('ITR-4')).toContain('businessPresumptive');
+  });
+
+  it('refuses to silently drop a manifest entry with no registered plugin', () => {
+    const registry = registerPlugins([stub('identity', ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'])]);
+    expect(() => registry.pluginsFor('ITR-1')).toThrow(/salary.*not registered|no plugin/i);
   });
 
   it('builds the per-plugin, per-form write permits from schemaRef', () => {

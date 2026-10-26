@@ -40,7 +40,10 @@ describe('computeBothRegimes — golden sweep vs itr-wala engine 1.3.0', () => {
           // The channel is the oracle's own string list, verbatim and ordered.
           warnings: gl.expected[regime].warnings ?? [],
         };
-        expect(actual, gl.id).toEqual(expected);
+        // special/ccd1Allowed are internal form-writing carriers, not oracle
+        // contract fields; they have their own pinned tests.
+        const { special: _special, ccd1Allowed: _ccd1, ...contract } = actual;
+        expect(contract, gl.id).toEqual(expected);
       }
     });
   }

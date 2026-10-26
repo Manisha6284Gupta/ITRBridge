@@ -99,6 +99,25 @@ describe('deductions.map — ITR-1 family', () => {
     expect(block.DeductUndChapVIA.TotalChapVIADeductions).toBe(toRupees(11_000_000));
   });
 
+  it('writes the engine-supplied 80CCD(1) allowance when the bases differ', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        salary: 0,
+        deductionsOld: { '80ccd_1': 2_000_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+      },
+      form,
+      { regime: 'old', age: 18, engine: { ccd1Allowed: 1_500_000 } },
+    );
+    const block = form.ITR1_IncomeDeductions;
+    expect(block.DeductUndChapVIA.Section80CCDEmployeeOrSE).toBe(toRupees(1_500_000));
+  });
+
   it('writes itemized 80C/80D/80E/80G schedules and cross-checks them', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     const withDetails: NormalizedIncome & { fragments: Fragments } = {

@@ -109,6 +109,13 @@ export const lossoffset: SectionPlugin = {
       );
     }
     const hpCurSetOff = ctx.engine?.hpCurLossSetOff?.[ctx.regime] ?? 0;
+    const currentCflRupees = toRupees(Math.max(0, hpLoss - hpCurSetOff));
+    const currentCflField = CF_FIELD.HP;
+    const writeCurrentCfl = (): void => {
+      if (currentCflRupees === 0) return;
+      writeSummary(target.ScheduleCFL.CurrentAYloss, { [currentCflField]: currentCflRupees }, form);
+      writeSummary(target.ScheduleCFL.TotalLossCFSummary, { [currentCflField]: currentCflRupees }, form);
+    };
     const hpByHead = ctx.engine?.hpCurLossSetOffByHead?.[ctx.regime];
     const hpSetOffFor = (head: LossFrag['cylaBuckets'][number]['head']): number => {
       switch (head) {
@@ -147,6 +154,7 @@ export const lossoffset: SectionPlugin = {
         }
         writeHpTotals(target, hpLoss, hpCurSetOff);
       }
+      writeCurrentCfl();
       return { sectionTotals: { head: 'lossoffset', grossThisSection: 0 }, leftovers };
     }
     if (
@@ -227,8 +235,10 @@ export const lossoffset: SectionPlugin = {
     const cfl = target.ScheduleCFL;
     writeSummary(cfl.TotalOfBFLossesEarlierYrs, earlierTotals, form);
     writeSummary(cfl.AdjTotBFLossInBFLA, bflaTotals, form);
-    writeSummary(cfl.CurrentAYloss, {}, form);
-    writeSummary(cfl.TotalLossCFSummary, cfTotals, form);
+    writeSummary(cfl.CurrentAYloss, { [currentCflField]: currentCflRupees }, form);
+    const totalCf = { ...cfTotals };
+    addTotal(totalCf, currentCflField, currentCflRupees);
+    writeSummary(cfl.TotalLossCFSummary, totalCf, form);
 
     return {
       sectionTotals: { head: 'lossoffset', grossThisSection: 0 },

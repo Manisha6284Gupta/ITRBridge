@@ -493,7 +493,7 @@ export const deductions: SectionPlugin = {
   },
   map(form, income, into, ctx: PluginContext) {
     const leftovers: string[] = [];
-    const computed = normalizeDeductions(income, ctx.regime, ctx.age);
+    const computed = normalizeDeductions(income, ctx.regime, ctx.age, ctx.engine?.ccd1Allowed);
     leftovers.push(...computed.warnings);
 
     const hasOldClaims = computed.claims.Section80C > 0

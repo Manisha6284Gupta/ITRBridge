@@ -24,6 +24,8 @@ const zeroTax = (overrides: Partial<TaxResult & CGResult> = {}): TaxResult & CGR
   cess: 0,
   total: 0,
   relief89: 0,
+  special: { '111a': 0, '112a': 0, '112': 0 },
+  ccd1Allowed: 0,
   warnings: [],
   ...computeCG([]),
   ...overrides,

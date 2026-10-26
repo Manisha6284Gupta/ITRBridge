@@ -34,6 +34,8 @@ export interface SummaryEngine {
   lossSetOff?: LossSetOffSummary;
   /** Current-year HP loss set off against other heads, selected regime, paise. */
   hpCurLossSetOff?: number;
+  /** Gross current-year HP loss before set-off, selected regime, paise. */
+  hpCurLoss?: number;
   /** Selected-regime HP set-off split, for the Table F tie. */
   hpCurLossSetOffByHead?: HpLossSetOffByHead;
 }
@@ -62,6 +64,23 @@ const assertRound10 = (path: string, valuePaise: number, enginePaise: number): v
     throw new SummaryError(
       'SUMMARY_MISMATCH',
       `${path}: s.288A-rounded ${round10r(valuePaise)} paise does not tie to the engine's ${enginePaise} paise.`,
+    );
+  }
+};
+
+/**
+ * The form's net tax is the sum of its rupee-rounded stations (ITR-1 rules
+ * 25/26/27/140), while the engine's `total` applies s.288B to the raw net.
+ * The two legitimately sit up to ₹9 apart (four station roundings + the 288B
+ * half-step); anything wider is drift, not rounding.
+ */
+const assertNetTaxTie = (path: string, formNetRupees: number, enginePaise: number): void => {
+  const formPaise = formNetRupees * 100;
+  const delta = Math.abs(formPaise - enginePaise);
+  if (delta > 900) {
+    throw new SummaryError(
+      'SUMMARY_MISMATCH',
+      `${path}: the form net ${formPaise} paise is ${delta} paise away from the engine's ${enginePaise} paise - outside the ₹10 station-rounding band.`,
     );
   }
 };
@@ -96,7 +115,7 @@ const check80gLimit = (
   gtiBeforeViaPaise: number,
   deductionsPaise: number,
   section80gRupees: number,
-  breakup: CGResult['breakup'],
+  special: TaxResult['special'],
 ): void => {
   const schedule = root.Schedule80G as AnyRec | undefined;
   if (!schedule) return;
@@ -111,12 +130,8 @@ const check80gLimit = (
       `${form}: 80G allowed ${section80gRupees} exceeds the total Chapter VI-A deductions ${toRupees(deductionsPaise)}.`,
     );
   }
-  let ltcg = 0;
-  let stcg111a = 0;
-  for (const row of breakup ?? []) {
-    if (row.kind === '112a' || row.kind === '112') ltcg += pos(row.net);
-    else if (row.kind === '111a') stcg111a += pos(row.net);
-  }
+  const ltcg = pos(special['112a']) + pos(special['112']);
+  const stcg111a = pos(special['111a']);
   const adjusted = pos(
     gtiBeforeViaPaise
     - (deductionsPaise - section80gRupees * 100)
@@ -333,15 +348,17 @@ export function applySummaries(
       toRupees(currentYearLossPaise),
     );
     const carriedForward = sumNumeric(
-      requireBlock(root, 'ScheduleCFL').TotalLossCFSummary?.LossSummaryDetail,
+      requireBlock(root, 'ScheduleCFL').CurrentAYloss?.LossSummaryDetail,
     );
     partBTI.LossesOfCurrentYearCarriedFwd = carriedForward;
+    assertEq(
+      `${form}.ScheduleCFL.CurrentAYloss`,
+      carriedForward,
+      toRupees(pos((engine.hpCurLoss ?? 0) - (engine.hpCurLossSetOff ?? 0))),
+    );
     partBTI.DeemedIncomeUs115JC = 0;
 
-    const special = { '111a': 0, '112a': 0, '112': 0 };
-    for (const row of engine.tax.breakup ?? []) {
-      if (row.kind in special) special[row.kind] += pos(row.net);
-    }
+    const special = engine.tax.special;
     const cgSpecial = special['111a'] + special['112a'] + special['112'];
     partBTI.IncChargeTaxSplRate111A112 = toRupees(cgSpecial);
     // shortcut: CGResult carries only 111A/112A/112; add VDA/winnings here
@@ -357,7 +374,7 @@ export function applySummaries(
   const section80g = itr1Family
     ? incomeBlock?.DeductUndChapVIA?.Section80G ?? 0
     : requireBlock(root, 'ScheduleVIA').DeductUndChapVIA?.Section80G ?? 0;
-  check80gLimit(form, root, gtiBeforeViaPaise, deductions, section80g, engine.tax.breakup);
+  check80gLimit(form, root, gtiBeforeViaPaise, deductions, section80g, engine.tax.special);
   assertRound10(`${form}.TotalIncome`, totalIncomePaise, engine.tax.taxableTotal);
 
   // --- tax paid credits ----------------------------------------------------
@@ -427,7 +444,7 @@ export function applySummaries(
       throw new SummaryError('SUMMARY_MISMATCH', `s.89 relief ${relief} exceeds the gross tax ${gross}.`);
     }
     const net = gross - relief;
-    assertRound10(`${form}.NetTaxLiability`, net * 100, engine.tax.total);
+    assertNetTaxTie(`${form}.NetTaxLiability`, net, engine.tax.total);
 
     taxBlock.TotalTaxPayable = totalTaxPayable;
     taxBlock.Rebate87A = rebate;
@@ -463,7 +480,7 @@ export function applySummaries(
       throw new SummaryError('SUMMARY_MISMATCH', `s.89 relief ${relief} exceeds the gross tax ${gross}.`);
     }
     const net = gross - relief;
-    assertRound10(`${form}.NetTaxLiability`, net * 100, engine.tax.total);
+    assertNetTaxTie(`${form}.NetTaxLiability`, net, engine.tax.total);
     const computation = taxBlock;
     computation.TaxPayableOnTI = {
       TaxAtNormalRatesOnAggrInc: toRupees(engine.tax.slabTax),
@@ -471,6 +488,21 @@ export function applySummaries(
       RebateOnAgriInc: 0,
       TaxPayableOnTotInc: totalTaxPayable,
     };
+    if (form === 'ITR-3') {
+      // ITR-3 requires the tax block's own fields to repeat inside
+      // TaxPayableOnTI (ITR-2 requires only the four above).
+      Object.assign(computation.TaxPayableOnTI, {
+        Rebate87A: rebate,
+        TaxPayableOnRebate: afterRebate,
+        Surcharge25ofSI: 0,
+        SurchargeOnAboveCrore: surcharge,
+        Surcharge25ofSIBeforeMarginal: 0,
+        SurchargeOnAboveCroreBeforeMarginal: surcharge,
+        TotalSurcharge: surcharge,
+        EducationCess: cess,
+        GrossTaxLiability: gross,
+      });
+    }
     computation.Rebate87A = rebate;
     computation.TaxPayableOnRebate = afterRebate;
     computation.Surcharge25ofSI = 0;

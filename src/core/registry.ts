@@ -115,9 +115,13 @@ export function registerPlugins(plugins: SectionPlugin[]): Registry {
       return [...MANIFESTS[form]];
     },
     pluginsFor(form) {
-      return MANIFESTS[form]
-        .map((id) => byId.get(id))
-        .filter((plugin): plugin is SectionPlugin => plugin !== undefined);
+      return MANIFESTS[form].map((id) => {
+        const plugin = byId.get(id);
+        if (!plugin) {
+          throw new Error(`Manifest ${form} lists "${id}" but no plugin is registered for it.`);
+        }
+        return plugin;
+      });
     },
     permitsFor(pluginId, form) {
       return [...(byId.get(pluginId)?.schemaRef[form] ?? [])];

@@ -11,8 +11,13 @@ import type { SectionPlugin } from '../_contract';
 type AnyRec = Record<string, any>;
 
 const capFor = (p: PresumptiveIncome): { paise: number; label: string } => {
-  if (p.section === '44ADA') return { paise: PRESUMPTIVE_CAPS.ada75l, label: '75,00,000' };
   const cashShareOk = p.cashShare * 10_000 <= p.turnover * CASH_SHARE_MAX_BP;
+  if (p.section === '44ADA') {
+    // s.44ADA proviso: ₹75L only when cash receipts are within 5%; otherwise ₹50L.
+    return cashShareOk
+      ? { paise: PRESUMPTIVE_CAPS.ada75l, label: '75,00,000' }
+      : { paise: PRESUMPTIVE_CAPS.ada50l, label: '50,00,000' };
+  }
   return cashShareOk
     ? { paise: PRESUMPTIVE_CAPS.ad3cr, label: '3,00,00,000' }
     : { paise: PRESUMPTIVE_CAPS.ad2cr, label: '2,00,00,000' };

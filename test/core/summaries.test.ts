@@ -226,6 +226,7 @@ function compile(options: CompileOptions) {
       hpBfLossSetOff: outcome.hpBfLossSetOff,
       hpCurLossSetOff: outcome.hpCurLossSetOff,
       hpCurLossSetOffByHead: outcome.hpCurLossSetOffByHead,
+      ccd1Allowed: outcome[regime].ccd1Allowed,
     },
   };
   const withFragments = { ...options.income, fragments: options.fragments };
@@ -247,6 +248,7 @@ function compile(options: CompileOptions) {
       tax: { ...selected, ...computeCG(options.cgRows ?? []) },
       interest,
       lossSetOff: outcome.lossSetOff,
+      hpCurLoss: outcome.hpCurLoss?.[regime],
       hpCurLossSetOff: outcome.hpCurLossSetOff?.[regime],
       hpCurLossSetOffByHead: outcome.hpCurLossSetOffByHead?.[regime],
     },
@@ -539,7 +541,206 @@ describe('applySummaries — ITR-4 business head', () => {
   });
 });
 
-describe('applySummaries — 80G 10% adjusted-GTI limit', () => {
+describe('applySummaries - tax rounding and per-form blocks', () => {
+  it('writes the station-rounded net without refusing a non-round salary', () => {
+    // Review finding: slabTax/cess round to the rupee, so the form net can sit
+    // one 288B step from the engine's raw-rounded total. A valid return must
+    // still compile; the tie allows only the rounding band.
+    const income = assembleIncome({
+      salary: 167_502_300, // ₹16,75,023
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const summary = salarySummary({
+      grossSalary: 167_502_300,
+      salary17_1: 167_502_300,
+      stdDedCalculated: 7_500_000,
+      tds: 0,
+    });
+    const { form, selected } = compile({
+      form: 'ITR-1',
+      income,
+      fragments: { form16: [summary] },
+      regime: 'new',
+    });
+    expect(selected.total).toBe(12_480_000); // ₹1,24,800 after s.288B
+    expect(form.ITR1_TaxComputation.GrossTaxLiability).toBe(1_24_805);
+    expect(form.ITR1_TaxComputation.NetTaxLiability).toBe(1_24_805);
+    expect(form.ITR1_TaxComputation.TotTaxPlusIntrstPay).toBe(1_24_805);
+  });
+
+  it('writes every required ITR-3 TaxPayableOnTI field', () => {
+    const summary = salarySummary({
+      grossSalary: 130_000_000,
+      salary17_1: 130_000_000,
+      tds: 2_600_000,
+    });
+    const income = assembleIncome({
+      salary: 130_000_000,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const { form } = compile({ form: 'ITR-3', income, fragments: { form16: [summary] } });
+    const payable = form.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI;
+    expect(Object.keys(payable).sort()).toEqual([
+      'EducationCess',
+      'GrossTaxLiability',
+      'Rebate87A',
+      'RebateOnAgriInc',
+      'Surcharge25ofSI',
+      'Surcharge25ofSIBeforeMarginal',
+      'SurchargeOnAboveCrore',
+      'SurchargeOnAboveCroreBeforeMarginal',
+      'TaxAtNormalRatesOnAggrInc',
+      'TaxAtSpecialRates',
+      'TaxPayableOnRebate',
+      'TaxPayableOnTotInc',
+      'TotalSurcharge',
+    ].sort());
+    expect(payable).toMatchObject({
+      TaxAtNormalRatesOnAggrInc: 63_750,
+      TaxAtSpecialRates: 0,
+      TaxPayableOnTotInc: 63_750,
+      Rebate87A: 38_750,
+      TaxPayableOnRebate: 25_000,
+      TotalSurcharge: 0,
+      EducationCess: 1_000,
+      GrossTaxLiability: 26_000,
+    });
+  });
+});
+
+describe('applySummaries - post-set-off special income', () => {
+  it('reports Part B special income after the HP loss set-off, not the gross CG rows', () => {
+    const hpLossFrag: HousePropertyFrag = {
+      properties: [{
+        type: 'self_occupied',
+        address,
+        owner: 'SE',
+        sharePercent: 100,
+        rentReceived: 0,
+        municipalTaxes: 0,
+        interestPaid: 20_000_000, // ₹2,00,000
+        loan: {
+          lenderType: 'B',
+          lenderName: 'HDFC BANK',
+          accountNo: 'HL123456',
+          date: '2020-04-01',
+          totalLoan: 5_000_000_000,
+          outstanding: 4_000_000_000,
+          interest: 20_000_000,
+          qualifiesFor2L: true,
+        },
+      }],
+    };
+    const income = assembleIncome({
+      salary: 0,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: -20_000_000,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 50_000_000, ltcg112: 0 }, // ₹5,00,000
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const broker: BrokerRow = {
+      symbol: 'INFY',
+      segment: 'EQ_DELIVERY',
+      qty: '10',
+      buy_value: '0.00',
+      sell_value: '500000.00',
+      brokerage: '0.00',
+      taxes: '0.00',
+      pnl: '500000.00',
+      isin: 'INE009A01021',
+      buyDate: '2024-01-01',
+      sellDate: '2025-09-10',
+    };
+    const { form } = compile({
+      form: 'ITR-2',
+      income,
+      fragments: { houseProperty: hpLossFrag, broker: [broker] },
+      regime: 'old',
+    });
+    const ti = form['PartB-TI'];
+    expect(ti.CapGain).toBe(5_00_000);
+    expect(ti.CurrentYearLoss).toBe(2_00_000);
+    expect(ti.BalanceAfterSetoffLosses).toBe(3_00_000);
+    expect(ti.IncChargeTaxSplRate111A112).toBe(3_00_000);
+    expect(ti.IncChargeableTaxSplRates).toBe(3_00_000);
+    expect(ti.TotalIncome).toBe(3_00_000);
+    expect(ti.AggregateIncome).toBe(0);
+  });
+});
+
+describe('applySummaries - current-year loss carried forward', () => {
+  it('writes CurrentAYloss and carries the same figure into Part B-TI', () => {
+    const hpLossFrag: HousePropertyFrag = {
+      properties: [{
+        type: 'self_occupied',
+        address,
+        owner: 'SE',
+        sharePercent: 100,
+        rentReceived: 0,
+        municipalTaxes: 0,
+        interestPaid: 20_000_000, // ₹2,00,000
+        loan: {
+          lenderType: 'B',
+          lenderName: 'HDFC BANK',
+          accountNo: 'HL123456',
+          date: '2020-04-01',
+          totalLoan: 5_000_000_000,
+          outstanding: 4_000_000_000,
+          interest: 20_000_000,
+          qualifiesFor2L: true,
+        },
+      }],
+    };
+    const income = assembleIncome({
+      salary: 0,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: -20_000_000,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const { form } = compile({
+      form: 'ITR-2',
+      income,
+      fragments: { houseProperty: hpLossFrag },
+      regime: 'old',
+    });
+    expect(form.ScheduleCFL.CurrentAYloss.LossSummaryDetail.TotalHPPTILossCF).toBe(2_00_000);
+    expect(form['PartB-TI'].CurrentYearLoss).toBe(0);
+    expect(form['PartB-TI'].LossesOfCurrentYearCarriedFwd).toBe(2_00_000);
+  });
+});
+
+describe('applySummaries - 80G 10% adjusted-GTI limit', () => {
   const with80G = (eligible: number) => {
     const income = assembleIncome({
       salary: 100_000_000, // ₹10,00,000
@@ -605,17 +806,17 @@ describe('applySummaries — reconciliation', () => {
     )).toThrow(/IncomeFromSal.*one-rupee drift/i);
   });
 
-  it('fails when the form net tax is not the engine total after s.288B', () => {
+  it('fails when the form net tax is a full ₹10 step away from the engine total', () => {
     const base = populated();
     expect(() => applySummaries(
       'ITR-1',
       base.sections,
       {
-        tax: { ...base.selected, ...computeCG(goldenCgRows), total: base.selected.total + 1 },
+        tax: { ...base.selected, ...computeCG(goldenCgRows), total: base.selected.total + 1_000 },
         interest: base.interest,
       },
       base.root,
-    )).toThrow(/288A|tie to the engine/i);
+    )).toThrow(/288A|tie to the engine|rounding band/i);
   });
 
   it('fails when a section total is duplicated', () => {

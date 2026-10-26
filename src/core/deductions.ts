@@ -103,7 +103,10 @@ const pos = (value: number): number => Math.max(0, value);
 const bpOf = (amount: number, bp: number): number => Math.round((amount * bp) / 10_000);
 
 /** 80CCD(1) cap: 10% of basic+DA, or 20% of gross total income when there is no salary. */
-function ccd1Cap(income: NormalizedIncome): number {
+function ccd1Cap(income: NormalizedIncome, engineAllowed?: number): number {
+  // The engine owns the tax base (it sees the post-BF-set-off income); when it
+  // supplies the allowed amount, the form writes that, never a second cap.
+  if (engineAllowed !== undefined) return engineAllowed;
   if (income.salary > 0) {
     const basic = income.basicPlusDa ?? 0;
     if (basic <= 0) {
@@ -134,6 +137,7 @@ export function normalizeDeductions(
   income: NormalizedIncome,
   regime: DeductionRegime,
   age?: 18 | 60 | 80,
+  engineCcd1Allowed?: number,
 ): DeductionComputation {
   const warnings: string[] = [];
   const claims = emptyFields();
@@ -185,7 +189,7 @@ export function normalizeDeductions(
     const ccd1 = income.deductionsOld['80ccd_1'] ?? 0;
     claims.Section80CCDEmployeeOrSE = ccd1;
     if (ccd1 > 0) {
-      const cap = ccd1Cap(income);
+      const cap = ccd1Cap(income, engineCcd1Allowed);
       const sub = Math.min(ccd1, cap);
       if (ccd1 > cap) {
         warnings.push(
