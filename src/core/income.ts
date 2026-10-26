@@ -90,7 +90,8 @@ export function assembleIncome(
     ['dividend', false], ['otherIncome', false], ['stcgSlab', false],
     ['houseProperty', true], ['housePropertyNew', true],
     ['familyPension', false], ['employerNps', false], ['basicPlusDa', false],
-    ['tds', false], ['tcs', false], ['hpSelfOccInterest', false], ['hpPreClampNet', true],
+    ['tds', false], ['tcs', false], ['relief89', false],
+    ['hpSelfOccInterest', false], ['hpPreClampNet', true],
     ['agricultural', false], ['agriculturalGross', false], ['agriculturalExpenses', false],
     ['bflLoss', false], ['capitalLossBf', false],
   ];

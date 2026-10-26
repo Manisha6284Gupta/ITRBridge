@@ -189,6 +189,7 @@ export const SECTION_LABELS_FY26 = {
   advanceCredits: 's.209',
   advanceTax: 's.211',
   seniorExemption: 's.207(2)',
+  salaryRelief: 's.89',
 } as const;
 
 /** Form-gate limits (paise), AY 2026-27: ITR-1/4 income cap, audit threshold, agri carve-out. */

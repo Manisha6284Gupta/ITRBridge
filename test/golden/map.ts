@@ -82,6 +82,7 @@ export function fromOracleInput(inp: Record<string, unknown>): NormalizedIncome 
     },
     capitalLossBf: 0,
     bflLoss: 0,
+    relief89: inp.relief_89 ? rupees(inp.relief_89 as number) : undefined,
     presumptive: {
       applicable: business > 0,
       section: (income.presumptive_section as '44AD' | '44ADA') ?? undefined,

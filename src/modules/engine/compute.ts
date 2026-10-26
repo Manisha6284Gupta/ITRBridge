@@ -124,6 +124,7 @@ function validate(income: NormalizedIncome): void {
   assertMoney(income.bflLoss, 'bflLoss');
   assertMoney(income.tds ?? 0, 'tds');
   assertMoney(income.tcs ?? 0, 'tcs');
+  assertMoney(income.relief89 ?? 0, 'relief89');
   assertMoney(income.hpSelfOccInterest ?? 0, 'hpSelfOccInterest');
   assertMoney(income.hpPreClampNet ?? 0, 'hpPreClampNet', true);
   assertMoney(income.specialPlus.stcg111a, 'specialPlus.stcg111a');
@@ -587,7 +588,16 @@ function computeRegime(
   const surchargeRaw = surcharge.gross - surcharge.relief;
 
   const cess = paiseMul(pos(after + surchargeRaw), CESS_BP);
-  const total = round10r(pos(after + surchargeRaw + cess));
+  // s.89(1) relief is a transcribed Form 10E figure, netted after cess
+  // (portal order) and capped at the pre-relief tax. It shrinks the assessed
+  // tax that drives 234A/B/C (Explanation 1 to s.234B): callers pass this
+  // post-relief `total` to computeInterest.
+  const preRelief = pos(after + surchargeRaw + cess);
+  const relief89 = Math.min(pos(income.relief89 ?? 0), preRelief);
+  if (relief89 > 0) {
+    warnings.push(`Relief under ${L.salaryRelief} of ${fmtRs(relief89)} applied - Form 10E must be e-filed BEFORE the return, or CPC disallows the relief and raises a demand.`);
+  }
+  const total = round10r(pos(preRelief - relief89));
 
   // Oracle compute()-level notes: single-March presumptive instalment shapes.
   const singlePresumptive = singlePresumptiveInstalment(income);
@@ -619,6 +629,7 @@ function computeRegime(
       surcharge: rupeeRound(surcharge.gross) - rupeeRound(surcharge.relief),
       cess: rupeeRound(cess),
       total,
+      relief89: rupeeRound(relief89),
       warnings,
     },
     hpSetOffApplied,

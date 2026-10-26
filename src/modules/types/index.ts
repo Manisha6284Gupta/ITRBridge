@@ -82,6 +82,8 @@ export interface NormalizedIncome {
   bflLoss: number;
   /** Carry-forward capital loss — form gate; a non-zero value requires LossFrag for tax set-off. */
   capitalLossBf: number;
+  /** s.89(1) relief transcribed from Form 10E, paise — user-confirmed, never auto-computed. */
+  relief89?: number;
 
   presumptive: PresumptiveIncome;
 }
@@ -98,6 +100,8 @@ export interface TaxResult {
   cess: number;
   /** s.288B: nearest ₹10, half-up (= 1,000 paise). */
   total: number;
+  /** s.89 relief actually applied, paise on the rupee display grid (0 when none). */
+  relief89: number;
   /** Oracle warnings for this regime, verbatim and in emission order (never silently dropped). */
   warnings: string[];
 }

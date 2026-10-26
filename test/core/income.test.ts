@@ -53,6 +53,8 @@ describe('assembleIncome', () => {
     expect(() => assembleIncome({ ...zero, salary: 1_000.5 })).toThrow(/integer/i);
     expect(() => assembleIncome({ ...zero, salary: -5 })).toThrow(/>= 0/);
     expect(() => assembleIncome({ ...zero, salary: 1_000, houseProperty: -100 })).not.toThrow();
+    expect(() => assembleIncome({ ...zero, salary: 1_000, relief89: 1.5 })).toThrow(/integer/i);
+    expect(() => assembleIncome({ ...zero, salary: 1_000, relief89: -1 })).toThrow(/>= 0/);
   });
 
   it('rejects wrong-typed contract sub-objects instead of reading them as empty', () => {

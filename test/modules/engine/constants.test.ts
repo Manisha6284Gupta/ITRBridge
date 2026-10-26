@@ -146,6 +146,7 @@ describe('warning labels, gates and interest card (data blocks)', () => {
       advanceCredits: 's.209',
       advanceTax: 's.211',
       seniorExemption: 's.207(2)',
+      salaryRelief: 's.89',
     });
   });
 

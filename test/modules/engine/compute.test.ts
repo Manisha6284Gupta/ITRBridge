@@ -1,6 +1,7 @@
-// Task 5: both-regime computation. Golden sweep (all Task 4 ids except relief_89)
-// proves the oracle port; unit tests pin the ported behaviours the sweep alone
-// cannot discriminate. Money is integer paise; rates are integer basis-points.
+// Task 5: both-regime computation. Golden sweep (every Task 4 id, including
+// s.89 relief) proves the oracle port; unit tests pin the ported behaviours the
+// sweep alone cannot discriminate. Money is integer paise; rates are integer
+// basis-points.
 import { describe, expect, it } from 'vitest';
 import { loadGolden, paise } from '../../golden/load';
 import type { NormalizedIncome } from '../../../src/modules/types';
@@ -11,13 +12,10 @@ import { MoneyError } from '../../../src/modules/money/money';
 // ---------------------------------------------------------------------------
 // Test helper imported from test/golden/map.ts (see the head comment there).
 // ---------------------------------------------------------------------------
-const EXCLUDED_GOLDEN_IDS = new Set(['relief_89']);
-
 describe('computeBothRegimes — golden sweep vs itr-wala engine 1.3.0', () => {
   const golden = loadGolden();
 
   for (const gl of golden.cases) {
-    if (EXCLUDED_GOLDEN_IDS.has(gl.id)) continue;
     it(`matches oracle components for ${gl.id}`, () => {
       const input = gl.input as Record<string, unknown>;
       const result = computeBothRegimes(fromOracleInput(input), {
@@ -38,6 +36,7 @@ describe('computeBothRegimes — golden sweep vs itr-wala engine 1.3.0', () => {
           surcharge: paise(t.surcharge - t.surcharge_marginal_relief),
           cess: paise(t.cess),
           total: paise(t.total_tax_liability),
+          relief89: paise(t.relief_89),
           // The channel is the oracle's own string list, verbatim and ordered.
           warnings: gl.expected[regime].warnings ?? [],
         };
@@ -48,7 +47,6 @@ describe('computeBothRegimes — golden sweep vs itr-wala engine 1.3.0', () => {
 
   it('selects the cheaper regime structurally', () => {
     for (const gl of golden.cases) {
-      if (EXCLUDED_GOLDEN_IDS.has(gl.id)) continue;
       const result = computeBothRegimes(fromOracleInput(gl.input as Record<string, unknown>), {
         age: (gl.input.age_category === 'senior' ? 60 : gl.input.age_category === 'super_senior' ? 80 : 18) as 18 | 60 | 80,
       });
@@ -75,6 +73,29 @@ describe('computeBothRegimes — ported behaviours', () => {
     bflLoss: 0,
     presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
   };
+
+  it('s.89 relief is netted after cess and capped at the pre-relief tax', () => {
+    const r = computeBothRegimes(
+      { ...base, salary: 150_000_000, relief89: 50_000_000 },
+      { age: 18 },
+    );
+    // New pre-relief ₹97,500; old pre-relief ₹2,57,400 — the ₹5L input caps.
+    expect(r.new.relief89).toBe(9_750_000);
+    expect(r.new.total).toBe(0);
+    expect(r.new.warnings).toContain(
+      'Relief under s.89 of 97,500 applied - Form 10E must be e-filed BEFORE the return, or CPC disallows the relief and raises a demand.',
+    );
+    expect(r.old.relief89).toBe(25_740_000);
+    expect(r.old.total).toBe(0);
+  });
+
+  it('s.89 relief leaves total income untouched and refuses a negative amount', () => {
+    const plain = computeBothRegimes({ ...base, salary: 150_000_000 }, { age: 18 });
+    const relieved = computeBothRegimes({ ...base, salary: 150_000_000, relief89: 5_000_000 }, { age: 18 });
+    expect(relieved.new.taxableTotal).toBe(plain.new.taxableTotal);
+    expect(relieved.new.total).toBe(plain.new.total - 5_000_000);
+    expect(() => computeBothRegimes({ ...base, relief89: -1 }, { age: 18 })).toThrow(/relief89.*>= 0/);
+  });
 
   it('business income without a presumptive section warns about the quarterly instalments', () => {
     const r = computeBothRegimes(
