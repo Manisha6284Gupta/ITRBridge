@@ -1,0 +1,135 @@
+// Task 19: presumptive-business plugin (ITR-3/4). The engine owns the tax on
+// `presumptive.profit`; this plugin only fills the 44AD/44ADA working columns
+// and the Schedule BP current-year set-off block. The 44AE block stays cut
+// (the engine refuses 44AE: no oracle backing).
+import { toRupees } from '../../modules/money/money';
+import { CASH_SHARE_MAX_BP, PRESUMPTIVE_CAPS, PRESUMPTIVE_MIN_BP } from '../../modules/engine/constants';
+import { EngineError } from '../../modules/engine/errors';
+import type { PresumptiveIncome } from '../../modules/types';
+import type { SectionPlugin } from '../_contract';
+
+type AnyRec = Record<string, any>;
+
+const capFor = (p: PresumptiveIncome): { paise: number; label: string } => {
+  if (p.section === '44ADA') return { paise: PRESUMPTIVE_CAPS.ada75l, label: '75,00,000' };
+  const cashShareOk = p.cashShare * 10_000 <= p.turnover * CASH_SHARE_MAX_BP;
+  return cashShareOk
+    ? { paise: PRESUMPTIVE_CAPS.ad3cr, label: '3,00,00,000' }
+    : { paise: PRESUMPTIVE_CAPS.ad2cr, label: '2,00,00,000' };
+};
+
+/** 6% of non-cash receipts and 8% of cash receipts, in paise (6%/8% basis points). */
+const minimumSplit = (p: PresumptiveIncome): { sixPer: number; eightPer: number } => {
+  const cash = p.cashShare;
+  const nonCash = p.turnover - cash;
+  const sixPer = (nonCash * PRESUMPTIVE_MIN_BP.ad44Digital) / 10_000;
+  const eightPer = (cash * PRESUMPTIVE_MIN_BP.ad44Cash) / 10_000;
+  return { sixPer, eightPer };
+};
+
+const assertFormLimits = (p: PresumptiveIncome): void => {
+  if (p.section === undefined) return;
+  const cap = capFor(p);
+  if (p.turnover > cap.paise) {
+    throw new EngineError(
+      'PRESUMPTIVE_TURNOVER_OVER_FORM_CAP',
+      `Presumptive turnover ${toRupees(p.turnover)} rupees exceeds the ${p.section} maximum of ${cap.label} rupees.`,
+    );
+  }
+  if (p.cashShare > p.turnover) {
+    throw new EngineError(
+      'PRESUMPTIVE_CASH_OVER_TURNOVER',
+      `Presumptive cash receipts ${p.cashShare} paise exceed turnover ${p.turnover} paise.`,
+    );
+  }
+};
+
+const write44AD = (block: AnyRec, p: PresumptiveIncome, itr3: boolean): boolean => {
+  const { sixPer, eightPer } = minimumSplit(p);
+  const nonCash = p.turnover - p.cashShare;
+  block[itr3 ? 'GrsTrnOverOrReceipt' : 'GrsTotalTrnOver'] = toRupees(p.turnover);
+  block.GrsTrnOverBank = toRupees(nonCash);
+  block.GrsTotalTrnOverInCash = toRupees(p.cashShare);
+  block.GrsTrnOverAnyOthMode = 0;
+  block.TotPersumptiveInc44AD = toRupees(p.profit);
+
+  const atMinimum = p.profit * 10_000 === p.cashShare * PRESUMPTIVE_MIN_BP.ad44Cash
+    + nonCash * PRESUMPTIVE_MIN_BP.ad44Digital;
+  // The form columns are whole rupees; only write them when both shades are
+  // exact rupees, so the components always sum to the total.
+  const wholeRupees = Number.isInteger(sixPer) && Number.isInteger(eightPer)
+    && sixPer % 100 === 0 && eightPer % 100 === 0;
+  if (!atMinimum || !wholeRupees) return false;
+  block.PersumptiveInc44AD6Per = toRupees(sixPer);
+  block.PersumptiveInc44AD8Per = toRupees(eightPer);
+  return true;
+};
+
+const write44ADA = (block: AnyRec, p: PresumptiveIncome): void => {
+  block.GrsReceipt = toRupees(p.turnover);
+  block.GrsTrnOverBank44ADA = toRupees(p.turnover - p.cashShare);
+  block.GrsTotalTrnOverInCash44ADA = toRupees(p.cashShare);
+  block.GrsTrnOverAnyOthMode44ADA = 0;
+  block.TotPersumptiveInc44ADA = toRupees(p.profit);
+};
+
+export const businessPresumptive: SectionPlugin = {
+  id: 'businessPresumptive',
+  forms: ['ITR-3', 'ITR-4'],
+  schemaRef: {
+    'ITR-3': ['PARTA_PL', 'ITR3ScheduleBP'],
+    'ITR-4': ['ScheduleBP'],
+  },
+  map(form, income, into, _ctx) {
+    const leftovers: string[] = [];
+    const p = income.presumptive;
+    const sectionTotals = { head: 'businessPresumptive', grossThisSection: 0 };
+
+    if (p.section === undefined) {
+      if (p.profit !== 0 || p.turnover !== 0) {
+        leftovers.push(
+          'Presumptive income is present but no section (44AD/44ADA) was supplied - the Schedule BP block was not written.',
+        );
+      }
+      return { sectionTotals, leftovers };
+    }
+
+    assertFormLimits(p);
+    const target = into as AnyRec;
+    const itr3 = form === 'ITR-3';
+    const block = itr3 ? target.PARTA_PL : target.ScheduleBP;
+    let splitWritten = true;
+    if (p.section === '44AD') {
+      splitWritten = write44AD(block.PersumptiveInc44AD, p, itr3);
+    } else {
+      write44ADA(block.PersumptiveInc44ADA, p);
+    }
+
+    if (itr3) {
+      const setOff = target.ITR3ScheduleBP.BusSetoffCurrYr;
+      setOff.LossSetOffOnBusLoss = 0;
+      setOff.TotLossSetOffOnBus = 0;
+      setOff.LossRemainSetOffOnBus = 0;
+    }
+
+    if (p.section === '44AD' && !splitWritten) {
+      leftovers.push(
+        'The declared 44AD profit is not the exact 6% non-cash / 8% cash split - only the total was written; confirm the split before filing.',
+      );
+    }
+    if (p.turnover > p.cashShare) {
+      leftovers.push(
+        'Non-cash presumptive receipts are booked as bank receipts - confirm any other-mode receipts before filing.',
+      );
+    }
+    if (p.turnover === 0 && p.profit > 0) {
+      leftovers.push('Presumptive turnover is zero - confirm the business receipts before filing.');
+    }
+    leftovers.push(
+      'Business name and nature-of-business code are not part of the input contract - add them in the utility before validating.',
+    );
+
+    sectionTotals.grossThisSection = p.profit;
+    return { sectionTotals, leftovers };
+  },
+};
