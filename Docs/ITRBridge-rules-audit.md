@@ -230,6 +230,35 @@ the 19F golden and the 19G interest goldens**; 19F's two base defects are fixed 
 Sources: Income-tax Act, 1961 ss.16, 80CCD, 80CCE, 80EEA, 87A, 89 (CBDT text as amended); Finance Act 2025
 (Act No. 7 of 2025); CBDT e-Filing ITR-1/2/3/4 Validation Rules AY 2026-27; Form 10E User Manual.
 
+## I. Post-Task-20 architecture review (2026-10-26)
+
+An independent reviewer audited `0d5d4cc..336dda2` (Tasks 19, 19A–19H, 20). Both architecture gates passed:
+code/data separation (constants and manifests are data; `data/cbdt/` is read-only ground truth; integer
+paise/basis-points) and plugin/module composition (SectionPlugin + per-form `schemaRef`, atomic registry
+permits, manifest order, core-only cross-schedule reconciliation). Seven findings were fixed in the same range:
+
+- **Net-tax tie (Critical).** `summaries.ts` rebuilt the net from rupee-rounded stations and compared it to the
+  engine's s.288B paise total, so valid returns could throw by one ₹10 step. The tie now allows only the
+  station-rounding envelope (≤900 paise) and still fails a full-step drift; a non-round-salary compile is pinned.
+  Form rules 25/26/27/140 keep the written fields internally exact; the utility's own recomputation is D29.
+- **ITR-3 `TaxPayableOnTI` (Critical).** ITR-3's node requires 13 fields; the code wrote ITR-2's 4, replacing the
+  seeded block. The 9 extra fields are now written for ITR-3 and an ITR-3 compile pins them.
+- **44ADA cash condition (Critical).** The plugin always used the ₹75L cap; it now uses ₹50L when cash receipts
+  exceed 5%, matching the ITR-3/4 gate and the s.44ADA proviso.
+- **Registry coverage.** `pluginsFor` now throws on a manifest id with no registered plugin instead of silently
+  returning a shorter list.
+- **80CCD(1) single owner.** The engine's post-BF-set-off allowance is passed through `PluginContext.engine` and
+  the form writes it, so the form and the tax computation cannot use different bases.
+- **Part B special income.** `TaxResult.special` carries the post-HP-set-off 111A/112A/112 buckets; Part B-TI and
+  the 80G limit read those instead of the pre-set-off CG rows.
+- **Current-year carry-forward.** `ScheduleCFL.CurrentAYloss` is populated from the engine's unabsorbed HP loss
+  and tied in summaries; `Part B-TI.LossesOfCurrentYearCarriedFwd` reads that node, not the all-years total.
+
+Still open from the same review: `parseForm16` has no basic-salary producer (19H's s.16(ii) path only fires on a
+manually supplied `basicSalary`), and the 80G split/cash/party checks remain Task 22/24. Minors recorded in the
+review: hardcoded 80G `/10`, duplicated cap labels, a stale HP warning, two stale rows in this doc's rule table,
+and the populated-golden bootstrap write.
+
 ## Governance
 
 1. A rule is “validated” only when this table says Verified with an official URL.
