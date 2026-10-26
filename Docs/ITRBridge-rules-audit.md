@@ -153,13 +153,13 @@ status, not a second source register.
 | **F18** | ~~**80EEA stamp-duty cap is effectively ₹45,000, not ₹45 lakh.**~~ **Fixed 2026-10-26 (Task 19F).** | `DEDUCTION_LOAN_LIMITS['80eea'].stampCap` is a form-grid rupee value (`4_500_000`); `sections/deductions/rules.ts` compared it through `toRupees(...)`, producing `45_000`. The rule now compares directly; tests pin ₹1L pass and ₹50L fail. | **Task 19F — D44 (fixed)** |
 | **F19** | s.16(ii)'s 20% limb used 17(1) salary, which includes allowances. | Act s.16(ii) says “one-fifth of his salary (exclusive of any allowance, benefit or other perquisite)”; ITR-2/3/4 rules say “1/5th of basic salary”. The form now carries `basicSalary`; a claim without it is dropped with a loud leftover. Low impact because the ₹5,000 cap usually binds. | **Task 19H (fixed)** |
 | **F20** | 80CCD(1)'s 10% sub-cap used gross salary, which includes allowances/perquisites. | Act s.80CCD Explanation: salary includes DA but excludes all other allowances and perquisites. The cap now uses `basicPlusDa`; a salary-based claim without it throws `CCD1_BASIC_DA_REQUIRED`. | **Task 19H (fixed)** |
-| **F10** | 80G 10%-AGI, 100/50 split, cash >₹2k and 80GGC party PAN are not fully enforced. | 80G FAQ + ITR rules. Engine accepts the aggregate claim; detail schedules/caps are D32. | **Task 20/24 — D32** |
-| **F11** | 234F fee is not implemented. | Section 234F: ₹1k/₹5k. No engine/form path; final payable understated. | **Task 20 — D1** |
+| **F10** | 80G 10%-AGI fixed 2026-10-26 (Task 20); 100/50 split, cash >₹2k and 80GGC party PAN are not fully enforced. | 80G FAQ Q21-22: the limit is 10% of adjusted GTI (GTI before Chapter VI-A − all Chapter VI-A except 80G − LTCG − 111A STCG). `core/summaries.ts` now refuses limited eligible donations above it (`SUMMARY_LIMIT_EXCEEDED`); detail split/cash/party checks stay Task 22/24 (D32). | **Task 20 — D32 (10%-AGI fixed)** |
+| **F11** | 234F fee is not implemented. | Section 234F: ₹1k/₹5k. The Task 20 interest contract carries only 234A/B/C, so the form writes 0 and the final payable can be understated; Task 24 must gate a late/revised return. | **Task 24 — D1 (open)** |
 | **F12** | ~~234C special-income exception not modeled; interest ₹10 rounding not applied.~~ **Fixed 2026-10-26 (Task 19G).** | s.234C proviso: no interest on the CG/dividend/winnings shortfall when that tax is paid by the next instalment/31-Mar. `InterestArgs.specialRateTax` + `specialRateTaxPaidBy` remove the slice from the 234C base when paid by FY-end; absent/late timing keeps the loud caveat. Each 234A/234B/234C component is now s.288B-rounded to ₹10, half-up. | **Task 19G — D43 (fixed)** |
 | **F13** | HRA worksheet excludes commission. | HRA salary base includes commission as fixed % of turnover; code uses basic+DA only. Form 16 printed 10(13A) stays authoritative, so this is a worksheet limitation. | D25 |
-| **F14** | Surcharge marginal relief/dividend 15% cap are approximations for mixed special-rate income. | Code emits warnings; official formula requires the actual income mix. Utility comparison still needed. | Task 20 golden/utility |
+| **F14** | Surcharge marginal relief/dividend 15% cap are approximations for mixed special-rate income. | Code emits warnings; official formula requires the actual income mix. The Task 20 form writer uses the net surcharge for both the before/after-marginal pair — utility comparison still needed. | Task 22/24 + utility |
 | **F15** | 80GGC party name/PAN not plugin-enforced. | ITR-3 rule requires party name/PAN; form validation catches it. | Task 20/24 — D32 |
-| **F16** | ~~s.89 relief absent.~~ **Fixed 2026-10-26 (Task 19A).** | Form 10E mandatory; `NormalizedIncome.relief89` is transcribed, netted after cess, capped at pre-relief tax, warns that Form 10E must be e-filed, and feeds the post-relief assessed tax to 234A/B/C. `relief_89` golden enabled; form writer remains Task 20. | Task 19A — D2 (fixed) |
+| **F16** | ~~s.89 relief absent.~~ **Fixed 2026-10-26 (Task 19A).** | Form 10E mandatory; `NormalizedIncome.relief89` is transcribed, netted after cess, capped at pre-relief tax, warns that Form 10E must be e-filed, and feeds the post-relief assessed tax to 234A/B/C. `relief_89` golden enabled; `Section89` (ITR-1/4) and `TaxRelief.Section89` (ITR-2/3) writers landed in Task 20. | Task 19A/20 — D2 (fixed) |
 
 ## F. Golden / test impact
 
@@ -191,8 +191,9 @@ status, not a second source register.
   deduction caps, 234A/B/C mechanics, due dates) is source-backed.
 - The 87A special-rate issue was a **tax error in a frozen golden**, not a missing citation; Task 19C fixed the
   oracle/engine and regenerated the golden, frozen 2026-10-26.
-- The NPS/salary findings from the 2026-10-24 audit and the 234C/₹10 interest finding are fixed; the remaining
-  open items are 234F and the Task 20/24 wiring, each with an owning task in the register.
+- The NPS/salary findings from the 2026-10-24 audit, the 234C/₹10 interest finding, and the 80G 10%-AGI rule
+  are fixed; the remaining open items are 234F, the 80G split/cash/party checks, and the Task 24 wiring, each
+  with an owning task in the register.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
   features added after 2026-10-24.
 

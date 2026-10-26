@@ -213,7 +213,12 @@ export const tdsTcs: SectionPlugin = {
         + (row.AmtTCSClaimedThisYear ?? row.TCSClaimedThisYearDtls?.TCSAmtCollOwnHand ?? 0), 0);
     target.ScheduleTCS.TotalSchTCS = tcsRupeeTotal;
     return {
-      sectionTotals: { head: 'tdsTcs', grossThisSection: (tdsRupeeTotal + tcsRupeeTotal) * 100 },
+      sectionTotals: {
+        head: 'tdsTcs',
+        grossThisSection: (tdsRupeeTotal + tcsRupeeTotal) * 100,
+        tds: tdsRupeeTotal * 100,
+        tcs: tcsRupeeTotal * 100,
+      },
       leftovers,
     };
   },

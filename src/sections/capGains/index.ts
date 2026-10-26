@@ -398,6 +398,7 @@ export const capGains: SectionPlugin = {
       // Cross-schedule set-off amounts are core-owned (src/core/tableF.ts);
       // this plugin only applies them to its own quarter fields.
       const setOff = tableFSetOff(ctx.loss, ctx.engine?.hpCurLossSetOffByHead?.[ctx.regime]);
+      sectionTotals.tableF = setOff;
       writeSchedules(target, rows, form, setOff);
       sectionTotals.grossThisSection = target.ScheduleCGFor23.SumOfCGIncm * 100;
     }

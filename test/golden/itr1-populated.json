@@ -1,0 +1,441 @@
+{
+  "ITR": {
+    "ITR1": {
+      "CreationInfo": {
+        "SWVersionNo": "1.0",
+        "SWCreatedBy": "SW00000000",
+        "JSONCreatedBy": "SW00000000",
+        "JSONCreationDate": "2026-10-23",
+        "IntermediaryCity": "Delhi",
+        "Digest": "-"
+      },
+      "Form_ITR1": {
+        "FormName": "ITR-1",
+        "Description": "ITR-1",
+        "AssessmentYear": "2026",
+        "SchemaVer": "Ver1.0",
+        "FormVer": "Ver1.0"
+      },
+      "PersonalInfo": {
+        "AssesseeName": {
+          "FirstName": "RAVI",
+          "MiddleName": "K",
+          "SurNameOrOrgName": "SHARMA"
+        },
+        "PAN": "ABCDE1234F",
+        "Address": {
+          "ResidenceNo": "12",
+          "ResidenceName": "Lotus Apartments",
+          "RoadOrStreet": "MG Road",
+          "LocalityOrArea": "Kothrud",
+          "CityOrTownOrDistrict": "PUNE",
+          "StateCode": "27",
+          "CountryCode": "91",
+          "PinCode": 411001,
+          "ZipCode": "",
+          "CountryCodeMobile": 0,
+          "MobileNo": "9876543210",
+          "CountryCodeMobileNoSec": 0,
+          "MobileNoSec": 0,
+          "EmailAddress": "ravi@example.com",
+          "EmailAddressSec": ""
+        },
+        "SecondaryAdd": "N",
+        "AlternateAddress": {
+          "ResidenceNo": "",
+          "ResidenceName": "",
+          "RoadOrStreet": "",
+          "LocalityOrArea": "",
+          "CityOrTownOrDistrict": "",
+          "StateCode": "",
+          "CountryCode": "",
+          "PinCode": 0,
+          "ZipCode": ""
+        },
+        "DOB": "1990-01-15",
+        "EmployerCategory": "NA",
+        "AadhaarCardNo": ""
+      },
+      "FilingStatus": {
+        "ReturnFileSec": 11,
+        "OptOutNewTaxRegime": "N",
+        "SeventhProvisio139": "",
+        "IncrExpAggAmt2LkTrvFrgnCntryFlg": "",
+        "AmtSeventhProvisio139ii": 0,
+        "IncrExpAggAmt1LkElctrctyPrYrFlg": "",
+        "AmtSeventhProvisio139iii": 0,
+        "clauseiv7provisio139i": "",
+        "clauseiv7provisio139iDtls": [],
+        "ReceiptNo": "",
+        "NoticeNo": "",
+        "OrigRetFiledDate": "",
+        "NoticeDateUnderSec": "",
+        "AsseseeRepFlg": "N",
+        "AssesseeRep": {
+          "RepName": "",
+          "RepEmailID": "",
+          "CountryCodeRepMobileNo": 0,
+          "RepMobileNo": 0
+        },
+        "ItrFilingDueDate": ""
+      },
+      "ITR1_IncomeDeductions": {
+        "GrossSalary": 1192000,
+        "Salary": 1192000,
+        "PerquisitesValue": 0,
+        "ProfitsInSalary": 0,
+        "AllwncExemptUs10": {
+          "AllwncExemptUs10Dtls": [],
+          "TotalAllwncExemptUs10": 0
+        },
+        "NetSalary": 1192000,
+        "DeductionUs16": 75000,
+        "DeductionUs16ia": 75000,
+        "EntertainmentAlw16ii": 0,
+        "ProfessionalTaxUs16iii": 0,
+        "IncomeFromSal": 1117000,
+        "PropertyDetails": [
+          {
+            "HPSNo": 1,
+            "AddressDetailWithZipCode": {
+              "AddrDetail": "1 Test Road",
+              "CityOrTownOrDistrict": "PUNE",
+              "StateCode": "27",
+              "CountryCode": "91",
+              "PinCode": 411001
+            },
+            "PropertyOwner": "SE",
+            "PropCoOwnedFlg": "NO",
+            "AsseseeShareProperty": 100,
+            "ifLetOut": "L",
+            "Rentdetails": {
+              "AnnualLetableValue": 240000,
+              "RentNotRealized": 0,
+              "LocalTaxes": 0,
+              "TotalUnrealizedAndTax": 0,
+              "BalanceALV": 240000,
+              "AnnualOfPropOwned": 240000,
+              "ThirtyPercentOfBalance": 72000,
+              "IntOnBorwCap": 0,
+              "TotalDeduct": 72000,
+              "ArrearsUnrealizedRentRcvd": 0,
+              "IncomeOfHP": 168000
+            }
+          }
+        ],
+        "TotalIncomeChargeableUnHP": 168000,
+        "IncomeOthSrc": 15000,
+        "OthersInc": {
+          "OthersIncDtlsOthSrc": [
+            {
+              "OthSrcNatureDesc": "DIV",
+              "OthSrcOthAmount": 15000
+            }
+          ]
+        },
+        "DeductionUs57iia": 0,
+        "GrossTotIncome": 1300000,
+        "GrossTotIncomeIncLTCG112A": 1425000,
+        "UsrDeductUndChapVIA": {
+          "Section80C": 0,
+          "Section80CCC": 0,
+          "PensionContribution80CCC": [],
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "PRANDtls": [],
+          "Section80D": 0,
+          "Section80DD": 0,
+          "Section80DDBUsrType": "",
+          "NameOfSpecDisease80DDB": "",
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80EEA": 0,
+          "Section80EEB": 0,
+          "Section80G": 0,
+          "Section80GG": 0,
+          "Form10BAAckNum": "",
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 0,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 0
+        },
+        "DeductUndChapVIA": {
+          "Section80C": 0,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 0,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80EEA": 0,
+          "Section80EEB": 0,
+          "Section80G": 0,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 0,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 0
+        },
+        "TotalIncome": 1425000,
+        "ExemptIncAgriOthUs10": {
+          "ExemptIncAgriOthUs10Dtls": [],
+          "ExemptIncAgriOthUs10Total": 0
+        }
+      },
+      "ITR1_TaxComputation": {
+        "TotalTaxPayable": 75000,
+        "Rebate87A": 0,
+        "TaxPayableOnRebate": 75000,
+        "EducationCess": 3000,
+        "GrossTaxLiability": 78000,
+        "Section89": 0,
+        "NetTaxLiability": 78000,
+        "TotalIntrstPay": 0,
+        "IntrstPay": {
+          "IntrstPayUs234A": 0,
+          "IntrstPayUs234B": 0,
+          "IntrstPayUs234C": 0,
+          "LateFilingFee234F": 0,
+          "FeeFurnish234I": 0
+        },
+        "TotTaxPlusIntrstPay": 78000
+      },
+      "TaxPaid": {
+        "TaxesPaid": {
+          "AdvanceTax": 36500,
+          "TDS": 41500,
+          "TCS": 0,
+          "SelfAssessmentTax": 0,
+          "TotalTaxesPaid": 78000
+        },
+        "BalTaxPayable": 0
+      },
+      "Refund": {
+        "RefundDue": 0,
+        "BankAccountDtls": {
+          "AddtnlBankDetails": [
+            {
+              "IFSCCode": "HDFC0001234",
+              "BankName": "HDFC BANK",
+              "BankAccountNo": "123456789012",
+              "AccountType": "SB",
+              "UseForRefund": "true"
+            }
+          ]
+        }
+      },
+      "Schedule80G": {
+        "Don100Percent": {
+          "DoneeWithPan": [],
+          "TotDon100PercentCash": 0,
+          "TotDon100PercentOtherMode": 0,
+          "TotDon100Percent": 0,
+          "TotEligibleDon100Percent": 0
+        },
+        "Don50PercentNoApprReqd": {
+          "DoneeWithPan": [],
+          "TotDon50PercentNoApprReqdCash": 0,
+          "TotDon50PercentNoApprReqdOtherMode": 0,
+          "TotDon50PercentNoApprReqd": 0,
+          "TotEligibleDon50Percent": 0
+        },
+        "Don100PercentApprReqd": {
+          "DoneeWithPan": [],
+          "TotDon100PercentApprReqdCash": 0,
+          "TotDon100PercentApprReqdOtherMode": 0,
+          "TotDon100PercentApprReqd": 0,
+          "TotEligibleDon100PercentApprReqd": 0
+        },
+        "Don50PercentApprReqd": {
+          "DoneeWithPan": [],
+          "TotDon50PercentApprReqdCash": 0,
+          "TotDon50PercentApprReqdOtherMode": 0,
+          "TotDon50PercentApprReqd": 0,
+          "TotEligibleDon50PercentApprReqd": 0
+        },
+        "TotalDonationsUs80GCash": 0,
+        "TotalDonationsUs80GOtherMode": 0,
+        "TotalDonationsUs80G": 0,
+        "TotalEligibleDonationsUs80G": 0
+      },
+      "Schedule80GGA": {
+        "DonationDtlsSciRsrchRuralDev": [],
+        "TotalDonationAmtCash80GGA": 0,
+        "TotalDonationAmtOtherMode80GGA": 0,
+        "TotalDonationsUs80GGA": 0,
+        "TotalEligibleDonationAmt80GGA": 0
+      },
+      "Schedule80GGC": {
+        "Schedule80GGCDetails": [],
+        "TotalDonationAmtCash80GGC": 0,
+        "TotalDonationAmtOtherMode80GGC": 0,
+        "TotalDonationsUs80GGC": 0,
+        "TotalEligibleDonationAmt80GGC": 0
+      },
+      "Schedule80D": {
+        "Sec80DSelfFamSrCtznHealth": {
+          "SeniorCitizenFlag": "",
+          "SelfAndFamily": 0,
+          "HealthInsPremSlfFam": 0,
+          "Sec80DSelfFamHIDtls": {
+            "Sch80DInsDtls": [],
+            "TotalPayments": 0
+          },
+          "PrevHlthChckUpSlfFam": 0,
+          "SelfAndFamilySeniorCitizen": 0,
+          "HlthInsPremSlfFamSrCtzn": 0,
+          "Sec80DSelfFamSrCtznHIDtls": {
+            "Sch80DInsDtls": [],
+            "TotalPayments": 0
+          },
+          "PrevHlthChckUpSlfFamSrCtzn": 0,
+          "MedicalExpSlfFamSrCtzn": 0,
+          "ParentsSeniorCitizenFlag": "",
+          "Parents": 0,
+          "HlthInsPremParents": 0,
+          "Sec80DParentsHIDtls": {
+            "Sch80DInsDtls": [],
+            "TotalPayments": 0
+          },
+          "PrevHlthChckUpParents": 0,
+          "ParentsSeniorCitizen": 0,
+          "HlthInsPremParentsSrCtzn": 0,
+          "Sec80DParentsSrCtznHIDtls": {
+            "Sch80DInsDtls": [],
+            "TotalPayments": 0
+          },
+          "PrevHlthChckUpParentsSrCtzn": 0,
+          "MedicalExpParentsSrCtzn": 0,
+          "EligibleAmountOfDedn": 0
+        }
+      },
+      "Schedule80DD": {
+        "NatureOfDisability": "",
+        "TypeOfDisability": "",
+        "DeductionAmount": 0,
+        "DependentType": "",
+        "DependentPan": "",
+        "DependentAadhaar": "",
+        "Form10IAAckNum": "",
+        "UDIDNum": ""
+      },
+      "Schedule80U": {
+        "NatureOfDisability": "",
+        "TypeOfDisability": "",
+        "DeductionAmount": 0,
+        "Form10IAAckNum": "",
+        "UDIDNum": ""
+      },
+      "Schedule80E": {
+        "Schedule80EDtls": [],
+        "TotalInterest80E": 0
+      },
+      "Schedule80EE": {
+        "Schedule80EEDtls": [],
+        "TotalInterest80EE": 0
+      },
+      "Schedule80EEA": {
+        "PropStmpDtyVal": 0,
+        "Schedule80EEADtls": [],
+        "TotalInterest80EEA": 0
+      },
+      "Schedule80EEB": {
+        "Schedule80EEBDtls": [],
+        "TotalInterest80EEB": 0
+      },
+      "Schedule80C": {
+        "Schedule80CDtls": [],
+        "TotalAmt": 0
+      },
+      "ScheduleEA10_13A": {
+        "Placeofwork": "",
+        "ActlHRARecv": 0,
+        "ActlRentPaid": 0,
+        "DtlsSalUsSec171": 0,
+        "BasicSalary": 0,
+        "DearnessAllwnc": 0,
+        "ActlRentPaid10Per": 0,
+        "Sal40Or50Per": 0,
+        "EligbleExmpAllwncUs13A": 0
+      },
+      "TDSonSalaries": {
+        "TDSonSalary": [
+          {
+            "EmployerOrDeductorOrCollectDetl": {
+              "TAN": "HYDD01619C",
+              "EmployerOrDeductorOrCollecterName": "ACME LTD"
+            },
+            "IncChrgSal": 1192000,
+            "TotalTDSSal": 40000
+          }
+        ],
+        "TotalTDSonSalaries": 40000
+      },
+      "TDSonOthThanSals": {
+        "TDSonOthThanSal": [
+          {
+            "EmployerOrDeductorOrCollectDetl": {
+              "TAN": "HYDD01619C",
+              "EmployerOrDeductorOrCollecterName": "BANK"
+            },
+            "TDSSection": "94A",
+            "AmtForTaxDeduct": 15000,
+            "DeductedYr": "2025",
+            "TotTDSOnAmtPaid": 1500,
+            "ClaimOutOfTotTDSOnAmtPaid": 1500
+          }
+        ],
+        "TotalTDSonOthThanSals": 1500
+      },
+      "ScheduleTDS3Dtls": {
+        "TDS3Details": [],
+        "TotalTDS3Details": 0
+      },
+      "ScheduleTCS": {
+        "TCS": [],
+        "TotalSchTCS": 0
+      },
+      "TaxPayments": {
+        "TaxPayment": [
+          {
+            "BSRCode": "0001234",
+            "DateDep": "2025-06-15",
+            "SrlNoOfChaln": 1,
+            "Amt": 36500
+          }
+        ],
+        "TotalTaxPayments": 36500
+      },
+      "LTCG112A": {
+        "TotSaleCnsdrn": 300000,
+        "TotCstAcqisn": 175000,
+        "LongCap112A": 125000
+      },
+      "Verification": {
+        "Declaration": {
+          "AssesseeVerName": "",
+          "FatherName": "",
+          "AssesseeVerPAN": ""
+        },
+        "Capacity": "",
+        "Place": ""
+      },
+      "TaxReturnPreparer": {
+        "IdentificationNoOfTRP": "",
+        "NameOfTRP": "",
+        "ReImbFrmGov": 0
+      }
+    }
+  }
+}

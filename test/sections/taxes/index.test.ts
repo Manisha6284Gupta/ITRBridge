@@ -87,6 +87,8 @@ describe('taxes — tax payments', () => {
     ]);
     expect(form.TaxPayments.TotalTaxPayments).toBe(toRupees(1_500_000));
     expect(result.sectionTotals.grossThisSection).toBe(1_500_000);
+    expect(result.sectionTotals.advance).toBe(1_000_000);
+    expect(result.sectionTotals.selfAssessment).toBe(500_000);
     expect(result.leftovers).toEqual([]);
   });
 

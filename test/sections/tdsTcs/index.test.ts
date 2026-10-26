@@ -91,6 +91,8 @@ describe('tdsTcs — ITR-1/4', () => {
     });
     expect(form.TDSonOthThanSals.TotalTDSonOthThanSals).toBe(toRupees(1_000_000));
     expect(form.ScheduleTDS3Dtls.TDS3Details).toEqual([]);
+    expect(result.sectionTotals.tds).toBe(1_000_000);
+    expect(result.sectionTotals.tcs).toBe(0);
     expect(result.leftovers).toEqual([]);
   });
 

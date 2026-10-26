@@ -37,7 +37,7 @@ AY 2026-27 is governed by the **Income-tax Act, 1961**; the Income-tax Act 2025 
 | 80EEB | ₹1.5L; electric-vehicle loan 1-Apr-2019..31-Mar-2023 | ITD AY 2026-27 page; AY 2026-27 validation rules. |
 | 80GGC | 100%, no cash | ITD AY 2026-27 page: no deduction if any contribution is cash. |
 | 80GGA | 100%; no deduction if GTI includes business/profession income; cash >₹2,000 disallowed (donations on/after 1-Jun-2020) | ITD AY 2026-27 page; AY 2026-27 ITR-1 validation rule #143. v1 excludes **all** cash (safe, no over-claim), pending D34. |
-| 80G | 100%/50%, with/without qualifying limit; cash >₹2,000 disallowed; limited categories capped at 10% of adjusted GTI | ITD 80G FAQs + AY 2026-27 page. **The 10% limit is not implemented yet — Task 20/24 (D32).** |
+| 80G | 100%/50%, with/without qualifying limit; cash >₹2,000 disallowed; limited categories capped at 10% of adjusted GTI | ITD 80G FAQs + AY 2026-27 page. The 10% limit is implemented in `core/summaries.ts` (Task 20); 100/50 split + cash >₹2,000 + 80GGC party PAN remain Task 22/24 (D32). |
 | 80TTA / 80TTB | ₹10k savings / ₹50k senior deposits | ITD AY 2026-27 page; old-regime only. |
 | Old-regime-only | All above except 80CCD(2) | CBDT validation rules explicitly say "Old Tax Regime" for these sections; new regime warns/skips. |
 | s.89 relief | **Not implemented** | Form 10E is mandatory for s.89 relief: ITD Form 10E manual/FAQ. Oracle supports `relief_89` as an input but the plan deliberately excluded it from the golden sweep. **Task 19A (explicit — plan amended 2026-10-23).** |
@@ -52,8 +52,9 @@ AY 2026-27 is governed by the **Income-tax Act, 1961**; the Income-tax Act 2025 
   Form 16 amounts are pre-capped, manual aggregates are not. **D42; Task 19F.**
 - **80EEA stamp cap**: statutory ceiling is ₹45 lakh; the current rules call `toRupees` on a rupee value,
   making the effective ceiling ₹45,000. **D44; Task 19F.**
-- **80G 10%-AGI**: official rule is 10% of adjusted gross total income for limited categories; implementation
-  is Task 20 (rule) + Task 24 (e2e), not yet built.
+- **80G 10%-AGI**: implemented in `core/summaries.ts` (Task 20) as 10% of adjusted gross total income for the
+  two limited schedules (ITD 80G FAQ Q21-22); e2e remains Task 24. 100/50 split and cash/party checks remain
+  open (D32).
 - **80GGA cash**: official AY 2026-27 help says >₹2,000 (post-1-Jun-2020); older Act text/instructions use
   ₹10,000. v1 excludes all cash, which cannot over-claim. D34 tracks the exact threshold if later supported.
 - **s.89**: Form 10E is mandatory; the oracle already accepts `relief_89`, but the contract has no field and no

@@ -21,8 +21,9 @@ const paymentRows = (
   form: FormKey,
   formObject: AnyRec,
   leftovers: string[],
-): number => {
+): { total: number; advance: number; selfAssessment: number } => {
   const written: AnyRec[] = [];
+  const split = { advance: 0, selfAssessment: 0 };
   for (const [index, row] of rows.entries()) {
     if (row.kind !== 'advance' && row.kind !== 'selfAssessment') {
       leftovers.push(`Tax payment ${index + 1}: unknown kind "${String(row.kind)}" - no form target.`);
@@ -47,12 +48,14 @@ const paymentRows = (
       leftovers.push(`Tax payment ${index + 1}: amount is not non-negative integer paise.`);
       continue;
     }
+    const amount = toRupees(row.amount);
     written.push({
       BSRCode: bsr,
       DateDep: row.date,
       SrlNoOfChaln: parseInt(serial, 10),
-      Amt: toRupees(row.amount),
+      Amt: amount,
     });
+    split[row.kind] += amount;
   }
 
   const total = written.reduce((sum, row) => sum + row.Amt, 0);
@@ -60,7 +63,11 @@ const paymentRows = (
   target.TaxPayment = written;
   target.TotalTaxPayments = total;
   // Section totals sit on the same rupee grid as the written rows.
-  return total * 100;
+  return {
+    total: total * 100,
+    advance: split.advance * 100,
+    selfAssessment: split.selfAssessment * 100,
+  };
 };
 
 const exemptRow = (amount: number): AnyRec => ({
@@ -145,8 +152,18 @@ export const taxes: SectionPlugin = {
     const leftovers: string[] = [];
     const target = into as AnyRec;
     const payments = (income.fragments as { taxPayments?: TaxPaymentsFrag }).taxPayments;
-    const total = payments ? paymentRows(payments.rows, form, target, leftovers) : 0;
+    const paymentTotals = payments
+      ? paymentRows(payments.rows, form, target, leftovers)
+      : { total: 0, advance: 0, selfAssessment: 0 };
     writeExempt(form, target, income, leftovers);
-    return { sectionTotals: { head: 'taxes', grossThisSection: total }, leftovers };
+    return {
+      sectionTotals: {
+        head: 'taxes',
+        grossThisSection: paymentTotals.total,
+        advance: paymentTotals.advance,
+        selfAssessment: paymentTotals.selfAssessment,
+      },
+      leftovers,
+    };
   },
 };

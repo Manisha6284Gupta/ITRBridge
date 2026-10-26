@@ -173,7 +173,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     const result = registry.apply('capGains', 'ITR-2', income, form, { regime: 'old' });
 
     expect(result.leftovers.join(' ')).toMatch(/taxes|brokerage|STT/i);
-    expect(result.sectionTotals).toEqual({ head: 'capGains', grossThisSection: 1_295_000 });
+    expect(result.sectionTotals).toEqual({ head: 'capGains', grossThisSection: 1_295_000, tableF: { stcg20: 0, ltcg12_5: 0 } });
 
     const cg = form.ScheduleCGFor23;
     expect(cg.ShortTermCapGainFor23.EquityMFonSTT).toEqual([
