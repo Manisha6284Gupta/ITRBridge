@@ -47,7 +47,7 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
     const label = entry.employerName || 'employer';
     assertMoney(entry.grossSalary, `${label}.grossSalary`);
     assertMoney(entry.exemptTotal, `${label}.exemptTotal`);
-    for (const key of ['exemptRetirement', 'exemptAllowances', 'professionalTax', 'employerNps', 'entertainmentAllowance', 'tds', 'salary17_1', 'perquisites17_2', 'profits17_3'] as const) {
+    for (const key of ['exemptRetirement', 'exemptAllowances', 'professionalTax', 'employerNps', 'entertainmentAllowance', 'basicSalary', 'tds', 'salary17_1', 'perquisites17_2', 'profits17_3'] as const) {
       const value = entry[key];
       if (value !== undefined) assertMoney(value, `${label}.${key}`);
     }

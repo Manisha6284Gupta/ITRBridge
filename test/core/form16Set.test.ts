@@ -114,4 +114,8 @@ describe('aggregateForm16', () => {
     expect(set.entertainmentAllowance16ii).toBe(0);
     expect(set.warnings.some((warning) => /basic salary/i.test(warning))).toBe(true);
   });
+
+  it('rejects a non-integer basic salary at the money boundary', () => {
+    expect(() => aggregateForm16([summary({ basicSalary: 2_000_000.5 })])).toThrow(/basicSalary/);
+  });
 });
