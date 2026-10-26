@@ -24,6 +24,7 @@ import type {
   SectionTotals,
   TdsTcsFrag,
   TaxPaymentsFrag,
+  TaxResult,
 } from '../../src/modules/types';
 import type { FormKey } from '../../src/sections/_contract';
 import { businessBooks } from '../../src/sections/businessBooks';
@@ -204,7 +205,10 @@ interface CompileOptions {
   cgRows?: CGRow[];
   /** Test-only override; production uses the engine-selected regime. */
   regime?: 'old' | 'new';
-  interest?: (taxDue: number) => { a234: number; b234: number; c234: number };
+  interest?: (
+    taxDue: number,
+    selected: TaxResult,
+  ) => { a234: number; b234: number; c234: number; f234: number };
 }
 
 function compile(options: CompileOptions) {
@@ -239,8 +243,8 @@ function compile(options: CompileOptions) {
   }
   const selected = outcome[regime];
   const interest = options.interest
-    ? options.interest(selected.total)
-    : { a234: 0, b234: 0, c234: 0 };
+    ? options.interest(selected.total, selected)
+    : { a234: 0, b234: 0, c234: 0, f234: 0 };
   const form = applySummaries(
     options.form,
     sections,
@@ -263,18 +267,20 @@ const populated = () => compile({
   income: populatedIncome(),
   fragments: populatedFragments,
   cgRows: goldenCgRows,
-  interest: (taxDue) => {
+  interest: (taxDue, selected) => {
     const result = computeInterest({
       dueDate: new Date(Date.UTC(2026, 6, 31)),
       filingDate: new Date(Date.UTC(2026, 6, 28)),
       taxDue,
+      totalIncome: selected.taxableTotal,
+      basicExemption: 40_000_000, // new-regime regular
       tds: 4_150_000, // salary ₹40,000 + other ₹1,500
       advanceTax: [{ date: new Date(Date.UTC(2025, 5, 15)), amount: 3_650_000 }],
       age: 18,
       presumptive: false,
       hasBusinessIncome: false,
     });
-    return { a234: result.a234, b234: result.b234, c234: result.c234 };
+    return { a234: result.a234, b234: result.b234, c234: result.c234, f234: result.f234 };
   },
 });
 
@@ -340,26 +346,26 @@ describe('applySummaries — populated ITR-1', () => {
     expect(form.Refund.RefundDue).toBe(50_000); // ₹78,000 paid − ₹28,000 due
   });
 
-  it('writes 234A/B/C from the interest result', () => {
+  it('writes 234A/B/C and the 234F fee from the interest result', () => {
     const { form } = compile({
       form: 'ITR-1',
       income: populatedIncome(),
       fragments: populatedFragments,
       cgRows: goldenCgRows,
-      interest: () => ({ a234: 100_000, b234: 50_000, c234: 25_000 }),
+      interest: () => ({ a234: 100_000, b234: 50_000, c234: 25_000, f234: 500_000 }),
     });
     const tax = form.ITR1_TaxComputation;
     expect(tax.IntrstPay).toEqual({
       IntrstPayUs234A: 1_000,
       IntrstPayUs234B: 500,
       IntrstPayUs234C: 250,
-      LateFilingFee234F: 0,
+      LateFilingFee234F: 5_000,
       FeeFurnish234I: 0,
     });
-    expect(tax.TotalIntrstPay).toBe(1_750);
-    expect(tax.TotTaxPlusIntrstPay).toBe(79_750);
+    expect(tax.TotalIntrstPay).toBe(6_750);
+    expect(tax.TotTaxPlusIntrstPay).toBe(84_750);
     expect(form.TaxPaid.TaxesPaid.TotalTaxesPaid).toBe(78_000);
-    expect(form.TaxPaid.BalTaxPayable).toBe(1_750);
+    expect(form.TaxPaid.BalTaxPayable).toBe(6_750);
     expect(form.Refund.RefundDue).toBe(0);
   });
 });

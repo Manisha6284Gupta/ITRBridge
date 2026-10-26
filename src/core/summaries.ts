@@ -30,7 +30,7 @@ export class SummaryError extends Error {
 
 export interface SummaryEngine {
   tax: TaxResult & CGResult;
-  interest: { a234: number; b234: number; c234: number };
+  interest: { a234: number; b234: number; c234: number; f234: number };
   lossSetOff?: LossSetOffSummary;
   /** Current-year HP loss set off against other heads, selected regime, paise. */
   hpCurLossSetOff?: number;
@@ -433,10 +433,11 @@ export function applySummaries(
   const a234 = toRupees(engine.interest.a234);
   const b234 = toRupees(engine.interest.b234);
   const c234 = toRupees(engine.interest.c234);
-  for (const [label, value] of [['a234', a234], ['b234', b234], ['c234', c234]] as const) {
+  const f234 = toRupees(engine.interest.f234);
+  for (const [label, value] of [['a234', a234], ['b234', b234], ['c234', c234], ['f234', f234]] as const) {
     if (value < 0) throw new SummaryError('SUMMARY_MISMATCH', `${label} cannot be negative.`);
   }
-  const totalInterest = a234 + b234 + c234;
+  const totalInterest = a234 + b234 + c234 + f234;
 
   if (itr1Family) {
     // ITR-1/4 cannot carry a surcharge (the ₹50L gate keeps them below it).
@@ -468,9 +469,8 @@ export function applySummaries(
     interestBlock.IntrstPayUs234A = a234;
     interestBlock.IntrstPayUs234B = b234;
     interestBlock.IntrstPayUs234C = c234;
-    // F11: the Task 20 interest contract has no 234F/234I input; 0 means
-    // "not computed", not a nil claim - Task 24 must gate a late/revised return.
-    interestBlock.LateFilingFee234F = 0;
+    interestBlock.LateFilingFee234F = f234;
+    // F11: 234-I needs the revised-return section (139(5)) and is Task 24's input.
     interestBlock.FeeFurnish234I = 0;
     if (form === 'ITR-1') taxBlock.TotalIntrstPay = totalInterest;
     const totalTaxInterest = net + totalInterest;
@@ -541,8 +541,8 @@ export function applySummaries(
       IntrstPayUs234A: a234,
       IntrstPayUs234B: b234,
       IntrstPayUs234C: c234,
-      // F11: 0 is "not computed"; Task 24 must gate a late/revised return.
-      LateFilingFee234F: 0,
+      LateFilingFee234F: f234,
+      // F11: 234-I needs the revised-return section (139(5)); Task 24 supplies it.
       FeeFurnish234I: 0,
       TotalIntrstPay: totalInterest,
     };

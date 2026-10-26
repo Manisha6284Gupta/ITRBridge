@@ -14,6 +14,10 @@ export interface InterestArgs {
   filingDate?: Date;
   /** Total tax liability for the regime (paise, already net of s.89 relief). */
   taxDue: number;
+  /** s.288A-rounded total income (paise) — the s.234F fee threshold. */
+  totalIncome: number;
+  /** Basic exemption for the selected regime (paise); no 234F at or below it. */
+  basicExemption: number;
   /** TDS + TCS credits (paise). */
   tds: number;
   /** Advance-tax payments; items dated outside the FY behave as self-assessment. */
@@ -34,6 +38,8 @@ export interface InterestResult {
   a234: number;
   b234: number;
   c234: number;
+  /** s.234F late-filing fee (paise): 0 on time/within the exemption, else ₹1,000/₹5,000. */
+  f234: number;
   /** Oracle `assumptions`: interpretation notes, verbatim and ordered. */
   assumptions: string[];
 }
@@ -200,5 +206,10 @@ export function computeInterest(args: InterestArgs): InterestResult {
     }
   }
 
-  return { a234: round10r(a234), b234: round10r(b234), c234: round10r(c234), assumptions };
+  /** s.234F: no fee at or below the basic exemption; ₹1,000 up to ₹5L, else ₹5,000. */
+  const f234 = filing.getTime() > due.getTime() && args.totalIncome > args.basicExemption
+    ? (args.totalIncome <= I.fee234f.incomeCutoff ? I.fee234f.low : I.fee234f.high)
+    : 0;
+
+  return { a234: round10r(a234), b234: round10r(b234), c234: round10r(c234), f234, assumptions };
 }

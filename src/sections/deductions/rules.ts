@@ -165,7 +165,7 @@ export const rules: Rule[] = [
         return 'Deductions: 80EE and 80EEA cannot both be claimed.';
       }
       for (const [label, rows, start, end, cap] of [
-        ['80EE', ee, DEDUCTION_LOAN_LIMITS['80ee'].start, DEDUCTION_LOAN_LIMITS['80ee'].end, DEDUCTION_LOAN_LIMITS['80ee'].loanCap],
+        ['80EE', ee, DEDUCTION_LOAN_LIMITS['80ee'].start, DEDUCTION_LOAN_LIMITS['80ee'].end, DEDUCTION_LOAN_LIMITS['80ee'].loanCapRupees],
         ['80EEA', eea, DEDUCTION_LOAN_LIMITS['80eea'].start, DEDUCTION_LOAN_LIMITS['80eea'].end, null],
         ['80EEB', eeb, DEDUCTION_LOAN_LIMITS['80eeb'].start, DEDUCTION_LOAN_LIMITS['80eeb'].end, null],
       ] as const) {
@@ -179,8 +179,7 @@ export const rules: Rule[] = [
         }
       }
       const stamp = form.Schedule80EEA?.PropStmpDtyVal;
-      // DEDUCTION_LOAN_LIMITS holds form-grid rupees, so compare directly.
-      if (typeof stamp === 'number' && stamp > DEDUCTION_LOAN_LIMITS['80eea'].stampCap) {
+      if (typeof stamp === 'number' && stamp > DEDUCTION_LOAN_LIMITS['80eea'].stampCapRupees) {
         return 'Deductions: 80EEA stamp-duty value exceeds ₹45,00,000.';
       }
       return null;

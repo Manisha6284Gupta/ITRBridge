@@ -48,6 +48,8 @@ describe('computeInterest — golden sweep vs itr-wala engine 1.3.0', () => {
           dueDate: utc(inp.due_date as string),
           filingDate: utc(inp.filing_date as string),
           taxDue: paise(tax.total_tax_liability),
+          totalIncome: paise(gl.expected[regime].total_income),
+          basicExemption: paise(Number(gl.expected[regime].basic_exemption)),
           tds: paise(((taxes.tds as number) ?? 0) + ((taxes.tcs as number) ?? 0)),
           advanceTax,
           selfAssess,
@@ -61,6 +63,7 @@ describe('computeInterest — golden sweep vs itr-wala engine 1.3.0', () => {
           a234: paise(interest['234A']),
           b234: paise(interest['234B']),
           c234: paise(interest['234C']),
+          f234: paise(interest['234F']),
           assumptions: gl.expected[regime].interest_and_fees?.assumptions ?? [],
         });
       }
@@ -74,6 +77,8 @@ describe('computeInterest — ported behaviour pins', () => {
     filingDate: utc('2026-07-31'),
     taxDue: 20_000_000, // ₹2,00,000
     tds: 0,
+    totalIncome: 20_000_000, // ₹2,00,000
+    basicExemption: 25_000_000, // ₹2,50,000 old-regime regular
     age: 18 as const,
     presumptive: false,
     hasBusinessIncome: false,
@@ -81,7 +86,34 @@ describe('computeInterest — ported behaviour pins', () => {
 
   it('filed on the due date with the full amount paid as advance → all zero', () => {
     const r = computeInterest({ ...base, advanceTax: [{ date: utc('2025-06-10'), amount: 20_000_000 }] });
-    expect(r).toMatchObject({ a234: 0, b234: 0, c234: 0 });
+    expect(r).toMatchObject({ a234: 0, b234: 0, c234: 0, f234: 0 });
+  });
+
+  it('234F charges ₹1,000 when a belated return is within ₹5L taxable income', () => {
+    const r = computeInterest({
+      ...base,
+      filingDate: utc('2026-08-31'),
+      totalIncome: 50_000_000, // ₹5,00,000
+      basicExemption: 25_000_000,
+    });
+    expect(r.f234).toBe(100_000);
+  });
+
+  it('234F charges ₹5,000 above ₹5L and nothing at/below the basic exemption', () => {
+    const above = computeInterest({
+      ...base,
+      filingDate: utc('2026-08-31'),
+      totalIncome: 50_000_100,
+      basicExemption: 25_000_000,
+    });
+    expect(above.f234).toBe(500_000);
+    const exempt = computeInterest({
+      ...base,
+      filingDate: utc('2026-08-31'),
+      totalIncome: 25_000_000, // exactly the basic exemption
+      basicExemption: 25_000_000,
+    });
+    expect(exempt.f234).toBe(0);
   });
 
   it('one month late → 234A charges the part month at 1%', () => {
@@ -138,6 +170,8 @@ describe('computeInterest — 234C special-income exception (D43)', () => {
     filingDate: utc('2026-07-28'),
     taxDue: 20_000_000, // ₹2,00,000
     tds: 0,
+    totalIncome: 20_000_000,
+    basicExemption: 25_000_000,
     age: 18 as const,
     presumptive: false,
     hasBusinessIncome: false,
@@ -181,6 +215,8 @@ describe('computeInterest — ₹10 output rounding (D43)', () => {
   const base = {
     dueDate: utc('2026-07-31'),
     tds: 0,
+    totalIncome: 10_000,
+    basicExemption: 0,
     age: 18 as const,
     presumptive: false,
     hasBusinessIncome: false,

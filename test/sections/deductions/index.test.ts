@@ -155,8 +155,8 @@ describe('deductions.map — ITR-1 family', () => {
                 pinCode: 411001,
               },
               category: '100',
-              donationCash: 1_000_000,
-              donationOther: 3_000_000,
+              donationCash: 100_000, // ₹1,000 - within the s.80G cash cap
+              donationOther: 3_900_000,
               eligible: 4_000_000,
             },
           ],
@@ -277,7 +277,7 @@ describe('deductions.map — ITR-1 family', () => {
               { lenderType: 'B', lenderName: 'SBI', accountNo: 'EV1', date: '2021-06-01', totalLoan: 2_000_000_00, outstanding: 1_500_000_00, interest: 15_000_000, vehicleRegNo: 'MH12AB1234' },
             ],
             section80GGC: [
-              { donationDate: '2025-06-01', donationCash: 0, donationOther: 4_000_000, eligible: 4_000_000, partyName: 'TEST PARTY' },
+              { donationDate: '2025-06-01', donationCash: 0, donationOther: 4_000_000, eligible: 4_000_000, partyName: 'TEST PARTY', partyPan: 'AAAPL1234C' },
             ],
             section80GGA: [
               {
@@ -356,11 +356,11 @@ describe('deductions.map — ITR-2 family', () => {
     expect(via.DeductUndChapVIA.TotPartCAandDchapterVIA).toBe(toRupees(1_000_000));
   });
 
-  it('skips ITR-3 80GGC rows without the required party name/PAN', () => {
-    const form = formRoot(itr3Schema, 'ITR-3');
+  it('skips 80GGC rows without the required party name/PAN on every form', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
     const result = registry.apply(
       'deductions',
-      'ITR-3',
+      'ITR-1',
       {
         ...income(),
         deductionsOld: { '80ggc': 4_000_000 },
@@ -377,6 +377,43 @@ describe('deductions.map — ITR-2 family', () => {
     );
     expect(result.leftovers.some((entry) => /party/i.test(entry))).toBe(true);
     expect(form.Schedule80GGC.Schedule80GGCDetails).toEqual([]);
+  });
+
+  it('flags 80G cash donations above ₹2,000 per donee PAN', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        deductionsOld: { '80g': 4_000_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+        fragments: {
+          deductions: {
+            section80G: [
+              {
+                doneeName: 'HELP FOUNDATION',
+                doneePan: 'ABCDE1234F',
+                address: {
+                  addrDetail: '1 Charity Road',
+                  cityOrTownOrDistrict: 'PUNE',
+                  stateCode: '19',
+                  pinCode: 411001,
+                },
+                category: '100',
+                donationCash: 300_000, // ₹3,000 in cash
+                donationOther: 3_700_000,
+                eligible: 4_000_000,
+              },
+            ],
+          },
+        },
+      },
+      form,
+      { regime: 'old', age: 18 },
+    );
+    expect(result.leftovers.some((entry) => /₹2,000 cap/.test(entry))).toBe(true);
   });
 
   it('excludes 80GGA cash from the eligible amount', () => {

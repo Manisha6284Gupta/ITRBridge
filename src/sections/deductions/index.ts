@@ -1,7 +1,7 @@
 // Task 15: deductions plugin. Writes the aggregate Chapter VI-A block for
 // the engine-supported keys, both regime sides. Itemized 80* schedules and
 // unsupported sections are D32/D33: loud leftovers, never fabricated rows.
-import { CAP_80EE, CAP_80EEA, CAP_80EEB, DEDUCTION_TIERS } from '../../modules/engine/constants';
+import { CAP_80EE, CAP_80EEA, CAP_80EEB, CAP_80G_CASH, DEDUCTION_TIERS } from '../../modules/engine/constants';
 import { normalizeDeductions } from '../../core/deductions';
 import { toRupees } from '../../modules/money/money';
 import type { DeductionsFrag } from '../../modules/types';
@@ -194,6 +194,17 @@ const writeDetails = (
     schedule.TotalDonationsUs80GOtherMode = toRupees(other);
     schedule.TotalDonationsUs80G = toRupees(cash + other);
     schedule.TotalEligibleDonationsUs80G = toRupees(eligible);
+    const cashByPan = new Map<string, number>();
+    for (const row of details.section80G) {
+      cashByPan.set(row.doneePan, (cashByPan.get(row.doneePan) ?? 0) + row.donationCash);
+    }
+    for (const [pan, cashPaise] of cashByPan) {
+      if (cashPaise > CAP_80G_CASH) {
+        leftovers.push(
+          `80G donee ${pan}: cash donations of ₹${toRupees(cashPaise)} exceed the ₹2,000 cap - the excess is not eligible; reduce the claim.`,
+        );
+      }
+    }
     if (eligible !== claims.Section80G) {
       leftovers.push(`80G eligible detail (${eligible} paise) differs from the aggregate claim (${claims.Section80G} paise) - confirm.`);
     }
@@ -351,8 +362,8 @@ const writeDetails = (
         leftovers.push(`80GGC donation ${index + 1}: date missing - row not written.`);
         return;
       }
-      if (form === 'ITR-3' && (!row.partyName || !row.partyPan)) {
-        leftovers.push(`80GGC donation ${index + 1}: ITR-3 requires the political party name and PAN - row not written.`);
+      if (!row.partyName || !row.partyPan) {
+        leftovers.push(`80GGC donation ${index + 1}: the political party name and PAN are required - row not written.`);
         return;
       }
       if (row.donationCash > 0) {

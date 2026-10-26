@@ -86,6 +86,8 @@ export const CAP_80TTB = 5_000_000;
 /** 80D aggregate maximum in the filing schema (₹1,00,000). Tier caps need itemized inputs (D32). */
 export const CAP_80D = 10_000_000;
 export const CAP_80GG = 6_000_000;
+/** s.80G: cash donations above ₹2,000 per donee PAN are not eligible. */
+export const CAP_80G_CASH = 200_000;
 /** 80DD/80U statutory maxima; the tier amount (75k/1.25L) is derived from the confirmed severity. */
 export const CAP_80DD = 12_500_000;
 export const CAP_80U = 12_500_000;
@@ -112,9 +114,13 @@ export const DEDUCTION_80D = {
   eligibleCap: 10_000_000,
 } as const;
 
+/**
+ * Form-grid rupee values (the utility's loan/stamp fields are whole rupees,
+ * not paise) — the suffix is part of the contract.
+ */
 export const DEDUCTION_LOAN_LIMITS = {
-  '80ee': { start: '2016-04-01', end: '2017-03-31', loanCap: 3_500_000 },
-  '80eea': { start: '2019-04-01', end: '2022-03-31', stampCap: 4_500_000 },
+  '80ee': { start: '2016-04-01', end: '2017-03-31', loanCapRupees: 3_500_000 },
+  '80eea': { start: '2019-04-01', end: '2022-03-31', stampCapRupees: 4_500_000 },
   '80eeb': { start: '2019-04-01', end: '2023-03-31' },
 } as const;
 
@@ -244,6 +250,8 @@ export const INTEREST_234 = {
     { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
   ],
   presumptiveInstalment: { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
+  /** s.234F late-filing fee: ₹5,000, or ₹1,000 when total income ≤ ₹5,00,000. */
+  fee234f: { high: 500_000, low: 100_000, incomeCutoff: 50_000_000 },
 } as const;
 
 // House property / HRA statutory numbers (Task 14B). Rates are basis points;

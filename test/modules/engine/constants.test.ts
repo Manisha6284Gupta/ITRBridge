@@ -178,6 +178,7 @@ describe('warning labels, gates and interest card (data blocks)', () => {
         { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
       ],
       presumptiveInstalment: { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
+      fee234f: { high: 500_000, low: 100_000, incomeCutoff: 50_000_000 },
     });
   });
 });
