@@ -117,9 +117,9 @@ status, not a second source register.
 |---|---|---|
 | 234A | 1%/month or part from day after due date; paid tax stops clock; full payment before due date = no interest | Implemented; correct shape |
 | 234B | 1%/month from 1-Apr; advance <90% of assessed; assessed ≥₹10k; senior-no-business waiver | Implemented |
-| 234C | 1%/month; 15/45/75/100 instalments; 12%/36% Q1/Q2 safe harbours; 3/1 months; single 15-Mar presumptive | Implemented |
+| 234C | 1%/month; 15/45/75/100 instalments; 12%/36% Q1/Q2 safe harbours; 3/1 months; single 15-Mar presumptive; CG/dividend/winnings slice excluded when its tax is paid by FY-end | Verified — Task 19G (D43) |
 | Rule 119A | Base floored to ₹100, fraction ignored; part month = full month | Implemented |
-| Interest rounding | ITD page: amount computed rounded to nearest ₹10 | **Not applied** (raw paise); utility check needed — F12 |
+| Interest rounding | s.288B: each 234A/234B/234C component rounded to the nearest ₹10, half-up | Applied — Task 19G (D43) |
 | 234F | ₹1,000 / ₹5,000 | **Not implemented — D1** |
 | Due dates | 31-Jul-2026; ITR-4 31-Aug-2026 | Task 24 mapping correct |
 
@@ -153,7 +153,7 @@ status, not a second source register.
 | **F18** | ~~**80EEA stamp-duty cap is effectively ₹45,000, not ₹45 lakh.**~~ **Fixed 2026-10-26 (Task 19F).** | `DEDUCTION_LOAN_LIMITS['80eea'].stampCap` is a form-grid rupee value (`4_500_000`); `sections/deductions/rules.ts` compared it through `toRupees(...)`, producing `45_000`. The rule now compares directly; tests pin ₹1L pass and ₹50L fail. | **Task 19F — D44 (fixed)** |
 | **F10** | 80G 10%-AGI, 100/50 split, cash >₹2k and 80GGC party PAN are not fully enforced. | 80G FAQ + ITR rules. Engine accepts the aggregate claim; detail schedules/caps are D32. | **Task 20/24 — D32** |
 | **F11** | 234F fee is not implemented. | Section 234F: ₹1k/₹5k. No engine/form path; final payable understated. | **Task 20 — D1** |
-| **F12** | 234C special-income exception not modeled; interest ₹10 rounding not applied. | ITD 234C page: no interest for CG/dividend/winnings shortfall if paid by next instalment/31-Mar. Engine warns but overstates. ITD interest page says computed interest rounded to ₹10; code returns raw paise. | **Task 19G — D43** |
+| **F12** | ~~234C special-income exception not modeled; interest ₹10 rounding not applied.~~ **Fixed 2026-10-26 (Task 19G).** | s.234C proviso: no interest on the CG/dividend/winnings shortfall when that tax is paid by the next instalment/31-Mar. `InterestArgs.specialRateTax` + `specialRateTaxPaidBy` remove the slice from the 234C base when paid by FY-end; absent/late timing keeps the loud caveat. Each 234A/234B/234C component is now s.288B-rounded to ₹10, half-up. | **Task 19G — D43 (fixed)** |
 | **F13** | HRA worksheet excludes commission. | HRA salary base includes commission as fixed % of turnover; code uses basic+DA only. Form 16 printed 10(13A) stays authoritative, so this is a worksheet limitation. | D25 |
 | **F14** | Surcharge marginal relief/dividend 15% cap are approximations for mixed special-rate income. | Code emits warnings; official formula requires the actual income mix. Utility comparison still needed. | Task 20 golden/utility |
 | **F15** | 80GGC party name/PAN not plugin-enforced. | ITR-3 rule requires party name/PAN; form validation catches it. | Task 20/24 — D32 |
@@ -173,8 +173,12 @@ status, not a second source register.
   unknown-category 10% warning, missing basic+DA refusal, s.16(ii) government/non-government branches, and the
   80CCD(1) 10%-salary/20%-GTI sub-cap inside the ₹1.5L aggregate. The `old_regime_deductions` golden now
   declares `employer_nps_government: false` so its pinned 10% cap/warning stays explicit. No current golden
-  covers a government-employer NPS claim, s.16(ii), or 80CCD(1). F10/F11/F12 still need their owning tasks.
-- The other 64 frozen goldens remain a regression baseline; none is legal proof.
+  covers a government-employer NPS claim, s.16(ii), or 80CCD(1). F10/F11 still need their owning tasks.
+- **F12 fixed.** `specialRateTax`/`specialRateTaxPaidBy` remove the CG/dividend/winnings slice from the 234C base
+  when paid by FY-end; unit tests cover exempt, absent and late timing, plus ₹10 half-up boundaries for
+  234A/234B/234C. The `interest_234c_special_rate_exempt` golden pins the oracle path; every existing interest
+  golden was regenerated for the ₹10 rounding (tax/income fields unchanged). Founder freeze pending.
+- The other frozen goldens remain a regression baseline; none is legal proof.
 
 ## G. Audit conclusion
 
@@ -182,8 +186,8 @@ status, not a second source register.
   deduction caps, 234A/B/C mechanics, due dates) is source-backed.
 - The 87A special-rate issue was a **tax error in a frozen golden**, not a missing citation; Task 19C fixed the
   oracle/engine and regenerated the golden, with founder freeze still pending.
-- The NPS/salary findings from the 2026-10-24 audit are fixed; the remaining open items are 234C/234F and the
-  Task 20/24 wiring, each with an owning task in the register.
+- The NPS/salary findings from the 2026-10-24 audit and the 234C/₹10 interest finding are fixed; the remaining
+  open items are 234F and the Task 20/24 wiring, each with an owning task in the register.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
   features added after 2026-10-24.
 

@@ -4,7 +4,7 @@
 // Rule 119A floors each interest base to ₹100, payments stop the clock
 // (s.234A, s.234B(2)). Every statutory value lives in INTEREST_234 (data).
 // All amounts are integer paise.
-import { EngineError, fmtRs } from './compute';
+import { EngineError, fmtRs, round10r } from './compute';
 import { assertMoney } from '../money/money';
 import { INTEREST_234 as I, SECTION_LABELS_FY26 as L } from './constants';
 
@@ -24,6 +24,10 @@ export interface InterestArgs {
   /** 44AD/44ADA single 15-Mar instalment (see compute.singlePresumptiveInstalment). */
   presumptive: boolean;
   hasBusinessIncome: boolean;
+  /** Tax attributable to capital gains/dividend/winnings (paise) - D43. */
+  specialRateTax?: number;
+  /** Date that special-rate tax was paid; on/before FY-end exempts the 234C slice. */
+  specialRateTaxPaidBy?: Date;
 }
 
 export interface InterestResult {
@@ -81,6 +85,7 @@ function stoppedInterest(
 export function computeInterest(args: InterestArgs): InterestResult {
   assertMoney(args.taxDue, 'taxDue');
   assertMoney(args.tds, 'tds');
+  assertMoney(args.specialRateTax ?? 0, 'specialRateTax');
   for (const a of args.advanceTax ?? []) assertMoney(a.amount, 'advanceTax amount');
   for (const a of args.selfAssess ?? []) assertMoney(a.amount, 'selfAssess amount');
 
@@ -98,6 +103,12 @@ export function computeInterest(args: InterestArgs): InterestResult {
   const fyEnd = at(y + 1, 2, 31);
   const fyStartT = at(y, 3, 1).getTime();
   const fyEndT = fyEnd.getTime();
+  const specialTax = Math.max(0, args.specialRateTax ?? 0);
+  // D43: one FY-end test; the statute asks for the next instalment, but the
+  // per-instalment payment trail is not captured. Upgrade when Task 24 supplies it.
+  const specialExempt = specialTax > 0
+    && args.specialRateTaxPaidBy !== undefined
+    && args.specialRateTaxPaidBy.getTime() <= fyEndT;
 
   // Advance tax = payments dated inside the FY (s.211); outside/undated ones
   // behave like self-assessment payments for interest purposes.
@@ -129,7 +140,9 @@ export function computeInterest(args: InterestArgs): InterestResult {
   }
   assumptions.push(
     `TDS treated as reducing advance-tax liability (${L.advanceCredits}).`,
-    `Instalment interest (${L.defermentInterest}) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately.`,
+    specialExempt
+      ? `Tax on capital gains/dividend/winnings (${fmtRs(specialTax)}) treated as paid by FY-end; 234C excludes the shortfall attributable to it.`
+      : `Instalment interest (${L.defermentInterest}) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately.`,
   );
 
   const advanceTotal = advance.reduce((a, p) => a + p.amount, 0);
@@ -166,6 +179,8 @@ export function computeInterest(args: InterestArgs): InterestResult {
 
     // 234C: cumulative instalments; safe harbours compare paid×10000 vs
     // assessed×safeBp, shortfalls floor to the 119A step before charging.
+    // D43: the special-rate slice comes out of the 234C base only.
+    const cAssessed = specialExempt ? Math.max(0, assessed - specialTax) : assessed;
     const checkpoints = args.presumptive ? [I.presumptiveInstalment] : I.instalments;
     if (args.presumptive) {
       assumptions.push(`Eligible presumptive income: single 100% advance-tax installment by 15 Mar (${L.defermentInterest}).`);
@@ -176,8 +191,8 @@ export function computeInterest(args: InterestArgs): InterestResult {
       const cpDate = at(y + cp.yearOffset, cp.month, cp.day);
       if (cpDate.getTime() > filing.getTime()) continue; // not yet due on the computation date
       const paid = paidBy(cpDate);
-      if (cp.safeBp !== null && paid * 10_000 >= assessed * cp.safeBp) continue;
-      const shortfallScaled = assessed * cp.bp - paid * 10_000; // paise × 10,000
+      if (cp.safeBp !== null && paid * 10_000 >= cAssessed * cp.safeBp) continue;
+      const shortfallScaled = cAssessed * cp.bp - paid * 10_000; // paise × 10,000
       if (shortfallScaled > 0) {
         const flooredP = Math.floor(shortfallScaled / (I.rule119aStep * 10_000)) * I.rule119aStep;
         c234 += (flooredP * cp.months * I.rateBpPerMonth) / 10_000;
@@ -185,5 +200,5 @@ export function computeInterest(args: InterestArgs): InterestResult {
     }
   }
 
-  return { a234, b234, c234, assumptions };
+  return { a234: round10r(a234), b234: round10r(b234), c234: round10r(c234), assumptions };
 }

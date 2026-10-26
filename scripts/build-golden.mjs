@@ -82,6 +82,7 @@ const cases = [
   // (every interest field was zero), so this region had no oracle pin.
   { id: 'interest_234a_belated_no_tds', note: 'Belated, no TDS/advance: positive 234A (day-after-due months), 234B (Apr-1 anchor) and 234C (two quarterly shortfalls).', input: ret({ salary: { gross: 1_500_000 } }, { filing_date: '2026-09-15' }) },
   { id: 'interest_234b_payment_stop', note: 'Partial advance + a mid-year self-assessment payment: 234B charges only months since the previous stop (s.234B(2)).', input: ret({ salary: { gross: 2_000_000 } }, { taxes_paid: { tds: 50_000, advance_tax: [{ date: '2026-01-10', amount: 50_000 }], self_assessment: [{ date: '2026-06-10', amount: 30_000 }] } }) },
+  { id: 'interest_234c_special_rate_exempt', note: 'D43: 112A tax paid by 31 Mar; the special slice is excluded from every 234C instalment shortfall.', input: ret({ salary: { gross: 1_500_000 }, capital_gains: { ltcg_112a: 500_000 } }, { filing_date: '2026-09-15', taxes_paid: { special_rate_tax: 46_875, special_rate_tax_paid_by: '2026-03-31' } }) },
   { id: 'interest_senior_no_advance', note: 'Senior, no business, belated: 234A positive but 234B/234C waived (s.207(2)).', input: ret({ salary: { gross: 1_500_000 } }, { age_category: 'senior', filing_date: '2026-09-15' }) },
   // Tasks 6-8 review additions: every ported warning branch gets an oracle pin
   // (the sweep previously left six branches with zero coverage), plus the

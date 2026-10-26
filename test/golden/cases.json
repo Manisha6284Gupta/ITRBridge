@@ -189,6 +189,10 @@
       "description": "Partial advance + a mid-year self-assessment payment: 234B charges only months since the previous stop (s.234B(2))."
     },
     {
+      "id": "interest_234c_special_rate_exempt",
+      "description": "D43: 112A tax paid by 31 Mar; the special slice is excluded from every 234C instalment shortfall."
+    },
+    {
       "id": "interest_senior_no_advance",
       "description": "Senior, no business, belated: 234A positive but 234B/234C waived (s.207(2))."
     },
@@ -435,23 +439,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7176,
-            "234C": 9057,
+            "234B": 7180,
+            "234C": 9060,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 179400,
-            "total_interest_and_fee": 16233,
-            "final_payable_or_refund": 195630
+            "total_interest_and_fee": 16240,
+            "final_payable_or_refund": 195640
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 195633,
+          "old_total": 195640,
           "recommended_regime": "new",
-          "savings": 195633,
+          "savings": 195640,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -621,7 +625,7 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7488,
+            "234B": 7490,
             "234C": 9450,
             "234F": 0,
             "assumptions": [
@@ -629,15 +633,15 @@
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 187200,
-            "total_interest_and_fee": 16938,
+            "total_interest_and_fee": 16940,
             "final_payable_or_refund": 204140
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 204138,
+          "old_total": 204140,
           "recommended_regime": "new",
-          "savings": 204138,
+          "savings": 204140,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -807,8 +811,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 6552,
-            "234C": 8268,
+            "234B": 6550,
+            "234C": 8270,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -923,15 +927,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 416,
-            "234C": 521,
+            "234B": 420,
+            "234C": 520,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 10400,
-            "total_interest_and_fee": 937,
+            "total_interest_and_fee": 940,
             "final_payable_or_refund": 11340
           }
         },
@@ -993,23 +997,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7612,
-            "234C": 9607,
+            "234B": 7610,
+            "234C": 9610,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 190320,
-            "total_interest_and_fee": 17219,
+            "total_interest_and_fee": 17220,
             "final_payable_or_refund": 207540
           }
         },
         "comparison": {
-          "new_total": 11337,
-          "old_total": 207539,
+          "new_total": 11340,
+          "old_total": 207540,
           "recommended_regime": "new",
-          "savings": 196202,
+          "savings": 196200,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -1109,15 +1113,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 45968,
-            "234C": 58031,
+            "234B": 45970,
+            "234C": 58030,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 1149200,
-            "total_interest_and_fee": 103999,
+            "total_interest_and_fee": 104000,
             "final_payable_or_refund": 1253200
           }
         },
@@ -1180,22 +1184,22 @@
           "interest_and_fees": {
             "234A": 0,
             "234B": 56680,
-            "234C": 71554,
+            "234C": 71550,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 1417000,
-            "total_interest_and_fee": 128234,
+            "total_interest_and_fee": 128230,
             "final_payable_or_refund": 1545230
           }
         },
         "comparison": {
-          "new_total": 1253199,
-          "old_total": 1545234,
+          "new_total": 1253200,
+          "old_total": 1545230,
           "recommended_regime": "new",
-          "savings": 292035,
+          "savings": 292030,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -1366,22 +1370,22 @@
           "interest_and_fees": {
             "234A": 0,
             "234B": 130780,
-            "234C": 165106,
+            "234C": 165110,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 3269500,
-            "total_interest_and_fee": 295886,
+            "total_interest_and_fee": 295890,
             "final_payable_or_refund": 3565390
           }
         },
         "comparison": {
           "new_total": 3246980,
-          "old_total": 3565386,
+          "old_total": 3565390,
           "recommended_regime": "new",
-          "savings": 318406,
+          "savings": 318410,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -1481,15 +1485,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 267984,
-            "234C": 338328,
+            "234B": 267980,
+            "234C": 338330,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 6699680,
-            "total_interest_and_fee": 606312,
+            "total_interest_and_fee": 606310,
             "final_payable_or_refund": 7305990
           }
         },
@@ -1551,21 +1555,21 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 280148,
-            "234C": 353684,
+            "234B": 280150,
+            "234C": 353680,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 7003750,
-            "total_interest_and_fee": 633832,
+            "total_interest_and_fee": 633830,
             "final_payable_or_refund": 7637580
           }
         },
         "comparison": {
-          "new_total": 7305992,
-          "old_total": 7637582,
+          "new_total": 7305990,
+          "old_total": 7637580,
           "recommended_regime": "new",
           "savings": 331590,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
@@ -1667,15 +1671,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 758548,
-            "234C": 957664,
+            "234B": 758550,
+            "234C": 957660,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 18963750,
-            "total_interest_and_fee": 1716212,
+            "total_interest_and_fee": 1716210,
             "final_payable_or_refund": 20679960
           }
         },
@@ -1737,8 +1741,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 772328,
-            "234C": 975062,
+            "234B": 772330,
+            "234C": 975060,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -1750,10 +1754,10 @@
           }
         },
         "comparison": {
-          "new_total": 20679962,
+          "new_total": 20679960,
           "old_total": 21055640,
           "recommended_regime": "new",
-          "savings": 375678,
+          "savings": 375680,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -2109,23 +2113,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 2184,
-            "234C": 2751,
+            "234B": 2180,
+            "234C": 2750,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 54600,
-            "total_interest_and_fee": 4935,
-            "final_payable_or_refund": 59540
+            "total_interest_and_fee": 4930,
+            "final_payable_or_refund": 59530
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 59535,
+          "old_total": 59530,
           "recommended_regime": "new",
-          "savings": 59535,
+          "savings": 59530,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -2295,23 +2299,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 4264,
-            "234C": 5377,
+            "234B": 4260,
+            "234C": 5380,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 106600,
-            "total_interest_and_fee": 9641,
+            "total_interest_and_fee": 9640,
             "final_payable_or_refund": 116240
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 116241,
+          "old_total": 116240,
           "recommended_regime": "new",
-          "savings": 116241,
+          "savings": 116240,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -2481,23 +2485,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 10296,
-            "234C": 12996,
+            "234B": 10300,
+            "234C": 13000,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 257400,
-            "total_interest_and_fee": 23292,
-            "final_payable_or_refund": 280690
+            "total_interest_and_fee": 23300,
+            "final_payable_or_refund": 280700
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 280692,
+          "old_total": 280700,
           "recommended_regime": "new",
-          "savings": 174372,
+          "savings": 174380,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -2597,15 +2601,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7696,
-            "234C": 9712,
+            "234B": 7700,
+            "234C": 9710,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 192400,
-            "total_interest_and_fee": 17408,
+            "total_interest_and_fee": 17410,
             "final_payable_or_refund": 209810
           }
         },
@@ -2667,8 +2671,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 16536,
-            "234C": 20874,
+            "234B": 16540,
+            "234C": 20870,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -2680,10 +2684,10 @@
           }
         },
         "comparison": {
-          "new_total": 209808,
+          "new_total": 209810,
           "old_total": 450810,
           "recommended_regime": "new",
-          "savings": 241002,
+          "savings": 241000,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -2784,14 +2788,14 @@
           "interest_and_fees": {
             "234A": 0,
             "234B": 11700,
-            "234C": 14766,
+            "234C": 14770,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 292500,
-            "total_interest_and_fee": 26466,
+            "total_interest_and_fee": 26470,
             "final_payable_or_refund": 318970
           }
         },
@@ -2853,23 +2857,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 21528,
-            "234C": 27174,
+            "234B": 21530,
+            "234C": 27170,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 538200,
-            "total_interest_and_fee": 48702,
+            "total_interest_and_fee": 48700,
             "final_payable_or_refund": 586900
           }
         },
         "comparison": {
-          "new_total": 318966,
-          "old_total": 586902,
+          "new_total": 318970,
+          "old_total": 586900,
           "recommended_regime": "new",
-          "savings": 267936,
+          "savings": 267930,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -2969,15 +2973,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 12792,
-            "234C": 16146,
+            "234B": 12790,
+            "234C": 16150,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 319800,
-            "total_interest_and_fee": 28938,
+            "total_interest_and_fee": 28940,
             "final_payable_or_refund": 348740
           }
         },
@@ -3039,21 +3043,21 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 22776,
-            "234C": 28752,
+            "234B": 22780,
+            "234C": 28750,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 569400,
-            "total_interest_and_fee": 51528,
+            "total_interest_and_fee": 51530,
             "final_payable_or_refund": 620930
           }
         },
         "comparison": {
-          "new_total": 348738,
-          "old_total": 620928,
+          "new_total": 348740,
+          "old_total": 620930,
           "recommended_regime": "new",
           "savings": 272190,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
@@ -3155,16 +3159,16 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 19032,
-            "234C": 24024,
+            "234B": 19030,
+            "234C": 24020,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 475800,
-            "total_interest_and_fee": 43056,
-            "final_payable_or_refund": 518860
+            "total_interest_and_fee": 43050,
+            "final_payable_or_refund": 518850
           }
         },
         "old": {
@@ -3225,7 +3229,7 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 29016,
+            "234B": 29020,
             "234C": 36630,
             "234F": 0,
             "assumptions": [
@@ -3233,15 +3237,15 @@
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 725400,
-            "total_interest_and_fee": 65646,
+            "total_interest_and_fee": 65650,
             "final_payable_or_refund": 791050
           }
         },
         "comparison": {
-          "new_total": 518856,
-          "old_total": 791046,
+          "new_total": 518850,
+          "old_total": 791050,
           "recommended_regime": "new",
-          "savings": 272190,
+          "savings": 272200,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -3806,23 +3810,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 416,
-            "234C": 521,
+            "234B": 420,
+            "234C": 520,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 10400,
-            "total_interest_and_fee": 937,
+            "total_interest_and_fee": 940,
             "final_payable_or_refund": 11340
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 11337,
+          "old_total": 11340,
           "recommended_regime": "new",
-          "savings": 11337,
+          "savings": 11340,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -4011,23 +4015,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 416,
-            "234C": 521,
+            "234B": 420,
+            "234C": 520,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 10400,
-            "total_interest_and_fee": 937,
+            "total_interest_and_fee": 940,
             "final_payable_or_refund": 11340
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 11337,
+          "old_total": 11340,
           "recommended_regime": "new",
-          "savings": 11337,
+          "savings": 11340,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -4199,23 +4203,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 648,
-            "234C": 816,
+            "234B": 650,
+            "234C": 820,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 16250,
-            "total_interest_and_fee": 1464,
-            "final_payable_or_refund": 17710
+            "total_interest_and_fee": 1470,
+            "final_payable_or_refund": 17720
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 17714,
+          "old_total": 17720,
           "recommended_regime": "new",
-          "savings": 17714,
+          "savings": 17720,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -4326,15 +4330,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 1664,
-            "234C": 2099,
+            "234B": 1660,
+            "234C": 2100,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 41600,
-            "total_interest_and_fee": 3763,
+            "total_interest_and_fee": 3760,
             "final_payable_or_refund": 45360
           }
         },
@@ -4405,22 +4409,22 @@
           "interest_and_fees": {
             "234A": 0,
             "234B": 2080,
-            "234C": 2626,
+            "234C": 2630,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 52000,
-            "total_interest_and_fee": 4706,
+            "total_interest_and_fee": 4710,
             "final_payable_or_refund": 56710
           }
         },
         "comparison": {
-          "new_total": 45363,
-          "old_total": 56706,
+          "new_total": 45360,
+          "old_total": 56710,
           "recommended_regime": "new",
-          "savings": 11343,
+          "savings": 11350,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -4534,14 +4538,14 @@
           "interest_and_fees": {
             "234A": 0,
             "234B": 1560,
-            "234C": 1965,
+            "234C": 1970,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 39000,
-            "total_interest_and_fee": 3525,
+            "total_interest_and_fee": 3530,
             "final_payable_or_refund": 42530
           }
         },
@@ -4613,23 +4617,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 1976,
-            "234C": 2492,
+            "234B": 1980,
+            "234C": 2490,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 49400,
-            "total_interest_and_fee": 4468,
+            "total_interest_and_fee": 4470,
             "final_payable_or_refund": 53870
           }
         },
         "comparison": {
-          "new_total": 42525,
-          "old_total": 53868,
+          "new_total": 42530,
+          "old_total": 53870,
           "recommended_regime": "new",
-          "savings": 11343,
+          "savings": 11340,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -4749,14 +4753,14 @@
           "interest_and_fees": {
             "234A": 0,
             "234B": 960,
-            "234C": 1212,
+            "234C": 1210,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 24050,
-            "total_interest_and_fee": 2172,
+            "total_interest_and_fee": 2170,
             "final_payable_or_refund": 26220
           }
         },
@@ -4833,23 +4837,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 1376,
-            "234C": 1736,
+            "234B": 1380,
+            "234C": 1740,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 34450,
-            "total_interest_and_fee": 3112,
-            "final_payable_or_refund": 37560
+            "total_interest_and_fee": 3120,
+            "final_payable_or_refund": 37570
           }
         },
         "comparison": {
-          "new_total": 26222,
-          "old_total": 37562,
+          "new_total": 26220,
+          "old_total": 37570,
           "recommended_regime": "new",
-          "savings": 11340,
+          "savings": 11350,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -5038,7 +5042,7 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 4652,
+            "234B": 4650,
             "234C": 5870,
             "234F": 0,
             "assumptions": [
@@ -5046,15 +5050,15 @@
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 116350,
-            "total_interest_and_fee": 10522,
+            "total_interest_and_fee": 10520,
             "final_payable_or_refund": 126870
           }
         },
         "comparison": {
           "new_total": 9750,
-          "old_total": 126872,
+          "old_total": 126870,
           "recommended_regime": "new",
-          "savings": 117122,
+          "savings": 117120,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -5146,8 +5150,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 4368,
-            "234C": 1092,
+            "234B": 4370,
+            "234C": 1090,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -5382,8 +5386,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7176,
-            "234C": 1794,
+            "234B": 7180,
+            "234C": 1790,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -5512,8 +5516,8 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 3276,
-            "234C": 819,
+            "234B": 3280,
+            "234C": 820,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -5521,7 +5525,7 @@
               "Eligible presumptive income: single 100% advance-tax installment by 15 Mar (s.234C)."
             ],
             "net_payable_before_interest": 81900,
-            "total_interest_and_fee": 4095,
+            "total_interest_and_fee": 4100,
             "final_payable_or_refund": 86000
           }
         },
@@ -5585,8 +5589,8 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 9048,
-            "234C": 2262,
+            "234B": 9050,
+            "234C": 2260,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -5599,10 +5603,10 @@
           }
         },
         "comparison": {
-          "new_total": 85995,
+          "new_total": 86000,
           "old_total": 237510,
           "recommended_regime": "new",
-          "savings": 151515,
+          "savings": 151510,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -5714,15 +5718,15 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 3276,
-            "234C": 4131,
+            "234B": 3280,
+            "234C": 4130,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 81900,
-            "total_interest_and_fee": 7407,
+            "total_interest_and_fee": 7410,
             "final_payable_or_refund": 89310
           }
         },
@@ -5791,21 +5795,21 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 6488,
-            "234C": 8189,
+            "234B": 6490,
+            "234C": 8190,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 162240,
-            "total_interest_and_fee": 14677,
+            "total_interest_and_fee": 14680,
             "final_payable_or_refund": 176920
           }
         },
         "comparison": {
-          "new_total": 89307,
-          "old_total": 176917,
+          "new_total": 89310,
+          "old_total": 176920,
           "recommended_regime": "new",
           "savings": 87610,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
@@ -5983,22 +5987,22 @@
           "interest_and_fees": {
             "234A": 0,
             "234B": 6520,
-            "234C": 8227,
+            "234C": 8230,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 163050,
-            "total_interest_and_fee": 14747,
+            "total_interest_and_fee": 14750,
             "final_payable_or_refund": 177800
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 177797,
+          "old_total": 177800,
           "recommended_regime": "new",
-          "savings": 71477,
+          "savings": 71480,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -6348,23 +6352,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 4552,
-            "234C": 5743,
+            "234B": 4550,
+            "234C": 5740,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 113800,
-            "total_interest_and_fee": 10295,
-            "final_payable_or_refund": 124100
+            "total_interest_and_fee": 10290,
+            "final_payable_or_refund": 124090
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 174095,
+          "old_total": 174090,
           "recommended_regime": "new",
-          "savings": 174095,
+          "savings": 174090,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -6538,24 +6542,24 @@
             "Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only."
           ],
           "interest_and_fees": {
-            "234A": 3148,
-            "234B": 9444,
-            "234C": 7946,
+            "234A": 3150,
+            "234B": 9440,
+            "234C": 7950,
             "234F": 5000,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 157400,
-            "total_interest_and_fee": 25538,
+            "total_interest_and_fee": 25540,
             "final_payable_or_refund": 182940
           }
         },
         "comparison": {
           "new_total": 102500,
-          "old_total": 282938,
+          "old_total": 282940,
           "recommended_regime": "new",
-          "savings": 180438,
+          "savings": 180440,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -6664,15 +6668,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 1696,
-            "234C": 2662,
+            "234B": 1700,
+            "234C": 2660,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 42400,
-            "total_interest_and_fee": 4358,
+            "total_interest_and_fee": 4360,
             "final_payable_or_refund": 46760
           }
         },
@@ -6734,8 +6738,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 10536,
-            "234C": 13824,
+            "234B": 10540,
+            "234C": 13820,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -6747,10 +6751,10 @@
           }
         },
         "comparison": {
-          "new_total": 196758,
+          "new_total": 196760,
           "old_total": 437760,
           "recommended_regime": "new",
-          "savings": 241002,
+          "savings": 241000,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -6850,15 +6854,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7696,
-            "234C": 9712,
+            "234B": 7700,
+            "234C": 9710,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 192400,
-            "total_interest_and_fee": 17408,
+            "total_interest_and_fee": 17410,
             "final_payable_or_refund": 209810
           }
         },
@@ -6920,8 +6924,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 16536,
-            "234C": 20874,
+            "234B": 16540,
+            "234C": 20870,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -6933,10 +6937,10 @@
           }
         },
         "comparison": {
-          "new_total": 209808,
+          "new_total": 209810,
           "old_total": 450810,
           "recommended_regime": "new",
-          "savings": 241002,
+          "savings": 241000,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -7037,15 +7041,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 3744,
-            "234C": 4725,
+            "234B": 3740,
+            "234C": 4730,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 93600,
-            "total_interest_and_fee": 8469,
+            "total_interest_and_fee": 8470,
             "final_payable_or_refund": 102070
           }
         },
@@ -7108,21 +7112,21 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 3744,
-            "234C": 4725,
+            "234B": 3740,
+            "234C": 4730,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 93600,
-            "total_interest_and_fee": 8469,
+            "total_interest_and_fee": 8470,
             "final_payable_or_refund": 102070
           }
         },
         "comparison": {
-          "new_total": 102069,
-          "old_total": 102069,
+          "new_total": 102070,
+          "old_total": 102070,
           "recommended_regime": "new",
           "savings": 0,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
@@ -7225,8 +7229,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 1248,
-            "234C": 1572,
+            "234B": 1250,
+            "234C": 1570,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -7296,8 +7300,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 1248,
-            "234C": 1572,
+            "234B": 1250,
+            "234C": 1570,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -7425,15 +7429,15 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7696,
-            "234C": 9712,
+            "234B": 7700,
+            "234C": 9710,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 192400,
-            "total_interest_and_fee": 17408,
+            "total_interest_and_fee": 17410,
             "final_payable_or_refund": 209810
           }
         },
@@ -7502,23 +7506,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 14288,
-            "234C": 18035,
+            "234B": 14290,
+            "234C": 18040,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 357240,
-            "total_interest_and_fee": 32323,
-            "final_payable_or_refund": 389560
+            "total_interest_and_fee": 32330,
+            "final_payable_or_refund": 389570
           }
         },
         "comparison": {
-          "new_total": 209808,
-          "old_total": 389563,
+          "new_total": 209810,
+          "old_total": 389570,
           "recommended_regime": "new",
-          "savings": 179755,
+          "savings": 179760,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -7631,15 +7635,15 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 5664,
-            "234C": 7149,
+            "234B": 5660,
+            "234C": 7150,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 141650,
-            "total_interest_and_fee": 12813,
+            "total_interest_and_fee": 12810,
             "final_payable_or_refund": 154460
           }
         },
@@ -7706,23 +7710,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 13488,
-            "234C": 17025,
+            "234B": 13490,
+            "234C": 17030,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 337270,
-            "total_interest_and_fee": 30513,
-            "final_payable_or_refund": 367780
+            "total_interest_and_fee": 30520,
+            "final_payable_or_refund": 367790
           }
         },
         "comparison": {
-          "new_total": 154463,
-          "old_total": 367783,
+          "new_total": 154460,
+          "old_total": 367790,
           "recommended_regime": "new",
-          "savings": 213320,
+          "savings": 213330,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -8002,14 +8006,14 @@
           "interest_and_fees": {
             "234A": 0,
             "234B": 1900,
-            "234C": 2395,
+            "234C": 2400,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 47500,
-            "total_interest_and_fee": 4295,
+            "total_interest_and_fee": 4300,
             "final_payable_or_refund": 51800
           }
         },
@@ -8073,23 +8077,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 8296,
-            "234C": 10471,
+            "234B": 8300,
+            "234C": 10470,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 207400,
-            "total_interest_and_fee": 18767,
+            "total_interest_and_fee": 18770,
             "final_payable_or_refund": 226170
           }
         },
         "comparison": {
-          "new_total": 51795,
-          "old_total": 226167,
+          "new_total": 51800,
+          "old_total": 226170,
           "recommended_regime": "new",
-          "savings": 174372,
+          "savings": 174370,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -8202,8 +8206,8 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 43868,
-            "234C": 55382,
+            "234B": 43870,
+            "234C": 55380,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -8282,23 +8286,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 54588,
-            "234C": 68916,
+            "234B": 54590,
+            "234C": 68920,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 1364710,
-            "total_interest_and_fee": 123504,
-            "final_payable_or_refund": 1488210
+            "total_interest_and_fee": 123510,
+            "final_payable_or_refund": 1488220
           }
         },
         "comparison": {
           "new_total": 1195980,
-          "old_total": 1488214,
+          "old_total": 1488220,
           "recommended_regime": "new",
-          "savings": 292234,
+          "savings": 292240,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -8414,15 +8418,15 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 382388,
-            "234C": 482759,
+            "234B": 382390,
+            "234C": 482760,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 9559710,
-            "total_interest_and_fee": 865147,
+            "total_interest_and_fee": 865150,
             "final_payable_or_refund": 10424860
           }
         },
@@ -8494,23 +8498,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 394868,
-            "234C": 498515,
+            "234B": 394870,
+            "234C": 498520,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 9871710,
-            "total_interest_and_fee": 893383,
-            "final_payable_or_refund": 10765090
+            "total_interest_and_fee": 893390,
+            "final_payable_or_refund": 10765100
           }
         },
         "comparison": {
-          "new_total": 10424857,
-          "old_total": 10765093,
+          "new_total": 10424860,
+          "old_total": 10765100,
           "recommended_regime": "new",
-          "savings": 340236,
+          "savings": 340240,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -8681,24 +8685,24 @@
             "Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only."
           ],
           "interest_and_fees": {
-            "234A": 5148,
-            "234B": 15444,
-            "234C": 12996,
+            "234A": 5150,
+            "234B": 15440,
+            "234C": 13000,
             "234F": 5000,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 257400,
-            "total_interest_and_fee": 38588,
+            "total_interest_and_fee": 38590,
             "final_payable_or_refund": 295990
           }
         },
         "comparison": {
           "new_total": 115220,
-          "old_total": 295988,
+          "old_total": 295990,
           "recommended_regime": "new",
-          "savings": 180768,
+          "savings": 180770,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -8813,16 +8817,16 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 3396,
-            "234C": 6687,
+            "234B": 3400,
+            "234C": 6690,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 62400,
-            "total_interest_and_fee": 10083,
-            "final_payable_or_refund": 72480
+            "total_interest_and_fee": 10090,
+            "final_payable_or_refund": 72490
           }
         },
         "old": {
@@ -8883,23 +8887,234 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 12236,
-            "234C": 17849,
+            "234B": 12240,
+            "234C": 17850,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 283400,
-            "total_interest_and_fee": 30085,
+            "total_interest_and_fee": 30090,
             "final_payable_or_refund": 313490
           }
         },
         "comparison": {
-          "new_total": 202483,
-          "old_total": 443485,
+          "new_total": 202490,
+          "old_total": 443490,
           "recommended_regime": "new",
-          "savings": 241002,
+          "savings": 241000,
+          "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
+        }
+      }
+    },
+    {
+      "id": "interest_234c_special_rate_exempt",
+      "note": "D43: 112A tax paid by 31 Mar; the special slice is excluded from every 234C instalment shortfall.",
+      "today": "2026-10-23",
+      "input": {
+        "financial_year": "2025-26",
+        "purpose": "return",
+        "regime": "both",
+        "age_category": "regular",
+        "residential_status": "resident",
+        "due_date": "2026-07-31",
+        "filing_date": "2026-09-15",
+        "income": {
+          "salary": {
+            "gross": 1500000
+          },
+          "capital_gains": {
+            "ltcg_112a": 500000
+          }
+        },
+        "taxes_paid": {
+          "special_rate_tax": 46875,
+          "special_rate_tax_paid_by": "2026-03-31"
+        }
+      },
+      "expected": {
+        "fy": "2025-26",
+        "ay": "2026-27",
+        "tax_year": null,
+        "act": "Income-tax Act, 1961",
+        "purpose": "return",
+        "sections": {
+          "rebate": "87A",
+          "regime": "115BAC",
+          "return": "139",
+          "advance_tax": "211",
+          "late_interest": "234A",
+          "advance_interest": "234B",
+          "deferment_interest": "234C",
+          "late_fee": "234F",
+          "round_income": "288A",
+          "round_tax": "288B"
+        },
+        "engine_version": "1.3.0",
+        "new": {
+          "regime": "new",
+          "age_category": "regular",
+          "basic_exemption": 400000,
+          "heads": {
+            "salary": {
+              "gross": 1500000,
+              "exempt_retirement": 0,
+              "exempt_allowances": 0,
+              "standard_deduction": 75000,
+              "professional_tax": 0,
+              "net": 1425000
+            },
+            "house_property": {
+              "income": 0,
+              "properties": []
+            },
+            "capital_gains": {
+              "stcg_111a": 0,
+              "ltcg_112a": 500000,
+              "ltcg_other": 0,
+              "stcg_slab": 0,
+              "vda": 0
+            },
+            "other_sources": {
+              "savings_interest": 0,
+              "fd_interest": 0,
+              "dividends": 0,
+              "family_pension": 0,
+              "other": 0,
+              "winnings": 0,
+              "deduction_57iia": 0,
+              "total": 0
+            },
+            "business_presumptive": 0
+          },
+          "gross_total_income": 1925000,
+          "deductions": {},
+          "deductions_total": 0,
+          "total_income": 1925000,
+          "tax": {
+            "slab_income": 1425000,
+            "slab_tax": 93750,
+            "special": [
+              {
+                "section": "s.112A LTCG (equity)",
+                "income": 500000,
+                "taxable": 375000,
+                "rate": 0.125,
+                "tax": 46875
+              }
+            ],
+            "special_tax": 46875,
+            "rebate_87a": 0,
+            "marginal_relief_87a": 0,
+            "tax_after_rebate": 140625,
+            "surcharge_rate": 0,
+            "surcharge": 0,
+            "surcharge_marginal_relief": 0,
+            "cess": 5625,
+            "relief_89": 0,
+            "total_tax_liability": 146250
+          },
+          "warnings": [],
+          "interest_and_fees": {
+            "234A": 2920,
+            "234B": 8770,
+            "234C": 5020,
+            "234F": 5000,
+            "assumptions": [
+              "TDS treated as reducing advance-tax liability (s.209).",
+              "Tax on capital gains/dividend/winnings (46,875) treated as paid by FY-end; 234C excludes the shortfall attributable to it."
+            ],
+            "net_payable_before_interest": 146250,
+            "total_interest_and_fee": 21710,
+            "final_payable_or_refund": 167960
+          }
+        },
+        "old": {
+          "regime": "old",
+          "age_category": "regular",
+          "basic_exemption": 250000,
+          "heads": {
+            "salary": {
+              "gross": 1500000,
+              "exempt_retirement": 0,
+              "exempt_allowances": 0,
+              "standard_deduction": 50000,
+              "professional_tax": 0,
+              "net": 1450000
+            },
+            "house_property": {
+              "income": 0,
+              "properties": []
+            },
+            "capital_gains": {
+              "stcg_111a": 0,
+              "ltcg_112a": 500000,
+              "ltcg_other": 0,
+              "stcg_slab": 0,
+              "vda": 0
+            },
+            "other_sources": {
+              "savings_interest": 0,
+              "fd_interest": 0,
+              "dividends": 0,
+              "family_pension": 0,
+              "other": 0,
+              "winnings": 0,
+              "deduction_57iia": 0,
+              "total": 0
+            },
+            "business_presumptive": 0
+          },
+          "gross_total_income": 1950000,
+          "deductions": {},
+          "deductions_total": 0,
+          "total_income": 1950000,
+          "tax": {
+            "slab_income": 1450000,
+            "slab_tax": 247500,
+            "special": [
+              {
+                "section": "s.112A LTCG (equity)",
+                "income": 500000,
+                "taxable": 375000,
+                "rate": 0.125,
+                "tax": 46875
+              }
+            ],
+            "special_tax": 46875,
+            "rebate_87a": 0,
+            "marginal_relief_87a": 0,
+            "tax_after_rebate": 294375,
+            "surcharge_rate": 0,
+            "surcharge": 0,
+            "surcharge_marginal_relief": 0,
+            "cess": 11775,
+            "relief_89": 0,
+            "total_tax_liability": 306150
+          },
+          "warnings": [
+            "Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only."
+          ],
+          "interest_and_fees": {
+            "234A": 6120,
+            "234B": 18370,
+            "234C": 13090,
+            "234F": 5000,
+            "assumptions": [
+              "TDS treated as reducing advance-tax liability (s.209).",
+              "Tax on capital gains/dividend/winnings (46,875) treated as paid by FY-end; 234C excludes the shortfall attributable to it."
+            ],
+            "net_payable_before_interest": 306150,
+            "total_interest_and_fee": 42580,
+            "final_payable_or_refund": 348730
+          }
+        },
+        "comparison": {
+          "new_total": 167960,
+          "old_total": 348730,
+          "recommended_regime": "new",
+          "savings": 180770,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -9071,7 +9286,7 @@
             "Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only."
           ],
           "interest_and_fees": {
-            "234A": 5096,
+            "234A": 5100,
             "234B": 0,
             "234C": 0,
             "234F": 5000,
@@ -9081,15 +9296,15 @@
               "Senior citizen with no business income: no advance-tax liability (s.207(2)); s.234B/s.234C waived."
             ],
             "net_payable_before_interest": 254800,
-            "total_interest_and_fee": 10096,
+            "total_interest_and_fee": 10100,
             "final_payable_or_refund": 264900
           }
         },
         "comparison": {
           "new_total": 104450,
-          "old_total": 264896,
+          "old_total": 264900,
           "recommended_regime": "new",
-          "savings": 160446,
+          "savings": 160450,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -9422,15 +9637,15 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7696,
-            "234C": 9712,
+            "234B": 7700,
+            "234C": 9710,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 192400,
-            "total_interest_and_fee": 17408,
+            "total_interest_and_fee": 17410,
             "final_payable_or_refund": 209810
           }
         },
@@ -9496,23 +9711,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 14664,
-            "234C": 18507,
+            "234B": 14660,
+            "234C": 18510,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 366600,
-            "total_interest_and_fee": 33171,
+            "total_interest_and_fee": 33170,
             "final_payable_or_refund": 399770
           }
         },
         "comparison": {
-          "new_total": 209808,
-          "old_total": 399771,
+          "new_total": 209810,
+          "old_total": 399770,
           "recommended_regime": "new",
-          "savings": 189963,
+          "savings": 189960,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -9703,23 +9918,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 5692,
-            "234C": 7183,
+            "234B": 5690,
+            "234C": 7180,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 142350,
-            "total_interest_and_fee": 12875,
-            "final_payable_or_refund": 155230
+            "total_interest_and_fee": 12870,
+            "final_payable_or_refund": 155220
           }
         },
         "comparison": {
           "new_total": 9750,
-          "old_total": 155225,
+          "old_total": 155220,
           "recommended_regime": "new",
-          "savings": 145475,
+          "savings": 145470,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -9910,23 +10125,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 728,
-            "234C": 914,
+            "234B": 730,
+            "234C": 910,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 18200,
-            "total_interest_and_fee": 1642,
+            "total_interest_and_fee": 1640,
             "final_payable_or_refund": 19840
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 19842,
+          "old_total": 19840,
           "recommended_regime": "new",
-          "savings": 19842,
+          "savings": 19840,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -10037,8 +10252,8 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 624,
-            "234C": 786,
+            "234B": 620,
+            "234C": 790,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -10117,8 +10332,8 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 624,
-            "234C": 786,
+            "234B": 620,
+            "234C": 790,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
@@ -10308,7 +10523,7 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 5304,
+            "234B": 5300,
             "234C": 6690,
             "234F": 0,
             "assumptions": [
@@ -10316,15 +10531,15 @@
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 132600,
-            "total_interest_and_fee": 11994,
+            "total_interest_and_fee": 11990,
             "final_payable_or_refund": 144590
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 144594,
+          "old_total": 144590,
           "recommended_regime": "new",
-          "savings": 144594,
+          "savings": 144590,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -11061,23 +11276,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 8736,
-            "234C": 11025,
+            "234B": 8740,
+            "234C": 11030,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 218400,
-            "total_interest_and_fee": 19761,
-            "final_payable_or_refund": 238160
+            "total_interest_and_fee": 19770,
+            "final_payable_or_refund": 238170
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 238161,
+          "old_total": 238170,
           "recommended_regime": "new",
-          "savings": 131841,
+          "savings": 131850,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -11256,23 +11471,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 8736,
-            "234C": 11025,
+            "234B": 8740,
+            "234C": 11030,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 218400,
-            "total_interest_and_fee": 19761,
-            "final_payable_or_refund": 238160
+            "total_interest_and_fee": 19770,
+            "final_payable_or_refund": 238170
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 238161,
+          "old_total": 238170,
           "recommended_regime": "new",
-          "savings": 131841,
+          "savings": 131850,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -11451,23 +11666,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 9048,
-            "234C": 11418,
+            "234B": 9050,
+            "234C": 11420,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 226200,
-            "total_interest_and_fee": 20466,
+            "total_interest_and_fee": 20470,
             "final_payable_or_refund": 246670
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 246666,
+          "old_total": 246670,
           "recommended_regime": "new",
-          "savings": 140346,
+          "savings": 140350,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -11646,23 +11861,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 9672,
-            "234C": 12207,
+            "234B": 9670,
+            "234C": 12210,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 241800,
-            "total_interest_and_fee": 21879,
+            "total_interest_and_fee": 21880,
             "final_payable_or_refund": 263680
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 263679,
+          "old_total": 263680,
           "recommended_regime": "new",
-          "savings": 157359,
+          "savings": 157360,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -11841,23 +12056,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 8424,
-            "234C": 10629,
+            "234B": 8420,
+            "234C": 10630,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 210600,
-            "total_interest_and_fee": 19053,
+            "total_interest_and_fee": 19050,
             "final_payable_or_refund": 229650
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 229653,
+          "old_total": 229650,
           "recommended_regime": "new",
-          "savings": 123333,
+          "savings": 123330,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -12036,23 +12251,23 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 8424,
-            "234C": 10629,
+            "234B": 8420,
+            "234C": 10630,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 210600,
-            "total_interest_and_fee": 19053,
+            "total_interest_and_fee": 19050,
             "final_payable_or_refund": 229650
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 229653,
+          "old_total": 229650,
           "recommended_regime": "new",
-          "savings": 123333,
+          "savings": 123330,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -12229,23 +12444,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 9048,
-            "234C": 11418,
+            "234B": 9050,
+            "234C": 11420,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 226200,
-            "total_interest_and_fee": 20466,
+            "total_interest_and_fee": 20470,
             "final_payable_or_refund": 246670
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 246666,
+          "old_total": 246670,
           "recommended_regime": "new",
-          "savings": 140346,
+          "savings": 140350,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -12422,23 +12637,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 9048,
-            "234C": 11418,
+            "234B": 9050,
+            "234C": 11420,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 226200,
-            "total_interest_and_fee": 20466,
+            "total_interest_and_fee": 20470,
             "final_payable_or_refund": 246670
           }
         },
         "comparison": {
           "new_total": 106320,
-          "old_total": 246666,
+          "old_total": 246670,
           "recommended_regime": "new",
-          "savings": 140346,
+          "savings": 140350,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -12615,23 +12830,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 6052,
-            "234C": 7633,
+            "234B": 6050,
+            "234C": 7630,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 151320,
-            "total_interest_and_fee": 13685,
-            "final_payable_or_refund": 165010
+            "total_interest_and_fee": 13680,
+            "final_payable_or_refund": 165000
           }
         },
         "comparison": {
           "new_total": 0,
-          "old_total": 165005,
+          "old_total": 165000,
           "recommended_regime": "new",
-          "savings": 165005,
+          "savings": 165000,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }
@@ -12743,15 +12958,15 @@
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 7696,
-            "234C": 9712,
+            "234B": 7700,
+            "234C": 9710,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 192400,
-            "total_interest_and_fee": 17408,
+            "total_interest_and_fee": 17410,
             "final_payable_or_refund": 209810
           }
         },
@@ -12822,23 +13037,23 @@
           "warnings": [],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 6676,
-            "234C": 8425,
+            "234B": 6680,
+            "234C": 8430,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
             "net_payable_before_interest": 166920,
-            "total_interest_and_fee": 15101,
-            "final_payable_or_refund": 182020
+            "total_interest_and_fee": 15110,
+            "final_payable_or_refund": 182030
           }
         },
         "comparison": {
-          "new_total": 209808,
-          "old_total": 182021,
+          "new_total": 209810,
+          "old_total": 182030,
           "recommended_regime": "old",
-          "savings": 27787,
+          "savings": 27780,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }

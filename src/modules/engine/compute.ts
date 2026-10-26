@@ -70,7 +70,7 @@ function mulRatio(x: number, num: number, den: number): number {
 }
 
 /** s.288A/288B: nearest ₹10 (= nearest 1,000 paise), half-up. */
-function round10r(p: number): number {
+export function round10r(p: number): number {
   return Math.floor((p + 500) / 1_000) * 1_000;
 }
 

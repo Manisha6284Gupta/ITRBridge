@@ -35,6 +35,12 @@ describe('computeInterest — golden sweep vs itr-wala engine 1.3.0', () => {
         .map((a) => ({ date: a.date ? utc(a.date) : undefined, amount: paise(a.amount) }));
       const selfAssess = ((taxes.self_assessment as Array<{ date?: string; amount: number }>) ?? [])
         .map((a) => ({ date: a.date ? utc(a.date) : undefined, amount: paise(a.amount) }));
+      const specialRateTax = taxes.special_rate_tax === undefined
+        ? undefined
+        : paise(taxes.special_rate_tax as number);
+      const specialRateTaxPaidBy = taxes.special_rate_tax_paid_by
+        ? utc(taxes.special_rate_tax_paid_by as string)
+        : undefined;
       for (const regime of ['new', 'old'] as const) {
         const tax = gl.expected[regime].tax as Record<string, number>;
         const interest = gl.expected[regime].interest_and_fees as Record<string, number>;
@@ -48,6 +54,8 @@ describe('computeInterest — golden sweep vs itr-wala engine 1.3.0', () => {
           age: (inp.age_category === 'senior' ? 60 : inp.age_category === 'super_senior' ? 80 : 18) as 18 | 60 | 80,
           presumptive,
           hasBusinessIncome: business > 0,
+          specialRateTax,
+          specialRateTaxPaidBy,
         });
         expect(r, `${gl.id} ${regime}`).toEqual({
           a234: paise(interest['234A']),
@@ -121,5 +129,76 @@ describe('computeInterest — ported behaviour pins', () => {
 
   it('rejects non-integer money at the boundary', () => {
     expect(() => computeInterest({ ...base, taxDue: 1.5 })).toThrow(/integer/i);
+  });
+});
+
+describe('computeInterest — 234C special-income exception (D43)', () => {
+  const args = {
+    dueDate: utc('2026-07-31'),
+    filingDate: utc('2026-07-28'),
+    taxDue: 20_000_000, // ₹2,00,000
+    tds: 0,
+    age: 18 as const,
+    presumptive: false,
+    hasBusinessIncome: false,
+  };
+
+  it('excludes the special-rate slice when its tax is paid by 31 March', () => {
+    const r = computeInterest({
+      ...args,
+      specialRateTax: 5_000_000, // ₹50,000 of the ₹2,00,000
+      specialRateTaxPaidBy: utc('2026-03-31'),
+    });
+    // Base ₹1,50,000: 15%×3 + 45%×3 + 75%×3 + 100%×1 (months) at 1% = ₹7,575 → ₹7,580.
+    expect(r.c234).toBe(758_000);
+    expect(r.b234).toBe(800_000); // 234B still runs on the full assessed tax
+    expect(r.assumptions.some((a) => a.includes('234C excludes the shortfall attributable to it'))).toBe(true);
+    expect(r.assumptions.some((a) => a.includes('does not model income-timing exceptions'))).toBe(false);
+  });
+
+  it('keeps the full 234C charge when the payment timing is absent', () => {
+    const r = computeInterest({ ...args, specialRateTax: 5_000_000 });
+    expect(r.c234).toBe(1_010_000); // 15/45/75/100% of ₹2,00,000 = ₹10,100
+    expect(r.assumptions.some((a) => a.includes('does not model income-timing exceptions'))).toBe(true);
+  });
+
+  it('keeps the full 234C charge when the tax is paid after FY-end', () => {
+    const r = computeInterest({
+      ...args,
+      specialRateTax: 5_000_000,
+      specialRateTaxPaidBy: utc('2026-04-01'),
+    });
+    expect(r.c234).toBe(1_010_000);
+    expect(r.assumptions.some((a) => a.includes('does not model income-timing exceptions'))).toBe(true);
+  });
+
+  it('rejects non-integer special-rate tax', () => {
+    expect(() => computeInterest({ ...args, specialRateTax: 1.5 })).toThrow(/integer/i);
+  });
+});
+
+describe('computeInterest — ₹10 output rounding (D43)', () => {
+  const base = {
+    dueDate: utc('2026-07-31'),
+    tds: 0,
+    age: 18 as const,
+    presumptive: false,
+    hasBusinessIncome: false,
+  };
+
+  it('rounds 234A half-up: ₹5 → ₹10, ₹4 → ₹0, ₹15 → ₹20', () => {
+    expect(computeInterest({ ...base, taxDue: 10_000, filingDate: utc('2026-12-31') }).a234).toBe(1_000);
+    expect(computeInterest({ ...base, taxDue: 10_000, filingDate: utc('2026-11-30') }).a234).toBe(0);
+    expect(computeInterest({ ...base, taxDue: 30_000, filingDate: utc('2026-12-31') }).a234).toBe(2_000);
+  });
+
+  it('rounds a non-multiple 234B to ₹10', () => {
+    // ₹2,00,200 × 1% × 3 months = ₹6,006 → ₹6,010.
+    expect(computeInterest({ ...base, taxDue: 20_020_000, filingDate: utc('2026-06-15') }).b234).toBe(601_000);
+  });
+
+  it('rounds the summed 234C component once, not each checkpoint', () => {
+    // ₹10,100: 45 + 135 + 225 + 101 = ₹506 → ₹510.
+    expect(computeInterest({ ...base, taxDue: 1_010_000, filingDate: utc('2026-07-28') }).c234).toBe(51_000);
   });
 });
