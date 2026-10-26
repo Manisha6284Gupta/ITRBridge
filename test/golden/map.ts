@@ -2,7 +2,7 @@
 // compute_salary / compute_house_property / compute_other_sources). Task 10
 // owns the production version of this mapping; HP now uses the production
 // core/houseProperty normalizer so the golden sweep pins that code.
-import type { NormalizedIncome } from '../../src/modules/types';
+import type { HousePropertyFrag, NormalizedIncome } from '../../src/modules/types';
 import { normalizeHouseProperty } from '../../src/core/houseProperty';
 
 /** Rules amounts are rupees (golden inputs); ×100 once, at this boundary. */
@@ -12,15 +12,32 @@ function housePropertyNets(
   props: { type?: string; rent_received?: number; municipal_taxes?: number; interest_paid?: number }[],
 ): { old: number; new: number; preClampOld: number } {
   const result = normalizeHouseProperty({
-    properties: props.map((property) => ({
-      type: property.type === 'let_out' ? 'let_out' : 'self_occupied',
-      address: { addrDetail: 'golden', cityOrTownOrDistrict: 'golden', stateCode: '19', countryCode: '91' },
-      owner: 'SE',
-      sharePercent: 100,
-      rentReceived: rupees(property.rent_received ?? 0),
-      municipalTaxes: rupees(property.municipal_taxes ?? 0),
-      interestPaid: rupees(property.interest_paid ?? 0),
-    })),
+    properties: props.map((property) => {
+      const row: HousePropertyFrag['properties'][number] = {
+        type: property.type === 'let_out' ? 'let_out' : 'self_occupied',
+        address: { addrDetail: 'golden', cityOrTownOrDistrict: 'golden', stateCode: '19', countryCode: '91' },
+        owner: 'SE',
+        sharePercent: 100,
+        rentReceived: rupees(property.rent_received ?? 0),
+        municipalTaxes: rupees(property.municipal_taxes ?? 0),
+        interestPaid: rupees(property.interest_paid ?? 0),
+      };
+      // The oracle's self-occupied model assumes the ₹2L purchase/construction
+      // category; the production contract requires that flag explicitly.
+      if (row.type === 'self_occupied' && row.interestPaid > 0) {
+        row.loan = {
+          lenderType: 'B',
+          lenderName: 'golden',
+          accountNo: 'golden',
+          date: '2020-04-01',
+          totalLoan: 0,
+          outstanding: 0,
+          interest: row.interestPaid,
+          qualifiesFor2L: true,
+        };
+      }
+      return row;
+    }),
   });
   return { old: result.old, new: result.new, preClampOld: result.preClampOld };
 }

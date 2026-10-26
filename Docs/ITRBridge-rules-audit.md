@@ -78,7 +78,7 @@ contradicts code or golden; **Not implemented** = no code; **Pending** = not sou
 | CG 112 | 12.5% (on/after 23-Jul-2024) | Section 112; ITD tax table | Verified |
 | VDA | 30%, no deductions/set-off | Section 115BBH | Verified |
 | Winnings | 30% (115BB/115BBJ) | ITD tax table; Notification 46/2026 | Verified |
-| HP 30% / ₹2L / ₹2L | 30% of NAV; self-occupied interest cap; old HP loss set-off ₹2L | ITD HP page; s.24(b); s.71(3A) | Verified rule; **implementation F3** |
+| HP 30% / ₹2L / ₹2L | 30% of NAV; ₹2L aggregate self-occupied interest (₹30k repair/pre-1999); self-occupied NAV nil; old HP loss set-off ₹2L | ITD HP page; s.24(b); s.71(3A) | Verified — Task 19E (D40) |
 | Family pension | 1/3, ₹25k new / ₹15k old | ITR-4 rule #261; ITR-2 rule #215 | Verified |
 | 80CCD(2) | 14% new; 10% old (engine) | ITR-4 #263; ITR-1 #120/#4; ITR-2 #339/#345 | **Partial/Mismatch — F6/F7** |
 | 80CCD(1) | 10% salary / 20% GTI | ITR-1 rules #3; instructions | **Partial — F9** |
@@ -142,7 +142,7 @@ status, not a second source register.
 |---|---|---|---|
 | **F1** | ~~New-regime 87A tests total income including special-rate income and gives marginal relief against slab+special tax.~~ **Fixed 2026-10-26 (Task 19C).** | Finance Bill 2025 memo IV.3/IV.5 and Circular 13/2025: 111A/112/112A/115BB etc. are excluded from 115BAC(1A) for 87A. `new_rebate_special_note` (salary ₹11L + 112A ₹2L) now expects rebate ₹42,500 on slab tax, special tax ₹9,375, cess ₹375 = **₹9,750**; the oracle and engine use s.288A-rounded slab-rate income, and the warning states special-rate income is outside 87A. Golden regenerated; founder freeze pending. | **Task 19C — D38 (fixed)** |
 | **F2** | ~~ITR-1/4 gate rejects two house properties.~~ **Fixed 2026-10-26 (Task 19D).** | ITR-1 FAQ/Notification 45: up to two HP in ITR-1/4 from AY 2026-27. `gates.ts` now disqualifies only `hpCount > 2`; tests pin 2 → ITR-1/4 and 3 → ITR-2. | **Task 19D — D39 (fixed)** |
-| **F3** | HP self-occupied model is per-property, not aggregate; ₹30k branch absent; self-occupied NAV can be non-zero. | s.24(b)/ITD self-occupied page: ₹2L aggregate across two SOPs; ₹30k for repairs/pre-1999/construction >5 years; SOP NAV nil. Code caps each property at ₹2L, computes NAV from `rentReceived` for SOPs. | **Task 19E — D40** |
+| **F3** | ~~HP self-occupied model is per-property, not aggregate; ₹30k branch absent; self-occupied NAV can be non-zero.~~ **Fixed 2026-10-26 (Task 19E).** | s.24(b)/ITD self-occupied page: ₹2L aggregate across two SOPs; ₹30k for repairs/pre-1999/construction >5 years; SOP NAV nil. `core/houseProperty.ts` now refuses SOP rent (`HP_SOP_RENT`) and a missing loan purpose (`HP_LOAN_QUALIFICATION_MISSING`), allocates one aggregate cap in input order, and refuses mixed categories (`HP_LOAN_CATEGORY_MIXED`). | **Task 19E — D40 (fixed)** |
 | **F4** | ~~44ADA gate ignores the cash ≤5% condition.~~ **Fixed 2026-10-26 (Task 19D).** | ITR-4 FAQ: ₹75L only if cash ≤5%, else ₹50L. `gates.ts` now applies ₹75L only when cash ≤5%, else ₹50L; tests pin both sides. | **Task 19D — D39 (fixed)** |
 | **F5** | ~~₹50L gate uses total income including 112A.~~ **Fixed 2026-10-26 (Task 19D).** | ITR-1 page: cap excludes 112A up to ₹1.25L; ITR-4 rule #267 says total income excluding 112A ≤₹50L. `gates.ts` now subtracts positive 112A capped at the ₹1.25L exemption; tests pin the boundary. | **Task 19D — D39 (fixed)** |
 | **F17** | ~~Gate money thresholds are 10× the statutory rupee amounts.~~ **Fixed 2026-10-26 (commit `0d5d4cc`, found during Task 19).** | `GATE_LIMITS.income50L` is now 500,000,000 paise (₹50L); `auditTurnover1Cr` 1,000,000,000 (₹1Cr); `PRESUMPTIVE_CAPS` are ₹3Cr/₹2Cr/₹75L/₹50L. Boundary tests corrected (₹50L exactly vs +1 paisa, ₹1Cr audit, ₹3Cr/₹2Cr 44AD, ₹75L/₹50L 44ADA). | **Fixed — Task 19; F2/F4/F5 fixed by 19D** |
@@ -169,8 +169,9 @@ status, not a second source register.
   use statutory paise values (₹50L/₹1Cr/₹3Cr/₹2Cr/₹75L/₹50L).
 - F18 is a deduction-rule unit test: add a ₹1L stamp-value pass and ₹50L fail; the current test passes only
   because ₹50L also exceeds the wrong ₹45,000 cap.
-- F3/F6/F7/F8/F9/F10/F11/F12 need new tests when their owning tasks land. No current golden covers a
-  government-employer NPS claim, two self-occupied loans, s.16(ii), 80CCD(1) sub-cap or 234F.
+- F6/F7/F8/F9/F10/F11/F12 need new tests when their owning tasks land. No current golden covers a
+  government-employer NPS claim, s.16(ii), 80CCD(1) sub-cap or 234F. F3 is fixed with unit tests for the
+  aggregate self-occupied cap (₹2L and ₹30k), SOP rent, missing loan purpose and mixed categories.
 - The other 64 frozen goldens remain a regression baseline; none is legal proof.
 
 ## G. Audit conclusion
@@ -179,7 +180,7 @@ status, not a second source register.
   deduction caps, 234A/B/C mechanics, due dates) is source-backed.
 - The 87A special-rate issue was a **tax error in a frozen golden**, not a missing citation; Task 19C fixed the
   oracle/engine and regenerated the golden, with founder freeze still pending.
-- The remaining HP/NPS/salary findings can change form selection or tax; each has an owning task in the register.
+- The remaining NPS/salary findings can change form selection or tax; each has an owning task in the register.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
   features added after 2026-10-24.
 

@@ -305,6 +305,12 @@ export interface HousePropertyFrag {
       totalLoan: number;
       outstanding: number;
       interest: number;
+      /**
+       * Self-occupied only: true = purchase/construction loan (₹2L aggregate
+       * cap), false = repair/pre-1999/construction over 5 years (₹30k).
+       * Missing with self-occupied interest > 0 is refused, never defaulted.
+       */
+      qualifiesFor2L?: boolean;
     };
   }>;
 }

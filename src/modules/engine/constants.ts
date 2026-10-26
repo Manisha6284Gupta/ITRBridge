@@ -243,6 +243,7 @@ export const INTEREST_234 = {
 // House property / HRA statutory numbers (Task 14B). Rates are basis points;
 // money is paise. These are AY data, not engine logic.
 export const HP_SELF_OCCUPIED_INTEREST_CAP = 20_000_000; // s.24(b): ₹2,00,000
+export const HP_SELF_OCCUPIED_INTEREST_CAP_30K = 3_000_000; // s.24(b): ₹30,000 repair/pre-1999/over-5-years
 export const HP_LOSS_CLAMP = 20_000_000; // s.71(3A): ₹2,00,000
 export const HP_STANDARD_DEDUCTION_BP = 3_000; // 30% of NAV
 export const HRA_RENT_BASE_BP = 1_000; // 10% of basic+DA

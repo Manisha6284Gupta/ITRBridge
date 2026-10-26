@@ -21,11 +21,14 @@ const buildRow = (
 ): AnyRec => {
   const property = entry.input;
   const interestAllowed = ctx.regime === 'old' ? entry.interestAllowedOld : entry.interestAllowedNew;
+  // A self-occupied property has nil annual value; municipal taxes cannot be
+  // deducted against it and must not break the row's ALV − tax arithmetic.
+  const localTaxes = property.type === 'self_occupied' ? 0 : property.municipalTaxes;
   const rent: AnyRec = {
     AnnualLetableValue: toRupees(property.rentReceived),
     RentNotRealized: 0,
-    LocalTaxes: toRupees(property.municipalTaxes),
-    TotalUnrealizedAndTax: toRupees(property.municipalTaxes),
+    LocalTaxes: toRupees(localTaxes),
+    TotalUnrealizedAndTax: toRupees(localTaxes),
     BalanceALV: toRupees(entry.nav),
     // The utility names the post-tax annual value; in this schema it equals the NAV row.
     AnnualOfPropOwned: toRupees(entry.nav),

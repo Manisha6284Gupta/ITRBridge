@@ -58,6 +58,17 @@ const property = (overrides: Partial<HousePropertyFrag['properties'][number]> = 
   ...overrides,
 });
 
+const sopLoan = (interest: number): NonNullable<HousePropertyFrag['properties'][number]['loan']> => ({
+  lenderType: 'B',
+  lenderName: 'HDFC BANK',
+  accountNo: 'HL123456',
+  date: '2020-04-01',
+  totalLoan: 5_000_000_000,
+  outstanding: 4_000_000_000,
+  interest,
+  qualifiesFor2L: true,
+});
+
 const registry = registerPlugins([houseProperty]);
 
 describe('houseProperty.map — ITR-1 family', () => {
@@ -108,7 +119,7 @@ describe('houseProperty.map — ITR-1 family', () => {
     registry.apply(
       'houseProperty',
       'ITR-1',
-      withHouse({ properties: [property({ type: 'self_occupied', rentReceived: 0, municipalTaxes: 0, interestPaid: 18_000_000 })] }),
+      withHouse({ properties: [property({ type: 'self_occupied', rentReceived: 0, municipalTaxes: 0, interestPaid: 18_000_000, loan: sopLoan(18_000_000) })] }),
       form,
       { regime: 'new' },
     );
@@ -123,12 +134,51 @@ describe('houseProperty.map — ITR-1 family', () => {
     const result = registry.apply(
       'houseProperty',
       'ITR-1',
-      withHouse({ properties: [property({ type: 'self_occupied', rentReceived: 0, municipalTaxes: 0, interestPaid: 25_000_000 })] }),
+      withHouse({ properties: [property({ type: 'self_occupied', rentReceived: 0, municipalTaxes: 0, interestPaid: 25_000_000, loan: sopLoan(25_000_000) })] }),
       form,
       { regime: 'old' },
     );
     expect(form.ITR1_IncomeDeductions.PropertyDetails[0].Rentdetails.IntOnBorwCap).toBe(toRupees(20_000_000));
     expect(result.leftovers.some((entry) => /₹2,00,000/.test(entry))).toBe(true);
+  });
+
+  it('writes nil annual value and no municipal taxes for a self-occupied row', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply(
+      'houseProperty',
+      'ITR-1',
+      withHouse({ properties: [property({ type: 'self_occupied', rentReceived: 0, municipalTaxes: 2_000_000, interestPaid: 0 })] }),
+      form,
+      { regime: 'old' },
+    );
+    const row = form.ITR1_IncomeDeductions.PropertyDetails[0].Rentdetails;
+    expect(row.AnnualLetableValue).toBe(0);
+    expect(row.LocalTaxes).toBe(0);
+    expect(row.BalanceALV).toBe(0);
+  });
+});
+
+describe('houseProperty.map — aggregate self-occupied cap', () => {
+  it('allocates one cap across rows in input order so the rows sum to the allowed total', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'houseProperty',
+      'ITR-2',
+      withHouse({
+        properties: [
+          property({ type: 'self_occupied', rentReceived: 0, municipalTaxes: 0, interestPaid: 15_000_000, loan: sopLoan(15_000_000) }),
+          property({ type: 'self_occupied', rentReceived: 0, municipalTaxes: 0, interestPaid: 10_000_000, loan: sopLoan(10_000_000) }),
+        ],
+      }),
+      form,
+      { regime: 'old' },
+    );
+    const rows = form.ScheduleHP.PropertyDetails;
+    expect(rows.map((row: any) => row.Rentdetails.IntOnBorwCap)).toEqual([
+      toRupees(15_000_000),
+      toRupees(5_000_000),
+    ]);
+    expect(form.ScheduleHP.TotalIncomeChargeableUnHP).toBe(toRupees(-20_000_000));
   });
 });
 
