@@ -82,11 +82,11 @@ contradicts code or golden; **Not implemented** = no code; **Pending** = not sou
 | Family pension | 1/3, ₹25k new / ₹15k old | ITR-4 rule #261; ITR-2 rule #215 | Verified |
 | 80CCD(2) | 14% new; 14% old CG/SG, 10% others; basic+DA required | ITR-4 #263; ITR-1 #120/#4; ITR-2 #339/#345 | Verified — Task 19F (F6/F7/D14) |
 | 80CCD(1) | 10% salary / 20% GTI; inside ₹1.5L 80C aggregate | ITR-1 rules #3; instructions | Verified — Task 19F (F9/D42) |
-| s.16(ii) entertainment | ₹5k or 1/5 of 17(1) salary, CG/SG/PSU old only | ITR-1 rule #57; ITR-4 #36 | Verified — Task 19F (F8/D41) |
+| s.16(ii) entertainment | ₹5k or 1/5 of basic salary, CG/SG/PSU old only | ITR-2/3/4 AY 2026-27 rules; ITR-1 rule #57 | Verified — Task 19F/19H (F8/F19/D41) |
 | HRA worksheet | Least of actual HRA, rent−10% basic+DA, 50/40% | ITD salary/HRA instructions | Verified; commission not in worksheet (F13, D25) |
-| s.89 relief | Transcribed Form 10E amount, after cess, capped | Form 10E manual/FAQ | **Not implemented — Task 19A/D2** |
+| s.89 relief | Transcribed Form 10E amount, after cess, capped | Form 10E manual/FAQ; ITR-1 rules 27/140 | Verified — Task 19A (F16/D2) |
 | 234A/B/C | 1%/month or part; periods/bases | ITD interest page; Rule 119A | Verified; **Partial F12** |
-| 234F | ₹1,000 if TI ≤₹5L, else ₹5,000 | Section 234F; ITD FAQ | Verified rule; **Not implemented — D1** |
+| 234F | ₹1,000 if TI ≤₹5L, else ₹5,000; nil at/below the exemption | Section 234F; ITD FAQ | Verified — fixed in the 2026-10-26 review (F11); 234-I still Task 24 |
 | Due dates | 31-Jul-2026 (non-audit); 31-Aug-2026 (ITR-4/presumptive) | ITR-1/ITR-4 FAQs; returns FAQ | Verified; Task 24 mapping correct |
 
 ## B. Deductions and reliefs
@@ -104,12 +104,12 @@ status, not a second source register.
 | 80DDB | actual, cap ₹40k / ₹1L senior | Verified; tier/resident D36 |
 | 80E | actual education-loan interest, no cap | Verified |
 | 80EE / 80EEA / 80EEB | ₹50k / ₹1.5L / ₹1.5L; windows/stamp/loan caps | Verified — Task 19F fixed the 80EEA stamp-cap units (F18) |
-| 80G | 100/50%, cash >₹2k disallowed, 10% AGI for limited categories | Verified rule; **implementation F10/D32** |
+| 80G | 100/50%, cash >₹2k per donee PAN disallowed, 10% AGI for limited categories | Verified rule; 10% + cash flag implemented (F10); 50% derivation D32/Task 24 |
 | 80GGA | 100%; no business income; cash excluded in v1 | Verified; D34 closed (safe no-overclaim) |
-| 80GGC | 100%, no cash; party name/PAN on ITR-3 | Verified; party fields are form-validation, not plugin-enforced |
+| 80GGC | 100%, no cash; party name/PAN required on every form | Verified; plugin-enforced (ITR-1 rule 329, ITR-3 rule 669) |
 | 80TTA / 80TTB | ₹10k / ₹50k, old only | Verified; resident-only D36 |
 | 80GG | ₹60k cap in rules, no contract/engine field | Not wired; D32 |
-| s.89 | not implemented | Task 19A/D2 |
+| s.89 | transcribed Form 10E relief, after cess, capped | Verified — Task 19A (F16) |
 
 ## C. Interest, fee and dates
 
@@ -154,7 +154,7 @@ status, not a second source register.
 | **F19** | s.16(ii)'s 20% limb used 17(1) salary, which includes allowances. | Act s.16(ii) says “one-fifth of his salary (exclusive of any allowance, benefit or other perquisite)”; ITR-2/3/4 rules say “1/5th of basic salary”. The form now carries `basicSalary`; a claim without it is dropped with a loud leftover. Low impact because the ₹5,000 cap usually binds. | **Task 19H (fixed)** |
 | **F20** | 80CCD(1)'s 10% sub-cap used gross salary, which includes allowances/perquisites. | Act s.80CCD Explanation: salary includes DA but excludes all other allowances and perquisites. The cap now uses `basicPlusDa`; a salary-based claim without it throws `CCD1_BASIC_DA_REQUIRED`. | **Task 19H (fixed)** |
 | **F10** | 80G 10%-AGI fixed 2026-10-26 (Task 20); 100/50 split, cash >₹2k and 80GGC party PAN are not fully enforced. | 80G FAQ Q21-22: the limit is 10% of adjusted GTI (GTI before Chapter VI-A − all Chapter VI-A except 80G − LTCG − 111A STCG). `core/summaries.ts` now refuses limited eligible donations above it (`SUMMARY_LIMIT_EXCEEDED`); detail split/cash/party checks stay Task 22/24 (D32). | **Task 20 — D32 (10%-AGI fixed)** |
-| **F11** | 234F fee is not implemented. | Section 234F: ₹1k/₹5k. The Task 20 interest contract carries only 234A/B/C, so the form writes 0 and the final payable can be understated; Task 24 must gate a late/revised return. | **Task 24 — D1 (open)** |
+| **F11** | 234F fixed 2026-10-26 (oracle-pinned); 234-I still absent. | s.234F: ₹1,000 when total income ≤ ₹5L, else ₹5,000; nil at/below the basic exemption. `computeInterest` now returns `f234` and the form writes it. 234-I needs the 139(5) revised-return section, which is Task 24's input; the form writes 0 until then. | **Task 24 — D1 (234F fixed)** |
 | **F12** | ~~234C special-income exception not modeled; interest ₹10 rounding not applied.~~ **Fixed 2026-10-26 (Task 19G).** | s.234C proviso: no interest on the CG/dividend/winnings shortfall when that tax is paid by the next instalment/31-Mar. `InterestArgs.specialRateTax` + `specialRateTaxPaidBy` remove the slice from the 234C base when paid by FY-end; absent/late timing keeps the loud caveat. Each 234A/234B/234C component is now s.288B-rounded to ₹10, half-up. | **Task 19G — D43 (fixed)** |
 | **F13** | HRA worksheet excludes commission. | HRA salary base includes commission as fixed % of turnover; code uses basic+DA only. Form 16 printed 10(13A) stays authoritative, so this is a worksheet limitation. | D25 |
 | **F14** | Surcharge marginal relief/dividend 15% cap are approximations for mixed special-rate income. | Code emits warnings; official formula requires the actual income mix. The Task 20 form writer uses the net surcharge for both the before/after-marginal pair — utility comparison still needed. | Task 22/24 + utility |
@@ -195,9 +195,9 @@ status, not a second source register.
   deduction caps, 234A/B/C mechanics, due dates) is source-backed.
 - The 87A special-rate issue was a **tax error in a frozen golden**, not a missing citation; Task 19C fixed the
   oracle/engine and regenerated the golden, frozen 2026-10-26.
-- The NPS/salary findings from the 2026-10-24 audit, the 234C/₹10 interest finding, and the 80G 10%-AGI rule
-  are fixed; the remaining open items are 234F, the 80G split/cash/party checks, and the Task 24 wiring, each
-  with an owning task in the register.
+- The NPS/salary findings from the 2026-10-24 audit, the 234C/₹10 interest finding, the 234F fee, and the 80G
+  10%-AGI rule are fixed; the remaining open items are 234-I (needs the 139(5) input), the 80G 50%-split
+  derivation, and the Task 24 wiring, each with an owning task in the register.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
   features added after 2026-10-24.
 
@@ -258,12 +258,24 @@ permits, manifest order, core-only cross-schedule reconciliation). Seven finding
   pre-clamp net when `hpPreClampNet` is supplied, so a let-out loss above the ₹2L s.71(3A) set-off cap is carried
   in full — and tied in summaries; `Part B-TI.LossesOfCurrentYearCarriedFwd` reads that node, not the all-years
   total.
+- **s.234F.** `computeInterest` now applies the oracle's fee rule (nil at/below the basic exemption, ₹1,000 up to
+  ₹5L, else ₹5,000) and the form writes it into the interest block and the totals; the golden sweep pins every
+  case. 234-I still needs the revised-return section (Task 24).
+- **80G/80GGC.** Schedule 80G flags cash donations above ₹2,000 per donee PAN; 80GGC now requires the political
+  party name and PAN on every form (ITR-1 rule 329, ITR-3 rule 669), not just ITR-3. The 50% deduction
+  derivation and the aggregate-claim ownership stay Task 24 (D32).
 
-Still open from the same review: `parseForm16` has no basic-salary producer (19H's s.16(ii) path only fires on a
-manually supplied `basicSalary`), `DEDUCTION_LOAN_LIMITS` still stores form-grid rupees in a constants file whose
-header declares paise (the F18/D44 unit mix), and the 80G split/cash/party checks remain Task 22/24. Minors
-recorded in the review: hardcoded 80G `/10`, duplicated cap labels, a stale HP warning, two stale rows in this
-doc's rule table, and the populated-golden bootstrap write.
+Net-tax form arithmetic (D29): the written fields follow the published ITR-1 rules 25/26/27/140 exactly — Tax
+after Rebate = Tax − 87A rebate, Total Tax & Cess = that + cess, Total Tax/Fees/Interest = Total Tax & Cess +
+234A/B/C + 234F + 234-I − 89 relief, and Balance after Relief + interest = the same total. s.288B rounds the
+amount payable; it does not change those field identities. The utility comparison remains Task 23/24.
+
+Still open from the same review: `parseForm16` has no basic-salary producer — verified against both bundled
+fixtures (`traces_partb_sample.pdf`, `cleartax_sample.pdf`), neither of which prints a basic-salary line, so a
+parser would guess; Task 24 must collect `basicSalary` at confirmation. The 80G 50%-split derivation and the
+aggregate-claim ownership remain Task 24 (D32); `DEDUCTION_LOAN_LIMITS` is renamed to `…Rupees` so the unit is
+explicit. The remaining minors are the hardcoded 80G `/10`, duplicated cap labels, a stale HP warning, two stale
+rows in this doc's rule table, and the populated-golden bootstrap write.
 
 ## Governance
 

@@ -35,30 +35,30 @@ AY 2026-27 is governed by the **Income-tax Act, 1961**; the Income-tax Act 2025 
 | 80EE | ₹50k; loan sanctioned 1-Apr-2016..31-Mar-2017; loan ≤₹35L | ITD AY 2026-27 page; AY 2026-27 ITR-4 validation rules #276. |
 | 80EEA | ₹1.5L; loan 1-Apr-2019..31-Mar-2022; stamp value ≤₹45L; not with 80EE | ITD AY 2026-27 page; AY 2026-27 ITR-4 validation rules #278-279; #123 exclusivity. |
 | 80EEB | ₹1.5L; electric-vehicle loan 1-Apr-2019..31-Mar-2023 | ITD AY 2026-27 page; AY 2026-27 validation rules. |
-| 80GGC | 100%, no cash | ITD AY 2026-27 page: no deduction if any contribution is cash. |
+| 80GGC | 100%, no cash; political party name + PAN required | ITD AY 2026-27 page; AY 2026-27 ITR-1 rule 329 and ITR-3 rule 669. The plugin refuses rows without the party name/PAN and excludes cash. |
 | 80GGA | 100%; no deduction if GTI includes business/profession income; cash >₹2,000 disallowed (donations on/after 1-Jun-2020) | ITD AY 2026-27 page; AY 2026-27 ITR-1 validation rule #143. v1 excludes **all** cash (safe, no over-claim), pending D34. |
-| 80G | 100%/50%, with/without qualifying limit; cash >₹2,000 disallowed; limited categories capped at 10% of adjusted GTI | ITD 80G FAQs + AY 2026-27 page. The 10% limit is implemented in `core/summaries.ts` (Task 20); 100/50 split + cash >₹2,000 + 80GGC party PAN remain Task 22/24 (D32). |
+| 80G | 100%/50%, with/without qualifying limit; cash >₹2,000 per donee PAN disallowed; limited categories capped at 10% of adjusted GTI | ITD 80G FAQs + AY 2026-27 page; ITR-1 rule 327. 10% limit in `core/summaries.ts` (Task 20); cash >₹2,000 flagged per donee PAN; the 50% deduction derivation and the aggregate-claim ownership remain Task 24 (D32). |
 | 80TTA / 80TTB | ₹10k savings / ₹50k senior deposits | ITD AY 2026-27 page; old-regime only. |
 | Old-regime-only | All above except 80CCD(2) | CBDT validation rules explicitly say "Old Tax Regime" for these sections; new regime warns/skips. |
-| s.89 relief | **Not implemented** | Form 10E is mandatory for s.89 relief: ITD Form 10E manual/FAQ. Oracle supports `relief_89` as an input but the plan deliberately excluded it from the golden sweep. **Task 19A (explicit — plan amended 2026-10-23).** |
+| s.89 relief | Form 10E relief transcribed, netted after cess, capped at pre-relief tax | ITD Form 10E manual/FAQ; ITR-1 rules 27/140. **Implemented in Task 19A**; the form writer landed in Task 20. |
 
 ## Open proof / policy notes
 
-- **80CCD(2) old regime**: 14% of salary for Central/State Government employers, 10% for other employers
-  (CBDT ITR-1 rules #120/#4; ITR-2 #339/#345; ITR-4 #47). The engine currently uses 10% for every old-regime
-  employer — under-deduction for government employees. **D42; Task 19F.**
-- **80CCD(1)**: 10% of salary (20% of GTI where no salary) in addition to the ₹1.5L 80C/80CCC/80CCD(1)
-  aggregate (CBDT ITR-1 rule #3). The engine folds it into the 80C bucket and does not apply the sub-cap;
-  Form 16 amounts are pre-capped, manual aggregates are not. **D42; Task 19F.**
-- **80EEA stamp cap**: statutory ceiling is ₹45 lakh; the current rules call `toRupees` on a rupee value,
-  making the effective ceiling ₹45,000. **D44; Task 19F.**
+- **80CCD(2) old regime**: 14% of basic+DA when `employerNpsGovernment === true`, 10% otherwise, and an
+  unknown employer category falls back to 10% with a loud warning (CBDT ITR-1 rules #120/#4; ITR-2 #339/#345;
+  ITR-4 #47). **Fixed in Task 19F.**
+- **80CCD(1)**: 10% of basic+DA (20% of GTI where there is no salary) inside the ₹1.5L 80C/80CCC/80CCD(1)
+  aggregate (CBDT ITR-1 rule #3). A salary-based claim without basic+DA throws `CCD1_BASIC_DA_REQUIRED`; the
+  engine's allowed amount is the single owner and is written by the form. **Fixed in Tasks 19F/19H + review.**
+- **80EEA stamp cap**: the ceiling is form-grid rupees (₹45 lakh); constants now carry the `…Rupees` suffix so
+  the unit cannot be divided twice. **Fixed in Task 19F; unit rename in the review.**
 - **80G 10%-AGI**: implemented in `core/summaries.ts` (Task 20) as 10% of adjusted gross total income for the
-  two limited schedules (ITD 80G FAQ Q21-22); e2e remains Task 24. 100/50 split and cash/party checks remain
-  open (D32).
+  two limited schedules (ITD 80G FAQ Q21-22); the schedule flags cash above ₹2,000 per donee PAN. e2e, the
+  50% deduction derivation and the aggregate-claim ownership remain Task 24 (D32).
 - **80GGA cash**: official AY 2026-27 help says >₹2,000 (post-1-Jun-2020); older Act text/instructions use
   ₹10,000. v1 excludes all cash, which cannot over-claim. D34 tracks the exact threshold if later supported.
-- **s.89**: Form 10E is mandatory; the oracle already accepts `relief_89`, but the contract has no field and no
-  task owns it. A new task is required (recommended before Task 20 final-payable).
+- **s.89**: Form 10E is mandatory; the contract carries `relief89`, the engine nets it after cess and caps it at
+  the pre-relief tax, and the form writes `Section89`/`TaxRelief`. **Fixed in Task 19A, written in Task 20.**
 - **Residence**: 80DD/80U/80DDB are resident-only; the contract has no residency input (pre-existing, D36).
 - The oracle remains the source of computed expected values; this file is the legal/eligibility evidence for
   our local oracle patches. If a rule cannot be sourced here, it must not ship.
