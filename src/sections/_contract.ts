@@ -23,8 +23,11 @@ export interface PluginContext {
   /** Loss facts already fed to the engine; cross-schedule writers may consume them. */
   loss?: LossFrag;
   engine?: {
-    hpLossSetOff?: { old: number; new: number };
-    hpLossSetOffByHead?: { old: HpLossSetOffByHead; new: HpLossSetOffByHead };
+    /** BF HP loss absorbed against current-year HP income (Schedule BFLA). */
+    hpBfLossSetOff?: { old: number; new: number };
+    /** Current-year HP loss set off (Schedule CYLA total + per-head split). */
+    hpCurLossSetOff?: { old: number; new: number };
+    hpCurLossSetOffByHead?: { old: HpLossSetOffByHead; new: HpLossSetOffByHead };
   };
 }
 

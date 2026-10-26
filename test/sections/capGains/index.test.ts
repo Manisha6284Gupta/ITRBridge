@@ -132,27 +132,6 @@ describe('capGains.map — ITR-1/4 aggregate', () => {
     expect(form.LTCG112A.LongCap112A).toBe(toRupees(499_000));
   });
 
-  it('writes the 112A grandfathering fields when FMV is supplied', () => {
-    const form = formRoot(itr2Schema, 'ITR-2');
-    registry.apply(
-      'capGains',
-      'ITR-2',
-      withRows(
-        [{ ...lt1, qty: '1', buyDate: '2017-01-01', buy_value: '100.00', sell_value: '200.00', fmv31Jan2018: '150.00' }],
-        { stcg111a: 0, ltcg112a: 4_000, ltcg112: 0 },
-      ),
-      form,
-      { regime: 'old' },
-    );
-    expect(form.Schedule112A.Schedule112ADtls[0]).toMatchObject({
-      CostAcqWithoutIndx: 100,
-      AcquisitionCost: 150,
-      FairMktValuePerShareunit: 150,
-      TotFairMktValueCapAst: 150,
-      Balance: 40,
-    });
-  });
-
   it('refuses a pre-2018 112A row in the ITR-1/4 aggregate path', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     expect(() =>
@@ -250,7 +229,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       TotSaleValue: toRupees(3_500_000),
       CostAcqWithoutIndx: toRupees(2_800_000),
       AcquisitionCost: 28_000,
-      LTCGBeforelowerB1B2: toRupees(700_000),
+      LTCGBeforelowerB1B2: 0,
       FairMktValuePerShareunit: 0,
       TotFairMktValueCapAst: 0,
       ExpExclCnctTransfer: 25,
@@ -260,7 +239,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     expect(s112a.SaleValue112A).toBe(toRupees(3_500_000));
     expect(s112a.CostAcqWithoutIndx112A).toBe(toRupees(2_800_000));
     expect(s112a.AcquisitionCost112A).toBe(toRupees(2_800_000));
-    expect(s112a.LTCGBeforelowerB1B2112A).toBe(toRupees(700_000));
+    expect(s112a.LTCGBeforelowerB1B2112A).toBe(0);
     expect(s112a.FairMktValueCapAst112A).toBe(0);
     expect(s112a.ExpExclCnctTransfer112A).toBe(toRupees(2_500));
     expect(s112a.Deductions112A).toBe(0);
@@ -268,6 +247,92 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     expect(s112a.TotalBalance112A).toBe(toRupees(697_500));
 
     expect(form.ScheduleVDA.ScheduleVDADtls).toEqual([]);
+  });
+
+  it('writes the official 112A grandfathering columns for a pre-2018 row', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'capGains',
+      'ITR-2',
+      withRows(
+        [{ ...lt1, qty: '1', buyDate: '2017-01-01', buy_value: '100.00', sell_value: '200.00', fmv31Jan2018: '150.00' }],
+        { stcg111a: 0, ltcg112a: 4_000, ltcg112: 0 },
+      ),
+      form,
+      { regime: 'old' },
+    );
+    // Official columns: 7 CostAcqWithoutIndx = higher of (8 AcquisitionCost, 9 lower of 6 & 11);
+    // 8 = actual cost; 9 = lower of sale (₹200) and total FMV (₹150); 13 = 7 + 12; 14 = 6 − 13.
+    expect(form.Schedule112A.Schedule112ADtls[0]).toMatchObject({
+      ShareOnOrBefore: 'BE',
+      TotSaleValue: 200,
+      CostAcqWithoutIndx: 150,
+      AcquisitionCost: 100,
+      LTCGBeforelowerB1B2: 150,
+      FairMktValuePerShareunit: 150,
+      TotFairMktValueCapAst: 150,
+      ExpExclCnctTransfer: 10,
+      TotalDeductions: 160,
+      Balance: 40,
+    });
+    const s112a = form.Schedule112A;
+    expect(s112a.CostAcqWithoutIndx112A).toBe(150);
+    expect(s112a.AcquisitionCost112A).toBe(100);
+    expect(s112a.LTCGBeforelowerB1B2112A).toBe(150);
+    expect(s112a.FairMktValueCapAst112A).toBe(150);
+    expect(s112a.Balance112A).toBe(40);
+  });
+
+  it('splits the same ISIN bought before and after 31-Jan-2018 into BE and AE rows', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const be = {
+      ...lt1, qty: '1', buyDate: '2017-01-01', buy_value: '100.00', sell_value: '200.00', fmv31Jan2018: '150.00',
+    };
+    const ae = { ...lt1, qty: '1', buyDate: '2020-01-01', buy_value: '100.00', sell_value: '200.00' };
+    registry.apply(
+      'capGains',
+      'ITR-2',
+      withRows([be, ae], { stcg111a: 0, ltcg112a: 13_000, ltcg112: 0 }),
+      form,
+      { regime: 'old' },
+    );
+    const details = form.Schedule112A.Schedule112ADtls;
+    expect(details).toHaveLength(2);
+    expect(details.map((row: any) => row.ShareOnOrBefore)).toEqual(['BE', 'AE']);
+    expect(details[1]).toMatchObject({
+      CostAcqWithoutIndx: 100,
+      AcquisitionCost: 100,
+      LTCGBeforelowerB1B2: 0,
+      TotFairMktValueCapAst: 0,
+    });
+  });
+
+  it('carries a four-decimal 31-Jan-2018 FMV into the 112A total without rounding the unit price', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const fmvRow = {
+      ...lt1,
+      qty: '10000',
+      buyDate: '2017-01-01',
+      buy_value: '500000.00',
+      sell_value: '2000000.00',
+      brokerage: '0.00',
+      taxes: '0.00',
+      fmv31Jan2018: '123.4567',
+    };
+    registry.apply(
+      'capGains',
+      'ITR-2',
+      withRows([fmvRow], { stcg111a: 0, ltcg112a: 76_543_300, ltcg112: 0 }),
+      form,
+      { regime: 'old' },
+    );
+    expect(form.Schedule112A.Schedule112ADtls[0]).toMatchObject({
+      FairMktValuePerShareunit: 123.4567,
+      TotFairMktValueCapAst: 1_234_567,
+      CostAcqWithoutIndx: 1_234_567,
+      AcquisitionCost: 5_00_000,
+    });
+    expect(form.Schedule112A.FairMktValueCapAst112A).toBe(1_234_567);
   });
 
   it('derives Schedule 112A totals from the written rupee rows', () => {
@@ -303,7 +368,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     expect(form.Schedule112A.Schedule112ADtls[0].NumSharesUnits).toBe(10.5);
   });
 
-  it('derives Table F from BFLA/HP set-off instead of gross CG', () => {
+  it('derives Table F from BFLA set-off instead of gross CG', () => {
     const form = formRoot(itr2Schema, 'ITR-2');
     registry.apply(
       'capGains',
@@ -313,16 +378,58 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       {
         regime: 'old',
         loss: { cylaBuckets: [], bfla: [{ head: 'STCG20Per', amount: 50_000 }], cfl: [] },
-        engine: {
-          hpLossSetOffByHead: {
-            old: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
-            new: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
-          },
-        },
       },
     );
     expect(form.ScheduleCGFor23.AccruOrRecOfCG.ShortTermUnder20Per.DateRange.Upto15Of6).toBe(495);
     expect(form.ScheduleCGFor23.ShortTermCapGainFor23.TotalSTCG).toBe(995);
+  });
+
+  it('reduces Table F by the current-year HP loss set off against capital gains', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'capGains',
+      'ITR-2',
+      withRows([st], { stcg111a: 99_500, ltcg112a: 0, ltcg112: 0 }),
+      form,
+      {
+        regime: 'old',
+        engine: {
+          hpCurLossSetOff: { old: 30_000, new: 0 },
+          hpCurLossSetOffByHead: {
+            old: { salary: 0, business: 0, stcgSlab: 0, otherSources: 0, stcg111a: 30_000, ltcg112a: 0, ltcg112: 0 },
+            new: { salary: 0, business: 0, stcgSlab: 0, otherSources: 0, stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+          },
+        },
+      },
+    );
+    expect(form.ScheduleCGFor23.AccruOrRecOfCG.ShortTermUnder20Per.DateRange.Upto15Of6).toBe(695);
+  });
+
+  it('keeps Table F quarter totals on the same rupee grid as the schedule total', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const a = row({
+      symbol: 'A', isin: 'INE000A01001', qty: '1',
+      buy_value: '0.00', sell_value: '100.40', brokerage: '0.00', taxes: '0.00',
+      buyDate: '2025-01-01', sellDate: '2025-06-01',
+    });
+    const b = row({
+      symbol: 'B', isin: 'INE000B01002', qty: '1',
+      buy_value: '0.00', sell_value: '100.40', brokerage: '0.00', taxes: '0.00',
+      buyDate: '2025-07-01', sellDate: '2025-08-01',
+    });
+    registry.apply(
+      'capGains',
+      'ITR-2',
+      withRows([a, b], { stcg111a: 20_080, ltcg112a: 0, ltcg112: 0 }),
+      form,
+      { regime: 'old' },
+    );
+    const range = form.ScheduleCGFor23.AccruOrRecOfCG.ShortTermUnder20Per.DateRange;
+    expect(range.Upto15Of6).toBe(100);
+    expect(range.Upto15Of9).toBe(101);
+    expect(range.Upto15Of6 + range.Upto15Of9).toBe(
+      form.ScheduleCGFor23.ShortTermCapGainFor23.TotalSTCG,
+    );
   });
 
   it('refuses a mixed gain/loss row set instead of writing a contradictory schedule', () => {
@@ -362,7 +469,7 @@ describe('capGains.map — ITR-2/3 schedules', () => {
       form,
       { regime: 'old' },
     );
-    expect(form.Schedule112A.Schedule112ADtls[0].LTCGBeforelower6and11).toBe(toRupees(500_000));
+    expect(form.Schedule112A.Schedule112ADtls[0].LTCGBeforelower6and11).toBe(0);
     expect(form.Schedule112A.TotalBalance112A).toBeUndefined();
   });
 

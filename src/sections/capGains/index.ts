@@ -3,6 +3,7 @@
 // form fields only; the tax buckets remain Task 6's computeCG math.
 import type { BrokerRow, CGRow, SectionTotals } from '../../modules/types';
 import { CG } from '../../modules/engine/constants';
+import { tableFSetOff } from '../../core/tableF';
 import { toPaise, toRupees } from '../../modules/money/money';
 import type { SectionPlugin } from '../_contract';
 import { classifyCG } from './classifyCG';
@@ -64,6 +65,8 @@ const quarter = (sellDate: string): (typeof CG.QUARTERS_AY26)[number] => {
 interface Group112A {
   isin: string;
   symbol: string;
+  /** Acquired on/before 31-Jan-2018 (grandfathered; the form's BE flag). */
+  before: boolean;
   /** Units × 10,000; keeps fractional quantities exact until the form boundary. */
   qtyScaled: number;
   sale: number;
@@ -71,40 +74,41 @@ interface Group112A {
   actualCost: number;
   fmvTotal: number;
   expenses: number;
-  gainBeforeLower: number;
   balance: number;
 }
 
+// One form row per ISIN AND acquisition period: the BE/AE flag and the FMV
+// columns cannot represent a mixed lot in a single row.
 function group112A(rows: CGRow[]): Group112A[] {
   const groups = new Map<string, Group112A>();
+  const names = new Map<string, string>();
   for (const row of rows.filter((entry) => entry.kind === '112a')) {
     const isin = requireString(row.isin, `${row.symbol ?? '112A'} ISIN`);
     const symbol = requireString(row.symbol, `${isin} share/unit name`);
-    if (
-      row.buyDate
-      && row.buyDate <= CG.LTCG112A_GRANDFATHER_CUTOFF
-      && row.fmv31Jan2018 === undefined
-    ) {
+    const before = row.buyDate !== undefined && row.buyDate <= CG.LTCG112A_GRANDFATHER_CUTOFF;
+    if (before && row.fmv31Jan2018 === undefined) {
       throw new CapGainsError('CG_112A_GRANDFATHER_MISSING',
         `capGains: ${isin} was acquired on/before ${CG.LTCG112A_GRANDFATHER_CUTOFF}; ` +
           '31-Jan-2018 FMV is required for the 112A grandfathering fields - supply it, never invent it.',
       );
     }
     const qtyScaled = requireQtyScaled(row.qty, `${isin}`);
-    const current = groups.get(isin);
-    if (current && current.symbol !== symbol) {
-      throw new CapGainsError('CG_ISIN_NAME_CONFLICT', `capGains: ISIN ${isin} appears with two names (${current.symbol}, ${symbol}).`);
+    const known = names.get(isin);
+    if (known !== undefined && known !== symbol) {
+      throw new CapGainsError('CG_ISIN_NAME_CONFLICT', `capGains: ISIN ${isin} appears with two names (${known}, ${symbol}).`);
     }
-    const next = current ?? {
+    names.set(isin, symbol);
+    const key = `${isin}|${before ? 'BE' : 'AE'}`;
+    const next = groups.get(key) ?? {
       isin,
       symbol,
+      before,
       qtyScaled: 0,
       sale: 0,
       cost: 0,
       actualCost: 0,
       fmvTotal: 0,
       expenses: 0,
-      gainBeforeLower: 0,
       balance: 0,
     };
     next.qtyScaled += qtyScaled;
@@ -113,9 +117,8 @@ function group112A(rows: CGRow[]): Group112A[] {
     next.actualCost += row.actualCost ?? row.cost;
     next.fmvTotal += row.fmvTotal ?? 0;
     next.expenses += row.expenses;
-    next.gainBeforeLower += Math.max(0, row.sale - row.cost);
     next.balance += net(row);
-    groups.set(isin, next);
+    groups.set(key, next);
   }
   return [...groups.values()];
 }
@@ -148,26 +151,44 @@ function writeAggregate(form: AnyRec, rows: CGRow[]): void {
   form.LTCG112A.LongCap112A = form.LTCG112A.TotSaleCnsdrn - form.LTCG112A.TotCstAcqisn;
 }
 
+const QUARTER_KEYS = ['Upto15Of6', 'Upto15Of9', 'Up16Of9To15Of12', 'Up16Of12To15Of3', 'Up16Of3To31Of3'] as const;
 
-  const applyQuarterSetOff = (range: AnyRec, amount: number): void => {
-    if (amount <= 0) return;
-    let remaining = amount;
-    for (const key of ['Upto15Of6', 'Upto15Of9', 'Up16Of9To15Of12', 'Up16Of12To15Of3', 'Up16Of3To31Of3']) {
-      if (remaining <= 0) break;
-      const available = range[key] ?? 0;
-      const take = Math.min(remaining, available);
-      range[key] = available - take;
-      remaining -= take;
-    }
-    if (remaining > 0) {
-      throw new CapGainsError(
-        'CG_INVALID',
-        `Table F set-off ${remaining} exceeds the written quarterly gain; the schedule cannot be negative.`,
-      );
-    }
-  };
+/** Consume the set-off from the earliest quarters, in paise; a negative schedule is a loud refusal. */
+const applyQuarterSetOffPaise = (buckets: number[], amount: number): void => {
+  let remaining = amount;
+  for (let index = 0; index < buckets.length; index += 1) {
+    if (remaining <= 0) return;
+    const take = Math.min(remaining, buckets[index]);
+    buckets[index] -= take;
+    remaining -= take;
+  }
+  if (remaining > 0) {
+    throw new CapGainsError(
+      'CG_INVALID',
+      `Table F set-off ${remaining} exceeds the quarterly gain; the schedule cannot be negative.`,
+    );
+  }
+};
 
-function writeSchedules(form: AnyRec, rows: CGRow[], formName: 'ITR-2' | 'ITR-3'): void {
+/** Round on the running total so the quarters always sum to the schedule total (no ₹1 drift). */
+const writeQuarters = (range: AnyRec, buckets: number[]): void => {
+  let cumulative = 0;
+  let written = 0;
+  buckets.forEach((amount, index) => {
+    cumulative += amount;
+    const rounded = toRupees(cumulative);
+    const value = rounded - written;
+    if (value !== 0) range[QUARTER_KEYS[index]] = value;
+    written = rounded;
+  });
+};
+
+function writeSchedules(
+  form: AnyRec,
+  rows: CGRow[],
+  formName: 'ITR-2' | 'ITR-3',
+  setOff: { stcg20: number; ltcg12_5: number },
+): void {
   const stcg = rows.filter((row) => row.kind === '111a');
   const ltcg112a = rows.filter((row) => row.kind === '112a');
   const ltcg112 = rows.filter((row) => row.kind === '112');
@@ -232,25 +253,29 @@ function writeSchedules(form: AnyRec, rows: CGRow[], formName: 'ITR-2' | 'ITR-3'
   cg.SumOfCGIncm = stcgRupees + ltcg112aRupees + ltcg112RupeeBalance;
   cg.TotScheduleCGFor23 = cg.SumOfCGIncm;
 
+  // Official Schedule 112A columns: 7 CostAcqWithoutIndx = higher of (8, 9);
+  // 8 AcquisitionCost = actual cost; 9 = lower of sale (6) and total FMV (11)
+  // for BE rows; 13 TotalDeductions = 7 + 12; 14 Balance = 6 − 13.
   const details = groups.map((group) => {
-    const cost = toRupees(group.cost);
+    const deemedCost = toRupees(group.cost);
     const actualCost = toRupees(group.actualCost);
     const expenses = toRupees(group.expenses);
     const sale = toRupees(group.sale);
-    const totalDeductions = cost + expenses;
+    const lowerOfSaleAndFmv = group.before ? toRupees(Math.min(group.sale, group.fmvTotal)) : 0;
+    const totalDeductions = deemedCost + expenses;
     return {
-      ShareOnOrBefore: 'AE',
+      ShareOnOrBefore: group.before ? 'BE' : 'AE',
       ISINCode: group.isin,
       ShareUnitName: group.symbol,
       NumSharesUnits: group.qtyScaled / QTY_SCALE,
       // Price per unit, not a paise amount: keep four decimals for the schema.
       SalePricePerShareUnit: Math.round((group.sale * 100 * QTY_SCALE) / group.qtyScaled) / 10_000,
       TotSaleValue: sale,
-      CostAcqWithoutIndx: actualCost,
-      AcquisitionCost: cost,
+      CostAcqWithoutIndx: deemedCost,
+      AcquisitionCost: actualCost,
       ...(formName === 'ITR-2'
-        ? { LTCGBeforelowerB1B2: toRupees(group.gainBeforeLower) }
-        : { LTCGBeforelower6and11: toRupees(group.gainBeforeLower) }),
+        ? { LTCGBeforelowerB1B2: lowerOfSaleAndFmv }
+        : { LTCGBeforelower6and11: lowerOfSaleAndFmv }),
       FairMktValuePerShareunit: group.fmvTotal === 0
         ? 0
         : Math.round((group.fmvTotal * 100 * QTY_SCALE) / group.qtyScaled) / 10_000,
@@ -265,26 +290,30 @@ function writeSchedules(form: AnyRec, rows: CGRow[], formName: 'ITR-2' | 'ITR-3'
   schedule112A.SaleValue112A = details.reduce((total, row) => total + row.TotSaleValue, 0);
   schedule112A.CostAcqWithoutIndx112A = details.reduce((total, row) => total + row.CostAcqWithoutIndx, 0);
   schedule112A.AcquisitionCost112A = details.reduce((total, row) => total + row.AcquisitionCost, 0);
-  schedule112A.LTCGBeforelowerB1B2112A = groups.reduce((total, group) => total + toRupees(group.gainBeforeLower), 0);
-  schedule112A.FairMktValueCapAst112A = 0;
+  // Same written value as the detail rows; the ITR-2/3 field name differs, so
+  // the total is accumulated alongside the row build instead of re-read.
+  schedule112A.LTCGBeforelowerB1B2112A = groups.reduce((total, group) =>
+    total + (group.before ? toRupees(Math.min(group.sale, group.fmvTotal)) : 0), 0);
+  schedule112A.FairMktValueCapAst112A = details.reduce((total, row) => total + row.TotFairMktValueCapAst, 0);
   schedule112A.ExpExclCnctTransfer112A = details.reduce((total, row) => total + row.ExpExclCnctTransfer, 0);
   schedule112A.Deductions112A = 0;
   const balance112A = details.reduce((total, row) => total + row.Balance, 0);
   schedule112A.Balance112A = balance112A;
   if (formName === 'ITR-2') schedule112A.TotalBalance112A = balance112A;
 
-  const quarterPaise = new Map<string, number>();
+  // Table F: quarter buckets in paise, then the core-owned set-off, then one
+  // cumulative rounding pass so the quarters tie to the schedule total.
+  const stcgBuckets = [0, 0, 0, 0, 0];
+  const ltcgBuckets = [0, 0, 0, 0, 0];
   for (const row of rows) {
     const q = quarter(requireString(row.sellDate, `${row.symbol ?? row.kind} sell`));
-    const bucket = row.kind === '111a' ? 'ShortTermUnder20Per' : 'LongTermUnder12_5Per';
-    const key = `${bucket}:${q.key}`;
-    quarterPaise.set(key, (quarterPaise.get(key) ?? 0) + net(row));
+    const index = QUARTER_KEYS.indexOf(q.key as (typeof QUARTER_KEYS)[number]);
+    (row.kind === '111a' ? stcgBuckets : ltcgBuckets)[index] += net(row);
   }
-  for (const [key, amount] of quarterPaise) {
-    const [bucket, quarterKey] = key.split(':');
-    const range = cg.AccruOrRecOfCG[bucket].DateRange;
-    range[quarterKey] = toRupees(amount);
-  }
+  applyQuarterSetOffPaise(stcgBuckets, setOff.stcg20);
+  applyQuarterSetOffPaise(ltcgBuckets, setOff.ltcg12_5);
+  writeQuarters(cg.AccruOrRecOfCG.ShortTermUnder20Per.DateRange, stcgBuckets);
+  writeQuarters(cg.AccruOrRecOfCG.LongTermUnder12_5Per.DateRange, ltcgBuckets);
 }
 
 export const capGains: SectionPlugin = {
@@ -366,16 +395,10 @@ export const capGains: SectionPlugin = {
       writeAggregate(target, rows);
       sectionTotals.grossThisSection = target.LTCG112A.LongCap112A * 100;
     } else {
-      writeSchedules(target, rows, form);
-      const hpByHead = ctx.engine?.hpLossSetOffByHead?.[ctx.regime];
-      const bfla = ctx.loss?.bfla ?? [];
-      const bflaTotal = (head: string): number =>
-        bfla.filter((row) => row.head === head).reduce((sum, row) => sum + row.amount, 0);
-      const stcgSetOff = bflaTotal('STCG20Per') + (hpByHead?.stcg111a ?? 0);
-      const ltcgSetOff = bflaTotal('LTCG12_5Per')
-        + (hpByHead?.ltcg112a ?? 0) + (hpByHead?.ltcg112 ?? 0);
-      applyQuarterSetOff(target.ScheduleCGFor23.AccruOrRecOfCG.ShortTermUnder20Per.DateRange, toRupees(stcgSetOff));
-      applyQuarterSetOff(target.ScheduleCGFor23.AccruOrRecOfCG.LongTermUnder12_5Per.DateRange, toRupees(ltcgSetOff));
+      // Cross-schedule set-off amounts are core-owned (src/core/tableF.ts);
+      // this plugin only applies them to its own quarter fields.
+      const setOff = tableFSetOff(ctx.loss, ctx.engine?.hpCurLossSetOffByHead?.[ctx.regime]);
+      writeSchedules(target, rows, form, setOff);
       sectionTotals.grossThisSection = target.ScheduleCGFor23.SumOfCGIncm * 100;
     }
     return { sectionTotals, leftovers };

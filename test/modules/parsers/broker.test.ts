@@ -204,6 +204,28 @@ describe('ISIN/date extension on the flat shape', () => {
     expect(rows[0].assetClass).toBe('UNLISTED_SHARES');
   });
 
+  it('keeps a four-decimal FMV column exact instead of rounding to paise', () => {
+    const workbook = inMemoryWorkbook(
+      [
+        'Symbol',
+        'Segment',
+        'Quantity',
+        'Buy Value',
+        'Sell Value',
+        'Brokerage',
+        'Taxes and Charges',
+        'FMV 31 Jan 2018',
+        'Realised P&L',
+      ],
+      [['INFY', 'EQ', '12', '18420.00', '20160.00', '61.20', '28.43', '123.4567', '1650.37']],
+    );
+    const table = tableFromWorkbook(workbook).table;
+    const rows = normalizeBroker(table, zerodha, {
+      columns: { ...zerodha.columns, 'FMV 31 Jan 2018': 'fmv_31_jan_2018' },
+    });
+    expect(rows[0].fmv31Jan2018).toBe('123.4567');
+  });
+
   it('leaves a blank STT cell undefined instead of treating it as zero', () => {
     const workbook = inMemoryWorkbook(
       [

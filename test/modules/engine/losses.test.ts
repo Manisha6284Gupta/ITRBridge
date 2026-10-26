@@ -184,7 +184,33 @@ describe('applyLossSetOff', () => {
       cfl: [],
     };
     const result = computeBothRegimes(income, { age: 18, loss, form: 'ITR-2' });
-    expect(result.hpLossSetOff).toEqual({ old: 0, new: 1_000 });
+    expect(result.hpBfLossSetOff).toEqual({ old: 0, new: 1_000 });
+  });
+
+  it('reports a current-year HP loss absorbed by salary, per regime', () => {
+    const income = {
+      ...capitalIncome(),
+      salary: 100_000_000,
+      houseProperty: -2_000_000,
+      housePropertyNew: 0,
+      capitalLossBf: 0,
+    };
+    const result = computeBothRegimes(income, { age: 18 });
+    expect(result.hpCurLossSetOff).toEqual({ old: 2_000_000, new: 0 });
+    expect(result.hpCurLossSetOffByHead?.old).toMatchObject({ salary: 2_000_000, stcg111a: 0 });
+    expect(result.hpBfLossSetOff).toBeUndefined();
+  });
+
+  it('reports a current-year HP loss set off against capital gains and the remainder', () => {
+    const income = {
+      ...capitalIncome(),
+      houseProperty: -5_000_000,
+      housePropertyNew: 0,
+      capitalLossBf: 0,
+    };
+    const result = computeBothRegimes(income, { age: 18 });
+    expect(result.hpCurLossSetOff?.old).toBe(5_000_000);
+    expect(result.hpCurLossSetOffByHead?.old.stcg111a).toBe(5_000_000);
   });
 
   it('applies HP set-off inside each regime and reports the applied total', () => {

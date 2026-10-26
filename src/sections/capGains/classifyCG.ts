@@ -3,7 +3,7 @@
 // carries the broker dates/ISIN into the schedule writers.
 import type { BrokerRow, CGRow } from '../../modules/types';
 import { CG } from '../../modules/engine/constants';
-import { assertMoney, toPaise } from '../../modules/money/money';
+import { assertMoney, parseAmountUnits, toPaise } from '../../modules/money/money';
 
 export class CGClassifyError extends Error {
   constructor(
@@ -14,6 +14,7 @@ export class CGClassifyError extends Error {
       | 'CG_OTHER_ASSET_CLASS_MISSING'
       | 'CG_OTHER_ASSET_UNSUPPORTED'
       | 'CG_112A_GRANDFATHER_MISSING'
+      | 'CG_FMV_INVALID'
       | 'CG_QTY_INVALID'
       | 'CG_SEGMENT_UNKNOWN'
       | 'CG_STT_EXCEEDS_TAXES',
@@ -129,9 +130,28 @@ function bucket(row: BrokerRow, kind: CGRow['kind'], dates: { buy: Date; sell: D
         `${row.symbol}: 31-Jan-2018 FMV per share is required for a pre-2018 112A row - supply it, never invent it.`,
       );
     }
-    fmvPerUnit = toPaise(row.fmv31Jan2018);
-    const units = qtyScaled(row.qty, row.symbol);
-    fmvTotal = Math.round((fmvPerUnit * units) / QTY_SCALE);
+    // The form allows four decimals for the per-share FMV; parse at that scale
+    // and compute the total exactly instead of rounding the unit price to paise.
+    let units4: bigint;
+    try {
+      units4 = parseAmountUnits(row.fmv31Jan2018, 4);
+    } catch {
+      throw new CGClassifyError(
+        'CG_FMV_INVALID',
+        `${row.symbol}: 31-Jan-2018 FMV "${row.fmv31Jan2018}" is not a readable amount with up to 4 decimals.`,
+      );
+    }
+    if (units4 < 0n || units4 > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new CGClassifyError(
+        'CG_FMV_INVALID',
+        `${row.symbol}: 31-Jan-2018 FMV "${row.fmv31Jan2018}" must be a non-negative amount.`,
+      );
+    }
+    fmvPerUnit = Number(units4);
+    const qty = qtyScaled(row.qty, row.symbol);
+    // (1e-4 ₹) × (1e-4 shares) = 1e-8 ₹; paise = ₹×1e2 -> divide by 1e6, half-up.
+    fmvTotal = Number((units4 * BigInt(qty) + 500_000n) / 1_000_000n);
+    assertMoney(fmvTotal, `${row.symbol} FMV total`);
     cost = Math.max(actualCost, Math.min(fmvTotal, sale));
   }
 

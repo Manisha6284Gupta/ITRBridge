@@ -4,7 +4,7 @@
 // paise-exact reader as the money module. Task 9 extension: optional
 // ISIN/buyDate/sellDate columns and the turnover export the gates consume.
 import type { BrokerRow, BrokerSegment } from '../types';
-import { addMoney, magnitude, parseAmount, toPaise } from '../money/money';
+import { addMoney, magnitude, parseAmount, parseAmountUnits, toPaise } from '../money/money';
 import { normalizeHeader } from './io/detect';
 import { NormalizeError } from './io/errors';
 import type { Profile } from './io/profiles';
@@ -176,7 +176,15 @@ export function normalizeBroker(
     const parsedAssetClass = assetClass(cell(row, assetClassIndex), rowNumber);
     if (parsedAssetClass !== undefined) parsed.assetClass = parsedAssetClass;
     if (fmvIndex !== undefined && cell(row, fmvIndex) !== '') {
-      parsed.fmv31Jan2018 = money(row, fmvIndex, '31-Jan-2018 FMV', rowNumber, false);
+      // The 112A FMV per share allows four decimals; validate at that scale and
+      // keep the stated value — classifyCG computes the total exactly.
+      const raw = cell(row, fmvIndex);
+      try {
+        parseAmountUnits(raw, 4);
+      } catch {
+        throw new NormalizeError(`Row ${rowNumber}: cannot read 31-Jan-2018 FMV "${raw}".`);
+      }
+      parsed.fmv31Jan2018 = raw;
     }
     const isin = cell(row, isinIndex);
     if (isin !== '') parsed.isin = isin;

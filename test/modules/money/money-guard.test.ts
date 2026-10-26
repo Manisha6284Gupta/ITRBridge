@@ -15,10 +15,15 @@ const SCAN_DIRS = [
 ];
 
 // The only permitted Number( calls: the range-checked paise bridge and the
-// BigInt-exact ratio rounding in the engine (both convert integers only).
+// BigInt-exact ratio roundings (both convert integers only, after a range
+// check or an exact BigInt division).
 const ALLOWED_NUMBER_LINES = new Set([
   'return Number(units);',
   'return Number((xi * ni + di / 2n) / di);',
+  // classifyCG: 1e-4-₹ FMV per unit (range-checked just above) and its
+  // BigInt-exact ×qty /1e6 rounding into paise.
+  'fmvPerUnit = Number(units4);',
+  'fmvTotal = Number((units4 * BigInt(qty) + 500_000n) / 1_000_000n);',
 ]);
 
 describe('money paths', () => {

@@ -29,6 +29,14 @@ const addTotal = (totals: Record<string, number>, field: string, amount: number)
 const bflaField = (head: string): string | undefined =>
   hasBflaSetoff(head) ? CF_FIELD[head as LossCflHead] : undefined;
 
+const writeHpTotals = (target: AnyRec, hpLoss: number, hpSetOff: number): void => {
+  target.ScheduleCYLA.TotalCurYr.TotHPlossCurYr = toRupees(hpLoss);
+  target.ScheduleCYLA.TotalLossSetOff.TotHPlossCurYrSetoff = toRupees(hpSetOff);
+  target.ScheduleCYLA.LossRemAftSetOff.BalHPlossCurYrAftSetoff = toRupees(
+    Math.max(0, hpLoss - hpSetOff),
+  );
+};
+
 
 const expectedCyla = (
   head: LossFrag['cylaBuckets'][number]['head'],
@@ -89,12 +97,55 @@ export const lossoffset: SectionPlugin = {
     const leftovers: string[] = [];
     const target = into as AnyRec;
     const loss = (income.fragments as { loss?: LossFrag }).loss;
+    const hpLoss = Math.max(
+      0,
+      ctx.regime === 'old' ? -income.houseProperty : -income.housePropertyNew,
+    );
+    // A current-year HP loss cannot be guessed: the engine's set-off result is required.
+    if (hpLoss > 0 && ctx.engine?.hpCurLossSetOff === undefined) {
+      throw new EngineError(
+        'LOSS_ENGINE_CONTEXT_REQUIRED',
+        'A current-year house-property loss needs the engine set-off result - pass the computeBothRegimes output into the plugin context, never guess it.',
+      );
+    }
+    const hpCurSetOff = ctx.engine?.hpCurLossSetOff?.[ctx.regime] ?? 0;
+    const hpByHead = ctx.engine?.hpCurLossSetOffByHead?.[ctx.regime];
+    const hpSetOffFor = (head: LossFrag['cylaBuckets'][number]['head']): number => {
+      switch (head) {
+        case 'Salary': return hpByHead?.salary ?? 0;
+        case 'BusProfExclSpecProf': return hpByHead?.business ?? 0;
+        case 'STCGAppRate': return hpByHead?.stcgSlab ?? 0;
+        case 'OthSrcExclRaceHorse': return hpByHead?.otherSources ?? 0;
+        case 'STCG20Per': return hpByHead?.stcg111a ?? 0;
+        case 'LTCG12_5Per': return (hpByHead?.ltcg112a ?? 0) + (hpByHead?.ltcg112 ?? 0);
+        default: return 0;
+      }
+    };
 
     if (!loss || (loss.cylaBuckets.length === 0 && loss.bfla.length === 0 && loss.cfl.length === 0)) {
       if (income.bflLoss > 0 || income.capitalLossBf > 0) {
         leftovers.push(
           'Brought-forward loss is present but no loss buckets were supplied - Schedule CYLA/BFLA/CFL were not written.',
         );
+        return { sectionTotals: { head: 'lossoffset', grossThisSection: 0 }, leftovers };
+      }
+      if (hpLoss > 0) {
+        // Current-year HP loss without a loss fragment: write CYLA from the
+        // return income plus the engine's set-off split.
+        for (const head of [
+          'Salary', 'STCG20Per', 'STCGAppRate', 'LTCG12_5Per',
+          'OthSrcExclRaceHorse', 'BusProfExclSpecProf',
+        ] as const) {
+          if (form === 'ITR-2' && head === 'BusProfExclSpecProf') continue;
+          const current = expectedCyla(head, income, ctx.regime);
+          const setOff = hpSetOffFor(head);
+          if (current <= 0 && setOff <= 0) continue;
+          const inc = target.ScheduleCYLA[head].IncCYLA;
+          inc.IncOfCurYrUnderThatHead = toRupees(current);
+          if (setOff > 0) inc.HPlossCurYrSetoff = toRupees(setOff);
+          inc.IncOfCurYrAfterSetOff = toRupees(Math.max(0, current - setOff));
+        }
+        writeHpTotals(target, hpLoss, hpCurSetOff);
       }
       return { sectionTotals: { head: 'lossoffset', grossThisSection: 0 }, leftovers };
     }
@@ -121,35 +172,14 @@ export const lossoffset: SectionPlugin = {
     }
     const placed = placeBFLossesBucketed(form as 'ITR-2' | 'ITR-3', loss);
 
-    const hpLoss = Math.max(
-      0,
-      ctx.regime === 'old' ? -income.houseProperty : -income.housePropertyNew,
-    );
-    const hpSetOff = ctx.engine?.hpLossSetOff?.[ctx.regime] ?? 0;
-    const hpByHead = ctx.engine?.hpLossSetOffByHead?.[ctx.regime];
-    const hpSetOffByHead = {
-      STCG20Per: hpByHead?.stcg111a ?? 0,
-      LTCG12_5Per: (hpByHead?.ltcg112a ?? 0) + (hpByHead?.ltcg112 ?? 0),
-    };
-
     for (const row of placed.cyla) {
       const inc = target.ScheduleCYLA[row.head].IncCYLA;
-      const setOff = row.head === 'STCG20Per'
-        ? hpSetOffByHead.STCG20Per
-        : row.head === 'LTCG12_5Per'
-          ? hpSetOffByHead.LTCG12_5Per
-          : 0;
+      const setOff = hpSetOffFor(row.head);
       inc.IncOfCurYrUnderThatHead = toRupees(row.currentYear);
       if (setOff > 0) inc.HPlossCurYrSetoff = toRupees(setOff);
       inc.IncOfCurYrAfterSetOff = toRupees(Math.max(0, row.currentYear - setOff));
     }
-    if (hpLoss > 0) {
-      target.ScheduleCYLA.TotalCurYr.TotHPlossCurYr = toRupees(hpLoss);
-      target.ScheduleCYLA.TotalLossSetOff.TotHPlossCurYrSetoff = toRupees(hpSetOff);
-      target.ScheduleCYLA.LossRemAftSetOff.BalHPlossCurYrAftSetoff = toRupees(
-        Math.max(0, hpLoss - hpSetOff),
-      );
-    }
+    if (hpLoss > 0) writeHpTotals(target, hpLoss, hpCurSetOff);
 
     for (const row of placed.bfla) {
       const inc = target.ScheduleBFLA[row.head].IncBFLA;

@@ -288,7 +288,13 @@ function computeRegime(
   regime: RegimeKey,
   filedLate: boolean,
   hpSetOff = 0,
-): { tax: TaxResult; hpSetOffApplied: number; hpSetOffByHead: HpLossSetOffByHead } {
+): {
+  tax: TaxResult;
+  hpSetOffApplied: number;
+  hpCurLoss: number;
+  hpCurLossSetOff: number;
+  hpSetOffByHead: HpLossSetOffByHead;
+} {
   const isNew = regime === 'new';
   const slabs = isNew ? NEW_REGIME_SLABS_AY26 : OLD_REGIME_SLABS[age];
   const basicExemption = slabs[0].upto ?? 0;
@@ -362,10 +368,33 @@ function computeRegime(
 
   // s.71: a HP loss beyond the other slab heads sets off against 111A/112A/112
   // (income stage) — never VDA/winnings; any remainder carries forward.
+  const hpCurLoss = Math.max(0, -hpBeforeSetOff);
   const hpResidual = pos(-slabGrossRaw);
   const slabGross = pos(slabGrossRaw);
+  // The slab pool absorbs first; the per-head split is Schedule CYLA row order
+  // (Salary, business, STCG-slab, other sources) — presentational only.
+  const hpSetOffByHead: HpLossSetOffByHead = {
+    salary: 0,
+    business: 0,
+    stcgSlab: 0,
+    otherSources: 0,
+    stcg111a: 0,
+    ltcg112a: 0,
+    ltcg112: 0,
+  };
+  let slabAbsorb = hpCurLoss - hpResidual;
+  for (const [key, value] of [
+    ['salary', salaryNet],
+    ['business', business],
+    ['stcgSlab', stcgSlab],
+    ['otherSources', otherTotal],
+  ] as const) {
+    if (slabAbsorb <= 0) break;
+    const take = Math.min(slabAbsorb, value);
+    hpSetOffByHead[key] += take;
+    slabAbsorb -= take;
+  }
   let setoff = 0;
-  const hpSetOffByHead = { stcg111a: 0, ltcg112a: 0, ltcg112: 0 };
   for (const key of ['111a', '112a', '112'] as const) {
     if (hpResidual - setoff <= 0) break;
     const take = Math.min(hpResidual - setoff, rem[key]);
@@ -593,6 +622,8 @@ function computeRegime(
       warnings,
     },
     hpSetOffApplied,
+    hpCurLoss,
+    hpCurLossSetOff: hpCurLoss - Math.max(0, hpResidual - setoff),
     hpSetOffByHead,
   };
 }
@@ -671,8 +702,11 @@ export function computeBothRegimes(
     reasonCode,
     ...(lossSetOff === undefined ? {} : { lossSetOff }),
     ...(hpSetOff === 0 ? {} : {
-      hpLossSetOff: { old: oldResult.hpSetOffApplied, new: newResult.hpSetOffApplied },
-      hpLossSetOffByHead: {
+      hpBfLossSetOff: { old: oldResult.hpSetOffApplied, new: newResult.hpSetOffApplied },
+    }),
+    ...(oldResult.hpCurLoss === 0 && newResult.hpCurLoss === 0 ? {} : {
+      hpCurLossSetOff: { old: oldResult.hpCurLossSetOff, new: newResult.hpCurLossSetOff },
+      hpCurLossSetOffByHead: {
         old: oldResult.hpSetOffByHead,
         new: newResult.hpSetOffByHead,
       },

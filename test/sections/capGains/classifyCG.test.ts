@@ -76,9 +76,32 @@ describe('classifyCG', () => {
       kind: '112a',
       cost: 15_000,
       actualCost: 10_000,
-      fmv31Jan2018: 15_000,
+      // Per-share FMV in 1/10000 rupees (₹150.0000); total FMV in paise.
+      fmv31Jan2018: 1_500_000,
       fmvTotal: 15_000,
     });
+  });
+
+  it('computes the total FMV from a four-decimal per-share price', () => {
+    expect(classifyCG(row({
+      qty: '10000',
+      buy_value: '500000.00',
+      sell_value: '2000000.00',
+      buyDate: '2017-01-01',
+      sellDate: '2025-06-01',
+      fmv31Jan2018: '123.4567',
+    }))).toMatchObject({
+      fmv31Jan2018: 1_234_567,
+      fmvTotal: 123_456_700,
+      cost: 123_456_700,
+      actualCost: 50_000_000,
+    });
+  });
+
+  it('refuses a negative or unreadable 31-Jan-2018 FMV', () => {
+    const base = { buyDate: '2017-01-01', sellDate: '2025-06-01' };
+    expect(() => classifyCG(row({ ...base, fmv31Jan2018: '-1.00' }))).toThrow(/FMV|negative/i);
+    expect(() => classifyCG(row({ ...base, fmv31Jan2018: 'not-a-number' }))).toThrow(/FMV|amount/i);
   });
 
   it('refuses a pre-2018 112A row without FMV', () => {

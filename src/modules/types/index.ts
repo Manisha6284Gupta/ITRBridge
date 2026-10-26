@@ -111,6 +111,12 @@ export interface LossSetOffSummary {
 }
 
 export interface HpLossSetOffByHead {
+  /** Slab heads absorb first (Schedule CYLA row order); the split is presentational — the tax is identical. */
+  salary: number;
+  business: number;
+  stcgSlab: number;
+  otherSources: number;
+  /** s.71 special-rate CG heads, in the engine's absorption order. */
   stcg111a: number;
   ltcg112a: number;
   ltcg112: number;
@@ -124,9 +130,11 @@ export type RegimeOutcome = {
   reasonCode: string;
   /** BF set-off actually fed into the tax computation; Task 20 reconciles it. */
   lossSetOff?: LossSetOffSummary;
-  /** Current/BF house-property set-off actually absorbed, per regime. */
-  hpLossSetOff?: { old: number; new: number };
-  hpLossSetOffByHead?: {
+  /** BF house-property loss set off against current-year HP income (Schedule BFLA), per regime. */
+  hpBfLossSetOff?: { old: number; new: number };
+  /** Current-year house-property loss set off against all heads (Schedule CYLA total), per regime. */
+  hpCurLossSetOff?: { old: number; new: number };
+  hpCurLossSetOffByHead?: {
     old: HpLossSetOffByHead;
     new: HpLossSetOffByHead;
   };
@@ -140,7 +148,7 @@ export interface CGRow {
   cost: number;
   /** Actual broker cost before grandfathering (112A form column). */
   actualCost?: number;
-  /** Per-share 31-Jan-2018 FMV and total, paise. */
+  /** Per-share 31-Jan-2018 FMV in 1/10000 rupees (the form allows four decimals); total in paise. */
   fmv31Jan2018?: number;
   fmvTotal?: number;
   expenses: number;
