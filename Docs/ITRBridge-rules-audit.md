@@ -140,7 +140,7 @@ status, not a second source register.
 
 | ID | Finding | Evidence / effect | Owner |
 |---|---|---|---|
-| **F1** | ~~New-regime 87A tests total income including special-rate income and gives marginal relief against slab+special tax.~~ **Fixed 2026-10-26 (Task 19C).** | Finance Bill 2025 memo IV.3/IV.5 and Circular 13/2025: 111A/112/112A/115BB etc. are excluded from 115BAC(1A) for 87A. `new_rebate_special_note` (salary ₹11L + 112A ₹2L) now expects rebate ₹42,500 on slab tax, special tax ₹9,375, cess ₹375 = **₹9,750**; the oracle and engine use s.288A-rounded slab-rate income, and the warning states special-rate income is outside 87A. Golden regenerated; founder freeze pending. | **Task 19C — D38 (fixed)** |
+| **F1** | ~~New-regime 87A tests total income including special-rate income and gives marginal relief against slab+special tax.~~ **Fixed 2026-10-26 (Task 19C).** | Finance Bill 2025 memo IV.3/IV.5 and Circular 13/2025: 111A/112/112A/115BB etc. are excluded from 115BAC(1A) for 87A. `new_rebate_special_note` (salary ₹11L + 112A ₹2L) now expects rebate ₹42,500 on slab tax, special tax ₹9,375, cess ₹375 = **₹9,750**; the oracle and engine use s.288A-rounded slab-rate income, and the warning states special-rate income is outside 87A. Golden regenerated; frozen 2026-10-26. | **Task 19C — D38 (fixed)** |
 | **F2** | ~~ITR-1/4 gate rejects two house properties.~~ **Fixed 2026-10-26 (Task 19D).** | ITR-1 FAQ/Notification 45: up to two HP in ITR-1/4 from AY 2026-27. `gates.ts` now disqualifies only `hpCount > 2`; tests pin 2 → ITR-1/4 and 3 → ITR-2. | **Task 19D — D39 (fixed)** |
 | **F3** | ~~HP self-occupied model is per-property, not aggregate; ₹30k branch absent; self-occupied NAV can be non-zero.~~ **Fixed 2026-10-26 (Task 19E).** | s.24(b)/ITD self-occupied page: ₹2L aggregate across two SOPs; ₹30k for repairs/pre-1999/construction >5 years; SOP NAV nil. `core/houseProperty.ts` now refuses SOP rent (`HP_SOP_RENT`) and a missing loan purpose (`HP_LOAN_QUALIFICATION_MISSING`), allocates one aggregate cap in input order, and refuses mixed categories (`HP_LOAN_CATEGORY_MIXED`). | **Task 19E — D40 (fixed)** |
 | **F4** | ~~44ADA gate ignores the cash ≤5% condition.~~ **Fixed 2026-10-26 (Task 19D).** | ITR-4 FAQ: ₹75L only if cash ≤5%, else ₹50L. `gates.ts` now applies ₹75L only when cash ≤5%, else ₹50L; tests pin both sides. | **Task 19D — D39 (fixed)** |
@@ -165,7 +165,7 @@ status, not a second source register.
 
 - **F1 fixed `new_rebate_special_note`.** The corrected total is **₹9,750** (rebate ₹42,500, special ₹9,375,
   cess ₹375), not ₹26,000; the oracle and engine now use s.288A-rounded slab-rate income. Golden regenerated
-  2026-10-26; founder freeze pending.
+  2026-10-26; frozen 2026-10-26.
 - F2/F4/F5 are fixed as gate tests (not engine goldens): `two → ITR-1/4; three → ITR-2`, 44ADA cash >5%
   vs ≤5% caps, and the 112A-excluded ₹50L boundary. F17 is also fixed: the gate constants and their tests
   use statutory paise values (₹50L/₹1Cr/₹3Cr/₹2Cr/₹75L/₹50L).
@@ -179,7 +179,7 @@ status, not a second source register.
 - **F12 fixed.** `specialRateTax`/`specialRateTaxPaidBy` remove the CG/dividend/winnings slice from the 234C base
   when paid by FY-end; unit tests cover exempt, absent and late timing, plus ₹10 half-up boundaries for
   234A/234B/234C. The `interest_234c_special_rate_exempt` golden pins the oracle path; every existing interest
-  golden was regenerated for the ₹10 rounding (tax/income fields unchanged). Founder freeze pending.
+  golden was regenerated for the ₹10 rounding (tax/income fields unchanged). Frozen 2026-10-26.
 - **F19/F20 fixed with unit tests (no golden change).** No current golden claims s.16(ii) or 80CCD(1); the
   `old_regime_deductions` golden pins 80CCD(2)/80C/80CCD(1B), which are unaffected. The new tests pin the
   basic-salary 20% limb, the missing-basic-salary drop, the basic+DA 80CCD(1) cap, and the typed refusal.
@@ -190,7 +190,7 @@ status, not a second source register.
 - Core arithmetic (slabs, rebate amounts, surcharge/cess, 288A/288B, CG rates, VDA/winnings, family pension,
   deduction caps, 234A/B/C mechanics, due dates) is source-backed.
 - The 87A special-rate issue was a **tax error in a frozen golden**, not a missing citation; Task 19C fixed the
-  oracle/engine and regenerated the golden, with founder freeze still pending.
+  oracle/engine and regenerated the golden, frozen 2026-10-26.
 - The NPS/salary findings from the 2026-10-24 audit and the 234C/₹10 interest finding are fixed; the remaining
   open items are 234F and the Task 20/24 wiring, each with an owning task in the register.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
@@ -199,8 +199,8 @@ status, not a second source register.
 ## H. Freeze review (2026-10-26)
 
 The 19A/19C/19F goldens were checked against the 1961 Act (as amended for AY 2026-27), the Finance Act 2025,
-and the official CBDT ITR-1/2/3/4 AY 2026-27 validation rules. Recommendation: **freeze 19A, 19C and the 19F
-golden**; 19F's two base defects are fixed in Task 19H.
+and the official CBDT ITR-1/2/3/4 AY 2026-27 validation rules. **Founder approved 2026-10-26: freeze 19A, 19C,
+the 19F golden and the 19G interest goldens**; 19F's two base defects are fixed in Task 19H.
 
 - **19A — s.89 relief: freeze.** s.89(1) grants relief “as may be prescribed”; Form 10E is the prescribed
   application and the official Form 10E manual says it must be filed before the return. ITR-1 rule 27 and
