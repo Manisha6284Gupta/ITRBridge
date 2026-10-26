@@ -363,4 +363,28 @@ describe('computeBothRegimes — ported behaviours', () => {
   it('negative money inputs are rejected at the trust boundary', () => {
     expect(() => computeBothRegimes({ ...base, salary: -1 }, { age: 18 })).toThrow(MoneyError);
   });
+
+  it('exposes the allowed 80CCD(1) on the 20%-GTI branch, capped by the ₹1.5L aggregate', () => {
+    const r = computeBothRegimes(
+      { ...base, otherIncome: 100_000_000, deductionsOld: { '80ccd_1': 30_000_000 } },
+      { age: 18 },
+    );
+    // 20% of ₹10L = ₹2L, then the s.80CCE ₹1.5L aggregate binds.
+    expect(r.old.ccd1Allowed).toBe(15_000_000);
+    expect(r.old.taxableTotal).toBe(85_000_000);
+  });
+
+  it('exposes the allowed 80CCD(1) on the basic+DA branch', () => {
+    const r = computeBothRegimes(
+      {
+        ...base,
+        salary: 100_000_000,
+        basicPlusDa: 60_000_000,
+        deductionsOld: { '80ccd_1': 20_000_000 },
+      },
+      { age: 18 },
+    );
+    // 10% of ₹6L basic+DA = ₹60,000.
+    expect(r.old.ccd1Allowed).toBe(6_000_000);
+  });
 });

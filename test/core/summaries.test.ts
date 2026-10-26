@@ -777,7 +777,7 @@ describe('applySummaries - current-year loss carried forward', () => {
   });
 });
 
-describe('applySummaries - s.89 and pre-clamp carry-forward boundaries', () => {
+describe('applySummaries - s.89, deduction and carry-forward boundaries', () => {
   const salaryOf = (grossPaise: number) => salarySummary({
     grossSalary: grossPaise,
     salary17_1: grossPaise,

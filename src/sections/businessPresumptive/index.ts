@@ -47,6 +47,20 @@ const assertFormLimits = (p: PresumptiveIncome): void => {
       `Presumptive cash receipts ${p.cashShare} paise exceed turnover ${p.turnover} paise.`,
     );
   }
+  // Below the statutory floor the filer is not a valid presumptive filer; the
+  // gate routes that return to ITR-3, so the plugin must refuse the block.
+  const minProfitOk = p.section === '44AD'
+    ? p.profit * 10_000 >= p.cashShare * PRESUMPTIVE_MIN_BP.ad44Cash
+      + (p.turnover - p.cashShare) * PRESUMPTIVE_MIN_BP.ad44Digital
+    : p.profit * 10_000 >= p.turnover * PRESUMPTIVE_MIN_BP.ada44;
+  if (!minProfitOk) {
+    throw new EngineError(
+      'PRESUMPTIVE_BELOW_MIN_PROFIT',
+      p.section === '44AD'
+        ? `44AD profit ${toRupees(p.profit)} rupees is below the statutory floor (8% of cash + 6% of other receipts).`
+        : `44ADA profit ${toRupees(p.profit)} rupees is below 50% of turnover.`,
+    );
+  }
 };
 
 const write44AD = (block: AnyRec, p: PresumptiveIncome, itr3: boolean): boolean => {

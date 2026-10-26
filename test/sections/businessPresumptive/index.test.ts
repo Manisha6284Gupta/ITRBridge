@@ -255,6 +255,36 @@ describe('businessPresumptive.map — refusals and defaults', () => {
     expect(form.PARTA_PL.PersumptiveInc44ADA.GrsReceipt).toBe(6_000_000);
   });
 
+  it('refuses a 44ADA claim below the 50% profit floor', () => {
+    expect(() =>
+      registry.apply(
+        'businessPresumptive',
+        'ITR-3',
+        income({
+          applicable: true,
+          section: '44ADA',
+          turnover: 600_000_000,
+          cashShare: 0,
+          profit: 100_000_000, // ₹10,00,000 = 16.7%
+        }),
+        formRoot('ITR-3'),
+        { regime: 'new' },
+      ),
+    ).toThrow(/below 50%/i);
+  });
+
+  it('refuses a 44AD claim below the 6%/8% profit floor', () => {
+    expect(() =>
+      registry.apply(
+        'businessPresumptive',
+        'ITR-4',
+        income({ ...AD44, profit: 1_000_000 }), // floor is ₹18,20,000
+        formRoot('ITR-4'),
+        { regime: 'new' },
+      ),
+    ).toThrow(/statutory floor/i);
+  });
+
   it('refuses cash receipts above the turnover', () => {
     expect(() =>
       registry.apply(

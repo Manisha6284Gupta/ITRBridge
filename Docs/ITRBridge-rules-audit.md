@@ -260,9 +260,10 @@ permits, manifest order, core-only cross-schedule reconciliation). Seven finding
   total.
 
 Still open from the same review: `parseForm16` has no basic-salary producer (19H's s.16(ii) path only fires on a
-manually supplied `basicSalary`), and the 80G split/cash/party checks remain Task 22/24. Minors recorded in the
-review: hardcoded 80G `/10`, duplicated cap labels, a stale HP warning, two stale rows in this doc's rule table,
-and the populated-golden bootstrap write.
+manually supplied `basicSalary`), `DEDUCTION_LOAN_LIMITS` still stores form-grid rupees in a constants file whose
+header declares paise (the F18/D44 unit mix), and the 80G split/cash/party checks remain Task 22/24. Minors
+recorded in the review: hardcoded 80G `/10`, duplicated cap labels, a stale HP warning, two stale rows in this
+doc's rule table, and the populated-golden bootstrap write.
 
 ## Governance
 
