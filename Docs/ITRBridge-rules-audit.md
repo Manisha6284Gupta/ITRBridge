@@ -175,7 +175,8 @@ status, not a second source register.
   unknown-category 10% warning, missing basic+DA refusal, s.16(ii) government/non-government branches, and the
   80CCD(1) 10%-salary/20%-GTI sub-cap inside the ₹1.5L aggregate. The `old_regime_deductions` golden now
   declares `employer_nps_government: false` so its pinned 10% cap/warning stays explicit. No current golden
-  covers a government-employer NPS claim, s.16(ii), or 80CCD(1). F10/F11 still need their owning tasks.
+  covers a government-employer NPS claim, s.16(ii), or 80CCD(1). F10's 10%-AGI rule is fixed in Task 20; F11
+  still needs its owning task.
 - **F12 fixed.** `specialRateTax`/`specialRateTaxPaidBy` remove the CG/dividend/winnings slice from the 234C base
   when paid by FY-end; unit tests cover exempt, absent and late timing, plus ₹10 half-up boundaries for
   234A/234B/234C. The `interest_234c_special_rate_exempt` golden pins the oracle path; every existing interest
@@ -183,6 +184,9 @@ status, not a second source register.
 - **F19/F20 fixed with unit tests (no golden change).** No current golden claims s.16(ii) or 80CCD(1); the
   `old_regime_deductions` golden pins 80CCD(2)/80C/80CCD(1B), which are unaffected. The new tests pin the
   basic-salary 20% limb, the missing-basic-salary drop, the basic+DA 80CCD(1) cap, and the typed refusal.
+- **Task 20 populated ITR-1 golden.** `test/golden/itr1-populated.json` was generated 2026-10-26 from the full
+  walker + plugins + summaries compile (salary, HP, other sources, 112A, TDS, advance tax; new regime, ₹78,000
+  tax, nil balance). It is a regression pin, not legal proof; founder review/freeze pending.
 - The other frozen goldens remain a regression baseline; none is legal proof.
 
 ## G. Audit conclusion
