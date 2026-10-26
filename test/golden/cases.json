@@ -9609,31 +9609,31 @@
               }
             ],
             "special_tax": 9375,
-            "rebate_87a": 0,
-            "marginal_relief_87a": 26875,
-            "tax_after_rebate": 25000,
+            "rebate_87a": 42500,
+            "marginal_relief_87a": 0,
+            "tax_after_rebate": 9375,
             "surcharge_rate": 0,
             "surcharge": 0,
             "surcharge_marginal_relief": 0,
-            "cess": 1000,
+            "cess": 375,
             "relief_89": 0,
-            "total_tax_liability": 26000
+            "total_tax_liability": 9750
           },
           "warnings": [
-            "s.87A: special-rate income takes total income above 12,00,000, reducing or removing the slab-tax rebate or marginal relief. Include this effect when planning gains; the gains' tax alone is not the full cost."
+            "Special-rate income is outside 87A; only slab-rate income is tested."
           ],
           "interest_and_fees": {
             "234A": 0,
-            "234B": 1040,
-            "234C": 1313,
+            "234B": 0,
+            "234C": 0,
             "234F": 0,
             "assumptions": [
               "TDS treated as reducing advance-tax liability (s.209).",
               "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
             ],
-            "net_payable_before_interest": 26000,
-            "total_interest_and_fee": 2353,
-            "final_payable_or_refund": 28350
+            "net_payable_before_interest": 9750,
+            "total_interest_and_fee": 0,
+            "final_payable_or_refund": 9750
           }
         },
         "old": {
@@ -9715,10 +9715,10 @@
           }
         },
         "comparison": {
-          "new_total": 28353,
+          "new_total": 9750,
           "old_total": 155225,
           "recommended_regime": "new",
-          "savings": 126872,
+          "savings": 145475,
           "note": "Recommendation is on submitted numbers only. Old regime needs proofs for every deduction claimed."
         }
       }

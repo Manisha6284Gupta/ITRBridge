@@ -66,7 +66,7 @@ contradicts code or golden; **Not implemented** = no code; **Pending** = not sou
 | Standard deduction | ₹75k new / ₹50k old, capped at salary | ITD page; ITR-1 rule #215; ITR-4 rule #262 | Verified |
 | 87A old | ₹12.5k, total income ≤₹5L; resident individual | 87A explainer; ITD page | Verified (amounts) |
 | 87A old + special rates | Engine allows 111A/112, excludes 112A and VDA/winnings; warns | s.112A(6); Circular 13/2025 (new regime); no old-regime special exclusion | Partial — interpretation risk; engine warning |
-| 87A new | ₹60k, threshold ₹12L; rebate only slab tax; marginal relief | Finance Bill 2025 memo; Circular 13/2025; ITD page | **Mismatch — F1** |
+| 87A new | ₹60k, threshold ₹12L on **s.288A-rounded slab-rate income**; rebate and marginal relief only against slab tax; special-rate income outside | Finance Bill 2025 memo; Circular 13/2025; ITD page | **Verified — Task 19C (D38)** |
 | Surcharge tiers | 10/15/25/37% old; 10/15/25% new (37% old only) | ITD salaried page; tax-rate table | Verified |
 | 15% surcharge cap | 111A/112/112A/dividend income | ITD salaried page; tax-rate table | Verified (dividend attribution is an approximation — F14) |
 | Surcharge marginal relief | Official formula; engine proportional-mix approximation at threshold | ITD tax-rate table; code warning | Partial — needs utility comparison |
@@ -140,12 +140,12 @@ status, not a second source register.
 
 | ID | Finding | Evidence / effect | Owner |
 |---|---|---|---|
-| **F1** | **New-regime 87A tests total income including special-rate income and gives marginal relief against slab+special tax.** | Finance Bill 2025 memo IV.3/IV.5 and Circular 13/2025: 111A/112/112A/115BB etc. are excluded from 115BAC(1A) for 87A. Frozen golden `new_rebate_special_note` (salary ₹11L + 112A ₹2L) expects ₹26,000; official computation gives rebate ₹42,500 on slab tax, special tax ₹9,375, cess ₹375 = **₹9,750**. | **Task 19C — D38** |
+| **F1** | ~~New-regime 87A tests total income including special-rate income and gives marginal relief against slab+special tax.~~ **Fixed 2026-10-26 (Task 19C).** | Finance Bill 2025 memo IV.3/IV.5 and Circular 13/2025: 111A/112/112A/115BB etc. are excluded from 115BAC(1A) for 87A. `new_rebate_special_note` (salary ₹11L + 112A ₹2L) now expects rebate ₹42,500 on slab tax, special tax ₹9,375, cess ₹375 = **₹9,750**; the oracle and engine use s.288A-rounded slab-rate income, and the warning states special-rate income is outside 87A. Golden regenerated; founder freeze pending. | **Task 19C — D38 (fixed)** |
 | **F2** | ITR-1/4 gate rejects two house properties. | ITR-1 FAQ/Notification 45: up to two HP in ITR-1/4 from AY 2026-27. `gates.ts` uses `hpCount > 1`; test expects ITR-2. | **Task 19D — D39** |
 | **F3** | HP self-occupied model is per-property, not aggregate; ₹30k branch absent; self-occupied NAV can be non-zero. | s.24(b)/ITD self-occupied page: ₹2L aggregate across two SOPs; ₹30k for repairs/pre-1999/construction >5 years; SOP NAV nil. Code caps each property at ₹2L, computes NAV from `rentReceived` for SOPs. | **Task 19E — D40** |
 | **F4** | 44ADA gate ignores the cash ≤5% condition. | ITR-4 FAQ: ₹75L only if cash ≤5%, else ₹50L. `gates.ts` checks turnover ≤₹75L only. | **Task 19D — D39** |
 | **F5** | ₹50L gate uses total income including 112A. | ITR-1 page: cap excludes 112A up to ₹1.25L; ITR-4 rule #267 says total income excluding 112A ≤₹50L. `gates.ts` compares `totalIncome`. | **Task 19D — D39** |
-| **F17** | **Gate money thresholds are 10× the statutory rupee amounts.** | `GATE_LIMITS.income50L = 5,000,000,000` paise = ₹5 crore (not ₹50L); `auditTurnover1Cr = 10,000,000,000` = ₹10 crore (not ₹1Cr); `PRESUMPTIVE_CAPS` are ₹30Cr/₹20Cr/₹75Cr (not ₹3Cr/₹2Cr/₹75L). Tests pin the same 10× values. Effect: ITR-1/4, 44AD/44ADA and audit gates are far too permissive. | **Task 19D — D39** |
+| **F17** | ~~Gate money thresholds are 10× the statutory rupee amounts.~~ **Fixed 2026-10-26 (commit `0d5d4cc`, found during Task 19).** | `GATE_LIMITS.income50L` is now 500,000,000 paise (₹50L); `auditTurnover1Cr` 1,000,000,000 (₹1Cr); `PRESUMPTIVE_CAPS` are ₹3Cr/₹2Cr/₹75L. Boundary tests corrected (₹50L exactly vs +1 paisa, ₹1Cr audit, ₹3Cr/₹2Cr 44AD, ₹75L 44ADA). | **Fixed — Task 19 (F2/F4/F5 remain 19D)** |
 | **F6** | Old-regime 80CCD(2) uses 10% for all employers. | Old cap is 14% for CG/SG, 10% for others (ITR-1 #120/#4; ITR-2 #339/#345; ITR-4 #47). Engine old is 10%; government employees are under-deducted. | **Task 19F — D42** |
 | **F7** | 80CCD(2) cap is skipped when `basicPlusDa` is missing/zero, with no warning. | Official cap is a % of salary; D14 already records the missing input. `compute.ts`/`core/deductions.ts` leave the claim uncapped when basic=0 — a silent overclaim path. | **Task 19F (loud refusal) + Task 24 (input) — D14** |
 | **F8** | s.16(ii) entertainment allowance is missing. | Old CG/SG/PSU employees may deduct ₹5,000 or 1/5 salary (ITR-1 #57; ITR-4 #36). Parser/contract/writer force 0. | **Task 19F — D41** |
@@ -157,15 +157,16 @@ status, not a second source register.
 | **F13** | HRA worksheet excludes commission. | HRA salary base includes commission as fixed % of turnover; code uses basic+DA only. Form 16 printed 10(13A) stays authoritative, so this is a worksheet limitation. | D25 |
 | **F14** | Surcharge marginal relief/dividend 15% cap are approximations for mixed special-rate income. | Code emits warnings; official formula requires the actual income mix. Utility comparison still needed. | Task 20 golden/utility |
 | **F15** | 80GGC party name/PAN not plugin-enforced. | ITR-3 rule requires party name/PAN; form validation catches it. | Task 20/24 — D32 |
-| **F16** | s.89 relief absent. | Form 10E mandatory; no engine field/application. | Task 19A — D2 |
+| **F16** | ~~s.89 relief absent.~~ **Fixed 2026-10-26 (Task 19A).** | Form 10E mandatory; `NormalizedIncome.relief89` is transcribed, netted after cess, capped at pre-relief tax, warns that Form 10E must be e-filed, and feeds the post-relief assessed tax to 234A/B/C. `relief_89` golden enabled; form writer remains Task 20. | Task 19A — D2 (fixed) |
 
 ## F. Golden / test impact
 
-- **F1 reopens `new_rebate_special_note`.** The current expected value is legally wrong; the corrected
-  total on that input is **₹9,750**, not ₹26,000. Regenerate the oracle value, founder-review, then re-freeze.
-- F2/F4/F5/F17 are gate tests, not engine goldens. The existing `two house properties → ITR-2` test must
-  become `two → ITR-1/4; three → ITR-2`; add 44ADA cash >5% and 112A-excluded ₹50L cases; replace the 10×
-  gate constant/test pins with statutory rupee values.
+- **F1 fixed `new_rebate_special_note`.** The corrected total is **₹9,750** (rebate ₹42,500, special ₹9,375,
+  cess ₹375), not ₹26,000; the oracle and engine now use s.288A-rounded slab-rate income. Golden regenerated
+  2026-10-26; founder freeze pending.
+- F2/F4/F5 remain gate tests, not engine goldens. The existing `two house properties → ITR-2` test must
+  become `two → ITR-1/4; three → ITR-2`; add 44ADA cash >5% and 112A-excluded ₹50L cases. F17 is fixed:
+  the gate constants and their tests now use statutory paise values (₹50L/₹1Cr/₹3Cr/₹2Cr/₹75L).
 - F18 is a deduction-rule unit test: add a ₹1L stamp-value pass and ₹50L fail; the current test passes only
   because ₹50L also exceeds the wrong ₹45,000 cap.
 - F3/F6/F7/F8/F9/F10/F11/F12 need new tests when their owning tasks land. No current golden covers a
@@ -176,10 +177,11 @@ status, not a second source register.
 
 - Core arithmetic (slabs, rebate amounts, surcharge/cess, 288A/288B, CG rates, VDA/winnings, family pension,
   deduction caps, 234A/B/C mechanics, due dates) is source-backed.
-- The 87A special-rate issue is a **tax error in a frozen golden**, not a missing citation. It must be fixed
-  before any final payable/refund is shown.
-- The gate/HP/NPS/salary findings can change form selection or tax; each has an owning task in the register.
-- This audit changes no code. The next audit batch is only for features added after 2026-10-24.
+- The 87A special-rate issue was a **tax error in a frozen golden**, not a missing citation; Task 19C fixed the
+  oracle/engine and regenerated the golden, with founder freeze still pending.
+- The remaining gate/HP/NPS/salary findings can change form selection or tax; each has an owning task in the register.
+- The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
+  features added after 2026-10-24.
 
 ## Governance
 

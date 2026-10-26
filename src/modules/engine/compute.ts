@@ -517,13 +517,15 @@ function computeRegime(
     let mr87a = 0;
     const notes: string[] = [];
     if (isNew) {
-      // 87A (new): threshold on TOTAL income; rebate offsets SLAB-RATE tax
-      // only; above the limit, marginal relief (min of slab tax, shortfall).
-      if (taxableTotal <= REBATE87A_NEW.incomeLe) {
+      // 87A (new): the threshold and marginal relief test s.288A-rounded
+      // SLAB-RATE income only; special-rate income is outside 87A. Neither
+      // the rebate nor the relief ever touches taxSpecial.
+      const slabIncomeRounded = round10r(slabIncome);
+      if (slabIncomeRounded <= REBATE87A_NEW.incomeLe) {
         rebate = Math.min(taxSlab, REBATE87A_NEW.max);
       } else {
-        const excess = taxableTotal - REBATE87A_NEW.incomeLe;
-        mr87a = Math.min(taxSlab, pos(taxSlab + taxSpecial - excess));
+        const excess = slabIncomeRounded - REBATE87A_NEW.incomeLe;
+        mr87a = Math.min(taxSlab, pos(taxSlab - excess));
       }
     } else if (taxableTotal <= REBATE87A_OLD.incomeLe) {
       // Old regime: 111A/112 tax stays rebate-eligible; 112A (s.112A(6)) and
@@ -566,13 +568,11 @@ function computeRegime(
 
   const after = chosen.after;
   warnings.push(...chosen.notes);
-  // Special-rate income pushes total income over the rebate ceiling — the
-  // gains' tax alone understates their cost (oracle compute_regime L447).
-  const slabOnlyRelief = slabIncome <= REBATE87A_NEW.incomeLe
-    ? Math.min(taxSlab, REBATE87A_NEW.max)
-    : pos(taxSlab - (slabIncome - REBATE87A_NEW.incomeLe));
-  if (isNew && specialNet > 0 && taxableTotal > REBATE87A_NEW.incomeLe && chosen.rebate + chosen.mr87a < slabOnlyRelief) {
-    warnings.push(`${L.rebate}: special-rate income takes total income above 12,00,000, reducing or removing the slab-tax rebate or marginal relief. Include this effect when planning gains; the gains' tax alone is not the full cost.`);
+  // Special-rate income is outside 87A: it can push TOTAL income past the
+  // ceiling while the slab-rate income (and therefore the rebate) stays put.
+  if (isNew && specialNet > 0 && taxableTotal > REBATE87A_NEW.incomeLe
+      && round10r(slabIncome) <= REBATE87A_NEW.incomeLe) {
+    warnings.push('Special-rate income is outside 87A; only slab-rate income is tested.');
   }
 
   // --- Surcharge with the 15% CG/dividend cap and marginal relief ---

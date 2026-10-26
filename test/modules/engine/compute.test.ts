@@ -74,6 +74,52 @@ describe('computeBothRegimes — ported behaviours', () => {
     presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
   };
 
+  it('new 87A tests s.288A-rounded slab-rate income, not total income', () => {
+    const r = computeBothRegimes(
+      { ...base, salary: 110_000_000, specialPlus: { ...base.specialPlus, ltcg112a: 20_000_000 } },
+      { age: 18 },
+    );
+    // Slab ₹10.25L → ₹42,500 rebate; 112A ₹2L leaves ₹75,000 taxable → ₹9,375.
+    expect(r.new.taxableTotal).toBe(122_500_000);
+    expect(r.new.slabTax).toBe(4_250_000);
+    expect(r.new.specialTaxTotal).toBe(937_500);
+    expect(r.new.rebate87a).toBe(4_250_000);
+    expect(r.new.cess).toBe(37_500);
+    expect(r.new.total).toBe(975_000);
+    expect(r.new.warnings).toContain(
+      'Special-rate income is outside 87A; only slab-rate income is tested.',
+    );
+  });
+
+  it('new 87A marginal relief catches 12.1L slab income and leaves special tax untouched', () => {
+    const slabOnly = computeBothRegimes({ ...base, salary: 128_500_000 }, { age: 18 });
+    // Slab ₹12.10L → ₹6,150 tax, excess ₹10,000, relief ₹5,150 → ₹1,040.
+    expect(slabOnly.new.rebate87a).toBe(5_150_000);
+    expect(slabOnly.new.total).toBe(1_040_000);
+
+    const withSpecial = computeBothRegimes(
+      { ...base, salary: 128_500_000, specialPlus: { ...base.specialPlus, stcg111a: 10_000_000 } },
+      { age: 18 },
+    );
+    // ₹20,000 special tax is outside the rebate: 6,150 + 2,000 − 5,150 = ₹3,000 + cess = ₹31,200.
+    expect(withSpecial.new.specialTaxTotal).toBe(2_000_000);
+    expect(withSpecial.new.rebate87a).toBe(5_150_000);
+    expect(withSpecial.new.total).toBe(3_120_000);
+  });
+
+  it('new 87A keeps the full rebate at a ₹12L slab even with special income above the threshold', () => {
+    const r = computeBothRegimes(
+      { ...base, salary: 127_500_000, specialPlus: { ...base.specialPlus, ltcg112a: 20_000_000 } },
+      { age: 18 },
+    );
+    expect(r.new.slabTax).toBe(6_000_000);
+    expect(r.new.rebate87a).toBe(6_000_000);
+    expect(r.new.total).toBe(975_000);
+    expect(r.new.warnings).toContain(
+      'Special-rate income is outside 87A; only slab-rate income is tested.',
+    );
+  });
+
   it('s.89 relief is netted after cess and capped at the pre-relief tax', () => {
     const r = computeBothRegimes(
       { ...base, salary: 150_000_000, relief89: 50_000_000 },
