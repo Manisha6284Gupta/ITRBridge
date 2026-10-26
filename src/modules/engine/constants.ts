@@ -88,6 +88,8 @@ export const CAP_80D = 10_000_000;
 export const CAP_80GG = 6_000_000;
 /** s.80G: cash donations above ₹2,000 per donee PAN are not eligible. */
 export const CAP_80G_CASH = 200_000;
+/** s.80G(4): limited donations are capped at 10% of adjusted GTI. */
+export const QUALIFYING_LIMIT_80G_BP = 1_000;
 /** 80DD/80U statutory maxima; the tier amount (75k/1.25L) is derived from the confirmed severity. */
 export const CAP_80DD = 12_500_000;
 export const CAP_80U = 12_500_000;

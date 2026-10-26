@@ -1,5 +1,5 @@
 // Task 20: core summaries + the first complete populated ITR-1 compile.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -318,15 +318,10 @@ describe('applySummaries — populated ITR-1', () => {
     expect(form.Refund.RefundDue).toBe(0);
   });
 
-  it('deep-equals the populated golden (first run writes it; founder review pending)', () => {
+  it('deep-equals the committed populated golden', () => {
     const { form } = populated();
-    const compiled = { ITR: { ITR1: form } };
-    const goldenPath = join(HERE, '../golden/itr1-populated.json');
-    if (!existsSync(goldenPath)) {
-      writeFileSync(goldenPath, `${JSON.stringify(compiled, null, 2)}\n`);
-    }
-    const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
-    expect(compiled).toEqual(golden);
+    const golden = JSON.parse(readFileSync(join(HERE, '../golden/itr1-populated.json'), 'utf8'));
+    expect({ ITR: { ITR1: form } }).toEqual(golden);
   });
 
   it('writes s.89 relief from the engine and nets it after cess', () => {

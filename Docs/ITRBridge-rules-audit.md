@@ -274,8 +274,9 @@ Still open from the same review: `parseForm16` has no basic-salary producer — 
 fixtures (`traces_partb_sample.pdf`, `cleartax_sample.pdf`), neither of which prints a basic-salary line, so a
 parser would guess; Task 24 must collect `basicSalary` at confirmation. The 80G 50%-split derivation and the
 aggregate-claim ownership remain Task 24 (D32); `DEDUCTION_LOAN_LIMITS` is renamed to `…Rupees` so the unit is
-explicit. The remaining minors are the hardcoded 80G `/10`, duplicated cap labels, a stale HP warning, two stale
-rows in this doc's rule table, and the populated-golden bootstrap write.
+explicit. The 80G limit is now a named basis-point constant and the populated-golden test no longer bootstraps
+its own fixture. Remaining minors: duplicated cap labels in the presumptive plugin and the stale self-occupied
+HP warning (the warning text is golden-pinned, so changing it needs a golden review).
 
 ## Governance
 

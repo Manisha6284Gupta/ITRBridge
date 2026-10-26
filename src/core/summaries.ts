@@ -13,6 +13,7 @@ import type {
 } from '../modules/types';
 import { assertMoney, toRupees } from '../modules/money/money';
 import { round10r } from '../modules/engine/compute';
+import { QUALIFYING_LIMIT_80G_BP } from '../modules/engine/constants';
 
 export class SummaryError extends Error {
   constructor(
@@ -140,7 +141,7 @@ const check80gLimit = (
     - ltcg
     - stcg111a,
   );
-  const limit = Math.floor(adjusted / 10); // 10% of adjusted GTI, paise
+  const limit = Math.floor((adjusted * QUALIFYING_LIMIT_80G_BP) / 10_000); // 10% of adjusted GTI, paise
   if (limited * 100 > limit) {
     throw new SummaryError(
       'SUMMARY_LIMIT_EXCEEDED',
