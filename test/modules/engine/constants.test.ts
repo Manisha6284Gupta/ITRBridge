@@ -150,8 +150,8 @@ describe('warning labels, gates and interest card (data blocks)', () => {
   });
 
   it('pins the form-gate limits, presumptive caps and profit floors in paise/bp', () => {
-    expect(GATE_LIMITS).toEqual({ income50L: 5_000_000_000, auditTurnover1Cr: 10_000_000_000, agriItrLimit: 500_000 });
-    expect(PRESUMPTIVE_CAPS).toEqual({ ad3cr: 30_000_000_000, ad2cr: 20_000_000_000, ada75l: 7_500_000_000 });
+    expect(GATE_LIMITS).toEqual({ income50L: 500_000_000, auditTurnover1Cr: 1_000_000_000, agriItrLimit: 500_000 });
+    expect(PRESUMPTIVE_CAPS).toEqual({ ad3cr: 3_000_000_000, ad2cr: 2_000_000_000, ada75l: 750_000_000 });
     expect(PRESUMPTIVE_MIN_BP).toEqual({ ad44Cash: 800, ad44Digital: 600, ada44: 5_000 });
     expect(CASH_SHARE_MAX_BP).toBe(500);
     expect(CAP_HP_LOSS_SETOFF).toBe(20_000_000);
