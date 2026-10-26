@@ -598,8 +598,8 @@ category and rejects an eligible amount above it; until then the schedule trusts
 
 **Interfaces:** `validateSchemaL1(compiled: object, schema: object): { pass: boolean; errors: { path: string; message: string }[] }`.
 
-- [ ] **Step 1:** Test: Task 12 skeleton alone must FAIL — root-level `required` is undefined in the schemas (verified), so rejects arrive as draft-04 `pattern`/enum/empty-string constraint failures; assert those error kinds; Task 20's populated golden must PASS against the official ITR-1 schema.
-- [ ] **Step 2:** FAIL → implement with `new Ajv({ schemaId: 'http://json-schema.org/draft-04/schema#' })` + `$ref` resolution check → PASS. Commit: `feat(core): L1 schema gate`.
+- [ ] **Step 1:** Test: Task 12 skeleton alone must FAIL — root-level `required` is undefined in the schemas (verified), so rejects arrive as draft-04 `pattern`/enum/empty-string constraint failures; assert those error kinds; a minimal user-complete ITR-1 form must PASS. Task 20's populated golden pass is **deferred to Task 24 (D45)**: it still lacks verification, the filing due date and unused-schedule pruning, so it currently fails 47 draft-04 checks.
+- [ ] **Step 2:** FAIL → implement with `new Ajv({ schemaId: 'id', meta: false, allErrors: true })` + `addMetaSchema(json-schema-draft-04.json)` + `$ref` resolution check → PASS. Ajv 6.15 ships only the draft-07 meta-schema; the draft-04 `$schema` key needs its own meta registered. Commit: `feat(core): L1 schema gate`.
 
 ### Task 22: Layer 2 — rule wiring (plugin rules + core rules)
 
