@@ -35,4 +35,12 @@ describe('normalizeHra', () => {
     expect(result.exempt).toBe(0);
     expect(result.warnings.some((warning) => /no rent/i.test(warning))).toBe(true);
   });
+
+  it('includes commission in the salary base and warns about the Rule 2A condition', () => {
+    const r = normalizeHra({
+      placeOfwork: '1', actualHra: 100_000, rentPaid: 200_000, basic: 100_000, da: 0, commission: 50_000,
+    });
+    expect(r.salaryBase).toBe(150_000);
+    expect(r.warnings.some((warning) => /fixed percentage of turnover/i.test(warning))).toBe(true);
+  });
 });

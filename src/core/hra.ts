@@ -22,7 +22,9 @@ export function normalizeHra(frag: HraFrag): HraComputation {
   assertMoney(frag.rentPaid, 'hra.rentPaid');
   assertMoney(frag.basic, 'hra.basic');
   assertMoney(frag.da, 'hra.da');
-  const salaryBase = frag.basic + frag.da;
+  const commission = frag.commission ?? 0;
+  assertMoney(commission, 'hra.commission');
+  const salaryBase = frag.basic + frag.da + commission;
   const tenPercent = Math.round((salaryBase * HRA_RENT_BASE_BP) / 10_000);
   const percentBp = frag.placeOfwork === '1' ? HRA_METRO_BP : HRA_NON_METRO_BP;
   const percentLimit = Math.round((salaryBase * percentBp) / 10_000);
@@ -34,6 +36,11 @@ export function normalizeHra(frag: HraFrag): HraComputation {
   }
   if (frag.rentPaid === 0 && frag.actualHra > 0) {
     warnings.push('HRA worksheet: HRA is claimed but no rent is entered - confirm the declaration.');
+  }
+  if (commission > 0) {
+    warnings.push(
+      'HRA worksheet: commission is included in the salary base only when it is a fixed percentage of turnover per the terms of employment (Rule 2A) - confirm before relying on this worksheet.',
+    );
   }
   return { exempt, salaryBase, tenPercent, percentLimit, warnings };
 }

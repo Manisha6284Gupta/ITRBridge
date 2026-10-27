@@ -341,6 +341,13 @@ export interface HraFrag {
   rentPaid: number;
   basic: number;
   da: number;
+  /**
+   * Commission (paise). Counts in the salary base only when it is a fixed
+   * percentage of turnover per the terms of employment (Rule 2A) - the
+   * normalizer cannot verify that, so it includes the amount and warns.
+   * Omitted = 0. `da` stays required: no undefined-DA branch exists.
+   */
+  commission?: number;
 }
 
 /** Nature codes used by the ITR other-sources schedule. */
