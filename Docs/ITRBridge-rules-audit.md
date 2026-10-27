@@ -120,7 +120,7 @@ status, not a second source register.
 | 234C | 1%/month; 15/45/75/100 instalments; 12%/36% Q1/Q2 safe harbours; 3/1 months; single 15-Mar presumptive; CG/dividend/winnings slice excluded when its tax is paid by FY-end | Verified — Task 19G (D43) |
 | Rule 119A | Base floored to ₹100, fraction ignored; part month = full month | Implemented |
 | Interest rounding | s.288B: each 234A/234B/234C component rounded to the nearest ₹10, half-up | Applied — Task 19G (D43) |
-| 234F | ₹1,000 / ₹5,000 | **Not implemented — D1** |
+| 234F | ₹1,000 / ₹5,000 | Implemented (audit F11); 234-I remains open — D1 |
 | Due dates | 31-Jul-2026; ITR-4 31-Aug-2026 | Task 24 mapping correct |
 
 ## D. Eligibility gates and presumptive rules
