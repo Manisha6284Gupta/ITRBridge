@@ -421,8 +421,8 @@ All eight findings from the focused review of `e73de1c` are fixed:
 
 **Interfaces:** businessPresumptive: ITR-3 → presumptive columns inside `PARTA_PL` + `ITR3ScheduleBP` set-off block; ITR-4 → `ScheduleBP` + `PersumptiveInc44AD` (44ADA/44AE blocks skeleton-empty v1). businessBooks (ITR-3 only): `ITR3ScheduleBP` + `PARTA_PL` (F&O/speculative turnover) + `PARTA_OI`; `PARTA_BS` stays skeleton-only (spec §2: no accounts summary). `ScheduleDPM/DOA/DEP/DCG/GST/ICDS/ESR/IF/TPSA/10AA` = skeleton-empty v1. Cash-share > 5% cap-drop honored from `presumptive.cashShare`. **D21 (Task 13 carry-over):** after both business plugins register, complete the manifest-coverage test — every fragment the gates consume must resolve to a manifest-listed plugin for the selected form, across all four forms; registration-time membership is already enforced.
 
-- [ ] **Step 1:** Tests: presumptive fill per form; books def list; skeleton-empty assertions for every cut def; manifest coverage (D21) across all four forms once every manifest plugin is registered.
-- [ ] **Step 2:** FAIL → implement both → PASS. Commit: `feat(sections): business plugins`.
+- [x] **Step 1:** Tests: presumptive fill per form; books def list; skeleton-empty assertions for every cut def; manifest coverage (D21) across all four forms once every manifest plugin is registered.
+- [x] **Step 2:** FAIL → implement both → PASS. Commit: `feat(sections): business plugins`.
 
 ### Task 19A: s.89 salary-arrears relief (D2)
 
@@ -437,7 +437,7 @@ post-relief assessed tax for 234A/B/C (Explanation 1 to s.234B); Task 24 wires t
 Enable the existing `relief_89` golden case (currently excluded) and pin both regimes; founder reviews the new
 golden value before freeze.
 
-- [ ] Step 1: contract + oracle-pinned engine test + golden (RED). Step 2: implement -> PASS.
+- [x] Step 1: contract + oracle-pinned engine test + golden (RED). Step 2: implement -> PASS.
   Step 3: commit `feat(engine): s.89 salary-arrears relief`.
 
 ### Task 19B: Government-source rules audit (remaining engine rules)
@@ -453,7 +453,7 @@ with its owning task. Task 19B does not edit engine/oracle/golden code; the owni
 affected final-payable or form claim. F1–F9/F12/F17/F18 are fixed by Tasks 19C–19G; F10/F11/F15 stay with
 Task 20/24; F13 with D25; F14 with the Task 20 utility comparison; F16 with Task 19A.
 
-- [ ] Step 1: source every rule; mark Verified/Partial/Mismatch/Not implemented. Step 2: record findings +
+- [x] Step 1: source every rule; mark Verified/Partial/Mismatch/Not implemented. Step 2: record findings +
   owners (no code). Step 3: commit `docs: statutory rules audit`.
 
 ### Task 19C: 87A new-regime special-rate correction (D38)
@@ -471,7 +471,7 @@ surcharge/other tests unchanged.
 42,500 rebate + 9,375 special tax + 375 cess = **₹9,750** (not ₹26,000). Founder reviews the regenerated
 golden before re-freeze.
 
-- [ ] Step 1: RED tests: 10.25L slab + 2L 112A -> rebate 42,500, total 9,750; 12.1L slab -> marginal relief
+- [x] Step 1: RED tests: 10.25L slab + 2L 112A -> rebate 42,500, total 9,750; 12.1L slab -> marginal relief
   51,500, total 10,400; 12.1L slab + 1L special -> 1L special tax untouched; 12L boundary.
   Step 2: oracle + engine -> PASS. Step 3: regenerate goldens, founder review/freeze, commit
   `fix(engine): 87A special-rate rebate (D38)`.
@@ -487,7 +487,7 @@ when cash receipts ≤5%; above that it is ITR-3. Gate constants are statutory p
 `income50L=500_000_000`, `auditTurnover1Cr=1_000_000_000`, `ad3cr=3_000_000_000`, `ad2cr=2_000_000_000`,
 `ada75l=750_000_000`, new `ada50l=500_000_000`. Tests use the real rupee values; delete the 10× test pins.
 
-- [ ] Step 1: RED table tests (paise): 2 HP -> ITR-1/4, 3 -> ITR-2; `totalIncome=510_000_000` +
+- [x] Step 1: RED table tests (paise): 2 HP -> ITR-1/4, 3 -> ITR-2; `totalIncome=510_000_000` +
   `ltcg112a=10_000_000` -> ITR-1/4; 44ADA turnover `600_000_000` cash 0 -> ITR-4, same turnover cash
   `60_000_000` -> ITR-3, turnover `500_000_000` cash `50_000_000` -> ITR-4; 44AD turnover
   `3_000_000_000` cash `150_000_000` -> ITR-4, turnover `2_500_000_000` cash `250_000_000` -> ITR-3;
@@ -508,7 +508,7 @@ cap **aggregate across all self-occupied properties** (₹2L for the 2L category
 applies); mixed categories are a loud manual-review refusal in v1. Allocate the aggregate cap in input order so
 form rows sum to the allowed total. New regime self-occupied interest remains 0.
 
-- [ ] Step 1: RED tests: two SOP loans 1.5L+1L -> total 2L; one repair loan 1L -> 30k; missing qualification ->
+- [x] Step 1: RED tests: two SOP loans 1.5L+1L -> total 2L; one repair loan 1L -> 30k; missing qualification ->
   refusal; SOP rent -> refusal; new regime 0. Step 2: implement -> PASS. Step 3: commit
   `fix(house-property): aggregate SOP cap and NAV (D40)`.
 
@@ -533,7 +533,7 @@ form rows sum to the allowed total. New regime self-occupied interest remains 0.
 - **80EEA stamp cap:** keep units consistent (paise internally, rupees in the form). The statutory ceiling is
   ₹45 lakh; fix the current `toRupees(4_500_000)` path that makes it ₹45,000. Add a ₹1L pass / ₹50L fail test.
 
-- [ ] Step 1: RED tests for each rule; Step 2: implement + oracle patch where the new inputs affect goldens ->
+- [x] Step 1: RED tests for each rule; Step 2: implement + oracle patch where the new inputs affect goldens ->
   PASS; Step 3: founder-review changes, commit `fix(salary,deductions): 16(ii), NPS caps, 80EEA units`.
 
 ### Task 19G: 234C special-income exception and ₹10 rounding (D43)
@@ -548,7 +548,7 @@ timing is absent, keep the current warning and do not pretend it was exempt. Rou
 component to the nearest ₹10 at the output boundary (ITD “Interest and Fees”); use the same half-up rule as
 s.288B. `234F` stays D1/Task 20.
 
-- [ ] Step 1: RED tests: special-income shortfall paid by 31-Mar -> no 234C on that slice; unpaid -> interest
+- [x] Step 1: RED tests: special-income shortfall paid by 31-Mar -> no 234C on that slice; unpaid -> interest
   remains; ordinary shortfall unchanged; ₹10 rounding boundaries. Step 2: oracle + engine -> PASS. Step 3:
   founder-review changed interest goldens, commit `fix(engine): 234C special-income and ₹10 rounding (D43)`.
 
@@ -565,7 +565,7 @@ and excludes all other allowances/perquisites. A salary-based 80CCD(1) claim wit
 `CCD1_BASIC_DA_REQUIRED` (the D14 pattern); the 20%-GTI branch is unchanged. This supersedes Task 19F's
 17(1)-salary and gross-salary base wording.
 
-- [ ] Step 1: RED tests: basic salary 20% limb below ₹5,000; missing basic salary drops the claim; 80CCD(1)
+- [x] Step 1: RED tests: basic salary 20% limb below ₹5,000; missing basic salary drops the claim; 80CCD(1)
   cap at 10% of basic+DA; missing basic+DA refusal. Step 2: implement -> PASS. Step 3: commit
   `fix(salary,deductions): statutory salary bases (19H)`.
 
