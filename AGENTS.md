@@ -52,3 +52,37 @@ Plan/amendments only after a dispatched reviewer has opined AND the points were 
   · Competition: `Research/competition-2026-10.md` · Plans: `docs/superpowers/plans/`
 - Founder-gated human inputs Form 16 fixtures (Task 10), golden reviews (Tasks 4/12/20) — never substitute with
   generated fixtures.
+
+## Current status (2026-10-27)
+
+**Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
+register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
+and unpushed; at the time of writing `HEAD` is `1c3e380` and `npx vitest run` is 795/795 with `tsc --noEmit` clean.
+
+- **Execution plans:** the 2026-10-22 core-pipeline plan (24 tasks) is complete. The reviewer-verified
+  `Docs/superpowers/plans/2026-10-27-itrbridge-pending-fixes.md` is the follow-up; it is subordinate to this file
+  and the 2026-10-22 plan on conflicts.
+- **Landed 2026-10-27:** D27 (`7d1ba7d`, age band from DOB at `PREVIOUS_YEAR_END = 2026-03-31`; missing/invalid
+  DOB refuses), D1 code (`f684318`, 234-I + revised-return markers; 234F and the s.115BAC(6) lock use the
+  original filing date), D32 (`e2e4d3b`, 80G 100/50 after the per-PAN ₹2,000 cash cap via `RATE_80G_BP`), D25
+  (`c71d079`, HRA commission + Rule 2A warning), D6 (`d724bd1`, per-bucket vs single-rounding split pinned), D8
+  code (`32221ed`, browser `workerSrc` guard), D24/D7/D17 refusal pins (`902ef94`/`be648cb`/`2292d51`).
+- **Do not read "landed" as "audited":** D1 is **PARTIAL** — the 234-I window (1 Jan–31 Mar 2027) and the
+  ₹1,000/₹5,000 amounts have **no Act/CBDT citation**; do not rely on them until the founder supplies one. D32
+  and D25 are PARTIAL (aggregate-claim ownership/80D tier; utility field verification). D8 is PARTIAL until the
+  browser manual check passes.
+- **Standing founder directive (2026-10-27):** statutory/tax rules require an official government source (Act
+  text or a CBDT document) before an item is marked DONE; an unaudited reading stays PARTIAL.
+- **Hard blockers:** D46 — the AY-2026 `uploaditr{1..4}_2026.json` key-trees are not on disk (the 1.2.5
+  zip/MSI/install expose only setup/app exes). `src/core/orchestrator.ts` `TEMPLATES` therefore still imports the
+  AY-2024 maps; L3 is a mechanism smoke test, never a conformance claim. D28/D29 are blocked on D46. D26 needs
+  real masked samples. Never hand-build the key-trees.
+- **Product decisions:** D17 keeps the v1 refusal (no government source supports actual business profit);
+  supporting it needs a new plan. D4/D5 remain roadmap until a second assessment year exists.
+- **Next phase:** UI is next in the blueprint build order (Engine → Parsers → Compiler → UI → payments), but
+  architecture §3 does not yet define a UI folder or boundary. Do not scaffold Astro before a UI architecture
+  amendment + plan are approved. UI imports `core` only; no auth, no server, no portal credentials, no compiled
+  JSON on a server. The pilot gate stays closed until D46 and the D1 citation are resolved.
+- **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new
+  `PipelineInputs.revisedReturn` drives 234-I and `ReturnFileSec=17`; `RATE_80G_BP` is the single 80G rate table;
+  `HraFrag.commission` is included in the worksheet base with the Rule 2A warning.
