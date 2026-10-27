@@ -332,6 +332,22 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
     }, plugins)).rejects.toMatchObject({ code: 'manual_review_needed' });
   });
 
+  it('hard-fails non-zero slab-rate short-term capital gains without a schedule writer', async () => {
+    const refused = compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      manual: { stcgSlab: 5_000_000 },
+      manualIdentity: identityFrag(),
+      verification,
+      today: '2026-07-01',
+    }, plugins);
+
+    await expect(refused).rejects.toMatchObject({ code: 'manual_review_needed' });
+    await expect(refused).rejects.toThrow(
+      /^Slab-rate short-term capital gains \(debt funds etc\.\) have no schedule writer in v1 - manual review\.$/,
+    );
+  });
+
   it('builds an ITR-2 capital-gains-only return', async () => {
     const result = await compilePipeline({
       brokerRows: [cgRow({ buy_value: '100000.00', sell_value: '300000.00', pnl: '200000.00' })],
