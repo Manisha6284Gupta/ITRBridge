@@ -135,6 +135,22 @@ describe('normalizeHouseProperty — statutory branches', () => {
     coOwned.sharePercent = 50;
     expect(() => normalizeHouseProperty({ properties: [coOwned] })).toThrow(/100%/);
   });
+
+  it('refuses rent not realized instead of dropping it', () => {
+    const unrealized = property({ type: 'let_out', rent_received: 10_000, municipal_taxes: 0, interest_paid: 0 });
+    unrealized.rentNotRealized = 5_000;
+    expect(() => normalizeHouseProperty({ properties: [unrealized] })).toThrow(
+      /^House property 1: rent not realized is not supported in v1 - use the utility\/CA or adjust the rent\.$/,
+    );
+  });
+
+  it('refuses arrears of unrealized rent instead of dropping them', () => {
+    const inArrears = property({ type: 'let_out', rent_received: 10_000, municipal_taxes: 0, interest_paid: 0 });
+    inArrears.arrears = 5_000;
+    expect(() => normalizeHouseProperty({ properties: [inArrears] })).toThrow(
+      /^House property 1: arrears of unrealized rent are not supported in v1 - use the utility\/CA\.$/,
+    );
+  });
 });
 
 describe('normalizeHouseProperty — self-occupied D40 rules', () => {
