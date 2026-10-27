@@ -28,6 +28,14 @@ export async function readLines(buf: ArrayBuffer): Promise<Line[]> {
   // The legacy build runs in Node (tests) and browsers alike; the main entry
   // assumes DOM globals at import time.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  // shortcut: the host must serve pdf.worker.mjs alongside the app; the browser
+  // build cannot fall back to the Node fake worker.
+  if (typeof window !== 'undefined' && !pdfjs.GlobalWorkerOptions.workerSrc) {
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+      'pdfjs-dist/legacy/build/pdf.worker.mjs',
+      import.meta.url,
+    ).href;
+  }
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), useSystemFonts: true }).promise;
   const lines: Line[] = [];
   for (let pageNo = 1; pageNo <= doc.numPages; pageNo += 1) {
