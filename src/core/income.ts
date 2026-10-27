@@ -7,7 +7,7 @@ import { assertMoney } from '../modules/money/money';
 
 export class IncomeError extends Error {
   constructor(
-    public code: 'INCOME_CONFLICT' | 'INCOME_MISSING' | 'INCOME_TYPE',
+    public code: 'INCOME_CONFLICT' | 'INCOME_MISSING' | 'INCOME_TYPE' | 'FORM16_UNUSABLE',
     message: string,
   ) {
     super(message);
