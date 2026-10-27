@@ -5,7 +5,7 @@
 // validation layers, so L2 has no section/engine inputs to re-derive them from.
 // Compiled-form money is whole rupees (D29); engine constants stay in paise and
 // are converted once at this boundary.
-import { CAP_80G_CASH } from '../modules/engine/constants';
+import { CAP_80G_CASH, RATE_80G_BP } from '../modules/engine/constants';
 import { toRupees } from '../modules/money/money';
 import type { FormKey, SectionPlugin } from '../sections/_contract';
 import { isPermitted } from './registry';
@@ -75,10 +75,10 @@ const requiredAmount = (value: unknown, path: string): number => {
 const CASH_80G_CAP_RUPEES = toRupees(CAP_80G_CASH);
 
 const G_80G_GROUPS = [
-  { key: 'Don100Percent', rate: 1 },
-  { key: 'Don50PercentNoApprReqd', rate: 0.5 },
-  { key: 'Don100PercentApprReqd', rate: 1 },
-  { key: 'Don50PercentApprReqd', rate: 0.5 },
+  { key: 'Don100Percent', category: '100' },
+  { key: 'Don50PercentNoApprReqd', category: '50_no_appr' },
+  { key: 'Don100PercentApprReqd', category: '100_appr' },
+  { key: 'Don50PercentApprReqd', category: '50_appr' },
 ] as const;
 
 const CAPACITY_VALUES: Record<FormKey, string> = {
@@ -176,7 +176,7 @@ const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
     throw new L2TypeError('Schedule80G', 'L2: Schedule80G must be an object when present.');
   }
 
-  const byPan = new Map<string, Array<{ cash: number; other: number; eligible: number; rate: number }>>();
+  const byPan = new Map<string, Array<{ cash: number; other: number; eligible: number; rateBp: number }>>();
   let rowCount = 0;
   for (const group of G_80G_GROUPS) {
     const node = schedule[group.key];
@@ -215,7 +215,7 @@ const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
         cash,
         other,
         eligible: requiredAmount(row.EligibleDonationAmt, `${base}.EligibleDonationAmt`),
-        rate: group.rate,
+        rateBp: RATE_80G_BP[group.category],
       };
       const pan = row.DoneePAN as string;
       const list = byPan.get(pan) ?? [];
@@ -234,7 +234,7 @@ const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
     // Minimum cash that must have been included to support the claimed
     // eligible amount. It is a per-PAN budget: only ₹2,000 of cash is eligible.
     const needed = rows.reduce(
-      (sum, row) => sum + Math.max(0, Math.ceil(row.eligible / row.rate) - row.other),
+      (sum, row) => sum + Math.max(0, Math.ceil((row.eligible * 10_000) / row.rateBp) - row.other),
       0,
     );
     if (needed > CASH_80G_CAP_RUPEES) {

@@ -11,6 +11,7 @@ import {
   PREVIOUS_YEAR_END,
   PRESUMPTIVE_CAPS,
   PRESUMPTIVE_MIN_BP,
+  RATE_80G_BP,
   REBATE87A_NEW,
   REBATE87A_OLD,
   SECTION_LABELS_FY26,
@@ -186,5 +187,9 @@ describe('warning labels, gates and interest card (data blocks)', () => {
 
   it('pins the previous-year end the age band is derived at', () => {
     expect(PREVIOUS_YEAR_END).toBe('2026-03-31');
+  });
+
+  it('pins the 80G eligible-donation rates in basis-points', () => {
+    expect(RATE_80G_BP).toEqual({ '100': 10_000, '50_no_appr': 5_000, '100_appr': 10_000, '50_appr': 5_000 });
   });
 });

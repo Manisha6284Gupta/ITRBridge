@@ -343,7 +343,16 @@ describe('runL2 - real deductions map units', () => {
     const registry = registerPlugins([deductions]);
     registry.apply('deductions', 'ITR-1', income, form.ITR.ITR1, { regime: 'old', age: 18 });
 
-    expect(form.ITR.ITR1.Schedule80G.Don100Percent.DoneeWithPan[0].DonationAmtCash).toBe(3_000);
+    const written = form.ITR.ITR1.Schedule80G.Don100Percent.DoneeWithPan[0];
+    expect(written.DonationAmtCash).toBe(3_000);
+    // D32: the plugin writes the post-cap eligible amount (₹2,000 of cash), so
+    // its own row is self-consistent and the gate has nothing to flag.
+    expect(written.EligibleDonationAmt).toBe(2_000);
+    expect(runL2('ITR-1', form, [deductions]).violations.map((violation) => violation.id))
+      .not.toContain('core.80g-cash-limit');
+
+    // A stale pre-cap amount is still read in rupees and flagged.
+    written.EligibleDonationAmt = 3_000;
     const result = runL2('ITR-1', form, [deductions]);
     expect(result.violations).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'core.80g-cash-limit' }),

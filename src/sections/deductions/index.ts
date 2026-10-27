@@ -1,7 +1,7 @@
 // Task 15: deductions plugin. Writes the aggregate Chapter VI-A block for
 // the engine-supported keys, both regime sides. Itemized 80* schedules and
 // unsupported sections are D32/D33: loud leftovers, never fabricated rows.
-import { CAP_80EE, CAP_80EEA, CAP_80EEB, CAP_80G_CASH, DEDUCTION_TIERS } from '../../modules/engine/constants';
+import { CAP_80EE, CAP_80EEA, CAP_80EEB, CAP_80G_CASH, DEDUCTION_TIERS, RATE_80G_BP } from '../../modules/engine/constants';
 import { normalizeDeductions } from '../../core/deductions';
 import { toRupees } from '../../modules/money/money';
 import type { DeductionsFrag } from '../../modules/types';
@@ -137,15 +137,24 @@ const writeDetails = (
       '100_appr': { cash: 0, other: 0, eligible: 0, rows: [] },
       '50_appr': { cash: 0, other: 0, eligible: 0, rows: [] },
     };
+    const cashBudget = new Map<string, number>();
     details.section80G.forEach((row, index) => {
       if (!row.doneeName || !row.doneePan || !row.address) {
         leftovers.push(`80G donee ${index + 1}: name/PAN/address missing - row not written.`);
         return;
       }
-      if (row.eligible > row.donationCash + row.donationOther) {
-        leftovers.push(`80G donee ${index + 1}: eligible amount exceeds the donation - capped.`);
+      // s.80G: only the first ₹2,000 of cash per donee PAN is eligible; the
+      // eligible donation is that post-cap amount times the category rate.
+      const budgetLeft = cashBudget.get(row.doneePan) ?? CAP_80G_CASH;
+      const cashEligible = Math.max(0, Math.min(row.donationCash, budgetLeft));
+      cashBudget.set(row.doneePan, Math.max(0, budgetLeft - cashEligible));
+      const rateBp = RATE_80G_BP[row.category];
+      const eligible = Math.round(((cashEligible + row.donationOther) * rateBp) / 10_000);
+      if (row.eligible !== undefined && row.eligible !== eligible) {
+        leftovers.push(
+          `80G donee ${index + 1}: supplied eligible ${row.eligible} paise differs from the derived ${eligible} paise (100%/50% of the eligible donation after the ₹2,000 cash cap) - the derived amount is written.`,
+        );
       }
-      const eligible = Math.min(row.eligible, row.donationCash + row.donationOther);
       if (row.address.pinCode === undefined) {
         leftovers.push(`80G donee ${index + 1}: PIN code missing - row not written.`);
         return;

@@ -432,6 +432,120 @@ describe('deductions.map — ITR-2 family', () => {
     expect(result.leftovers.some((entry) => /₹2,000 cap/.test(entry))).toBe(true);
   });
 
+  it('derives the 80G eligible amount after the cash cap, then applies 100/50%', () => {
+    // Case A: 50% group, cash ₹1,500 (within the cap) + non-cash ₹1.
+    // Eligible donation = 150_000 + 100 = 150_100 paise; 50% = 75_050 paise -> 751 rupees.
+    const caseA = formRoot(itr1Schema, 'ITR-1');
+    const resultA = registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        deductionsOld: { '80g': 75_050 },
+        employerNps: 0,
+        basicPlusDa: 0,
+        fragments: {
+          deductions: {
+            section80G: [
+              {
+                doneeName: 'HELP FOUNDATION',
+                doneePan: 'ABCDE1234F',
+                address: {
+                  addrDetail: '1 Charity Road',
+                  cityOrTownOrDistrict: 'PUNE',
+                  stateCode: '19',
+                  pinCode: 411001,
+                },
+                category: '50_no_appr',
+                donationCash: 150_000,
+                donationOther: 100,
+              },
+            ],
+          },
+        },
+      },
+      caseA,
+      { regime: 'old', age: 18 },
+    );
+    expect(caseA.Schedule80G.Don50PercentNoApprReqd.DoneeWithPan[0].EligibleDonationAmt).toBe(751);
+    expect(resultA.leftovers).toEqual([]);
+
+    // Case B: 50% group, cash ₹2,500 (over the cap) + no non-cash.
+    // Eligible donation = 200_000 paise; 50% = 100_000 paise -> 1_000 rupees.
+    const caseB = formRoot(itr1Schema, 'ITR-1');
+    const resultB = registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        deductionsOld: { '80g': 100_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+        fragments: {
+          deductions: {
+            section80G: [
+              {
+                doneeName: 'HELP FOUNDATION',
+                doneePan: 'ABCDE1234F',
+                address: {
+                  addrDetail: '1 Charity Road',
+                  cityOrTownOrDistrict: 'PUNE',
+                  stateCode: '19',
+                  pinCode: 411001,
+                },
+                category: '50_appr',
+                donationCash: 250_000,
+                donationOther: 0,
+              },
+            ],
+          },
+        },
+      },
+      caseB,
+      { regime: 'old', age: 18 },
+    );
+    expect(caseB.Schedule80G.Don50PercentApprReqd.DoneeWithPan[0].EligibleDonationAmt).toBe(1000);
+    expect(resultB.leftovers.some((entry) => /₹2,000 cap/.test(entry))).toBe(true);
+
+    // Case C: a supplied `eligible` that disagrees is not written; the derived
+    // amount is, with a leftover matching /derived/.
+    const caseC = formRoot(itr1Schema, 'ITR-1');
+    const resultC = registry.apply(
+      'deductions',
+      'ITR-1',
+      {
+        ...income(),
+        deductionsOld: { '80g': 150_000 },
+        employerNps: 0,
+        basicPlusDa: 0,
+        fragments: {
+          deductions: {
+            section80G: [
+              {
+                doneeName: 'HELP FOUNDATION',
+                doneePan: 'ABCDE1234F',
+                address: {
+                  addrDetail: '1 Charity Road',
+                  cityOrTownOrDistrict: 'PUNE',
+                  stateCode: '19',
+                  pinCode: 411001,
+                },
+                category: '100',
+                donationCash: 100_000,
+                donationOther: 50_000,
+                eligible: 200_000,
+              },
+            ],
+          },
+        },
+      },
+      caseC,
+      { regime: 'old', age: 18 },
+    );
+    expect(caseC.Schedule80G.Don100Percent.DoneeWithPan[0].EligibleDonationAmt).toBe(1500);
+    expect(resultC.leftovers.some((entry) => /derived/.test(entry))).toBe(true);
+  });
+
   it('excludes 80GGA cash from the eligible amount', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     const result = registry.apply(

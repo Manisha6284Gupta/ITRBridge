@@ -394,7 +394,7 @@ export interface DeductionsFrag {
     category: '100' | '50_no_appr' | '100_appr' | '50_appr';
     donationCash: number;
     donationOther: number;
-    eligible: number;
+    eligible?: number;
   }>;
   section80DD?: {
     nature: '1' | '2';
