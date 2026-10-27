@@ -171,7 +171,10 @@ const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
   // plugin keeps the aggregate, writes no donee rows, and leaves a loud
   // leftover. L2 has no cash rows to test in that case, so it does not
   // duplicate or escalate the plugin's warning.
-  if (!isRecord(schedule)) return [];
+  if (schedule === undefined) return [];
+  if (!isRecord(schedule)) {
+    throw new L2TypeError('Schedule80G', 'L2: Schedule80G must be an object when present.');
+  }
 
   const byPan = new Map<string, Array<{ cash: number; other: number; eligible: number; rate: number }>>();
   let rowCount = 0;
@@ -188,9 +191,29 @@ const cash80gViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
       if (!nonEmpty(row.DoneePAN)) {
         throw new L2TypeError(`${base}.DoneePAN`, 'L2: 80G DoneePAN is required for the cash-cap check.');
       }
+      // ITR-4 makes the cash/other split optional; an absent split must not
+      // hide cash, so the total donation is treated as cash until the split
+      // says otherwise. ITR-1/2/3 make both fields required: absent is loud.
+      let cash: number;
+      let other: number;
+      if (form === 'ITR-4') {
+        other = amount(row.DonationAmtOtherMode, `${base}.DonationAmtOtherMode`);
+        if (row.DonationAmtCash === undefined) {
+          const total = amount(row.DonationAmt, `${base}.DonationAmt`);
+          if (total < other) {
+            throw new L2TypeError(base, `L2: ${base}.DonationAmt is less than DonationAmtOtherMode.`);
+          }
+          cash = total - other;
+        } else {
+          cash = amount(row.DonationAmtCash, `${base}.DonationAmtCash`);
+        }
+      } else {
+        cash = requiredAmount(row.DonationAmtCash, `${base}.DonationAmtCash`);
+        other = requiredAmount(row.DonationAmtOtherMode, `${base}.DonationAmtOtherMode`);
+      }
       const entry = {
-        cash: amount(row.DonationAmtCash, `${base}.DonationAmtCash`),
-        other: amount(row.DonationAmtOtherMode, `${base}.DonationAmtOtherMode`),
+        cash,
+        other,
         eligible: requiredAmount(row.EligibleDonationAmt, `${base}.EligibleDonationAmt`),
         rate: group.rate,
       };
@@ -257,18 +280,26 @@ const hra80ggViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
 const ggaBusinessViolations = (form: FormKey, root: AnyRec): L2Violation[] => {
   const via = deductionBlock(form, root);
   if (deductionClaim(via, 'Section80GGA') <= 0) return [];
-  if (form === 'ITR-2') return []; // ITR-2 cannot carry business/profession income.
-  if (form !== 'ITR-3') return [];
-  const path = 'PartA_GEN1.FilingStatus.IncFrmBusOrProf';
-  const filing = root.PartA_GEN1?.FilingStatus;
-  const flag = isRecord(filing) ? filing.IncFrmBusOrProf : undefined;
-  if (flag === 'N') return [];
+  if (form !== 'ITR-3') return []; // ITR-1/2/4 cannot carry a business head.
+  // s.80GGA bars the deduction only when GTI INCLUDES business/profession
+  // income, so the test is the computed PGBP total (a loss does not bar it).
+  // This is the total summaries writes after the business section, not the
+  // form-choice flag: ITR-3 can be selected for a business head showing a loss.
+  const path = 'PartB-TI.ProfBusGain.TotProfBusGain';
+  const prof = root['PartB-TI']?.ProfBusGain;
+  const total = isRecord(prof) ? prof.TotProfBusGain : undefined;
+  if (total === undefined || total === null) {
+    return [{
+      id: 'core.80gga-business',
+      path,
+      message: '80GGA is claimed but the ITR-3 business-income total is missing; the business-income bar cannot be verified.',
+    }];
+  }
+  if (amount(total, path) === 0) return [];
   return [{
     id: 'core.80gga-business',
-    path: flag === 'Y' ? `${via.path}.Section80GGA` : path,
-    message: flag === 'Y'
-      ? '80GGA is not available when total income includes business/profession income.'
-      : '80GGA is claimed but IncFrmBusOrProf is missing/unknown; the business-income bar cannot be verified.',
+    path: `${via.path}.Section80GGA`,
+    message: '80GGA is not available when total income includes business/profession income.',
   }];
 };
 

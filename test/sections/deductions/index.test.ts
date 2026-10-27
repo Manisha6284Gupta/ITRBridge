@@ -66,6 +66,22 @@ describe('deductions.map — ITR-1 family', () => {
     expect(block.DeductUndChapVIA.TotalChapVIADeductions).toBe(toRupees(39_000_000));
   });
 
+  it('keeps the aggregate 80G claim and names the missing donee detail', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'deductions',
+      'ITR-1',
+      { ...income(), fragments: { deductions: {} } },
+      form,
+      { regime: 'old', age: 18 },
+    );
+    expect(result.leftovers).toContain(
+      '80G is claimed but the donee detail is missing - the 80G schedule is not written.',
+    );
+    expect(form.ITR1_IncomeDeductions.DeductUndChapVIA.Section80G).toBe(toRupees(4_000_000));
+    expect(form.Schedule80G.Don100Percent.DoneeWithPan).toEqual([]);
+  });
+
   it('keeps only employer NPS on the new side', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     registry.apply('deductions', 'ITR-1', income(), form, { regime: 'new', age: 18 });

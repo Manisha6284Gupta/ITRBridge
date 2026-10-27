@@ -628,6 +628,55 @@ describe('applySummaries - tax rounding and per-form blocks', () => {
     });
   });
 
+  it('writes the ITR-3 business flag and ProfBusGain from the computed business head', () => {
+    const income = assembleIncome({
+      salary: 0,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: true, section: '44AD', turnover: 100_000_000, profit: 80_000_000, cashShare: 0 },
+    });
+    const { form } = compile({ form: 'ITR-3', income, fragments: {} });
+    expect(form.PartA_GEN1.FilingStatus.IncFrmBusOrProf).toBe('Y');
+    expect(form['PartB-TI'].ProfBusGain).toEqual({
+      ProfGainNoSpecBus: 8_00_000,
+      ProfGainSpecBus: 0,
+      ProfGainSpecifiedBus: 0,
+      ProfIncome115BBF: 0,
+      TotProfBusGain: 8_00_000,
+    });
+  });
+
+  it('does not mark ITR-3 as business-income when the business head is absent', () => {
+    const summary = salarySummary({
+      grossSalary: 130_000_000,
+      salary17_1: 130_000_000,
+      tds: 0,
+    });
+    const income = assembleIncome({
+      salary: 130_000_000,
+      dividend: 0,
+      otherIncome: 0,
+      houseProperty: 0,
+      housePropertyNew: 0,
+      deductionsOld: {},
+      specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+      agricultural: 0,
+      bflLoss: 0,
+      capitalLossBf: 0,
+      presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+    });
+    const { form } = compile({ form: 'ITR-3', income, fragments: { form16: [summary] } });
+    expect(form.PartA_GEN1.FilingStatus.IncFrmBusOrProf).toBe('N');
+    expect(form['PartB-TI'].ProfBusGain.TotProfBusGain).toBe(0);
+  });
+
   it('mirrors the ITR-3 tax block into TaxPayableOnTI when surcharge applies', () => {
     const summary = salarySummary({
       grossSalary: 800_000_000, // ₹80,00,000

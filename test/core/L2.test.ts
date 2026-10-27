@@ -184,10 +184,42 @@ describe('runL2 - core batch', () => {
   it('accepts an ITR-4 80G row whose optional cash/other split is absent', () => {
     const root = form();
     root.Schedule80G = schedule80G([{
+      DoneeWithPanName: 'HELP FOUNDATION',
       DoneePAN: 'AAAAA1111A',
-      EligibleDonationAmt: 0,
+      DonationAmt: 1_000,
+      EligibleDonationAmt: 1_000,
     }]);
     expect(runL2('ITR-4', compiled('ITR-4', root), []).violations).toEqual([]);
+  });
+
+  it('treats an absent ITR-4 split as cash and flags cash above ₹2,000', () => {
+    const root = form();
+    root.Schedule80G = schedule80G([{
+      DoneeWithPanName: 'HELP FOUNDATION',
+      DoneePAN: 'AAAAA1111A',
+      DonationAmt: 5_000,
+      EligibleDonationAmt: 5_000,
+    }]);
+    expect(runL2('ITR-4', compiled('ITR-4', root), []).violations).toEqual([expect.objectContaining({
+      id: 'core.80g-cash-limit',
+    })]);
+  });
+
+  it('throws when a required ITR-1 80G cash/other split is missing', () => {
+    const root = form();
+    root.Schedule80G = schedule80G([{
+      DoneePAN: 'AAAAA1111A',
+      DonationAmtOtherMode: 0,
+      EligibleDonationAmt: 3_000,
+    }]);
+    expect(() => runL2('ITR-1', compiled('ITR-1', root), [])).toThrow(/DonationAmtCash/);
+  });
+
+  it('throws when Schedule80G is present but not an object', () => {
+    const root = form();
+    Object.assign(root, claim80g(1_000));
+    root.Schedule80G = [];
+    expect(() => runL2('ITR-1', compiled('ITR-1', root), [])).toThrow(L2TypeError);
   });
 
   it('throws on malformed 80G amounts instead of treating them as zero', () => {
@@ -242,26 +274,27 @@ describe('runL2 - core batch', () => {
     expect(runL2('ITR-1', compiled('ITR-1', root), []).violations).toEqual([]);
   });
 
-  it('bars 80GGA on ITR-3 when the return includes business/profession income', () => {
+  it('bars 80GGA on ITR-3 only when the business head is positive', () => {
     const root = itr3Form();
-    root.PartA_GEN1 = { FilingStatus: { IncFrmBusOrProf: 'Y' } };
+    root['PartB-TI'] = { ProfBusGain: { TotProfBusGain: 10_000 } };
     root.ScheduleVIA = { DeductUndChapVIA: { Section80GGA: 10_000 } };
     expect(runL2('ITR-3', compiled('ITR-3', root), []).violations).toEqual([expect.objectContaining({
       id: 'core.80gga-business',
       path: 'ScheduleVIA.DeductUndChapVIA.Section80GGA',
     })]);
 
-    root.PartA_GEN1.FilingStatus.IncFrmBusOrProf = 'N';
+    // A business loss reports zero here; a loss is not "income included in GTI".
+    root['PartB-TI'].ProfBusGain.TotProfBusGain = 0;
     expect(runL2('ITR-3', compiled('ITR-3', root), []).violations).toEqual([]);
   });
 
-  it('refuses to guess the ITR-3 business flag when 80GGA is claimed', () => {
+  it('refuses to guess the ITR-3 business total when 80GGA is claimed', () => {
     const root = itr3Form();
-    root.PartA_GEN1 = { FilingStatus: {} };
+    root.PartA_GEN1 = { FilingStatus: { IncFrmBusOrProf: 'N' } };
     root.ScheduleVIA = { DeductUndChapVIA: { Section80GGA: 10_000 } };
     expect(runL2('ITR-3', compiled('ITR-3', root), []).violations).toEqual([expect.objectContaining({
       id: 'core.80gga-business',
-      path: 'PartA_GEN1.FilingStatus.IncFrmBusOrProf',
+      path: 'PartB-TI.ProfBusGain.TotProfBusGain',
     })]);
   });
 });
@@ -314,27 +347,6 @@ describe('runL2 - real deductions map units', () => {
     const result = runL2('ITR-1', form, [deductions]);
     expect(result.violations).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: 'core.80g-cash-limit' }),
-    ]));
-  });
-
-  it('sees the identity plugin ITR-3 business flag and bars 80GGA', () => {
-    const schema = JSON.parse(
-      readFileSync(join(HERE, '../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8'),
-    ) as Record<string, unknown>;
-    const form = buildSkeleton(schema, 'ITR-3') as { ITR: { ITR3: AnyRec } };
-    const registry = registerPlugins([identity]);
-    registry.apply(
-      'identity',
-      'ITR-3',
-      { fragments: {} } as unknown as NormalizedIncome & { fragments: Fragments },
-      form.ITR.ITR3,
-      { regime: 'old' },
-    );
-    form.ITR.ITR3.ScheduleVIA.DeductUndChapVIA.Section80GGA = 10_000;
-
-    expect(form.ITR.ITR3.PartA_GEN1.FilingStatus.IncFrmBusOrProf).toBe('Y');
-    expect(runL2('ITR-3', form, [identity]).violations).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: 'core.80gga-business' }),
     ]));
   });
 });

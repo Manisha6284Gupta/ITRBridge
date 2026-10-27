@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildSkeleton } from '../../src/core/skeleton';
-import { TemplateSyntaxError, validateTemplateL3 } from '../../src/core/validateTemplateL3';
+import { TemplateSyntaxError, templatePaths, validateTemplateL3 } from '../../src/core/validateTemplateL3';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -135,6 +135,12 @@ describe('validateTemplateL3 - malformed template syntax is loud', () => {
       bad: 'ITR.ITR1.PersonalInfo.PAN$$(string|foo|required',
     })).toThrow(TemplateSyntaxError);
   });
+
+  it('rejects text glued to a closing bracket', () => {
+    expect(() => validateTemplateL3(compiled, {
+      bad: 'ITR.ITR1.PersonalInfo[PAN]X',
+    })).toThrow(TemplateSyntaxError);
+  });
 });
 
 describe('validateTemplateL3 - every extracted template parses', () => {
@@ -231,15 +237,17 @@ describe('totals-ok.json entries exist as numeric schema fields', () => {
   });
 
   it('exempts only paths the AY-2024 utility template does not map', () => {
-    const raw = Object.fromEntries(
-      Object.entries(templateFiles).map(([form, file]) => [
-        form,
-        readFileSync(join(HERE, `../../data/cbdt/templates/${file}`), 'utf8'),
-      ]),
-    );
+    const mapped = Object.fromEntries(
+      Object.entries(templateFiles).map(([form, file]) => {
+        const parsed = JSON.parse(
+          readFileSync(join(HERE, `../../data/cbdt/templates/${file}`), 'utf8'),
+        ) as Record<string, string>;
+        return [form, templatePaths(parsed)];
+      }),
+    ) as Record<string, Set<string>>;
     for (const path of totals) {
       const form = path.split('.')[1];
-      expect(raw[form], path).not.toContain(path);
+      expect(mapped[form].has(path), path).toBe(false);
     }
   });
 });

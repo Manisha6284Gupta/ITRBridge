@@ -96,10 +96,14 @@ function expandTemplatePath(
   const inner = path.slice(open + 1, close - 1);
   const rest = path.slice(close);
   if (inner.trim() === '') throw new TemplateSyntaxError(context.key, context.raw, 'empty bracket group');
+  if (rest !== '' && !rest.startsWith('.')) {
+    throw new TemplateSyntaxError(context.key, context.raw, 'text after a bracket group');
+  }
   for (const part of splitTopLevel(inner, context)) expandTemplatePath(part + rest, `${head}.`, out, context);
 }
 
-function templatePaths(template: object): Set<string> {
+/** The utility key-tree as dotted leaf paths (also used by the exemption test). */
+export function templatePaths(template: object): Set<string> {
   const paths = new Set<string>();
   for (const [key, raw] of Object.entries(template)) {
     if (typeof raw !== 'string') continue;

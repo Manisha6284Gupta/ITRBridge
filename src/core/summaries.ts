@@ -324,7 +324,22 @@ export function applySummaries(
 
     partBTI.Salaries = toRupees(salary);
     partBTI.IncomeFromHP = toRupees(hpPositive);
-    if (form === 'ITR-3') partBTI.ProfBusGain = toRupees(business);
+    if (form === 'ITR-3') {
+      const businessRupees = toRupees(business);
+      // Schema: ProfBusGain is an object with every required component. v1
+      // business is presumptive (non-speculative) only, so it all lands in
+      // ProfGainNoSpecBus; a loss is not carried here (the schedules own it).
+      partBTI.ProfBusGain = {
+        ProfGainNoSpecBus: businessRupees,
+        ProfGainSpecBus: 0,
+        ProfGainSpecifiedBus: 0,
+        ProfIncome115BBF: 0,
+        TotProfBusGain: businessRupees,
+      };
+      // The utility flag follows the computed head, not the chosen form: an
+      // ITR-3 with a business loss (or no business income) must not bar 80GGA.
+      requireBlock(root, 'PartA_GEN1.FilingStatus').IncFrmBusOrProf = businessRupees > 0 ? 'Y' : 'N';
+    }
     partBTI.CapGain = toRupees(capGains);
     partBTI.IncFromOS = toRupees(otherSources);
     partBTI.TotalTI = toRupees(totalTiPaise);
