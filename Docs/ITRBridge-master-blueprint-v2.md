@@ -35,7 +35,7 @@ Zero-signup web utility: user drops **Form 16 PDF + ITD Prefill.json + broker P&
 
 - **ITR-1:** salary + 1 house property + interest + 112A LTCG ≤ ₹1.25 L + agri ≤ ₹5 k.
 - **ITR-2:** salary + capital gains (Schedule CG + ISIN-wise Schedule 112A); no business income.
-- **ITR-3:** F&O / intraday retail traders only — Part A-BS (no accounts summary), Part A-P&L (speculative/F&O turnover), Schedule BP, Schedule CYLA/BFLA. No depreciation/manufacturing/audit schedules.
+- **ITR-3:** business/profession filers (the form gate selects it for a business head) — Part A-BS (no accounts summary), Part A-P&L (presumptive/speculative turnover), Schedule BP, Schedule CYLA/BFLA. v1 computes presumptive 44AD/44ADA business only; actual F&O/intraday business income is refused for manual review. No depreciation/manufacturing/audit schedules.
 - **ITR-4:** presumptive (44AD/44ADA/44AE) + 112A ≤ ₹1.25 L.
 - **Cuts (v1):** turnover ≥ ₹1 Cr (audit), crypto/VDA, brought-forward loss beyond the single Schedule-CFL question, FA/foreign assets, capital gains on non-equipment assignment, ITR-U.
 

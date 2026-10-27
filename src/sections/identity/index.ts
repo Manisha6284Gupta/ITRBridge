@@ -78,6 +78,13 @@ export const identity: SectionPlugin = {
     }
     if (fragment.pan !== undefined) personal.PAN = fragment.pan;
     if (fragment.dob !== undefined) personal.DOB = fragment.dob;
+    if (fragment.status !== undefined && form !== 'ITR-1') personal.Status = fragment.status;
+    if (fragment.residentialStatus !== undefined && itr2Family(form)) {
+      filing.ResidentialStatus = fragment.residentialStatus;
+    }
+    if (fragment.seventhProvisio139 !== undefined && itr2Family(form)) {
+      filing.SeventhProvisio139 = fragment.seventhProvisio139;
+    }
 
     if (fragment.address) {
       const address = personal.Address as AnyRec;

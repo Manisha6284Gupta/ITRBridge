@@ -47,9 +47,8 @@ describe('aggregateForm16', () => {
     expect(set.section10Items).toEqual([{ code: '10(13A)', amount: 4_000_000 }]);
   });
 
-  it('warns when the same certificate is uploaded twice', () => {
-    const set = aggregateForm16([summary(), summary()]);
-    expect(set.warnings.some((warning) => /duplicate/i.test(warning))).toBe(true);
+  it('refuses the same certificate uploaded twice instead of double-crediting TDS', () => {
+    expect(() => aggregateForm16([summary(), summary()])).toThrow(/duplicate/i);
   });
 
   it('warns when line 1(e) reports an employer that is not in the set', () => {

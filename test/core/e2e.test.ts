@@ -109,7 +109,7 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       brokerRows: [cgRow()],
       manualIdentity: identityFrag(),
       verification,
-      today: '2026-10-27',
+      today: '2026-07-01',
     }, plugins);
 
     expect(result.forms.old.form).toBe('ITR-1');
@@ -129,6 +129,11 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
     expect(result.alerts).toEqual([]);
     expect((result.forms.old.json as any).ITR.ITR1.Refund.BankAccountDtls.AddtnlBankDetails[0])
       .toMatchObject({ BankAccountNo: '1234567890', AccountType: 'SB' });
+    const itr1 = (result.forms.old.json as any).ITR.ITR1;
+    expect(itr1.ITR1_IncomeDeductions.IncomeFromSal).toBe(1_150_000);
+    expect(itr1.LTCG112A.LongCap112A).toBe(50_000);
+    expect(itr1.ITR1_IncomeDeductions.IncomeOthSrc ?? 0).toBe(0);
+    expect(itr1.ITR1_IncomeDeductions.DeductionUs57iia ?? 0).toBe(0);
   });
 
   it('does not add Form 16 line 7(a) to the house-property head', async () => {
@@ -137,7 +142,7 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       brokerRows: [cgRow()],
       manualIdentity: identityFrag(),
       verification,
-      today: '2026-10-27',
+      today: '2026-07-01',
     }, plugins);
 
     expect(result.warnings.some((warning) => /120000.*house-property/i.test(warning))).toBe(true);
@@ -153,7 +158,7 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       manualIdentity: identityFrag(),
       manual: { deductionsOld: { '80c': 10_000_000 } },
       verification,
-      today: '2026-10-27',
+      today: '2026-07-01',
     }, plugins);
 
     expect(result.alerts).toContainEqual({
@@ -173,9 +178,158 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       brokerRows: [cgRow()],
       manualIdentity: identityFrag(),
       verification,
-      today: '2026-10-27',
+      today: '2026-07-01',
     }, plugins);
     expect(result.prefill).toEqual({ unknownKeys: [], errors: [] });
+  });
+
+  it('writes house-property, other-sources and 80C detail schedules', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      houseProperty: {
+        properties: [{
+          type: 'let_out',
+          address: {
+            addrDetail: 'FLAT 2',
+            cityOrTownOrDistrict: 'PUNE',
+            stateCode: '27',
+            countryCode: '91',
+            pinCode: 411001,
+          },
+          owner: 'SE',
+          sharePercent: 100,
+          rentReceived: 2_400_000,
+          municipalTaxes: 0,
+          interestPaid: 0,
+        }],
+      },
+      otherSources: {
+        rows: [{ nature: 'IFD', amount: 2_000_000, source: 'manual' }],
+      },
+      deductionsDetail: {
+        section80C: [{ identificationNo: 'ELSS-1', amount: 2_000_000 }],
+      },
+      manual: {
+        houseProperty: 1_680_000,
+        housePropertyNew: 1_680_000,
+        otherIncome: 2_000_000,
+        deductionsOld: { '80c': 2_000_000 },
+      },
+      manualIdentity: identityFrag(),
+      verification,
+      today: '2026-07-01',
+      hpCount: 1,
+    }, plugins);
+
+    expect(result.forms.old.form).toBe('ITR-1');
+    expect(result.forms.old.runs.L1.pass).toBe(true);
+    expect(result.forms.old.runs.L2.pass).toBe(true);
+    const itr1 = (result.forms.old.json as any).ITR.ITR1;
+    expect(itr1.ITR1_IncomeDeductions.IncomeOthSrc).toBe(20_000);
+    expect(itr1.ITR1_IncomeDeductions.TotalIncomeChargeableUnHP).toBe(16_800);
+    expect(itr1.ITR1_IncomeDeductions.UsrDeductUndChapVIA.Section80C).toBe(20_000);
+  });
+
+  it('surfaces invalid prefill values but still builds from the valid sources', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      manualIdentity: identityFrag(),
+      prefill: { personalInfo: { pan: 'not-a-pan' } },
+      verification,
+      today: '2026-07-01',
+    }, plugins);
+    expect(result.prefill.errors.length).toBeGreaterThan(0);
+    expect(result.forms.old.runs.L1.pass).toBe(true);
+  });
+
+  it('alerts when manual capital gains differ from the broker row set', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      manual: { specialPlus: { stcg111a: 0, ltcg112a: 4_000_000, ltcg112: 0 } },
+      manualIdentity: identityFrag(),
+      verification,
+      today: '2026-07-01',
+    }, plugins);
+
+    expect(result.alerts).toContainEqual({
+      path: 'specialPlus.ltcg112a',
+      used: { source: 'broker', value: 5_000_000 },
+      other: { source: 'manual', value: 4_000_000 },
+    });
+    expect(result.forms.old.runs.L1.pass).toBe(true);
+  });
+
+  it('writes manual TDS rows and advance-tax rows as credits', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      tdsTcs: {
+        rows: [{
+          kind: 'tds',
+          head: 'other',
+          deductorTan: 'HYDD01619C',
+          deductorName: 'BANK',
+          grossAmount: 5_000_000,
+          amount: 500_000,
+          tdsSection: '94A',
+          deductedYear: '2025',
+          source: 'manual',
+        }],
+      },
+      taxPayments: {
+        rows: [{
+          kind: 'advance',
+          date: '2026-01-15',
+          amount: 1_000_000,
+          bsrCode: '0001234',
+          serial: '1',
+          source: 'manual',
+        }],
+      },
+      manualIdentity: identityFrag(),
+      verification,
+      today: '2026-07-01',
+    }, plugins);
+
+    expect(result.forms.old.runs.L1.pass).toBe(true);
+    const paid = (result.forms.old.json as any).ITR.ITR1.TaxPaid.TaxesPaid;
+    expect(paid.TDS).toBe(55_000);
+    expect(paid.AdvanceTax).toBe(10_000);
+  });
+
+  it('refuses a non-resident or non-individual identity', async () => {
+    await expect(compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      manualIdentity: { ...identityFrag(), residentialStatus: 'NRI' },
+      verification,
+      today: '2026-07-01',
+    }, plugins)).rejects.toMatchObject({ code: 'manual_review_needed' });
+  });
+
+  it('hard-fails a manually overridden salary component', async () => {
+    await expect(compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      manualIdentity: identityFrag(),
+      manual: { salary: 100_000_000 },
+      verification,
+      today: '2026-07-01',
+    }, plugins)).rejects.toMatchObject({ code: 'manual_review_needed' });
+  });
+
+  it('hard-fails non-zero other-sources income without detail rows', async () => {
+    await expect(compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      manual: { dividend: 5_000_000 },
+      manualIdentity: identityFrag(),
+      verification,
+      today: '2026-07-01',
+    }, plugins)).rejects.toMatchObject({ code: 'manual_review_needed' });
   });
 
   it('builds an ITR-2 capital-gains-only return', async () => {
@@ -183,12 +337,17 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       brokerRows: [cgRow({ buy_value: '100000.00', sell_value: '300000.00', pnl: '200000.00' })],
       manualIdentity: identityFrag(),
       verification,
-      today: '2026-10-27',
+      today: '2026-07-01',
     }, plugins);
 
     expect(result.forms.old.form).toBe('ITR-2');
-    expect(result.forms.old.runs.L1.pass).toBe(true);
-    expect(result.forms.old.runs.L2.pass).toBe(true);
+    for (const side of [result.forms.old, result.forms.new]) {
+      expect(side.runs.L1.pass).toBe(true);
+      expect(side.runs.L2.pass).toBe(true);
+    }
+    const itr2 = (result.forms.old.json as any).ITR.ITR2;
+    expect(itr2['PartB-TI'].CapGain.TotalCapGains).toBe(200_000);
+    expect(itr2.ScheduleCGFor23.SumOfCGIncm).toBe(200_000);
   });
 
   it('builds an ITR-3 presumptive return when ITR-4 is blocked', async () => {
@@ -206,12 +365,17 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       manualIdentity: identityFrag(),
       regimeAnswer: { form10IeaEarlierAYOldRegime: 'N' },
       verification,
-      today: '2026-10-27',
+      today: '2026-07-01',
     }, plugins);
 
     expect(result.forms.old.form).toBe('ITR-3');
-    expect(result.forms.old.runs.L1.pass).toBe(true);
-    expect(result.forms.old.runs.L2.pass).toBe(true);
+    for (const side of [result.forms.old, result.forms.new]) {
+      expect(side.runs.L1.pass).toBe(true);
+      expect(side.runs.L2.pass).toBe(true);
+    }
+    const itr3 = (result.forms.old.json as any).ITR.ITR3;
+    expect(itr3['PartB-TI'].ProfBusGain.TotProfBusGain).toBe(40_000);
+    expect(itr3.PARTA_PL.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(40_000);
   });
 
   it('builds an ITR-4 presumptive return', async () => {
@@ -229,26 +393,83 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       manualIdentity: identityFrag(),
       regimeAnswer: { form10IeaEarlierAYOldRegime: 'N' },
       verification,
-      today: '2026-10-27',
+      today: '2026-07-01',
     }, plugins);
 
     expect(result.forms.old.form).toBe('ITR-4');
-    expect(result.forms.old.runs.L1.pass).toBe(true);
-    expect(result.forms.old.runs.L2.pass).toBe(true);
+    for (const side of [result.forms.old, result.forms.new]) {
+      expect(side.runs.L1.pass).toBe(true);
+      expect(side.runs.L2.pass).toBe(true);
+    }
+    const itr4 = (result.forms.old.json as any).ITR.ITR4;
+    expect(itr4.ScheduleBP.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(160_000);
   });
 
-  it('hard-fails actual F&O business income with manual_review_needed', async () => {
-    await expect(compilePipeline({
-      brokerRows: [cgRow({ segment: 'FNO' })],
+  it('locks a belated return to the new regime', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
       manualIdentity: identityFrag(),
       verification,
       today: '2026-10-27',
+    }, plugins);
+
+    expect(result.recommended).toEqual({ regime: 'new', reasonCode: 'belated_locked' });
+    expect((result.forms.old.json as any).ITR.ITR1.ITR1_TaxComputation.IntrstPay.LateFilingFee234F)
+      .toBe(5_000);
+  });
+
+  it('refuses an ITR-4 return without the Form 10-IEA answer', async () => {
+    await expect(compilePipeline({
+      form16: [summary({ grossSalary: 80_000_000, salary17_1: 80_000_000, basicSalary: 80_000_000, tds: 0 })],
+      manual: {
+        presumptive: {
+          applicable: true,
+          section: '44AD',
+          turnover: 200_000_000,
+          profit: 16_000_000,
+          cashShare: 0,
+        },
+      },
+      manualIdentity: identityFrag(),
+      verification,
+      today: '2026-07-01',
     }, plugins)).rejects.toMatchObject({ code: 'manual_review_needed' });
+  });
+
+  it('accepts loss rows and a matching manual total without a duplicate-source crash', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      loss: {
+        cylaBuckets: [{ head: 'LTCG12_5Per', currentYear: 5_000_000 }],
+        bfla: [{ head: 'LTCG12_5Per', amount: 50_000 }],
+        cfl: [],
+      },
+      manual: { bflLoss: 50_000 },
+      manualIdentity: identityFrag(),
+      verification,
+      today: '2026-07-01',
+    }, plugins);
+
+    expect(result.forms.old.form).toBe('ITR-2');
+    expect(result.forms.old.runs.L1.pass).toBe(true);
+  });
+
+  it('hard-fails actual F&O and intraday business income with manual_review_needed', async () => {
+    for (const segment of ['FNO', 'EQ_INTRADAY'] as const) {
+      await expect(compilePipeline({
+        brokerRows: [cgRow({ segment })],
+        manualIdentity: identityFrag(),
+        verification,
+        today: '2026-07-01',
+      }, plugins)).rejects.toMatchObject({ code: 'manual_review_needed' });
+    }
     await expect(compilePipeline({
       brokerRows: [cgRow({ segment: 'FNO' })],
       manualIdentity: identityFrag(),
       verification,
-      today: '2026-10-27',
+      today: '2026-07-01',
     }, plugins)).rejects.toBeInstanceOf(PipelineError);
   });
 });

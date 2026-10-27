@@ -36,6 +36,14 @@ export function mapForm16Set(set: Form16Set): Form16Income {
   const reportedHouseProperty = set.employers.reduce((sum, entry) => sum + (entry.reportedHouseProperty ?? 0), 0);
   const reportedOtherSources = set.employers.reduce((sum, entry) => sum + (entry.reportedOtherSources ?? 0), 0);
   const warnings = [...set.warnings];
+  for (const entry of set.employers) {
+    const split = (entry.exemptRetirement ?? 0) + (entry.exemptAllowances ?? 0);
+    if (entry.exemptTotal !== split) {
+      warnings.push(
+        `Form 16 ${entry.employerName}: the printed section-10 total (${entry.exemptTotal} paise) differs from the retirement+allowance split (${split} paise) - confirm the certificate.`,
+      );
+    }
+  }
   if (reportedHouseProperty !== 0) {
     warnings.push(
       `Form 16 reports ₹${toRupees(reportedHouseProperty)} house-property income already offered for TDS - add it to that head if applicable.`,

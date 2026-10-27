@@ -484,6 +484,10 @@ export interface RegimeFrag {
 /** Identity fields carried by prefill/manual input (Task 11; filled into ITR PersonalInfo by Task 13). */
 export interface IdentityFrag {
   pan?: string;
+  /** v1 supports resident individuals only; other values are refused. */
+  status?: 'I' | 'H';
+  residentialStatus?: 'RES' | 'NRI' | 'NOR';
+  seventhProvisio139?: 'Y' | 'N';
   name?: { first: string; middle?: string; last: string };
   dob?: string;
   email?: string;

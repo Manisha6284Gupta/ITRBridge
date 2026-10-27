@@ -35,17 +35,28 @@ import { computeCG } from '../modules/engine/capitalGains';
 import { classifyCG } from '../modules/engine/classifyCG';
 import { selectForm } from '../modules/engine/gates';
 import { computeInterest } from '../modules/engine/interest';
-import { NEW_REGIME_SLABS_AY26, OLD_REGIME_SLABS } from '../modules/engine/constants';
+import {
+  NEW_REGIME_SLABS_AY26,
+  OLD_REGIME_SLABS,
+  STD_DED_NEW,
+  STD_DED_OLD,
+} from '../modules/engine/constants';
 import type {
   BrokerRow,
   CGRow,
+  DeductionsFrag,
   Form16Summary,
   Fragments,
+  HousePropertyFrag,
+  HraFrag,
   IdentityFrag,
   LossFrag,
   NormalizedIncome,
+  OtherSourcesFrag,
   RegimeFrag,
+  TaxPaymentsFrag,
   TaxResult,
+  TdsTcsFrag,
 } from '../modules/types';
 import type { FormKey, SectionPlugin } from '../sections/_contract';
 
@@ -114,6 +125,14 @@ export interface PipelineInputs {
   brokerRows?: BrokerRow[];
   prefill?: object;
   manual?: Partial<NormalizedIncome>;
+  /** Confirmed detail fragments the section writers consume. */
+  houseProperty?: HousePropertyFrag;
+  hra?: HraFrag;
+  otherSources?: OtherSourcesFrag;
+  deductionsDetail?: DeductionsFrag;
+  /** Confirmed credit/challan rows (manual entries use the same carriers). */
+  taxPayments?: TaxPaymentsFrag;
+  tdsTcs?: TdsTcsFrag;
   loss?: LossFrag;
   manualIdentity?: IdentityFrag;
   disqualifiers?: string[];
@@ -174,6 +193,7 @@ const TYPED_ERRORS = new Set([
   'NormalizeError',
   'MoneyError',
   'ParseAmountError',
+  'L2TypeError',
 ]);
 
 function flattenIncome(
@@ -204,6 +224,13 @@ function flattenIdentity(
 ): void {
   if (!identity) return;
   if (identity.pan !== undefined) out.push({ path: 'identity.pan', source, value: identity.pan });
+  if (identity.status !== undefined) out.push({ path: 'identity.status', source, value: identity.status });
+  if (identity.residentialStatus !== undefined) {
+    out.push({ path: 'identity.residentialStatus', source, value: identity.residentialStatus });
+  }
+  if (identity.seventhProvisio139 !== undefined) {
+    out.push({ path: 'identity.seventhProvisio139', source, value: identity.seventhProvisio139 });
+  }
   if (identity.dob !== undefined) out.push({ path: 'identity.dob', source, value: identity.dob });
   if (identity.email !== undefined) out.push({ path: 'identity.email', source, value: identity.email });
   if (identity.mobile !== undefined) out.push({ path: 'identity.mobile', source, value: identity.mobile });
@@ -239,6 +266,14 @@ function identityFromUse(
   if (!pan && !first && !last) return fallback;
   const identity: IdentityFrag = {};
   if (pan) identity.pan = pan;
+  const status = get('identity.status');
+  if (status === 'I' || status === 'H') identity.status = status;
+  const residentialStatus = get('identity.residentialStatus');
+  if (residentialStatus === 'RES' || residentialStatus === 'NRI' || residentialStatus === 'NOR') {
+    identity.residentialStatus = residentialStatus;
+  }
+  const seventh = get('identity.seventhProvisio139');
+  if (seventh === 'Y' || seventh === 'N') identity.seventhProvisio139 = seventh;
   const dob = get('identity.dob');
   if (dob) identity.dob = dob;
   const email = get('identity.email');
@@ -414,28 +449,78 @@ export async function compilePipeline(
     const turnover = deriveTurnover(brokerRows);
 
     // --- reconcile every overlapping field --------------------------------
+    // Scalar salary/credit overrides have no schedule writer: a manual edit
+    // must correct the certificate/row set, not just the engine inputs.
+    const salaryOverrides = ['salary', 'salaryExemptAllowances', 'professionalTax', 'entertainmentAllowance16ii', 'employerNps']
+      .filter((field) => inputs.manual?.[field as keyof NormalizedIncome] !== undefined);
+    if (salaryOverrides.length > 0) {
+      throw new PipelineError('manual_review_needed', [
+        `Salary fields (${salaryOverrides.join(', ')}) come from the Form 16 certificate; correct the certificate instead of overriding them.`,
+      ]);
+    }
+    if (inputs.manual?.tds !== undefined || inputs.manual?.tcs !== undefined) {
+      throw new PipelineError('manual_review_needed', [
+        'TDS/TCS must be supplied as credit rows (taxPayments/tdsTcs or prefill), not as a scalar.',
+      ]);
+    }
+
     const values: SourceValue[] = [];
     flattenIdentity(prefill.fragments.identity, 'prefill', values);
     flattenIdentity(inputs.manualIdentity, 'manual', values);
     flattenIncome(prefill.mapped, 'prefill', values, true);
     flattenIncome(bridge?.income, 'form16', values, false);
-    flattenIncome(inputs.manual, 'manual', values, false);
+    // When loss rows are supplied they own the totals; a scalar alongside them
+    // is a duplicate source, not a second opinion.
+    const manualForSources = inputs.loss
+      ? { ...inputs.manual, bflLoss: undefined, capitalLossBf: undefined }
+      : inputs.manual;
+    flattenIncome(manualForSources, 'manual', values, false);
     // The broker row set is the schedule's row set; manual CG is a cross-check.
     for (const [key, amount] of Object.entries(specialPlus)) {
       values.push({ path: `specialPlus.${key}`, source: 'broker', value: amount });
     }
-    const prefillTds = prefill.fragments.tdsTcs?.rows ?? [];
-    const sumRows = (kind: 'tds' | 'tcs', head?: 'salary' | 'other'): number =>
-      prefillTds
-        .filter((row) => row.kind === kind && (head === undefined || row.head === head))
-        .reduce((sum, row) => sum + row.amount, 0);
+    if (bridge) {
+      values.push({ path: 'reported.houseProperty', source: 'form16', value: bridge.reported.houseProperty ?? 0 });
+      values.push({ path: 'reported.otherSources', source: 'form16', value: bridge.reported.otherSources ?? 0 });
+      if (inputs.manual?.houseProperty !== undefined) {
+        values.push({ path: 'reported.houseProperty', source: 'manual', value: inputs.manual.houseProperty });
+      }
+      const manualOther = (inputs.manual?.otherIncome ?? 0) + (inputs.manual?.dividend ?? 0);
+      if (inputs.manual?.otherIncome !== undefined || inputs.manual?.dividend !== undefined) {
+        values.push({ path: 'reported.otherSources', source: 'manual', value: manualOther });
+      }
+    }
+
+    const creditRows = (inputs.tdsTcs ?? prefill.fragments.tdsTcs)?.rows ?? [];
+    const creditTotals = new Map<string, { path: string; source: SourceValue['source']; total: number }>();
+    for (const row of creditRows) {
+      const path = row.kind === 'tcs' ? 'tcs' : row.head === 'salary' ? 'tds.salary' : 'tds.other';
+      const key = `${path}|${row.source}`;
+      const current = creditTotals.get(key) ?? { path, source: row.source, total: 0 };
+      current.total += row.amount;
+      creditTotals.set(key, current);
+    }
     if (form16Set) values.push({ path: 'tds.salary', source: 'form16', value: form16Set.tds });
-    const prefillSalaryTds = sumRows('tds', 'salary');
-    if (prefillSalaryTds > 0) values.push({ path: 'tds.salary', source: 'prefill', value: prefillSalaryTds });
-    const prefillOtherTds = sumRows('tds', 'other');
-    if (prefillOtherTds > 0) values.push({ path: 'tds.other', source: 'prefill', value: prefillOtherTds });
-    const prefillTcs = sumRows('tcs');
-    if (prefillTcs > 0) values.push({ path: 'tcs', source: 'prefill', value: prefillTcs });
+    for (const entry of creditTotals.values()) {
+      values.push({ path: entry.path, source: entry.source, value: entry.total });
+    }
+
+    const paymentAlerts: SourceAlert[] = [];
+    if (inputs.taxPayments && (prefill.fragments.taxPayments?.rows.length ?? 0) > 0) {
+      const total = (rows: TaxPaymentsFrag['rows'], kind: 'advance' | 'selfAssessment'): number =>
+        rows.filter((row) => row.kind === kind).reduce((sum, row) => sum + row.amount, 0);
+      for (const kind of ['advance', 'selfAssessment'] as const) {
+        const manual = total(inputs.taxPayments.rows, kind);
+        const fromPrefill = total(prefill.fragments.taxPayments!.rows, kind);
+        if (manual !== fromPrefill) {
+          paymentAlerts.push({
+            path: `taxPayments.${kind}`,
+            used: { source: 'manual', value: manual },
+            other: { source: 'prefill', value: fromPrefill },
+          });
+        }
+      }
+    }
 
     const prefillLoss = prefill.fragments.loss;
     if (prefillLoss) {
@@ -453,17 +538,16 @@ export async function compilePipeline(
     const useMap = new Map(use.map((entry) => [entry.path, entry.value]));
 
     const manualCgChecks: SourceAlert[] = [];
-    if (inputs.manual?.specialPlus) {
-      for (const key of ['stcg111a', 'ltcg112a', 'ltcg112'] as const) {
-        const manual = inputs.manual.specialPlus[key] ?? 0;
-        const fromBroker = specialPlus[key];
-        if (manual !== fromBroker) {
-          manualCgChecks.push({
-            path: `specialPlus.${key}`,
-            used: { source: 'broker', value: fromBroker },
-            other: { source: 'manual', value: manual },
-          });
-        }
+    for (const key of ['stcg111a', 'ltcg112a', 'ltcg112'] as const) {
+      const manual = inputs.manual?.specialPlus?.[key];
+      if (manual === undefined) continue;
+      const fromBroker = specialPlus[key];
+      if (manual !== fromBroker) {
+        manualCgChecks.push({
+          path: `specialPlus.${key}`,
+          used: { source: 'broker', value: fromBroker },
+          other: { source: 'manual', value: manual },
+        });
       }
     }
 
@@ -492,15 +576,44 @@ export async function compilePipeline(
     const resolvedLoss = inputs.loss ?? prefillLoss;
     const income = assembleIncome(resolved as Partial<NormalizedIncome>);
     const resolvedIdentity = identityFromUse(use, inputs.manualIdentity ?? prefill.fragments.identity);
+    if (resolvedIdentity?.status !== undefined && resolvedIdentity.status !== 'I') {
+      throw new PipelineError('manual_review_needed', ['Only individual taxpayers are supported (status HUF is out of scope).']);
+    }
+    if (resolvedIdentity?.residentialStatus !== undefined && resolvedIdentity.residentialStatus !== 'RES') {
+      throw new PipelineError('manual_review_needed', ['Only resident taxpayers are supported (NRI/NOR is out of scope).']);
+    }
+    if (resolvedIdentity?.seventhProvisio139 === 'Y') {
+      throw new PipelineError('manual_review_needed', ['Foreign-asset/foreign-income disclosures are out of scope for v1.']);
+    }
+
+    // Every non-zero head needs the detail rows its writer consumes; a scalar
+    // without rows would silently leave the schedule out (a wrong return).
+    const otherHead = Math.abs(income.dividend) + Math.abs(income.otherIncome)
+      + Math.abs(income.familyPension ?? 0);
+    if (otherHead > 0 && inputs.otherSources === undefined) {
+      throw new PipelineError('manual_review_needed', [
+        'Other-sources income is present but no detail rows were supplied; pass `otherSources` (AIS/certificate rows).',
+      ]);
+    }
+    if ((income.houseProperty !== 0 || income.housePropertyNew !== 0) && inputs.houseProperty === undefined) {
+      throw new PipelineError('manual_review_needed', [
+        'House-property income is present but no property rows were supplied; pass `houseProperty`.',
+      ]);
+    }
+    if ((income.stcgSlab ?? 0) !== 0) {
+      throw new PipelineError('manual_review_needed', [
+        'Slab-rate short-term capital gains (debt funds etc.) have no schedule writer in v1 - manual review.',
+      ]);
+    }
 
     // --- engine + gates ----------------------------------------------------
     const age = inputs.age ?? 18;
     const business = income.presumptive.applicable || turnover.fno > 0 || turnover.intraday > 0;
     const lossForm: 'ITR-2' | 'ITR-3' = business ? 'ITR-3' : 'ITR-2';
-    const outcome = computeBothRegimes(income, {
-      age,
-      ...(resolvedLoss && (income.bflLoss > 0 || income.capitalLossBf > 0) ? { loss: resolvedLoss, form: lossForm } : {}),
-    });
+    const lossOptions = resolvedLoss && (income.bflLoss > 0 || income.capitalLossBf > 0)
+      ? { loss: resolvedLoss, form: lossForm }
+      : {};
+    const outcome = computeBothRegimes(income, { age, ...lossOptions });
     const selected = outcome[outcome.selected];
     const choice = selectForm({
       ...income,
@@ -513,12 +626,29 @@ export async function compilePipeline(
     });
     if ('error' in choice) throw new PipelineError('manual_review_needed', choice.error);
     const form = choice.form;
+    if (form === 'ITR-4' && inputs.regimeAnswer?.form10IeaEarlierAYOldRegime === undefined) {
+      throw new PipelineError('manual_review_needed', [
+        'ITR-4 requires the Form 10-IEA answer (whether the old regime was opted in an earlier AY) - it is a user fact (D23).',
+      ]);
+    }
     const dueDate = DUE_DATE[form];
     const today = inputs.today ?? new Date().toISOString().slice(0, 10);
     const filingDate = new Date(`${today}T00:00:00Z`);
+    // s.115BAC(6): a belated return cannot opt out of the new regime.
+    const filedLate = filingDate.getTime() > new Date(`${dueDate}T00:00:00Z`).getTime();
+    const finalOutcome = filedLate
+      ? computeBothRegimes(income, { age, filedLate: true, ...lossOptions })
+      : outcome;
 
+    const taxPayments = inputs.taxPayments ?? prefill.fragments.taxPayments;
     const fragments: Fragments = {
       ...prefill.fragments,
+      ...(inputs.taxPayments ? { taxPayments: inputs.taxPayments } : {}),
+      ...(inputs.tdsTcs ? { tdsTcs: inputs.tdsTcs } : {}),
+      ...(inputs.houseProperty ? { houseProperty: inputs.houseProperty } : {}),
+      ...(inputs.hra ? { hra: inputs.hra } : {}),
+      ...(inputs.otherSources ? { otherSources: inputs.otherSources } : {}),
+      ...(inputs.deductionsDetail ? { deductions: inputs.deductionsDetail } : {}),
       ...(resolvedIdentity ? { identity: resolvedIdentity } : {}),
       ...(summaries.length > 0 ? { form16: summaries } : {}),
       ...(brokerRows.length > 0 ? { broker: brokerRows } : {}),
@@ -542,14 +672,14 @@ export async function compilePipeline(
       const taxes = computeInterest({
         dueDate: new Date(`${dueDate}T00:00:00Z`),
         filingDate,
-        taxDue: outcome[regime].total,
-        totalIncome: outcome[regime].taxableTotal,
+        taxDue: finalOutcome[regime].total,
+        totalIncome: finalOutcome[regime].taxableTotal,
         basicExemption: basicExemption(regime),
         tds: (income.tds ?? 0) + (income.tcs ?? 0),
-        advanceTax: (prefill.fragments.taxPayments?.rows ?? [])
+        advanceTax: (taxPayments?.rows ?? [])
           .filter((row) => row.kind === 'advance')
           .map((row) => ({ date: new Date(`${row.date}T00:00:00Z`), amount: row.amount })),
-        selfAssess: (prefill.fragments.taxPayments?.rows ?? [])
+        selfAssess: (taxPayments?.rows ?? [])
           .filter((row) => row.kind === 'selfAssessment')
           .map((row) => ({ date: new Date(`${row.date}T00:00:00Z`), amount: row.amount })),
         age,
@@ -563,10 +693,10 @@ export async function compilePipeline(
         loss: resolvedLoss,
         businessTurnover: turnover,
         engine: {
-          hpBfLossSetOff: outcome.hpBfLossSetOff,
-          hpCurLossSetOff: outcome.hpCurLossSetOff,
-          hpCurLossSetOffByHead: outcome.hpCurLossSetOffByHead,
-          ccd1Allowed: outcome[regime].ccd1Allowed,
+          hpBfLossSetOff: finalOutcome.hpBfLossSetOff,
+          hpCurLossSetOff: finalOutcome.hpCurLossSetOff,
+          hpCurLossSetOffByHead: finalOutcome.hpCurLossSetOffByHead,
+          ccd1Allowed: finalOutcome[regime].ccd1Allowed,
         },
       };
       const sections = [];
@@ -595,6 +725,25 @@ export async function compilePipeline(
           audit.AccountAuditFlag = 'N';
         }
       }
+      if (form === 'ITR-1' || form === 'ITR-4') {
+        // Derived from the certificate's employer category; 'NA' only when the
+        // certificate did not print it.
+        const nature = form16Set?.employers[0]?.natureOfEmployment;
+        root.PersonalInfo.EmployerCategory = nature ?? 'NA';
+      }
+      if (form16Set) {
+        const netSalary = form16Set.grossSalary
+          - (regime === 'old'
+            ? form16Set.exemptRetirement + form16Set.exemptAllowances
+            : form16Set.exemptRetirement);
+        const engineStd = Math.min(netSalary, regime === 'old' ? STD_DED_OLD : STD_DED_NEW);
+        const printedStd = summaries.reduce((sum, entry) => sum + entry.stdDedCalculated, 0);
+        if (printedStd !== engineStd) {
+          warnings.push(
+            `Form 16 prints a standard deduction of ₹${Math.round(printedStd / 100)} but the ${regime} regime applies ₹${Math.round(engineStd / 100)} - confirm the certificate.`,
+          );
+        }
+      }
       if (inputs.verification) {
         const declaration = root.Verification.Declaration as AnyRec;
         const name = resolvedIdentity?.name;
@@ -608,15 +757,15 @@ export async function compilePipeline(
       }
 
       const summarized = applySummaries(form, sections, {
-        tax: { ...outcome[regime], ...computeCG([]) },
+        tax: { ...finalOutcome[regime], ...computeCG([]) },
         interest: { a234: taxes.a234, b234: taxes.b234, c234: taxes.c234, f234: taxes.f234 },
-        lossSetOff: outcome.lossSetOff,
-        hpCurLoss: outcome.hpCurLoss?.[regime],
+        lossSetOff: finalOutcome.lossSetOff,
+        hpCurLoss: finalOutcome.hpCurLoss?.[regime],
         hpPreClampNet: income.hpPreClampNet,
-        hpCurLossSetOff: outcome.hpCurLossSetOff?.[regime],
-        hpCurLossSetOffByHead: outcome.hpCurLossSetOffByHead?.[regime],
+        hpCurLossSetOff: finalOutcome.hpCurLossSetOff?.[regime],
+        hpCurLossSetOffByHead: finalOutcome.hpCurLossSetOffByHead?.[regime],
       }, root) as AnyRec;
-      warnings.push(...outcome[regime].warnings, ...taxes.assumptions);
+      warnings.push(...finalOutcome[regime].warnings, ...taxes.assumptions);
 
       const pruned = pruneUnused(
         structuredClone(summarized),
@@ -634,7 +783,7 @@ export async function compilePipeline(
         form,
         json: compiled,
         reasons: choice.reasons,
-        totals: outcome[regime],
+        totals: finalOutcome[regime],
         runs: {
           L1: layerOfL1(l1.errors),
           L2: layerOfL2(l2.violations),
@@ -650,9 +799,9 @@ export async function compilePipeline(
 
     return {
       forms: { old: oldSide, new: newSide },
-      recommended: { regime: outcome.selected, reasonCode: outcome.reasonCode },
+      recommended: { regime: finalOutcome.selected, reasonCode: finalOutcome.reasonCode },
       warnings,
-      alerts: [...alerts, ...manualCgChecks],
+      alerts: [...alerts, ...paymentAlerts, ...manualCgChecks],
       prefill: { unknownKeys: prefill.unknownKeys, errors: prefill.errors },
     };
   } catch (error) {

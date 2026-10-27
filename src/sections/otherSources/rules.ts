@@ -28,9 +28,11 @@ const totalConsistent: Rule = {
     }
 
     // ITR-2/3 with no other-sources income: the optional ScheduleOS is absent,
-    // which is zero income, not a missing writer.
+    // which is zero income. On ITR-1/4 the income block is required, so its
+    // absence is still a missing writer.
+    const key = Object.keys(envelope)[0];
     const block = form.ITR1_IncomeDeductions ?? form.IncomeDeductions;
-    if (!block) return null;
+    if (!block) return key === 'ITR2' || key === 'ITR3' ? null : 'Other sources: the income block is missing.';
     const rows = (block.OthersInc?.OthersIncDtlsOthSrc ?? []) as AnyRec[];
     const sum = rows.reduce((total, row) => total + (row.OthSrcOthAmount ?? 0), 0);
     if (block.IncomeOthSrc !== sum) {

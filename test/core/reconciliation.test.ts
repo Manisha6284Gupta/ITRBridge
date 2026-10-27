@@ -117,6 +117,17 @@ describe('core reconciliation — Table F', () => {
     return sections;
   };
 
+  it('refuses a non-zero cap-gains total without writer buckets', () => {
+    const sections = zeroSections();
+    section(sections, 'capGains').grossThisSection = 10_000;
+    expect(() => applySummaries(
+      'ITR-2',
+      sections,
+      { tax: zeroTax({ taxableTotal: 10_000 }), interest: zeroInterest },
+      cgForm(),
+    )).toThrow(/CapGain/);
+  });
+
   it('fails when the written set-off is not the Table F map', () => {
     const sections = cgSections();
     section(sections, 'capGains').tableF = { stcg20: 1_000, ltcg12_5: 0 };

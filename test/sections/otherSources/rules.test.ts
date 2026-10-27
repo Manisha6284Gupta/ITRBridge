@@ -51,6 +51,11 @@ const registry = registerPlugins([otherSources]);
 const rule = rules.find((entry) => entry.id === 'otherSources.total-consistent')!;
 
 describe('otherSources rules', () => {
+  it('treats an absent ScheduleOS as zero on ITR-2/3 but flags the missing ITR-1 block', () => {
+    expect(rule.check({ ITR: { ITR1: {} } })).toMatch(/income block is missing/);
+    expect(rule.check({ ITR: { ITR2: {} } })).toBeNull();
+  });
+
   it('passes a consistent ITR-1 block', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     registry.apply('otherSources', 'ITR-1', withOther(frag), form, { regime: 'old' });

@@ -26,7 +26,7 @@
 1. **Non-ASCII corruption**: ₹, curly quotes, NBSP in names/fields must survive into valid JSON (sanitized), never break bytes — test in Task 23.
 2. **Silent Prefill drop**: any camelCase key we don't map must surface loudly, not vanish — test in Task 11.
 3. **Paise drift**: gross salary vs component sums; net-tax mismatch of ₹1 must fail — tests in Task 2/9.
-4. **Form mis-selection**: any business head (including CG + F&O) must never silently file ITR-1/4 when a disqualifier is present — CG + F&O resolves to a legal **ITR-3** (form-selector L42-44; superseded the older "hard-error" reading, 2026-10-23) — test in Task 8.
+4. **Form mis-selection**: any business head (including CG + F&O) must never silently file ITR-1/4 when a disqualifier is present — CG + F&O turnover resolves to **ITR-3** as the form gate (form-selector L42-44; superseded the older "hard-error" reading, 2026-10-23), while actual F&O/intraday business income is refused for manual review (Task 24) — test in Task 8.
 5. **112A boundary**: exactly ₹1,25,000 with no loss stays in **ITR-1/ITR-4** (112A no-loss carve-out; aggregate `LTCG112A` node); ₹1,25,001 or any capital loss → ITR-2 — tests in Task 6 (engine), Task 8 (gates), Task 16 (plugin writer).
 
 ---

@@ -7,11 +7,11 @@ Evidence base: `Research/competition-2026-10.md` (all competitor rows, cited).
 
 ## 1. Wedge & positioning
 
-**Lead the marketing with F&O/capital-gains (ITR-3/ITR-2); ship all four forms from day 1** (one pipeline covers them).
+**Lead the marketing with capital gains + presumptive business (ITR-2/ITR-3/ITR-4); ship all four forms from day 1** (one pipeline covers them). Actual F&O/intraday business income is a manual-review path in v1.
 
 Why this wedge:
 - The free government utility already wins the *ideal* salaried ITR-1 — competing only there is weak.
-- At CG/F&O the ITD portal gives **fields, not answers** (no turnover computation, no broker break-up import),
+- At capital gains/presumptive business the ITD portal gives **fields, not answers** (no turnover computation, no broker break-up import),
   and the market's answer is ₹1,500 (Clear CG plan) to **₹25,000** (personal CA for F&O).
 - ₹249 for a broker-P&L → validated ITR-3 JSON is a category-defining price; credibility earned there
   commoditizes ITR-1 (₹49) almost for free.

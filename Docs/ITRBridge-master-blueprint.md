@@ -14,7 +14,7 @@
   * **ITR-1 (Sahaj):** Salaried individuals, 1 house property, savings/FD interest, and LTCG (Section 112A) up to ₹1.25 Lakh.
   * **ITR-4 (Sugam):** Freelancers/Professionals (Section 44ADA) and small businesses/shopkeepers (Section 44AD) declaring presumptive profit, plus LTCG up to ₹1.25 Lakh. *(90% identical to ITR-1 schema; adds Schedule BP presumptive fields and 4 summary financial numbers).*
   * **ITR-2:** Salaried/non-business individuals with stock/mutual fund capital gains (Schedule CG & ISIN-wise Schedule 112A with mandatory quarterly breakups).
-  * **ITR-3 (Strictly Scoped to Retail Traders):** Scoped exclusively to retail F&O and Intraday stock traders. Auto-populates only the 4 trader-relevant schedules: `Part A-BS` (No Accounts summary), `Part A-P&L` (Speculative/F&O turnover), `Schedule BP`, and `Schedule CYLA/BFLA` (loss carry-forward). Excludes factory depreciation, manufacturing, and audit schedules.
+  * **ITR-3 (Business/Presumptive Scope):** Selected for a business/profession head. v1 computes presumptive 44AD/44ADA business only; actual F&O/intraday business income is refused for manual review. Auto-populates the 4 relevant schedules: `Part A-BS` (No Accounts summary), `Part A-P&L` (presumptive/speculative turnover), `Schedule BP`, and `Schedule CYLA/BFLA` (loss carry-forward). Excludes factory depreciation, manufacturing, and audit schedules.
   * **Explicitly Excluded:** **ITR-5** (LLPs/Firms), **ITR-6** (Pvt Ltd Companies), and **ITR-7** (Trusts) due to complex partnership deed math (Section 40(b)), MCA cross-audits, and mandatory hardware DSC tokens.
 
 ---
@@ -25,13 +25,13 @@
 * **ITR-1 JSON:** ₹25 (Introductory) $\rightarrow$ ₹49 (Standard)
 * **ITR-4 JSON (Freelancers / Presumptive):** ₹49 (Introductory) $\rightarrow$ ₹79 (Standard)
 * **ITR-2 JSON (Unlimited Capital Gains Import):** ₹49 (Introductory) $\rightarrow$ ₹99 (Standard)
-* **ITR-3 JSON (F&O / Intraday Trader Compiler):** ₹99 (Introductory) $\rightarrow$ ₹149 (Standard)
+* **ITR-3 JSON (Business / Presumptive Compiler):** ₹99 (Introductory) $\rightarrow$ ₹149 (Standard)
 
 *Competitor Context:* ClearTax, Quicko, and TaxBuddy charge ₹999 to ₹5,999 for ITR-2/3/4, locking broker Excel imports behind steep paywalls and spamming users via call centers. ITR-Flow wins on micro-pricing, zero login, and zero spam calls.
 
 ### B. The 12-Month Tax Usage Calendar
 * **June 15 – July 31 (Peak Tsunami - 65% Volume):** Form 16s are issued; salaried employees and retail investors scramble to file ITR-1, ITR-2, and ITR-4 before the July 31 deadline.
-* **August 1 – October 31 (Sustained High Volume - 20% Volume):** F&O traders with losses/audit requirements and business filers compile ITR-3 returns up to the September/October deadlines.
+* **August 1 – October 31 (Sustained High Volume - 20% Volume):** business filers compile presumptive ITR-3/ITR-4 returns up to the August/September deadlines. Actual F&O/intraday business income is a manual-review path in v1.
 * **November 1 – December 31 (Steady Tail - 10% Volume):** Belated (`139(4)`) and Revised (`139(5)`) returns for missed deadlines or omitted disclosures.
 * **January – May (Baseline - 5% Volume):** **ITR-U (Updated Returns)** for taxpayers responding to automated ITD mismatch notices, plus advance tax estimations.
 * **Zero Idle Burn:** 100% serverless architecture ensures ₹0 infrastructure cost during off-peak days.

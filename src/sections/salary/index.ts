@@ -6,6 +6,7 @@ import type { Form16Summary, HraFrag } from '../../modules/types';
 import { STD_DED_NEW, STD_DED_OLD } from '../../modules/engine/constants';
 import { toRupees } from '../../modules/money/money';
 import { aggregateForm16 } from '../../core/form16Set';
+import { IncomeError } from '../../core/income';
 import { normalizeHra } from '../../core/hra';
 import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
 import { rules } from './rules';
@@ -82,7 +83,10 @@ export const salary: SectionPlugin = {
       : set.exemptRetirement;
     const netSalary = set.grossSalary - exempt;
     if (netSalary < 0) {
-      throw new Error(`Salary: section-10 exemptions (${exempt}) exceed gross salary (${set.grossSalary}).`);
+      throw new IncomeError(
+        'FORM16_UNUSABLE',
+        `Salary: section-10 exemptions (${exempt}) exceed gross salary (${set.grossSalary}).`,
+      );
     }
     const stdDeduction = Math.min(netSalary, ctx.regime === 'old' ? STD_DED_OLD : STD_DED_NEW);
     const professionalTax = ctx.regime === 'old' ? set.professionalTax : 0;
@@ -90,7 +94,10 @@ export const salary: SectionPlugin = {
     const deduction16 = stdDeduction + professionalTax + entertainmentAllowance;
     const incomeFromSal = netSalary - deduction16;
     if (incomeFromSal < 0) {
-      throw new Error(`Salary: section-16 deductions (${deduction16}) exceed net salary (${netSalary}).`);
+      throw new IncomeError(
+        'FORM16_UNUSABLE',
+        `Salary: section-16 deductions (${deduction16}) exceed net salary (${netSalary}).`,
+      );
     }
 
     const details = detailsFor(set.section10Items, ctx);

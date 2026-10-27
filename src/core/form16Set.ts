@@ -5,6 +5,7 @@
 import type { Form16Summary } from '../modules/types';
 import { assertMoney } from '../modules/money/money';
 import { CAP_16II, RATE_16II_BP } from '../modules/engine/constants';
+import { IncomeError } from './income';
 
 const GOVERNMENT_EMPLOYERS = new Set(['CGOV', 'SGOV', 'PSU']);
 
@@ -35,11 +36,14 @@ const sumDefined = (summaries: Form16Summary[], pick: (entry: Form16Summary) => 
 
 export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
   if (summaries.length === 0) {
-    throw new Error('Form 16 set: at least one certificate is required.');
+    throw new IncomeError('FORM16_UNUSABLE', 'Form 16 set: at least one certificate is required.');
   }
   const fy = summaries[0].fy;
   if (summaries.some((entry) => entry.fy !== fy)) {
-    throw new Error(`Form 16 set mixes financial years (${summaries.map((entry) => entry.fy).join(', ')}).`);
+    throw new IncomeError(
+      'FORM16_UNUSABLE',
+      `Form 16 set mixes financial years (${summaries.map((entry) => entry.fy).join(', ')}).`,
+    );
   }
 
   const warnings: string[] = [];
@@ -65,7 +69,11 @@ export function aggregateForm16(summaries: Form16Summary[]): Form16Set {
         && (a.employerTan ?? '') === (b.employerTan ?? '')
         && a.grossSalary === b.grossSalary
       ) {
-        warnings.push(`Duplicate Form 16 upload detected for ${a.employerName} - remove one certificate.`);
+        // A duplicate would double both the salary and the TDS credit.
+        throw new IncomeError(
+          'FORM16_UNUSABLE',
+          `Duplicate Form 16 upload detected for ${a.employerName} - remove one certificate.`,
+        );
       }
     }
   }

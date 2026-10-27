@@ -75,13 +75,20 @@ const formFor = (json: object): AnyRec | null => {
   return envelope ? (Object.values(envelope)[0] as AnyRec | undefined) ?? null : null;
 };
 
+/** ITR-2/3 may omit the optional ScheduleVIA entirely (zero deductions). */
+const itr23 = (json: object): boolean => {
+  const envelope = (json as AnyRec)?.ITR as AnyRec | undefined;
+  const key = envelope ? Object.keys(envelope)[0] : undefined;
+  return key === 'ITR2' || key === 'ITR3';
+};
+
 const capsAndTotal: Rule = {
   id: 'deductions.caps-and-total',
   check(json) {
     const block = rowFor(json);
     // ITR-2/3 with no Chapter VI-A claims: the optional ScheduleVIA is absent,
     // which is zero deductions, not a missing writer.
-    if (!block) return formFor(json) ? null : 'Deductions: the income block is missing.';
+    if (!block) return itr23(json) ? null : 'Deductions: the income block is missing.';
     const allowed = block.DeductUndChapVIA as AnyRec | undefined;
     if (!allowed) return 'Deductions: DeductUndChapVIA is missing.';
     for (const [field, cap] of Object.entries(CAPS)) {
@@ -102,7 +109,7 @@ const allowedNotAboveClaim: Rule = {
   id: 'deductions.allowed-not-above-claim',
   check(json) {
     const block = rowFor(json);
-    if (!block) return formFor(json) ? null : 'Deductions: the income block is missing.';
+    if (!block) return itr23(json) ? null : 'Deductions: the income block is missing.';
     const claimed = block.UsrDeductUndChapVIA as AnyRec | undefined;
     const allowed = block.DeductUndChapVIA as AnyRec | undefined;
     if (!claimed || !allowed) return 'Deductions: UsrDeductUndChapVIA/DeductUndChapVIA is missing.';

@@ -3,7 +3,8 @@
 // salary plugin (never double-credited); line 7(a)/7(b) are surfaced as facts,
 // never added to a head. An unreadable exemption split is a typed refusal.
 import { describe, expect, it } from 'vitest';
-import { mapForm16Income } from '../../src/core/form16Income';
+import { mapForm16Income, mapForm16Set } from '../../src/core/form16Income';
+import { aggregateForm16 } from '../../src/core/form16Set';
 import { IncomeError } from '../../src/core/income';
 import type { Form16Summary } from '../../src/modules/types';
 
@@ -31,6 +32,7 @@ describe('mapForm16Income', () => {
   it('bridges the salary heads and keeps salary TDS out of the income', () => {
     const result = mapForm16Income(summary({
       grossSalary: 255_798_300,
+      exemptTotal: 20_015_000,
       exemptRetirement: 18_015_000,
       exemptAllowances: 2_000_000,
       professionalTax: 240_000,
@@ -77,6 +79,30 @@ describe('mapForm16Income', () => {
     expect(result.warnings).toEqual([
       expect.stringMatching(/house-property.*₹120000|₹120000.*house-property/i),
     ]);
+  });
+
+  it('aggregates multiple employers without double-crediting TDS', () => {
+    const result = mapForm16Set(aggregateForm16([
+      summary({ reportedHouseProperty: 1_000_000, tds: 2_000_000 }),
+      summary({
+        employerName: 'BETA LTD',
+        employerTan: 'MUMM11122A',
+        grossSalary: 80_000_000,
+        salary17_1: 80_000_000,
+        basicSalary: 80_000_000,
+        tds: 1_000_000,
+        reportedOtherSources: 500_000,
+      }),
+    ]));
+
+    expect(result.income.salary).toBe(200_000_000);
+    expect(result.reported).toEqual({ houseProperty: 1_000_000, otherSources: 500_000 });
+    expect(result.income).not.toHaveProperty('tds');
+  });
+
+  it('warns when the printed section-10 total differs from the split', () => {
+    const result = mapForm16Income(summary({ exemptTotal: 5_000_000 }));
+    expect(result.warnings.some((warning) => /section-10 total/i.test(warning))).toBe(true);
   });
 
   it('says nothing about zero line-7 amounts', () => {

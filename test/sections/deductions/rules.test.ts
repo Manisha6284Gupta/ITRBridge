@@ -75,6 +75,12 @@ describe('deduction eligibility rules', () => {
   const rule = (id: string) => rules.find((entry) => entry.id === id)!;
   const json = (form: AnyRec) => ({ ITR: { ITR1: form } });
 
+  it('treats an absent ScheduleVIA as zero on ITR-2/3 but flags the missing ITR-1 block', () => {
+    const caps = rule('deductions.caps-and-total');
+    expect(caps.check({ ITR: { ITR1: {} } })).toMatch(/income block is missing/);
+    expect(caps.check({ ITR: { ITR2: {} } })).toBeNull();
+  });
+
   it('enforces exact 80DD/80U/80DDB tier amounts', () => {
     const dd = rule('deductions.tier-amounts');
     expect(dd.check(json({ Schedule80DD: { NatureOfDisability: '1', DeductionAmount: 100_000 } }))).toMatch(/75,000|75000|must be/i);

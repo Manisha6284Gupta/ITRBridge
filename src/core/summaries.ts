@@ -346,6 +346,12 @@ export function applySummaries(
       | undefined;
     const stcg20 = toRupees(cgBuckets?.stcg111a ?? 0);
     const ltcg12_5 = toRupees((cgBuckets?.ltcg112a ?? 0) + (cgBuckets?.ltcg112 ?? 0));
+    if (stcg20 + ltcg12_5 !== toRupees(capGains)) {
+      throw new SummaryError(
+        'SUMMARY_MISMATCH',
+        `${form}.PartB-TI.CapGain (${stcg20 + ltcg12_5}) does not tie to the capGains total ${toRupees(capGains)} - the writer must supply its buckets.`,
+      );
+    }
     partBTI.CapGain = {
       ShortTerm: {
         ShortTerm20Per: stcg20,
