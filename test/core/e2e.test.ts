@@ -514,12 +514,14 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
         today: '2026-07-01',
       }, plugins)).rejects.toMatchObject({ code: 'manual_review_needed' });
     }
-    await expect(compilePipeline({
+    const fnoRefusal = compilePipeline({
       brokerRows: [cgRow({ segment: 'FNO' })],
       manualIdentity: identityFrag(),
       verification,
       today: '2026-07-01',
-    }, plugins)).rejects.toBeInstanceOf(PipelineError);
+    }, plugins);
+    await expect(fnoRefusal).rejects.toBeInstanceOf(PipelineError);
+    await expect(fnoRefusal).rejects.toThrow(/business income is not supported/i);
   });
 });
 
