@@ -5,6 +5,7 @@ import type {
   HpLossSetOffByHead,
   LossFrag,
   NormalizedIncome,
+  RevisedReturnFrag,
   SectionTotals,
 } from '../modules/types';
 
@@ -25,6 +26,8 @@ export interface PluginContext {
   age?: 18 | 60 | 80;
   /** Loss facts already fed to the engine; cross-schedule writers may consume them. */
   loss?: LossFrag;
+  /** Original-return facts when this filing revises an earlier return (s.139(5)). */
+  revisedReturn?: RevisedReturnFrag;
   /** Task 9's `deriveTurnover` over the broker rows, paise — supplied by the orchestrator. */
   businessTurnover?: { fno: number; intraday: number };
   engine?: {

@@ -179,3 +179,25 @@ describe('identity.map — regime declaration', () => {
   });
 
 });
+
+describe('identity.map — revised return (D1)', () => {
+  it('writes the revised-return markers from the original filing facts', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply('identity', 'ITR-1', withIdentity(fullFrag), form, {
+      regime: 'old',
+      revisedReturn: { originalAckNumber: '123456789012345', originalFiledOn: '2026-07-15' },
+    });
+    expect(form.FilingStatus as Record<string, unknown>).toMatchObject({
+      ReturnFileSec: 17,
+      ReceiptNo: '123456789012345',
+      OrigRetFiledDate: '2026-07-15',
+    });
+  });
+
+  it('leaves the original-return markers alone without a revision', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply('identity', 'ITR-1', withIdentity(fullFrag), form, { regime: 'old' });
+    expect((form.FilingStatus as Record<string, unknown>).ReturnFileSec).toBe(11);
+    expect((form.FilingStatus as Record<string, unknown>).ReceiptNo).toBe('');
+  });
+});

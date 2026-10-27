@@ -31,7 +31,7 @@ const zeroTax = (overrides: Partial<TaxResult & CGResult> = {}): TaxResult & CGR
   ...overrides,
 });
 
-const zeroInterest = { a234: 0, b234: 0, c234: 0, f234: 0 };
+const zeroInterest = { a234: 0, b234: 0, c234: 0, f234: 0, i234: 0 };
 
 const zeroSections = (): SectionTotals[] => [
   { head: 'salary', grossThisSection: 0 },

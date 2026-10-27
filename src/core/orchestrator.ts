@@ -56,10 +56,12 @@ import type {
   NormalizedIncome,
   OtherSourcesFrag,
   RegimeFrag,
+  RevisedReturnFrag,
   TaxPaymentsFrag,
   TaxResult,
   TdsTcsFrag,
 } from '../modules/types';
+import { isRealDate } from '../modules/validation/patterns';
 import type { FormKey, SectionPlugin } from '../sections/_contract';
 
 type AnyRec = Record<string, any>;
@@ -137,6 +139,8 @@ export interface PipelineInputs {
   tdsTcs?: TdsTcsFrag;
   loss?: LossFrag;
   manualIdentity?: IdentityFrag;
+  /** Original-return facts when this filing revises an earlier return (s.139(5)). */
+  revisedReturn?: RevisedReturnFrag;
   disqualifiers?: string[];
   /** Declaration facts are user-supplied; the tool never fills them itself. */
   verification?: { fatherName: string; capacity: string; place: string; date?: string };
@@ -646,8 +650,34 @@ export async function compilePipeline(
     const dueDate = DUE_DATE[form];
     const today = inputs.today ?? new Date().toISOString().slice(0, 10);
     const filingDate = new Date(`${today}T00:00:00Z`);
+    const revision = inputs.revisedReturn;
+    if (revision) {
+      if (!/^\d{15}$/.test(revision.originalAckNumber)) {
+        throw new PipelineError('manual_review_needed', [
+          'revisedReturn.originalAckNumber must be the 15-digit acknowledgement number of the original return.',
+        ]);
+      }
+      if (!isRealDate(revision.originalFiledOn)) {
+        throw new PipelineError('manual_review_needed', [
+          `revisedReturn.originalFiledOn "${revision.originalFiledOn}" is not a real ISO date.`,
+        ]);
+      }
+      if (new Date(`${revision.originalFiledOn}T00:00:00Z`).getTime() > filingDate.getTime()) {
+        throw new PipelineError('manual_review_needed', [
+          'revisedReturn.originalFiledOn is after the revised filing date - confirm the two dates.',
+        ]);
+      }
+      if (filingDate.getTime() > new Date('2027-03-31T00:00:00Z').getTime()) {
+        throw new PipelineError('manual_review_needed', [
+          'A revised return cannot be filed after 31 Mar 2027 for AY 2026-27.',
+        ]);
+      }
+    }
+    const originalFilingDate = revision
+      ? new Date(`${revision.originalFiledOn}T00:00:00Z`)
+      : filingDate;
     // s.115BAC(6): a belated return cannot opt out of the new regime.
-    const filedLate = filingDate.getTime() > new Date(`${dueDate}T00:00:00Z`).getTime();
+    const filedLate = originalFilingDate.getTime() > new Date(`${dueDate}T00:00:00Z`).getTime();
     const finalOutcome = filedLate
       ? computeBothRegimes(income, { age, filedLate: true, ...lossOptions })
       : outcome;
@@ -697,12 +727,15 @@ export async function compilePipeline(
         age,
         presumptive: income.presumptive.applicable,
         hasBusinessIncome: business,
+        originalFilingDate,
+        revisedReturn: !!revision,
       });
 
       const ctx = {
         regime,
         age,
         loss: resolvedLoss,
+        revisedReturn: revision,
         businessTurnover: turnover,
         engine: {
           hpBfLossSetOff: finalOutcome.hpBfLossSetOff,
@@ -770,7 +803,7 @@ export async function compilePipeline(
 
       const summarized = applySummaries(form, sections, {
         tax: { ...finalOutcome[regime], ...computeCG([]) },
-        interest: { a234: taxes.a234, b234: taxes.b234, c234: taxes.c234, f234: taxes.f234 },
+        interest: { a234: taxes.a234, b234: taxes.b234, c234: taxes.c234, f234: taxes.f234, i234: taxes.i234 },
         lossSetOff: finalOutcome.lossSetOff,
         hpCurLoss: finalOutcome.hpCurLoss?.[regime],
         hpPreClampNet: income.hpPreClampNet,

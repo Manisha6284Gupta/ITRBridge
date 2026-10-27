@@ -208,7 +208,7 @@ interface CompileOptions {
   interest?: (
     taxDue: number,
     selected: TaxResult,
-  ) => { a234: number; b234: number; c234: number; f234: number };
+  ) => { a234: number; b234: number; c234: number; f234: number; i234: number };
 }
 
 function compile(options: CompileOptions) {
@@ -244,7 +244,7 @@ function compile(options: CompileOptions) {
   const selected = outcome[regime];
   const interest = options.interest
     ? options.interest(selected.total, selected)
-    : { a234: 0, b234: 0, c234: 0, f234: 0 };
+    : { a234: 0, b234: 0, c234: 0, f234: 0, i234: 0 };
   const form = applySummaries(
     options.form,
     sections,
@@ -280,7 +280,7 @@ const populated = () => compile({
       presumptive: false,
       hasBusinessIncome: false,
     });
-    return { a234: result.a234, b234: result.b234, c234: result.c234, f234: result.f234 };
+    return { a234: result.a234, b234: result.b234, c234: result.c234, f234: result.f234, i234: result.i234 };
   },
 });
 
@@ -347,7 +347,7 @@ describe('applySummaries — populated ITR-1', () => {
       income: populatedIncome(),
       fragments: populatedFragments,
       cgRows: goldenCgRows,
-      interest: () => ({ a234: 100_000, b234: 50_000, c234: 25_000, f234: 500_000 }),
+      interest: () => ({ a234: 100_000, b234: 50_000, c234: 25_000, f234: 500_000, i234: 0 }),
     });
     const tax = form.ITR1_TaxComputation;
     expect(tax.IntrstPay).toEqual({
@@ -434,6 +434,36 @@ describe('applySummaries — ITR-2 Part B', () => {
     });
     expect(form.PartB_TTI.TaxPaid.BalTaxPayable).toBe(0);
     expect(form.PartB_TTI.Refund.RefundDue).toBe(0);
+  });
+});
+
+describe('applySummaries — s.234-I revised-return fee (D1)', () => {
+  const salaryIncome = (): NormalizedIncome => assembleIncome({
+    salary: 130_000_000,
+    dividend: 0,
+    otherIncome: 0,
+    houseProperty: 0,
+    housePropertyNew: 0,
+    deductionsOld: {},
+    specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+    agricultural: 0,
+    bflLoss: 0,
+    capitalLossBf: 0,
+    presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+  });
+  const fragments = (): Fragments => ({
+    form16: [salarySummary({ grossSalary: 130_000_000, salary17_1: 130_000_000, tds: 2_600_000 })],
+  });
+  const interest = () => ({ a234: 0, b234: 0, c234: 0, f234: 0, i234: 100_000 });
+
+  it('writes FeeFurnish234I and the total in both the ITR-1/4 and ITR-2/3 branches', () => {
+    const itr1 = compile({ form: 'ITR-1', income: salaryIncome(), fragments: fragments(), interest }).form;
+    expect(itr1.ITR1_TaxComputation.IntrstPay.FeeFurnish234I).toBe(1_000);
+    expect(itr1.ITR1_TaxComputation.TotalIntrstPay).toBe(1_000);
+
+    const itr2 = compile({ form: 'ITR-2', income: salaryIncome(), fragments: fragments(), interest }).form;
+    expect(itr2.PartB_TTI.ComputationOfTaxLiability.IntrstPay.FeeFurnish234I).toBe(1_000);
+    expect(itr2.PartB_TTI.ComputationOfTaxLiability.IntrstPay.TotalIntrstPay).toBe(1_000);
   });
 });
 

@@ -254,6 +254,8 @@ export const INTEREST_234 = {
   presumptiveInstalment: { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
   /** s.234F late-filing fee: ₹5,000, or ₹1,000 when total income ≤ ₹5,00,000. */
   fee234f: { high: 500_000, low: 100_000, incomeCutoff: 50_000_000 },
+  /** s.234-I revised-return fee window for AY 2026-27: 1 Jan – 31 Mar 2027. */
+  fee234i: { windowStart: '2027-01-01', windowEnd: '2027-03-31', low: 100_000, high: 500_000, incomeCutoff: 50_000_000 },
 } as const;
 
 export const PREVIOUS_YEAR_END = '2026-03-31';

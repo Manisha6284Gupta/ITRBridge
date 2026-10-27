@@ -65,6 +65,11 @@ export const identity: SectionPlugin = {
     const fragments = income.fragments as { identity?: IdentityFrag } | undefined;
     const fragment = fragments?.identity;
     const sectionTotals = { head: 'identity', grossThisSection: 0 };
+    if (ctx.revisedReturn) {
+      filing.ReturnFileSec = 17;
+      filing.ReceiptNo = ctx.revisedReturn.originalAckNumber;
+      filing.OrigRetFiledDate = ctx.revisedReturn.originalFiledOn;
+    }
     if (!fragment) return { sectionTotals, leftovers };
 
     const personal = personalInfo(form, formObject) as AnyRec;

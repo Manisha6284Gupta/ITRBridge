@@ -31,7 +31,7 @@ export class SummaryError extends Error {
 
 export interface SummaryEngine {
   tax: TaxResult & CGResult;
-  interest: { a234: number; b234: number; c234: number; f234: number };
+  interest: { a234: number; b234: number; c234: number; f234: number; i234: number };
   lossSetOff?: LossSetOffSummary;
   /** Current-year HP loss set off against other heads, selected regime, paise. */
   hpCurLossSetOff?: number;
@@ -487,10 +487,11 @@ export function applySummaries(
   const b234 = toRupees(engine.interest.b234);
   const c234 = toRupees(engine.interest.c234);
   const f234 = toRupees(engine.interest.f234);
-  for (const [label, value] of [['a234', a234], ['b234', b234], ['c234', c234], ['f234', f234]] as const) {
+  const i234 = toRupees(engine.interest.i234);
+  for (const [label, value] of [['a234', a234], ['b234', b234], ['c234', c234], ['f234', f234], ['i234', i234]] as const) {
     if (value < 0) throw new SummaryError('SUMMARY_MISMATCH', `${label} cannot be negative.`);
   }
-  const totalInterest = a234 + b234 + c234 + f234;
+  const totalInterest = a234 + b234 + c234 + f234 + i234;
 
   if (itr1Family) {
     // ITR-1/4 cannot carry a surcharge (the ₹50L gate keeps them below it).
@@ -523,8 +524,7 @@ export function applySummaries(
     interestBlock.IntrstPayUs234B = b234;
     interestBlock.IntrstPayUs234C = c234;
     interestBlock.LateFilingFee234F = f234;
-    // F11: 234-I needs the revised-return section (139(5)) and is Task 24's input.
-    interestBlock.FeeFurnish234I = 0;
+    interestBlock.FeeFurnish234I = i234;
     if (form === 'ITR-1') taxBlock.TotalIntrstPay = totalInterest;
     const totalTaxInterest = net + totalInterest;
     taxBlock.TotTaxPlusIntrstPay = totalTaxInterest;
@@ -599,8 +599,7 @@ export function applySummaries(
       IntrstPayUs234B: b234,
       IntrstPayUs234C: c234,
       LateFilingFee234F: f234,
-      // F11: 234-I needs the revised-return section (139(5)); Task 24 supplies it.
-      FeeFurnish234I: 0,
+      FeeFurnish234I: i234,
       TotalIntrstPay: totalInterest,
     };
     computation.AggregateTaxInterestLiability = net + totalInterest;

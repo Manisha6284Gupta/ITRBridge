@@ -419,6 +419,39 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       .toBe(5_000);
   });
 
+  it('does not lock a timely original return revised inside the s.234-I window', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      manualIdentity: identityFrag(),
+      verification,
+      revisedReturn: { originalAckNumber: '123456789012345', originalFiledOn: '2026-07-15' },
+      today: '2027-01-15',
+    }, plugins);
+
+    expect(result.recommended.reasonCode).not.toBe('belated_locked');
+    const itr1 = (result.forms.old.json as any).ITR.ITR1;
+    expect(itr1.ITR1_TaxComputation.IntrstPay.LateFilingFee234F).toBe(0);
+    expect(itr1.ITR1_TaxComputation.IntrstPay.FeeFurnish234I).toBe(5_000);
+    expect(itr1.FilingStatus.ReturnFileSec).toBe(17);
+  });
+
+  it('charges 234F and 234-I when the original return was itself belated', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      brokerRows: [cgRow()],
+      manualIdentity: identityFrag(),
+      verification,
+      revisedReturn: { originalAckNumber: '123456789012345', originalFiledOn: '2026-08-15' },
+      today: '2027-01-15',
+    }, plugins);
+
+    expect(result.recommended.reasonCode).toBe('belated_locked');
+    const itr1 = (result.forms.old.json as any).ITR.ITR1;
+    expect(itr1.ITR1_TaxComputation.IntrstPay.LateFilingFee234F).toBe(5_000);
+    expect(itr1.ITR1_TaxComputation.IntrstPay.FeeFurnish234I).toBe(5_000);
+  });
+
   it('refuses an ITR-4 return without the Form 10-IEA answer', async () => {
     await expect(compilePipeline({
       form16: [summary({ grossSalary: 80_000_000, salary17_1: 80_000_000, basicSalary: 80_000_000, tds: 0 })],

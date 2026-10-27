@@ -32,6 +32,10 @@ export interface InterestArgs {
   specialRateTax?: number;
   /** Date that special-rate tax was paid; on/before FY-end exempts the 234C slice. */
   specialRateTaxPaidBy?: Date;
+  /** Revised-return fact: s.234-I applies only inside its statutory window. */
+  revisedReturn?: boolean;
+  /** First filing date of the original return; defaults to `filingDate`. Drives 234F only. */
+  originalFilingDate?: Date;
 }
 
 export interface InterestResult {
@@ -40,6 +44,8 @@ export interface InterestResult {
   c234: number;
   /** s.234F late-filing fee (paise): 0 on time/within the exemption, else ₹1,000/₹5,000. */
   f234: number;
+  /** s.234-I revised-return fee (paise): 0 outside the window, else ₹1,000/₹5,000. */
+  i234: number;
   /** Oracle `assumptions`: interpretation notes, verbatim and ordered. */
   assumptions: string[];
 }
@@ -206,10 +212,18 @@ export function computeInterest(args: InterestArgs): InterestResult {
     }
   }
 
+  const originalFiling = args.originalFilingDate ?? filing;
   /** s.234F: no fee at or below the basic exemption; ₹1,000 up to ₹5L, else ₹5,000. */
-  const f234 = filing.getTime() > due.getTime() && args.totalIncome > args.basicExemption
+  const f234 = originalFiling.getTime() > due.getTime() && args.totalIncome > args.basicExemption
     ? (args.totalIncome <= I.fee234f.incomeCutoff ? I.fee234f.low : I.fee234f.high)
     : 0;
 
-  return { a234: round10r(a234), b234: round10r(b234), c234: round10r(c234), f234, assumptions };
+  /** s.234-I: revised return filed inside the 1 Jan – 31 Mar 2027 window for AY 2026-27. */
+  const i234 = args.revisedReturn
+    && filing.getTime() >= new Date(`${I.fee234i.windowStart}T00:00:00Z`).getTime()
+    && filing.getTime() <= new Date(`${I.fee234i.windowEnd}T00:00:00Z`).getTime()
+    ? (args.totalIncome <= I.fee234i.incomeCutoff ? I.fee234i.low : I.fee234i.high)
+    : 0;
+
+  return { a234: round10r(a234), b234: round10r(b234), c234: round10r(c234), f234, i234, assumptions };
 }

@@ -64,6 +64,7 @@ describe('computeInterest — golden sweep vs itr-wala engine 1.3.0', () => {
           b234: paise(interest['234B']),
           c234: paise(interest['234C']),
           f234: paise(interest['234F']),
+          i234: 0,
           assumptions: gl.expected[regime].interest_and_fees?.assumptions ?? [],
         });
       }
@@ -161,6 +162,82 @@ describe('computeInterest — ported behaviour pins', () => {
 
   it('rejects non-integer money at the boundary', () => {
     expect(() => computeInterest({ ...base, taxDue: 1.5 })).toThrow(/integer/i);
+  });
+});
+
+describe('computeInterest — s.234-I revised-return fee (D1)', () => {
+  const base = {
+    dueDate: utc('2026-07-31'),
+    taxDue: 20_000_000, // ₹2,00,000
+    tds: 0,
+    totalIncome: 20_000_000, // ₹2,00,000
+    basicExemption: 25_000_000, // ₹2,50,000 old-regime regular
+    age: 18 as const,
+    presumptive: false,
+    hasBusinessIncome: false,
+  };
+
+  it('charges nothing when the return is not marked revised', () => {
+    const r = computeInterest({ ...base, filingDate: utc('2027-01-15') });
+    expect(r.i234).toBe(0);
+  });
+
+  it('charges nothing before the 1 Jan 2027 window opens', () => {
+    const r = computeInterest({ ...base, filingDate: utc('2026-12-31'), revisedReturn: true });
+    expect(r.i234).toBe(0);
+  });
+
+  it('charges ₹1,000 at the window opening when total income is ₹5,00,000', () => {
+    const r = computeInterest({
+      ...base,
+      filingDate: utc('2027-01-01'),
+      revisedReturn: true,
+      totalIncome: 50_000_000,
+    });
+    expect(r.i234).toBe(100_000);
+  });
+
+  it('charges ₹5,000 one paisa above ₹5,00,000', () => {
+    const r = computeInterest({
+      ...base,
+      filingDate: utc('2027-01-01'),
+      revisedReturn: true,
+      totalIncome: 50_000_001,
+    });
+    expect(r.i234).toBe(500_000);
+  });
+
+  it('charges the fee on the last day of the window', () => {
+    const r = computeInterest({ ...base, filingDate: utc('2027-03-31'), revisedReturn: true });
+    expect(r.i234).toBe(100_000);
+  });
+
+  it('234F follows the original filing date, not the revision date', () => {
+    const timely = computeInterest({
+      ...base,
+      filingDate: utc('2027-01-15'),
+      originalFilingDate: utc('2026-07-31'),
+      revisedReturn: true,
+    });
+    expect(timely.f234).toBe(0);
+
+    const belatedLow = computeInterest({
+      ...base,
+      filingDate: utc('2027-01-15'),
+      originalFilingDate: utc('2026-08-15'),
+      revisedReturn: true,
+      totalIncome: 30_000_000, // ₹3,00,000
+    });
+    expect(belatedLow.f234).toBe(100_000);
+
+    const belatedHigh = computeInterest({
+      ...base,
+      filingDate: utc('2027-01-15'),
+      originalFilingDate: utc('2026-08-15'),
+      revisedReturn: true,
+      totalIncome: 60_000_000, // ₹6,00,000
+    });
+    expect(belatedHigh.f234).toBe(500_000);
   });
 });
 

@@ -512,6 +512,13 @@ export interface IdentityFrag {
   }>;
 }
 
+export interface RevisedReturnFrag {
+  /** Original return's 15-digit acknowledgement number. */
+  originalAckNumber: string;
+  /** ISO date the original return was filed (must be <= the revised filing date). */
+  originalFiledOn: string;
+}
+
 /**
  * Tax payments carried by prefill/manual input (Task 11 → taxes plugin, Task 17).
  * The filing schema's TaxPayment requires bsrCode/date/amount/serial; rows missing
