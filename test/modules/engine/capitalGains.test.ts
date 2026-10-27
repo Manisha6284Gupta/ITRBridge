@@ -76,4 +76,38 @@ describe('computeCG', () => {
     expect(engine.new.specialTaxTotal).toBe(0);
     expect(engine.old.specialTaxTotal).toBe(1_562_500);
   });
+
+  it('pins the real split: computeCG rounds each bucket, the engine rounds the raw sum once', () => {
+    const rows = [
+      row('111a', 10_000_300, 0), // 20% of 10_000_300 -> 2_000_060 paise
+      row('112', 16_000_480, 0), // 12.5% of 16_000_480 -> 2_000_060 paise
+      row('112a', 28_500_480, 0), // 12.5% of (net - 1_25_000) -> 2_000_060 paise
+    ];
+    const cg = computeCG(rows);
+    expect(cg.stcg111aTax).toBe(2_000_100); // 2_000_060 -> +40p -> 2_000_100
+    expect(cg.ltcg112Tax).toBe(2_000_100);
+    expect(cg.ltcg112aTax).toBe(2_000_100);
+    expect(cg.stcg111aTax + cg.ltcg112Tax + cg.ltcg112aTax).toBe(6_000_300);
+
+    const engine = computeBothRegimes(
+      {
+        salary: 47_500_000, // gross: the ₹75,000 new-regime standard deduction leaves ₹4,00,000
+        dividend: 0,
+        otherIncome: 0,
+        houseProperty: 0,
+        housePropertyNew: 0,
+        deductionsOld: {},
+        specialPlus: { stcg111a: 10_000_300, ltcg112a: 28_500_480, ltcg112: 16_000_480 },
+        agricultural: 0,
+        bflLoss: 0,
+        capitalLossBf: 0,
+        presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+      },
+      { age: 18 },
+    );
+    // Raw sum 6_000_180 paise -> rupeeRound -> 6_000_200, one rupee below the
+    // sum of the per-bucket display taxes. (Avoid remainders of exactly 50p:
+    // rupeeRound is banker's rounding at the half-rupee — compute.ts:87-92.)
+    expect(engine.new.specialTaxTotal).toBe(6_000_200);
+  });
 });
