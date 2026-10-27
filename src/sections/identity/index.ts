@@ -42,6 +42,15 @@ export const identity: SectionPlugin = {
     formObject[`Form_ITR${form.slice(-1)}`] = { ...FORM_META[form] };
     formObject.CreationInfo = { ...CREATION_INFO_DEFAULTS };
     const filing = itr2Family(form) ? (formObject.PartA_GEN1.FilingStatus as AnyRec) : (formObject.FilingStatus as AnyRec);
+    // The product supports resident individuals; ITR-2/3/4 require the status
+    // and residence facts (ITR-1 has no Status property).
+    if (form !== 'ITR-1') {
+      (personalInfo(form, formObject) as AnyRec).Status = 'I';
+    }
+    if (itr2Family(form)) {
+      filing.ResidentialStatus = 'RES';
+      filing.SeventhProvisio139 = 'N';
+    }
     if (form === 'ITR-1' || form === 'ITR-2') {
       filing.OptOutNewTaxRegime = ctx.regime === 'old' ? 'Y' : 'N';
     } else if (form === 'ITR-3' || form === 'ITR-4') {
@@ -83,7 +92,18 @@ export const identity: SectionPlugin = {
       }
     }
     if (fragment.email !== undefined) (personal.Address as AnyRec).EmailAddress = fragment.email;
-    if (fragment.mobile !== undefined) (personal.Address as AnyRec).MobileNo = fragment.mobile;
+    if (fragment.mobile !== undefined) {
+      // The utility schema types MobileNo as an integer; a string is invalid.
+      if (/^[1-9]\d{4,9}$/.test(fragment.mobile)) {
+        (personal.Address as AnyRec).MobileNo = Number.parseInt(fragment.mobile, 10);
+      } else {
+        leftovers.push(`mobile "${fragment.mobile}" is not a valid mobile number - not written`);
+      }
+    }
+    const countryCode = fragment.address?.countryCode;
+    if (countryCode !== undefined && /^\d{1,5}$/.test(countryCode)) {
+      (personal.Address as AnyRec).CountryCodeMobile = Number.parseInt(countryCode, 10);
+    }
 
     if (fragment.banks && fragment.banks.length > 0) {
       const refund = refundBlock(form, formObject) as AnyRec;

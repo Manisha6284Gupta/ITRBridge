@@ -340,8 +340,35 @@ export function applySummaries(
       // ITR-3 with a business loss (or no business income) must not bar 80GGA.
       requireBlock(root, 'PartA_GEN1.FilingStatus').IncFrmBusOrProf = businessRupees > 0 ? 'Y' : 'N';
     }
-    partBTI.CapGain = toRupees(capGains);
-    partBTI.IncFromOS = toRupees(otherSources);
+    // PartB-TI's CapGain/IncFromOS are objects, not scalars (schema shape).
+    const cgBuckets = totals.get('capGains')?.buckets as
+      | { stcg111a?: number; ltcg112a?: number; ltcg112?: number }
+      | undefined;
+    const stcg20 = toRupees(cgBuckets?.stcg111a ?? 0);
+    const ltcg12_5 = toRupees((cgBuckets?.ltcg112a ?? 0) + (cgBuckets?.ltcg112 ?? 0));
+    partBTI.CapGain = {
+      ShortTerm: {
+        ShortTerm20Per: stcg20,
+        ShortTerm30Per: 0,
+        ShortTermAppRate: 0,
+        ShortTermSplRateDTAA: 0,
+        TotalShortTerm: stcg20,
+      },
+      LongTerm: {
+        LongTerm12_5Per: ltcg12_5,
+        LongTermSplRateDTAA: 0,
+        TotalLongTerm: ltcg12_5,
+      },
+      ShortTermLongTermTotal: stcg20 + ltcg12_5,
+      CapGains30Per115BBH: 0,
+      TotalCapGains: stcg20 + ltcg12_5,
+    };
+    partBTI.IncFromOS = {
+      OtherSrcThanOwnRaceHorse: toRupees(otherSources),
+      IncChargblSplRate: 0,
+      FromOwnRaceHorse: 0,
+      TotIncFromOS: toRupees(otherSources),
+    };
     partBTI.TotalTI = toRupees(totalTiPaise);
     partBTI.CurrentYearLoss = toRupees(currentYearLossPaise);
     partBTI.BalanceAfterSetoffLosses = toRupees(balancePaise);
@@ -349,7 +376,11 @@ export function applySummaries(
     partBTI.GrossTotalIncome = toRupees(grossTotalPaise);
     if (form === 'ITR-2') partBTI.DeductionsUnderScheduleVIA = toRupees(deductions);
     else {
-      partBTI.DeductionsUndSchVIADtl = toRupees(deductions);
+      partBTI.DeductionsUndSchVIADtl = {
+        PartBchapterVIA: toRupees(deductions),
+        PartCchapterVIA: 0,
+        TotDeductUndSchVIA: toRupees(deductions),
+      };
       partBTI.DeductionsUnder10Aor10AA = 0;
     }
     partBTI.TotalIncome = toRupees(totalIncome);
@@ -532,17 +563,21 @@ export function applySummaries(
         GrossTaxLiability: gross,
       });
     }
-    computation.Rebate87A = rebate;
-    computation.TaxPayableOnRebate = afterRebate;
-    computation.Surcharge25ofSI = 0;
-    computation.SurchargeOnAboveCrore = surcharge;
-    // shortcut: the engine exposes only the net surcharge; fill the before-
-    // marginal pair from the same net until the marginal split is exposed.
-    computation.Surcharge25ofSIBeforeMarginal = 0;
-    computation.SurchargeOnAboveCroreBeforeMarginal = surcharge;
-    computation.TotalSurcharge = surcharge;
-    computation.EducationCess = cess;
-    computation.GrossTaxLiability = gross;
+    // ITR-2 carries the tax stations at the computation level; ITR-3's schema
+    // keeps them inside TaxPayableOnTI only (writing both is invalid).
+    if (form === 'ITR-2') {
+      computation.Rebate87A = rebate;
+      computation.TaxPayableOnRebate = afterRebate;
+      computation.Surcharge25ofSI = 0;
+      computation.SurchargeOnAboveCrore = surcharge;
+      // shortcut: the engine exposes only the net surcharge; fill the before-
+      // marginal pair from the same net until the marginal split is exposed.
+      computation.Surcharge25ofSIBeforeMarginal = 0;
+      computation.SurchargeOnAboveCroreBeforeMarginal = surcharge;
+      computation.TotalSurcharge = surcharge;
+      computation.EducationCess = cess;
+      computation.GrossTaxLiability = gross;
+    }
     computation.GrossTaxPayable = gross;
     computation.CreditUS115JD = 0;
     computation.TaxPayAfterCreditUs115JD = gross;
@@ -563,10 +598,12 @@ export function applySummaries(
       TotalIntrstPay: totalInterest,
     };
     computation.AggregateTaxInterestLiability = net + totalInterest;
-    partBTTI!.TaxPayDeemedTotIncUs115JC = 0;
-    partBTTI!.Surcharge = 0;
-    partBTTI!.HealthEduCess = 0;
-    partBTTI!.TotalTaxPayablDeemedTotInc = 0;
+    if (form === 'ITR-2') {
+      partBTTI!.TaxPayDeemedTotIncUs115JC = 0;
+      partBTTI!.Surcharge = 0;
+      partBTTI!.HealthEduCess = 0;
+      partBTTI!.TotalTaxPayablDeemedTotInc = 0;
+    }
 
     const totalTaxInterest = net + totalInterest;
     taxPaid.TaxesPaid = {

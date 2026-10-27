@@ -3,7 +3,7 @@
 // the dates needed for Schedule 112A and the quarter-wise Table F.
 import { describe, expect, it } from 'vitest';
 import type { BrokerRow } from '../../../src/modules/types';
-import { classifyCG } from '../../../src/sections/capGains/classifyCG';
+import { classifyCG } from '../../../src/modules/engine/classifyCG';
 
 const row = (overrides: Partial<BrokerRow> = {}): BrokerRow => ({
   symbol: 'INFY',

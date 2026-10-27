@@ -1,9 +1,9 @@
 // Task 16: broker row -> statutory capital-gains bucket. The tax math remains
 // Task 6's computeCG; this module only decides 111A/112A/112 vs business and
 // carries the broker dates/ISIN into the schedule writers.
-import type { BrokerRow, CGRow } from '../../modules/types';
-import { CG } from '../../modules/engine/constants';
-import { assertMoney, parseAmountUnits, toPaise } from '../../modules/money/money';
+import type { BrokerRow, CGRow } from '../types';
+import { CG } from './constants';
+import { assertMoney, parseAmountUnits, toPaise } from '../money/money';
 
 export class CGClassifyError extends Error {
   constructor(

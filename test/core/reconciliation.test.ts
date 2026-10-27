@@ -113,6 +113,7 @@ describe('core reconciliation — Table F', () => {
     const cg = section(sections, 'capGains');
     cg.grossThisSection = 10_000; // ₹100
     cg.tableF = { stcg20: 0, ltcg12_5: 0 };
+    cg.buckets = { stcg111a: 10_000, ltcg112a: 0, ltcg112: 0 };
     return sections;
   };
 
@@ -151,7 +152,7 @@ describe('core reconciliation — Table F', () => {
       },
       form,
     ) as Record<string, any>;
-    expect(result['PartB-TI'].CapGain).toBe(100);
+    expect(result['PartB-TI'].CapGain.ShortTerm.TotalShortTerm).toBe(100);
     expect(result['PartB-TI'].BroughtFwdLossesSetoff).toBe(10);
     expect(result['PartB-TI'].TotalIncome).toBe(90);
   });

@@ -6,7 +6,7 @@ import { CG } from '../../modules/engine/constants';
 import { tableFSetOff } from '../../core/tableF';
 import { toPaise, toRupees } from '../../modules/money/money';
 import type { SectionPlugin } from '../_contract';
-import { classifyCG } from './classifyCG';
+import { classifyCG } from '../../modules/engine/classifyCG';
 
 type AnyRec = Record<string, any>;
 
@@ -367,6 +367,13 @@ export const capGains: SectionPlugin = {
       );
     }
 
+    // Pre-set-off head split for Part B-TI (its CapGain object must show the
+    // head total, not the post-CYLA amount the engine taxes).
+    sectionTotals.buckets = {
+      stcg111a: paise(rows, '111a'),
+      ltcg112a: paise(rows, '112a'),
+      ltcg112: paise(rows, '112'),
+    };
     for (const kind of ['111a', '112a', '112'] as const) {
       const actual = paise(rows, kind);
       const expected = kind === '111a'

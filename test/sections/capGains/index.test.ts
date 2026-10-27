@@ -95,7 +95,11 @@ describe('capGains.map — ITR-1/4 aggregate', () => {
     const result = registry.apply('capGains', 'ITR-1', income, form, { regime: 'old' });
 
     expect(result.leftovers.join(' ')).toMatch(/expense|cost/i);
-    expect(result.sectionTotals).toEqual({ head: 'capGains', grossThisSection: 697_500 });
+    expect(result.sectionTotals).toEqual({
+      head: 'capGains',
+      grossThisSection: 697_500,
+      buckets: { stcg111a: 0, ltcg112a: 697_500, ltcg112: 0 },
+    });
     expect(form.LTCG112A).toEqual({
       TotSaleCnsdrn: toRupees(3_500_000),
       TotCstAcqisn: toRupees(2_802_500),
@@ -173,7 +177,12 @@ describe('capGains.map — ITR-2/3 schedules', () => {
     const result = registry.apply('capGains', 'ITR-2', income, form, { regime: 'old' });
 
     expect(result.leftovers.join(' ')).toMatch(/taxes|brokerage|STT/i);
-    expect(result.sectionTotals).toEqual({ head: 'capGains', grossThisSection: 1_295_000, tableF: { stcg20: 0, ltcg12_5: 0 } });
+    expect(result.sectionTotals).toEqual({
+      head: 'capGains',
+      grossThisSection: 1_295_000,
+      tableF: { stcg20: 0, ltcg12_5: 0 },
+      buckets: { stcg111a: 99_500, ltcg112a: 697_500, ltcg112: 498_000 },
+    });
 
     const cg = form.ScheduleCGFor23;
     expect(cg.ShortTermCapGainFor23.EquityMFonSTT).toEqual([

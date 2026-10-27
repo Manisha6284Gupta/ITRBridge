@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { pruneUnused } from '../../src/core/orchestrator';
 import { validateSchemaL1 } from '../../src/core/validateSchemaL1';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -168,6 +169,25 @@ describe('validateSchemaL1 - official ITR-1 schema', () => {
       pass: false,
       errors: [{ path: '(root)', message: "should have required property 'ITR'" }],
     });
+  });
+
+  it('accepts the populated golden after the Task 24 lifecycle facts and pruning', () => {
+    const golden = JSON.parse(
+      readFileSync(join(HERE, '../golden/itr1-populated.json'), 'utf8'),
+    ) as Record<string, any>;
+    const pristine = (skeleton as Record<string, any>).ITR.ITR1;
+    const root = structuredClone(golden.ITR.ITR1);
+    root.FilingStatus.ItrFilingDueDate = '2026-07-31';
+    root.CreationInfo.JSONCreationDate = '2026-10-27';
+    root.Verification.Declaration = {
+      AssesseeVerName: 'RAVI K SHARMA',
+      FatherName: 'K SHARMA',
+      AssesseeVerPAN: 'ABCPE1234F',
+    };
+    root.Verification.Capacity = 'S';
+    root.Verification.Place = 'PUNE';
+    const pruned = pruneUnused(root, pristine, (itr1Schema as any).definitions.ITR1, itr1Schema);
+    expect(validateSchemaL1({ ITR: { ITR1: pruned } }, itr1Schema)).toEqual({ pass: true, errors: [] });
   });
 
   it('throws loudly when a local $ref cannot be resolved', () => {

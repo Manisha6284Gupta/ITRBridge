@@ -1,0 +1,665 @@
+// Task 24: the end-to-end pipeline. One call takes the confirmed sources to a
+// compiled return per regime side, in the locked order: prefill -> Form 16 ->
+// reconcile -> engine -> gates -> form/due date -> interest -> plugins ->
+// summaries -> sanitize -> L1 -> L2 -> L3. Every validation channel reaches the
+// caller; hard failures are typed `manual_review_needed` exceptions, never a
+// silently partial return. L3 runs against the AY-2024 fallback maps (D46).
+import type { WorkBook } from 'xlsx';
+import itr1Schema from '../../data/cbdt/ITR-1_2026_Main_V1.1.json';
+import itr2Schema from '../../data/cbdt/ITR-2_2026_Main_V1.2.json';
+import itr3Schema from '../../data/cbdt/ITR-3_2026_Main_V1.1.json';
+import itr4Schema from '../../data/cbdt/ITR-4_2026_Main_V1.1.json';
+import template1 from '../../data/cbdt/templates/uploaditr1_2024.json';
+import template2 from '../../data/cbdt/templates/uploaditr2_2024.json';
+import template3 from '../../data/cbdt/templates/uploaditr3_2024.json';
+import template4 from '../../data/cbdt/templates/uploaditr4_2024.json';
+import { assembleIncome, IncomeError } from './income';
+import { mapForm16Set, type Form16Income } from './form16Income';
+import { aggregateForm16 } from './form16Set';
+import { applySummaries } from './summaries';
+import { sanitizeForUtility } from './asciiSanitizer';
+import { validateSchemaL1 } from './validateSchemaL1';
+import { runL2 } from './L2';
+import { validateTemplateL3 } from './validateTemplateL3';
+import { registerPlugins } from './registry';
+import { reconcileSources, type SourceAlert, type SourceValue } from './sourceReconciliation';
+import { buildSkeleton } from './skeleton';
+import { mapPrefill } from '../modules/parsers/prefill';
+import { parseForm16 } from '../modules/parsers/form16';
+import { tableFromWorkbook } from '../modules/parsers/io/readFile';
+import { detectFormat } from '../modules/parsers/io/detect';
+import { loadProfile } from '../modules/parsers/io/profiles';
+import { deriveTurnover, normalizeBroker } from '../modules/parsers/broker';
+import { computeBothRegimes } from '../modules/engine/compute';
+import { computeCG } from '../modules/engine/capitalGains';
+import { classifyCG } from '../modules/engine/classifyCG';
+import { selectForm } from '../modules/engine/gates';
+import { computeInterest } from '../modules/engine/interest';
+import { NEW_REGIME_SLABS_AY26, OLD_REGIME_SLABS } from '../modules/engine/constants';
+import type {
+  BrokerRow,
+  CGRow,
+  Form16Summary,
+  Fragments,
+  IdentityFrag,
+  LossFrag,
+  NormalizedIncome,
+  RegimeFrag,
+  TaxResult,
+} from '../modules/types';
+import type { FormKey, SectionPlugin } from '../sections/_contract';
+
+type AnyRec = Record<string, any>;
+
+export const FILING_FY = '2025-26';
+const DUE_DATE: Record<FormKey, string> = {
+  'ITR-1': '2026-07-31',
+  'ITR-2': '2026-07-31',
+  // The ITR-3/4 schemas pin the business due date at 2026-08-31.
+  'ITR-3': '2026-08-31',
+  'ITR-4': '2026-08-31',
+};
+
+const SCHEMAS: Record<FormKey, object> = {
+  'ITR-1': itr1Schema,
+  'ITR-2': itr2Schema,
+  'ITR-3': itr3Schema,
+  'ITR-4': itr4Schema,
+};
+const TEMPLATES: Record<FormKey, object> = {
+  'ITR-1': template1,
+  'ITR-2': template2,
+  'ITR-3': template3,
+  'ITR-4': template4,
+};
+
+export class PipelineError extends Error {
+  constructor(
+    public code: 'manual_review_needed',
+    public reasons: string[],
+  ) {
+    super(reasons.join('; '));
+    this.name = 'PipelineError';
+  }
+}
+
+export interface LayerResult {
+  pass: boolean;
+  errors: string[];
+}
+
+export interface RegimeSide {
+  regime: 'old' | 'new';
+  form: FormKey;
+  json: object;
+  reasons: string[];
+  totals: TaxResult;
+  runs: { L1: LayerResult; L2: LayerResult; L3: LayerResult };
+  warnings: string[];
+}
+
+export interface PipelineResult {
+  forms: { old: RegimeSide; new: RegimeSide };
+  recommended: { regime: 'old' | 'new'; reasonCode: string };
+  warnings: string[];
+  alerts: SourceAlert[];
+  prefill: { unknownKeys: string[]; errors: string[] };
+}
+
+export interface PipelineInputs {
+  /** One confirmed certificate, a list, or one/more raw Form 16 PDFs. */
+  form16?: ArrayBuffer | Form16Summary[];
+  broker?: WorkBook;
+  /** Already-parsed broker rows (manual capital-gains rows use the same shape). */
+  brokerRows?: BrokerRow[];
+  prefill?: object;
+  manual?: Partial<NormalizedIncome>;
+  loss?: LossFrag;
+  manualIdentity?: IdentityFrag;
+  disqualifiers?: string[];
+  /** Declaration facts are user-supplied; the tool never fills them itself. */
+  verification?: { fatherName: string; capacity: string; place: string; date?: string };
+  regimeAnswer?: RegimeFrag;
+  age?: 18 | 60 | 80;
+  hpCount?: number;
+  /** Pinned filing date (ISO) under test; defaults to today. */
+  today?: string;
+}
+
+const ZERO_INCOME: Partial<NormalizedIncome> = {
+  salary: 0,
+  dividend: 0,
+  otherIncome: 0,
+  houseProperty: 0,
+  housePropertyNew: 0,
+  deductionsOld: {},
+  specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0 },
+  presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
+  agricultural: 0,
+  bflLoss: 0,
+  capitalLossBf: 0,
+};
+
+const SCALAR_PATHS = [
+  'salary',
+  'salaryExemptAllowances',
+  'professionalTax',
+  'entertainmentAllowance16ii',
+  'employerNps',
+  'basicPlusDa',
+  'dividend',
+  'otherIncome',
+  'stcgSlab',
+  'houseProperty',
+  'housePropertyNew',
+  'familyPension',
+  'relief89',
+  'agricultural',
+  'bflLoss',
+  'capitalLossBf',
+] as const;
+
+const isRecord = (value: unknown): value is AnyRec =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Typed errors that mean "the user must review", never a programming bug. */
+const TYPED_ERRORS = new Set([
+  'IncomeError',
+  'EngineError',
+  'SummaryError',
+  'PluginPermitError',
+  'AsciiSanitizeError',
+  'CGClassifyError',
+  'CapGainsError',
+  'NormalizeError',
+  'MoneyError',
+  'ParseAmountError',
+]);
+
+function flattenIncome(
+  income: Partial<NormalizedIncome> | undefined,
+  source: SourceValue['source'],
+  out: SourceValue[],
+  includeSpecialPlus: boolean,
+): void {
+  if (!income) return;
+  for (const path of SCALAR_PATHS) {
+    const value = income[path];
+    if (value !== undefined) out.push({ path, source, value });
+  }
+  for (const [key, value] of Object.entries(income.deductionsOld ?? {})) {
+    if (value !== undefined) out.push({ path: `deductionsOld.${key}`, source, value });
+  }
+  if (includeSpecialPlus) {
+    for (const [key, value] of Object.entries(income.specialPlus ?? {})) {
+      if (value !== undefined) out.push({ path: `specialPlus.${key}`, source, value });
+    }
+  }
+}
+
+function flattenIdentity(
+  identity: IdentityFrag | undefined,
+  source: SourceValue['source'],
+  out: SourceValue[],
+): void {
+  if (!identity) return;
+  if (identity.pan !== undefined) out.push({ path: 'identity.pan', source, value: identity.pan });
+  if (identity.dob !== undefined) out.push({ path: 'identity.dob', source, value: identity.dob });
+  if (identity.email !== undefined) out.push({ path: 'identity.email', source, value: identity.email });
+  if (identity.mobile !== undefined) out.push({ path: 'identity.mobile', source, value: identity.mobile });
+  for (const part of ['first', 'middle', 'last'] as const) {
+    const value = identity.name?.[part];
+    if (value !== undefined) out.push({ path: `identity.name.${part}`, source, value });
+  }
+  for (const [key, value] of Object.entries(identity.address ?? {})) {
+    if (value !== undefined) out.push({ path: `identity.address.${key}`, source, value });
+  }
+  if (identity.banks !== undefined) {
+    out.push({
+      path: 'identity.banks',
+      source,
+      value: JSON.stringify(
+        [...identity.banks].sort((a, b) => (a.accountNumber < b.accountNumber ? -1 : 1)),
+      ),
+    });
+  }
+}
+
+function identityFromUse(
+  use: Array<{ path: string; value: string | number }>,
+  fallback: IdentityFrag | undefined,
+): IdentityFrag | undefined {
+  const get = (path: string): string | undefined => {
+    const value = use.find((entry) => entry.path === path)?.value;
+    return value === undefined ? undefined : String(value);
+  };
+  const pan = get('identity.pan');
+  const first = get('identity.name.first');
+  const last = get('identity.name.last');
+  if (!pan && !first && !last) return fallback;
+  const identity: IdentityFrag = {};
+  if (pan) identity.pan = pan;
+  const dob = get('identity.dob');
+  if (dob) identity.dob = dob;
+  const email = get('identity.email');
+  if (email) identity.email = email;
+  const mobile = get('identity.mobile');
+  if (mobile) identity.mobile = mobile;
+  if (first && last) {
+    const middle = get('identity.name.middle');
+    identity.name = middle ? { first, middle, last } : { first, last };
+  }
+  const address: NonNullable<IdentityFrag['address']> = {};
+  for (const key of [
+    'residenceNo',
+    'residenceName',
+    'roadOrStreet',
+    'localityOrArea',
+    'cityOrTownOrDistrict',
+    'stateCode',
+    'countryCode',
+    'pinCode',
+  ] as const) {
+    const value = get(`identity.address.${key}`);
+    if (value !== undefined) address[key] = value;
+  }
+  if (Object.keys(address).length > 0) identity.address = address;
+  const banks = use.find((entry) => entry.path === 'identity.banks')?.value;
+  if (typeof banks === 'string' && banks !== '') {
+    identity.banks = JSON.parse(banks) as NonNullable<IdentityFrag['banks']>;
+  }
+  return identity;
+}
+
+/** Broker rows -> engine specialPlus and schedule rows; v1 refuses business rows. */
+const CG_BUCKET = {
+  '111a': 'stcg111a',
+  '112a': 'ltcg112a',
+  '112': 'ltcg112',
+} as const;
+
+function capitalGainsFromRows(rows: BrokerRow[]): { specialPlus: NormalizedIncome['specialPlus']; cgRows: CGRow[] } {
+  const specialPlus = { stcg111a: 0, ltcg112a: 0, ltcg112: 0 };
+  const cgRows: CGRow[] = [];
+  for (const row of rows) {
+    const classified = classifyCG(row);
+    if ('business' in classified) {
+      throw new PipelineError('manual_review_needed', [
+        `${row.symbol}: ${classified.business} business income is not supported by the v1 contract - this return needs manual review.`,
+      ]);
+    }
+    const net = classified.sale - classified.cost - classified.expenses;
+    if (net < 0) {
+      throw new PipelineError('manual_review_needed', [
+        `${row.symbol}: a current-year capital loss is not supported by the v1 contract - use the manual review path.`,
+      ]);
+    }
+    specialPlus[CG_BUCKET[classified.kind]] += net;
+    cgRows.push(classified);
+  }
+  return { specialPlus, cgRows };
+}
+
+function brokerRowsFromWorkbook(workbook: WorkBook): BrokerRow[] {
+  const tables = tableFromWorkbook(workbook);
+  const detected = detectFormat(tables.table);
+  if (detected.bridge !== 'broker') {
+    throw new PipelineError('manual_review_needed', [
+      'broker workbook: the profile was not recognized - confirm the file format or enter the rows manually.',
+    ]);
+  }
+  return normalizeBroker(tables.table, loadProfile(detected.profile_id));
+}
+
+function lossTotals(loss: LossFrag | undefined): { bflLoss: number; capitalLossBf: number } {
+  if (!loss) return { bflLoss: 0, capitalLossBf: 0 };
+  const capital = new Set(['STCG20Per', 'STCG30Per', 'STCGAppRate', 'LTCG12_5Per']);
+  return {
+    bflLoss: loss.bfla.reduce((sum, row) => sum + row.amount, 0),
+    capitalLossBf: loss.bfla
+      .filter((row) => capital.has(row.head))
+      .reduce((sum, row) => sum + row.amount, 0),
+  };
+}
+
+const deepEqual = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+function resolveSchema(node: any, root: any): any {
+  while (node?.$ref) {
+    let target = root;
+    for (const part of String(node.$ref).slice(2).split('/')) target = target?.[part];
+    node = target;
+  }
+  return node;
+}
+
+function requiredAt(node: any, root: any): Set<string> {
+  const resolved = resolveSchema(node, root);
+  const required = new Set<string>(resolved?.required ?? []);
+  for (const sub of resolved?.allOf ?? []) {
+    for (const key of requiredAt(sub, root)) required.add(key);
+  }
+  return required;
+}
+
+function propertySchema(node: any, key: string, root: any): any {
+  const resolved = resolveSchema(node, root);
+  if (resolved?.properties?.[key] !== undefined) return resolved.properties[key];
+  for (const sub of resolved?.allOf ?? []) {
+    const found = propertySchema(sub, key, root);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/**
+ * D45: the walker instantiates every optional block; an untouched one carries
+ * skeleton placeholders that the utility schema rejects (`minItems: 1`, empty
+ * enums, patterns). Drop optional nodes that are still byte-identical to the
+ * skeleton. Required nodes stay and keep their plugin-written values.
+ */
+export function pruneUnused(value: unknown, pristine: unknown, schemaNode: unknown, schema: object): unknown {
+  if (!isRecord(value) || !isRecord(pristine)) return value;
+  const required = requiredAt(schemaNode, schema);
+  for (const key of Object.keys(pristine)) {
+    if (!(key in value)) continue;
+    if (!required.has(key) && deepEqual(value[key], pristine[key])) {
+      delete value[key];
+      continue;
+    }
+    pruneUnused(value[key], pristine[key], propertySchema(schemaNode, key, schema), schema);
+  }
+  return value;
+}
+
+const layerOfL1 = (errors: Array<{ path: string; message: string }>): LayerResult => ({
+  pass: errors.length === 0,
+  errors: errors.map((error) => `${error.path}: ${error.message}`),
+});
+
+const layerOfL2 = (errors: Array<{ path: string; message: string }>): LayerResult => ({
+  pass: errors.length === 0,
+  errors: errors.map((error) => `${error.path}: ${error.message}`),
+});
+
+const layerOfL3 = (errors: Array<{ path: string; message: string }>): LayerResult => ({
+  pass: errors.length === 0,
+  errors: errors.map((error) => `${error.path}: ${error.message}`),
+});
+
+export async function compilePipeline(
+  inputs: PipelineInputs,
+  plugins: SectionPlugin[],
+): Promise<PipelineResult> {
+  try {
+    const prefill = inputs.prefill === undefined
+      ? { mapped: {}, fragments: {}, unknownKeys: [], errors: [], ok: true }
+      : mapPrefill(inputs.prefill);
+
+    const summaries = inputs.form16 === undefined
+      ? []
+      : Array.isArray(inputs.form16)
+        ? inputs.form16
+        : [await parseForm16(inputs.form16)];
+    if (summaries.length > 0 && summaries.some((summary) => summary.fy !== FILING_FY)) {
+      throw new PipelineError('manual_review_needed', [
+        `Form 16 belongs to ${summaries.map((summary) => summary.fy).join(', ')}; this return is ${FILING_FY}.`,
+      ]);
+    }
+    const form16Set = summaries.length > 0 ? aggregateForm16(summaries) : undefined;
+    const bridge: Form16Income | undefined = form16Set ? mapForm16Set(form16Set) : undefined;
+
+    const brokerRows = inputs.brokerRows ?? (inputs.broker ? brokerRowsFromWorkbook(inputs.broker) : []);
+    const { specialPlus, cgRows } = capitalGainsFromRows(brokerRows);
+    const turnover = deriveTurnover(brokerRows);
+
+    // --- reconcile every overlapping field --------------------------------
+    const values: SourceValue[] = [];
+    flattenIdentity(prefill.fragments.identity, 'prefill', values);
+    flattenIdentity(inputs.manualIdentity, 'manual', values);
+    flattenIncome(prefill.mapped, 'prefill', values, true);
+    flattenIncome(bridge?.income, 'form16', values, false);
+    flattenIncome(inputs.manual, 'manual', values, false);
+    // The broker row set is the schedule's row set; manual CG is a cross-check.
+    for (const [key, amount] of Object.entries(specialPlus)) {
+      values.push({ path: `specialPlus.${key}`, source: 'broker', value: amount });
+    }
+    const prefillTds = prefill.fragments.tdsTcs?.rows ?? [];
+    const sumRows = (kind: 'tds' | 'tcs', head?: 'salary' | 'other'): number =>
+      prefillTds
+        .filter((row) => row.kind === kind && (head === undefined || row.head === head))
+        .reduce((sum, row) => sum + row.amount, 0);
+    if (form16Set) values.push({ path: 'tds.salary', source: 'form16', value: form16Set.tds });
+    const prefillSalaryTds = sumRows('tds', 'salary');
+    if (prefillSalaryTds > 0) values.push({ path: 'tds.salary', source: 'prefill', value: prefillSalaryTds });
+    const prefillOtherTds = sumRows('tds', 'other');
+    if (prefillOtherTds > 0) values.push({ path: 'tds.other', source: 'prefill', value: prefillOtherTds });
+    const prefillTcs = sumRows('tcs');
+    if (prefillTcs > 0) values.push({ path: 'tcs', source: 'prefill', value: prefillTcs });
+
+    const prefillLoss = prefill.fragments.loss;
+    if (prefillLoss) {
+      const totals = lossTotals(prefillLoss);
+      values.push({ path: 'bflLoss', source: 'prefill', value: totals.bflLoss });
+      values.push({ path: 'capitalLossBf', source: 'prefill', value: totals.capitalLossBf });
+    }
+    if (inputs.loss) {
+      const totals = lossTotals(inputs.loss);
+      values.push({ path: 'bflLoss', source: 'manual', value: totals.bflLoss });
+      values.push({ path: 'capitalLossBf', source: 'manual', value: totals.capitalLossBf });
+    }
+
+    const { alerts, use } = reconcileSources(values);
+    const useMap = new Map(use.map((entry) => [entry.path, entry.value]));
+
+    const manualCgChecks: SourceAlert[] = [];
+    if (inputs.manual?.specialPlus) {
+      for (const key of ['stcg111a', 'ltcg112a', 'ltcg112'] as const) {
+        const manual = inputs.manual.specialPlus[key] ?? 0;
+        const fromBroker = specialPlus[key];
+        if (manual !== fromBroker) {
+          manualCgChecks.push({
+            path: `specialPlus.${key}`,
+            used: { source: 'broker', value: fromBroker },
+            other: { source: 'manual', value: manual },
+          });
+        }
+      }
+    }
+
+    // --- resolved raw material --------------------------------------------
+    const resolved: AnyRec = structuredClone(ZERO_INCOME) as AnyRec;
+    resolved.specialPlus = { ...specialPlus };
+    for (const [path, value] of useMap) {
+      if (path.startsWith('identity.')) continue;
+      if (path.startsWith('tds.') || path === 'tcs') continue;
+      if (path.startsWith('deductionsOld.')) {
+        resolved.deductionsOld[path.slice('deductionsOld.'.length)] = value;
+      } else if (path.startsWith('specialPlus.')) {
+        resolved.specialPlus[path.slice('specialPlus.'.length)] = value;
+      } else if ((SCALAR_PATHS as readonly string[]).includes(path)) {
+        resolved[path] = value;
+      }
+    }
+    const numberAt = (path: string): number => {
+      const value = useMap.get(path);
+      return typeof value === 'number' ? value : 0;
+    };
+    resolved.tds = numberAt('tds.salary') + numberAt('tds.other');
+    resolved.tcs = numberAt('tcs');
+    if (inputs.manual?.presumptive) resolved.presumptive = inputs.manual.presumptive;
+
+    const resolvedLoss = inputs.loss ?? prefillLoss;
+    const income = assembleIncome(resolved as Partial<NormalizedIncome>);
+    const resolvedIdentity = identityFromUse(use, inputs.manualIdentity ?? prefill.fragments.identity);
+
+    // --- engine + gates ----------------------------------------------------
+    const age = inputs.age ?? 18;
+    const business = income.presumptive.applicable || turnover.fno > 0 || turnover.intraday > 0;
+    const lossForm: 'ITR-2' | 'ITR-3' = business ? 'ITR-3' : 'ITR-2';
+    const outcome = computeBothRegimes(income, {
+      age,
+      ...(resolvedLoss && (income.bflLoss > 0 || income.capitalLossBf > 0) ? { loss: resolvedLoss, form: lossForm } : {}),
+    });
+    const selected = outcome[outcome.selected];
+    const choice = selectForm({
+      ...income,
+      fnoTurnover: turnover.fno,
+      intradayTurnover: turnover.intraday,
+      capitalGains: computeCG(cgRows),
+      hpCount: inputs.hpCount ?? 0,
+      totalIncome: selected.taxableTotal,
+      disqualifiers: inputs.disqualifiers,
+    });
+    if ('error' in choice) throw new PipelineError('manual_review_needed', choice.error);
+    const form = choice.form;
+    const dueDate = DUE_DATE[form];
+    const today = inputs.today ?? new Date().toISOString().slice(0, 10);
+    const filingDate = new Date(`${today}T00:00:00Z`);
+
+    const fragments: Fragments = {
+      ...prefill.fragments,
+      ...(resolvedIdentity ? { identity: resolvedIdentity } : {}),
+      ...(summaries.length > 0 ? { form16: summaries } : {}),
+      ...(brokerRows.length > 0 ? { broker: brokerRows } : {}),
+      ...(resolvedLoss ? { loss: resolvedLoss } : {}),
+      ...(inputs.regimeAnswer ? { regime: inputs.regimeAnswer } : {}),
+    };
+    const withFragments = { ...income, fragments };
+
+    const registry = registerPlugins(plugins);
+    const basicExemption = (regime: 'old' | 'new'): number => {
+      const slab = regime === 'new' ? NEW_REGIME_SLABS_AY26[0] : OLD_REGIME_SLABS[age][0];
+      if (slab.upto === null) throw new Error('orchestrator: the basic-exemption slab has no upper bound.');
+      return slab.upto;
+    };
+
+    const buildSide = (regime: 'old' | 'new'): RegimeSide => {
+      const skeleton = buildSkeleton(SCHEMAS[form] as Record<string, unknown>, form);
+      const skeletonKey = form.replace('-', '');
+      const root = (skeleton as AnyRec).ITR[skeletonKey] as AnyRec;
+      const pristine = structuredClone(root);
+      const taxes = computeInterest({
+        dueDate: new Date(`${dueDate}T00:00:00Z`),
+        filingDate,
+        taxDue: outcome[regime].total,
+        totalIncome: outcome[regime].taxableTotal,
+        basicExemption: basicExemption(regime),
+        tds: (income.tds ?? 0) + (income.tcs ?? 0),
+        advanceTax: (prefill.fragments.taxPayments?.rows ?? [])
+          .filter((row) => row.kind === 'advance')
+          .map((row) => ({ date: new Date(`${row.date}T00:00:00Z`), amount: row.amount })),
+        selfAssess: (prefill.fragments.taxPayments?.rows ?? [])
+          .filter((row) => row.kind === 'selfAssessment')
+          .map((row) => ({ date: new Date(`${row.date}T00:00:00Z`), amount: row.amount })),
+        age,
+        presumptive: income.presumptive.applicable,
+        hasBusinessIncome: business,
+      });
+
+      const ctx = {
+        regime,
+        age,
+        loss: resolvedLoss,
+        businessTurnover: turnover,
+        engine: {
+          hpBfLossSetOff: outcome.hpBfLossSetOff,
+          hpCurLossSetOff: outcome.hpCurLossSetOff,
+          hpCurLossSetOffByHead: outcome.hpCurLossSetOffByHead,
+          ccd1Allowed: outcome[regime].ccd1Allowed,
+        },
+      };
+      const sections = [];
+      const warnings: string[] = [...(bridge?.warnings ?? [])];
+      for (const id of registry.manifestFor(form)) {
+        const result = registry.apply(id, form, withFragments, root, ctx);
+        sections.push(result.sectionTotals);
+        warnings.push(...result.leftovers);
+      }
+
+      // Lifecycle facts owned by the orchestrator (D31/D45).
+      const filing = (form === 'ITR-2' || form === 'ITR-3'
+        ? root.PartA_GEN1.FilingStatus
+        : root.FilingStatus) as AnyRec;
+      filing.ItrFilingDueDate = dueDate;
+      root.CreationInfo.JSONCreationDate = today;
+      if (form === 'ITR-3') {
+        // The gate keeps the return below the s.44AB turnover thresholds, so
+        // no audit applies; these are required negative confirmations.
+        const audit = root.PartA_GEN2?.AuditInfo as AnyRec | undefined;
+        if (audit) {
+          audit.LiableSec44AAflg = 'N';
+          audit.IncDclrdUs = 'N';
+          audit.LiableSec44ABflg = 'N';
+          audit.LiableSec92Eflg = 'N';
+          audit.AccountAuditFlag = 'N';
+        }
+      }
+      if (inputs.verification) {
+        const declaration = root.Verification.Declaration as AnyRec;
+        const name = resolvedIdentity?.name;
+        if (name) declaration.AssesseeVerName = [name.first, name.middle, name.last].filter(Boolean).join(' ');
+        declaration.FatherName = inputs.verification.fatherName;
+        if (resolvedIdentity?.pan) declaration.AssesseeVerPAN = resolvedIdentity.pan;
+        root.Verification.Capacity = inputs.verification.capacity;
+        root.Verification.Place = inputs.verification.place;
+        // ITR-1/2/4 Verification has no Date property (only ITR-3 does).
+        if (form === 'ITR-3') root.Verification.Date = inputs.verification.date ?? today;
+      }
+
+      const summarized = applySummaries(form, sections, {
+        tax: { ...outcome[regime], ...computeCG([]) },
+        interest: { a234: taxes.a234, b234: taxes.b234, c234: taxes.c234, f234: taxes.f234 },
+        lossSetOff: outcome.lossSetOff,
+        hpCurLoss: outcome.hpCurLoss?.[regime],
+        hpPreClampNet: income.hpPreClampNet,
+        hpCurLossSetOff: outcome.hpCurLossSetOff?.[regime],
+        hpCurLossSetOffByHead: outcome.hpCurLossSetOffByHead?.[regime],
+      }, root) as AnyRec;
+      warnings.push(...outcome[regime].warnings, ...taxes.assumptions);
+
+      const pruned = pruneUnused(
+        structuredClone(summarized),
+        pristine,
+        (SCHEMAS[form] as AnyRec).definitions?.[skeletonKey],
+        SCHEMAS[form],
+      );
+      const compiled = sanitizeForUtility({ ITR: { [skeletonKey]: pruned } });
+      const l1 = validateSchemaL1(compiled, SCHEMAS[form]);
+      const l2 = runL2(form, compiled, registry.pluginsFor(form));
+      const l3 = validateTemplateL3(compiled, TEMPLATES[form]);
+
+      return {
+        regime,
+        form,
+        json: compiled,
+        reasons: choice.reasons,
+        totals: outcome[regime],
+        runs: {
+          L1: layerOfL1(l1.errors),
+          L2: layerOfL2(l2.violations),
+          L3: layerOfL3(l3.errors),
+        },
+        warnings,
+      };
+    };
+
+    const oldSide = buildSide('old');
+    const newSide = buildSide('new');
+    const warnings = [...new Set([...oldSide.warnings, ...newSide.warnings])];
+
+    return {
+      forms: { old: oldSide, new: newSide },
+      recommended: { regime: outcome.selected, reasonCode: outcome.reasonCode },
+      warnings,
+      alerts: [...alerts, ...manualCgChecks],
+      prefill: { unknownKeys: prefill.unknownKeys, errors: prefill.errors },
+    };
+  } catch (error) {
+    if (error instanceof PipelineError) throw error;
+    if (error instanceof Error && TYPED_ERRORS.has(error.name)) {
+      throw new PipelineError('manual_review_needed', [error.message]);
+    }
+    throw error;
+  }
+}

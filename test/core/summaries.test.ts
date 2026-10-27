@@ -393,8 +393,8 @@ describe('applySummaries — ITR-2 Part B', () => {
     const ti = form['PartB-TI'];
     expect(ti.Salaries).toBe(12_25_000);
     expect(ti.IncomeFromHP).toBe(0);
-    expect(ti.CapGain).toBe(0);
-    expect(ti.IncFromOS).toBe(0);
+    expect(ti.CapGain.TotalCapGains).toBe(0);
+    expect(ti.IncFromOS.TotIncFromOS).toBe(0);
     expect(ti.TotalTI).toBe(12_25_000);
     expect(ti.CurrentYearLoss).toBe(0);
     expect(ti.BalanceAfterSetoffLosses).toBe(12_25_000);
@@ -698,17 +698,20 @@ describe('applySummaries - tax rounding and per-form blocks', () => {
     });
     const { form } = compile({ form: 'ITR-3', income, fragments: { form16: [summary] } });
     const ctl = form.PartB_TTI.ComputationOfTaxLiability;
-    expect(ctl.TotalSurcharge).toBeGreaterThan(0);
-    expect(ctl.TaxPayableOnTI).toMatchObject({
-      Rebate87A: ctl.Rebate87A,
-      TaxPayableOnRebate: ctl.TaxPayableOnRebate,
-      Surcharge25ofSI: ctl.Surcharge25ofSI,
-      SurchargeOnAboveCrore: ctl.SurchargeOnAboveCrore,
-      Surcharge25ofSIBeforeMarginal: ctl.Surcharge25ofSIBeforeMarginal,
-      SurchargeOnAboveCroreBeforeMarginal: ctl.SurchargeOnAboveCroreBeforeMarginal,
-      TotalSurcharge: ctl.TotalSurcharge,
-      EducationCess: ctl.EducationCess,
-      GrossTaxLiability: ctl.GrossTaxLiability,
+    // ITR-3 keeps all tax stations inside TaxPayableOnTI (its schema rejects
+    // the ITR-2-style top-level copies).
+    expect(ctl).not.toHaveProperty('TotalSurcharge');
+    const payable = ctl.TaxPayableOnTI;
+    expect(payable.TotalSurcharge).toBeGreaterThan(0);
+    expect(payable).toMatchObject({
+      Rebate87A: expect.any(Number),
+      TaxPayableOnRebate: expect.any(Number),
+      Surcharge25ofSI: 0,
+      SurchargeOnAboveCrore: payable.TotalSurcharge,
+      Surcharge25ofSIBeforeMarginal: 0,
+      SurchargeOnAboveCroreBeforeMarginal: payable.TotalSurcharge,
+      EducationCess: expect.any(Number),
+      GrossTaxLiability: expect.any(Number),
     });
   });
 });
@@ -769,7 +772,8 @@ describe('applySummaries - post-set-off special income', () => {
       regime: 'old',
     });
     const ti = form['PartB-TI'];
-    expect(ti.CapGain).toBe(5_00_000);
+    expect(ti.CapGain.LongTerm.TotalLongTerm).toBe(5_00_000);
+    expect(ti.CapGain.TotalCapGains).toBe(5_00_000);
     expect(ti.CurrentYearLoss).toBe(2_00_000);
     expect(ti.BalanceAfterSetoffLosses).toBe(3_00_000);
     expect(ti.IncChargeTaxSplRate111A112).toBe(3_00_000);

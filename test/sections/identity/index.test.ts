@@ -87,7 +87,7 @@ describe('identity.map — ITR-1 family', () => {
       CountryCode: '91',
       PinCode: 411001,
       EmailAddress: 'ravi@example.com',
-      MobileNo: '9876543210',
+      MobileNo: 9876543210,
     });
 
     const refund = form.Refund as Record<string, Record<string, Array<Record<string, unknown>>>>;
