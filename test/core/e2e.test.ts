@@ -474,4 +474,28 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
   });
 });
 
+describe('compilePipeline - age band from DOB (D27)', () => {
+  it('refuses a return without a date of birth', async () => {
+    const refused = compilePipeline({
+      form16: [summary()],
+      manualIdentity: { ...identityFrag(), dob: undefined },
+      verification,
+      today: '2026-07-01',
+    }, plugins);
+
+    await expect(refused).rejects.toMatchObject({ code: 'manual_review_needed' });
+    await expect(refused).rejects.toThrow(/date of birth/i);
+  });
+
+  it('uses the 60-band old-regime slabs when the taxpayer turns 60 on 31 Mar 2026', async () => {
+    const result = await compilePipeline({
+      form16: [summary({ grossSalary: 65_000_000, salary17_1: 65_000_000, basicSalary: 65_000_000, stdDedCalculated: 5_000_000, tds: 0 })],
+      manualIdentity: { ...identityFrag(), dob: '1966-03-31' },
+      verification,
+      today: '2026-07-01',
+    }, plugins);
+
+    expect(result.forms.old.totals.slabTax).toBe(3_000_000);
+  });
+});
 

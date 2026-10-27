@@ -256,6 +256,8 @@ export const INTEREST_234 = {
   fee234f: { high: 500_000, low: 100_000, incomeCutoff: 50_000_000 },
 } as const;
 
+export const PREVIOUS_YEAR_END = '2026-03-31';
+
 // House property / HRA statutory numbers (Task 14B). Rates are basis points;
 // money is paise. These are AY data, not engine logic.
 export const HP_SELF_OCCUPIED_INTEREST_CAP = 20_000_000; // s.24(b): ₹2,00,000

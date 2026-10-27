@@ -14,6 +14,7 @@ import template2 from '../../data/cbdt/templates/uploaditr2_2024.json';
 import template3 from '../../data/cbdt/templates/uploaditr3_2024.json';
 import template4 from '../../data/cbdt/templates/uploaditr4_2024.json';
 import { assembleIncome, IncomeError } from './income';
+import { ageFromDob } from './age';
 import { mapForm16Set, type Form16Income } from './form16Income';
 import { aggregateForm16 } from './form16Set';
 import { applySummaries } from './summaries';
@@ -38,6 +39,7 @@ import { computeInterest } from '../modules/engine/interest';
 import {
   NEW_REGIME_SLABS_AY26,
   OLD_REGIME_SLABS,
+  PREVIOUS_YEAR_END,
   STD_DED_NEW,
   STD_DED_OLD,
 } from '../modules/engine/constants';
@@ -139,7 +141,6 @@ export interface PipelineInputs {
   /** Declaration facts are user-supplied; the tool never fills them itself. */
   verification?: { fatherName: string; capacity: string; place: string; date?: string };
   regimeAnswer?: RegimeFrag;
-  age?: 18 | 60 | 80;
   hpCount?: number;
   /** Pinned filing date (ISO) under test; defaults to today. */
   today?: string;
@@ -607,7 +608,18 @@ export async function compilePipeline(
     }
 
     // --- engine + gates ----------------------------------------------------
-    const age = inputs.age ?? 18;
+    const resolvedDob = resolvedIdentity?.dob;
+    if (!resolvedDob) {
+      throw new PipelineError('manual_review_needed', [
+        'Age band cannot be derived: identity.dob is missing - confirm the date of birth (drives the old-regime slabs and the 80TTA/80TTB split).',
+      ]);
+    }
+    let age: 18 | 60 | 80;
+    try {
+      age = ageFromDob(resolvedDob, PREVIOUS_YEAR_END);
+    } catch (error) {
+      throw new PipelineError('manual_review_needed', [(error as Error).message]);
+    }
     const business = income.presumptive.applicable || turnover.fno > 0 || turnover.intraday > 0;
     const lossForm: 'ITR-2' | 'ITR-3' = business ? 'ITR-3' : 'ITR-2';
     const lossOptions = resolvedLoss && (income.bflLoss > 0 || income.capitalLossBf > 0)
