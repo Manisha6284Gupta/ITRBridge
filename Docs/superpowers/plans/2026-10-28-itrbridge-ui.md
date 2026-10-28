@@ -139,6 +139,8 @@ created before Task 0 lands.
 
 - [ ] **Step 1: Failing test** — integrity both ways: every manifest `id` has `src/ui/scenes/<id>/index.tsx` **or** is on the explicit `pending` allowlist (a named, shrinking set — not a blanket escape hatch), and every non-underscore scene folder appears in the manifest; doors ⊆ `papers|empty`; `forms` ⊆ the four `FormKey`s; ids ⊆ `SceneId`.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): story manifest + scene contract`.
+- Two deliberate narrowings: (1) **no `when`/condition field yet** — all seven spine scenes are unconditional, and shipping a condition mini-language with no interpreter would be the exact speculation the addendum bans; add the typed field with the first scene that actually branches (Task 20/21). (2) `SceneId` is hand-written in `_contract.ts` (a JSON import widens to `string`), so the test pins the union by declaring its expected order as `SceneId[]` — a typo or a dropped scene fails `tsc` *and* the runtime order assertion.
+- `loadStory()` casts the JSON to `Story`; the data is validated by the test, not at runtime — the manifest is build data, not user input.
 
 ### Task 6: MoneyFig + formatRupees (paise-only boundary)
 

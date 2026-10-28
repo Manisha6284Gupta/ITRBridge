@@ -1,0 +1,29 @@
+export type Door = 'papers' | 'empty';
+
+export type FormKey = 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4';
+
+export type SceneId =
+  | 'dropHero'
+  | 'docGuides'
+  | 'extraction'
+  | 'review'
+  | 'questions'
+  | 'regimeCompare'
+  | 'downloadGuide';
+
+export interface StoryScene {
+  id: SceneId;
+  doors: Door[];
+  forms: FormKey[];
+}
+
+export interface Story {
+  scenes: StoryScene[];
+  pending: SceneId[];
+}
+
+export interface SceneProps<VM> {
+  vm: VM;
+  onNext: () => void;
+  onBack: () => void;
+}

@@ -1,0 +1,48 @@
+{
+  "scenes": [
+    {
+      "id": "dropHero",
+      "doors": ["papers", "empty"],
+      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    },
+    {
+      "id": "docGuides",
+      "doors": ["papers"],
+      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    },
+    {
+      "id": "extraction",
+      "doors": ["papers"],
+      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    },
+    {
+      "id": "review",
+      "doors": ["papers", "empty"],
+      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    },
+    {
+      "id": "questions",
+      "doors": ["papers", "empty"],
+      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    },
+    {
+      "id": "regimeCompare",
+      "doors": ["papers", "empty"],
+      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    },
+    {
+      "id": "downloadGuide",
+      "doors": ["papers", "empty"],
+      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    }
+  ],
+  "pending": [
+    "dropHero",
+    "docGuides",
+    "extraction",
+    "review",
+    "questions",
+    "regimeCompare",
+    "downloadGuide"
+  ]
+}
