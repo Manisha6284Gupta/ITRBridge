@@ -1,0 +1,12 @@
+{
+  "id": "prefill",
+  "title": "The portal's prefill file",
+  "intro": "The income-tax portal can hand you a file containing what it already knows about you. Downloading it saves you typing, and you can check every line before it is used.",
+  "steps": [
+    "Sign in to the income-tax e-filing portal with your PAN.",
+    "Open the section where you file a return for the year, and start one.",
+    "Once a return is open, the portal offers a prefill download in JSON form.",
+    "Save that file to this device.",
+    "Come back here and drop it in."
+  ]
+}

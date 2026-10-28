@@ -1,0 +1,11 @@
+{
+  "id": "broker",
+  "title": "Your broker's profit and loss file",
+  "intro": "Your broker keeps a record of what you bought and sold, with the dates. The app uses it to separate short-term from long-term gains and to work out the tax on each.",
+  "steps": [
+    "Open your broker's reports or statements section.",
+    "Choose the capital gains or profit-and-loss report for this financial year.",
+    "Export it as a spreadsheet.",
+    "Drop that file here. One workbook per filing; prices and dates come straight from its rows."
+  ]
+}

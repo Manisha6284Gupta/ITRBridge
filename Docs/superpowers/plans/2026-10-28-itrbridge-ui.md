@@ -288,6 +288,10 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 
 - [ ] **Step 1: Failing test** — each guide parses to the declared shape; steps render in order; the return action routes to `dropHero`.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): docGuides pull-guide scenes`.
+- **The three guides are validated at module load** by `parseGuide(input, expectedId)`: non-empty `title`/`intro`, a non-empty `steps` array of non-empty strings, and a file `id` that matches the key it was loaded under. Bad data throws `GuideError` at import — a build error, never a blank guide. `data/ui/guides/*.en.json` stay pure data.
+- **The guide text deliberately avoids naming portal menus.** Exact menu paths change every assessment year and an unverified path is worse than a generic instruction; every step describes the action without asserting a specific label.
+- The form16 guide states the product's real constraint (one certificate at a time, main employer first) instead of implying multi-employer parsing that Task 8's classifier explicitly refuses.
+- `DocGuides` takes `{guide, onBack}`; the runner maps `onBack` to `dropHero`. `docGuides` is off `pending`.
 
 ### Task 15: Scene — extraction (live receipt)
 

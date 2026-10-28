@@ -1,0 +1,11 @@
+{
+  "id": "form16",
+  "title": "Your Form 16",
+  "intro": "Your employer issues a Form 16 for each job, with the salary you were paid and the tax already deducted from it. The app reads the whole certificate: salary breakdown, allowance exemptions and the deduction lines.",
+  "steps": [
+    "Ask your employer's payroll or HR team for the Form 16 PDF for this financial year.",
+    "If your employer files it with TRACES, the same PDF can be downloaded there.",
+    "Check that it carries both halves: Part A with the tax deducted, Part B with the salary breakdown.",
+    "Drop the PDF here. If you changed jobs, the app reads one certificate at a time, so start with the main employer."
+  ]
+}
