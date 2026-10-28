@@ -1,4 +1,5 @@
 import type { LayerResult, PipelineResult } from '../../core/orchestrator';
+import type { SourceAlert } from '../../core/sourceReconciliation';
 import type { CopyKey } from './copy.types';
 
 export type Regime = 'old' | 'new';
@@ -29,6 +30,11 @@ export interface GuideVM {
   l3: LayerResult;
   l3Pending: true;
   warnings: string[];
+  /** D12 cross-source mismatches: both values with their sources, never a block. */
+  alerts: SourceAlert[];
+  /** Prefill rows the mapper refused or could not place; never dropped silently. */
+  prefillErrors: string[];
+  prefillUnknownKeys: string[];
 }
 
 export interface ReviewRow {
@@ -79,6 +85,9 @@ export function toGuideVM(result: PipelineResult, regime: Regime, fileName: stri
     l3: side.runs.L3,
     l3Pending: true,
     warnings: [...side.warnings, ...result.warnings],
+    alerts: result.alerts,
+    prefillErrors: result.prefill.errors,
+    prefillUnknownKeys: result.prefill.unknownKeys,
   };
 }
 

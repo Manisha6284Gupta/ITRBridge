@@ -58,6 +58,10 @@ export function classifyFiles(files: FilingFile[], readWorkbook: ReadWorkbook): 
       continue;
     }
     if (JSON_FILE.test(name)) {
+      if (inputs.prefill !== undefined) {
+        warnings.push(`${name}: a prefill JSON was already read — this one was skipped.`);
+        continue;
+      }
       try {
         inputs.prefill = JSON.parse(new TextDecoder().decode(file.bytes));
       } catch (error) {

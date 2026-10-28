@@ -7,7 +7,7 @@ type AnyRec = Record<string, any>;
 const result = await compileSample();
 const itr1 = (result.forms.old.json as AnyRec).ITR.ITR1 as AnyRec;
 
-describe('readTotals â€” read from the written form', () => {
+describe('readTotals - read from the written form', () => {
   it('returns the certificate TDS and the total paid, in paise', () => {
     const totals = readTotals('ITR-1', itr1);
 
@@ -15,7 +15,7 @@ describe('readTotals â€” read from the written form', () => {
     expect(totals.totalPaid).toBe(totals.tds + totals.tcs + totals.advance + totals.selfAssessment);
   });
 
-  it('ties the refund/payable to the formâ€™s own two blocks', () => {
+  it('ties the refund/payable to the two form blocks', () => {
     const totals = readTotals('ITR-1', itr1);
     const refund = Math.round((itr1.Refund.RefundDue ?? 0) * 100);
     const payable = Math.round((itr1.TaxPaid.BalTaxPayable ?? 0) * 100);
@@ -43,5 +43,11 @@ describe('readTotals â€” read from the written form', () => {
     const broken = structuredClone(itr1);
     broken.TaxPaid.TaxesPaid.TDS = 1234.567;
     expect(() => readTotals('ITR-1', broken)).toThrow(/sub-paise/);
+  });
+
+  it('refuses a renamed or missing total instead of reading it as ₹0', () => {
+    const broken = structuredClone(itr1);
+    delete broken.ITR1_TaxComputation.TotTaxPlusIntrstPay;
+    expect(() => readTotals('ITR-1', broken)).toThrow(/TotTaxPlusIntrstPay/);
   });
 });

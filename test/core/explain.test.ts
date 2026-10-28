@@ -31,6 +31,20 @@ describe('ExplanationRef', () => {
     }
   });
 
+  it('adds up to the figure it explains (within the s.288B rupee-ten band)', () => {
+    const totalTax = refs.find((ref) => ref.ruleId === 'totalTax');
+    expect(totalTax?.inputs.map((input) => input.key)).toContain('rebate87a');
+    expect(totalTax?.inputs.map((input) => input.key)).toContain('relief89');
+
+    const deductions = new Set(['rebate87a', 'relief89']);
+    const summed = (totalTax?.inputs ?? []).reduce(
+      (sum, input) => sum + (deductions.has(input.key) ? -input.valuePaise : input.valuePaise),
+      0,
+    );
+
+    expect(Math.abs(summed - result.forms.old.totals.total)).toBeLessThanOrEqual(1_000);
+  });
+
   it('marks the refund/payable figure as carrying the unaudited 234-I fee', () => {
     const refund = refs.find((ref) => ref.ruleId === 'refundOrPayable');
     expect(refund?.flags).toContain(UNAUDITED_234I);

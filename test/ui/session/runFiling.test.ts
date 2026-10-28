@@ -108,6 +108,38 @@ describe('runFiling', () => {
     if (outcome.status === 'error') expect(outcome.code).toBe('no_usable_input');
   });
 
+  it('posts through a Worker and terminates it when the reply lands', async () => {
+    const posted: FilingRequest[] = [];
+    const terminated = vi.fn();
+
+    class FakeWorker {
+      onmessage: ((event: { data: FilingReply }) => void) | null = null;
+      onerror: ((event: { message: string }) => void) | null = null;
+      constructor(public url: URL, public options: { type: string }) {
+        if (this.options.type !== 'module') throw new Error('the filing worker must be a module worker');
+      }
+      postMessage(request: FilingRequest): void {
+        posted.push(request);
+        this.onmessage?.({
+          data: { seq: request.seq, status: 'committed', result, warnings: ['from worker'] },
+        });
+      }
+      terminate(): void {
+        terminated();
+      }
+    }
+
+    vi.stubGlobal('Worker', FakeWorker);
+    const outcome = await runFiling([], {}, {});
+    vi.unstubAllGlobals();
+
+    expect(posted).toHaveLength(1);
+    expect(posted[0].seq).toBeGreaterThan(0);
+    expect(posted[0].files).toEqual([]);
+    expect(terminated).toHaveBeenCalledTimes(1);
+    expect(outcome).toMatchObject({ status: 'committed', warnings: ['from worker'] });
+  });
+
   it('surfaces a typed refusal from the compile step', async () => {
     const compile = async (request: FilingRequest): Promise<FilingReply> => ({
       seq: request.seq,

@@ -15,6 +15,16 @@ export interface FormTotals {
   selfAssessment: number;
 }
 
+export class FormTotalsError extends Error {
+  constructor(
+    public code: 'FORM_TOTALS_MISSING' | 'FORM_TOTALS_MISMATCH',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'FormTotalsError';
+  }
+}
+
 type AnyRec = Record<string, any>;
 
 const PATHS: Record<FormKey, { tax: string; paid: string; refund: string; liability: string }> = {
@@ -49,18 +59,31 @@ function block(root: AnyRec, path: string): AnyRec {
     .split('.')
     .reduce<unknown>((node, key) => (node as AnyRec | undefined)?.[key], root);
   if (value === undefined || value === null || typeof value !== 'object') {
-    throw new Error(`readTotals: the form has no ${path} block.`);
+    throw new FormTotalsError('FORM_TOTALS_MISSING', `readTotals: the form has no ${path} block.`);
   }
   return value as AnyRec;
 }
 
+function required(source: AnyRec, key: string, path: string): unknown {
+  if (!(key in source)) {
+    throw new FormTotalsError('FORM_TOTALS_MISSING', `readTotals: the form has no ${path}.`);
+  }
+  return source[key];
+}
+
 function paise(value: unknown, path: string): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    throw new Error(`readTotals: ${path} is not a rupee amount (${String(value)}).`);
+    throw new FormTotalsError(
+      'FORM_TOTALS_MISMATCH',
+      `readTotals: ${path} is not a rupee amount (${String(value)}).`,
+    );
   }
   const converted = Math.round(value * 100);
   if (Math.abs(converted - value * 100) > 1e-6) {
-    throw new Error(`readTotals: ${path} carries sub-paise rupees (${value}).`);
+    throw new FormTotalsError(
+      'FORM_TOTALS_MISMATCH',
+      `readTotals: ${path} carries sub-paise rupees (${value}).`,
+    );
   }
   assertMoney(converted, path);
   return converted;
@@ -73,29 +96,30 @@ export function readTotals(form: FormKey, root: AnyRec): FormTotals {
   const breakup = block(paid, 'TaxesPaid');
   const refund = block(root, paths.refund);
 
-  const totalPaid = paise(breakup.TotalTaxesPaid ?? 0, `${paths.paid}.TaxesPaid.TotalTaxesPaid`);
+  const totalPaid = paise(required(breakup, 'TotalTaxesPaid', `${paths.paid}.TaxesPaid.TotalTaxesPaid`), `${paths.paid}.TaxesPaid.TotalTaxesPaid`);
   const parts = {
-    tds: paise(breakup.TDS ?? 0, `${paths.paid}.TaxesPaid.TDS`),
-    tcs: paise(breakup.TCS ?? 0, `${paths.paid}.TaxesPaid.TCS`),
-    advance: paise(breakup.AdvanceTax ?? 0, `${paths.paid}.TaxesPaid.AdvanceTax`),
+    tds: paise(required(breakup, 'TDS', `${paths.paid}.TaxesPaid.TDS`), `${paths.paid}.TaxesPaid.TDS`),
+    tcs: paise(required(breakup, 'TCS', `${paths.paid}.TaxesPaid.TCS`), `${paths.paid}.TaxesPaid.TCS`),
+    advance: paise(required(breakup, 'AdvanceTax', `${paths.paid}.TaxesPaid.AdvanceTax`), `${paths.paid}.TaxesPaid.AdvanceTax`),
     selfAssessment: paise(
-      breakup.SelfAssessmentTax ?? 0,
+      required(breakup, 'SelfAssessmentTax', `${paths.paid}.TaxesPaid.SelfAssessmentTax`),
       `${paths.paid}.TaxesPaid.SelfAssessmentTax`,
     ),
   };
   const sum = parts.tds + parts.tcs + parts.advance + parts.selfAssessment;
   if (sum !== totalPaid) {
-    throw new Error(
+    throw new FormTotalsError(
+      'FORM_TOTALS_MISMATCH',
       `readTotals: ${paths.paid}.TaxesPaid totals ${totalPaid} paise but its parts sum to ${sum}.`,
     );
   }
 
   return {
     totalPaid,
-    taxAndInterest: paise(tax[paths.liability] ?? 0, `${paths.tax}.${paths.liability}`),
+    taxAndInterest: paise(required(tax, paths.liability, `${paths.tax}.${paths.liability}`), `${paths.tax}.${paths.liability}`),
     refundOrPayable:
-      paise(refund.RefundDue ?? 0, `${paths.refund}.RefundDue`) -
-      paise(paid.BalTaxPayable ?? 0, `${paths.paid}.BalTaxPayable`),
+      paise(required(refund, 'RefundDue', `${paths.refund}.RefundDue`), `${paths.refund}.RefundDue`) -
+      paise(required(paid, 'BalTaxPayable', `${paths.paid}.BalTaxPayable`), `${paths.paid}.BalTaxPayable`),
     ...parts,
   };
 }

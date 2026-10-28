@@ -216,7 +216,15 @@ const TYPED_ERRORS = new Set([
   'MoneyError',
   'ParseAmountError',
   'L2TypeError',
+  'FormTotalsError',
 ]);
+
+/** Keeps the last value per (path, source) — only used where one source may legitimately repeat. */
+function keepLastPerSource(values: SourceValue[]): SourceValue[] {
+  const last = new Map<string, number>();
+  values.forEach((entry, index) => last.set(`${entry.path}|${entry.source}`, index));
+  return values.filter((entry, index) => last.get(`${entry.path}|${entry.source}`) === index);
+}
 
 function flattenIncome(
   income: Partial<NormalizedIncome> | undefined,
@@ -566,7 +574,11 @@ export async function compilePipeline(
       values.push({ path: 'capitalLossBf', source: 'manual', value: totals.capitalLossBf });
     }
 
-    const { alerts, use } = reconcileSources(values);
+    // A transcribed certificate IS `manual` data, so an explicit manual value for
+    // the same path is an edit of it, not a second opinion. Keep the later one.
+    // With a parsed PDF the two sources differ and reconciliation still compares.
+    const reconciled = inputs.manualCertificate ? keepLastPerSource(values) : values;
+    const { alerts, use } = reconcileSources(reconciled);
     const useMap = new Map(use.map((entry) => [entry.path, entry.value]));
 
     const manualCgChecks: SourceAlert[] = [];

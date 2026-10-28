@@ -32,7 +32,7 @@ export function emptySession(): SessionState {
 
 const db = createSessionDb();
 const listeners = new Set<() => void>();
-let current: SessionState = emptySession();
+let current: SessionState = withStorage(emptySession());
 
 export function subscribeSession(listener: () => void): () => void {
   listeners.add(listener);

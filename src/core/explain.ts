@@ -21,12 +21,16 @@ export function explainSide(ctx: ExplainContext): ExplanationRef[] {
       inputs: [{ key: 'taxableTotal', valuePaise: tax.taxableTotal, source: 'engine' }],
     },
     {
+      // The deductions are carried so the lines add up to `totals.total`:
+      // s.87A and the s.89 relief are subtracted, everything else is added.
       ruleId: 'totalTax',
       inputs: [
         { key: 'slabTax', valuePaise: tax.slabTax, source: 'engine' },
         { key: 'specialTaxTotal', valuePaise: tax.specialTaxTotal, source: 'engine' },
         { key: 'surcharge', valuePaise: tax.surcharge, source: 'engine' },
         { key: 'cess', valuePaise: tax.cess, source: 'engine' },
+        { key: 'rebate87a', valuePaise: tax.rebate87a, source: 'engine' },
+        { key: 'relief89', valuePaise: tax.relief89, source: 'engine' },
       ],
     },
     {

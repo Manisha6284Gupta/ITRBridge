@@ -162,7 +162,13 @@ data/ui/
 1. `core` is imported **only** inside `src/ui/session/`. Scenes/components receive typed view-models (VMs)
    from the bridge; they never see fragments, engine types, or `core`.
 2. **Copy never lives in code.** Components take copy keys; a build-time type is generated from
-   `copy.en.json`; a missing key is a compile error; a grep gate rejects literal UI strings in `src/ui/`.
+   `copy.en.json`; a missing key is a compile error; a grep gate rejects literal UI strings in
+   `src/ui/{scenes,components}/`.
+   *Recorded exception (Task 8, 2026-10-28):* `src/ui/session/` emits **file-level warnings and refusal
+   reasons as English sentences that name the file** (`.txt` skipped, second workbook ignored, quota
+   fallback). A keyed string cannot carry a user's filename, and hiding which paper was dropped would
+   violate the no-silent-failure red-line. Machine-readable `code`s ride alongside every refusal; the
+   UI renders reasons as data, not as its own copy. Gate B therefore does not scan `src/ui/session/`.
 3. **The story is data.** `story.en.json` lists scenes + conditions; deleting a scene = delete its folder
    + one manifest line. A build test asserts manifest ↔ folder integrity both ways (mirrors the core's
    manifest-coverage invariant).

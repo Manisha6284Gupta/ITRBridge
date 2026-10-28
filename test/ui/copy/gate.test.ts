@@ -131,6 +131,7 @@ describe('gate B — no bare user-facing text in JSX', () => {
   });
 
   it('leaves the real scene/component sources clean', () => {
+    expect(jsxSources.length).toBeGreaterThan(0);
     expect(findBareText(jsxSources)).toEqual([]);
   });
 });

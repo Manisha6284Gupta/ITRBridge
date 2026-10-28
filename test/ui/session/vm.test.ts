@@ -103,6 +103,14 @@ describe('toGuideVM', () => {
     expect(vm.l3Pending).toBe(true);
     expect(vm.fileName).toBe('ITR1_ABCPE1234F_2026-27.json');
   });
+
+  it('carries the D12 alerts and the prefill refusals, so neither can go unseen', () => {
+    const vm = toGuideVM(result, 'new', 'ITR1_ABCPE1234F_2026-27.json');
+
+    expect(vm.alerts).toBe(result.alerts);
+    expect(vm.prefillErrors).toBe(result.prefill.errors);
+    expect(vm.prefillUnknownKeys).toBe(result.prefill.unknownKeys);
+  });
 });
 
 describe('applySeals', () => {

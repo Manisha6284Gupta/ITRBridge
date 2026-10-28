@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "powershell",
+      "Shell(node -v)",
+      "Shell(npm:*)",
+      "Shell(npx vitest run 2 >& 1)",
+      "Shell(Select-Object:*)"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}

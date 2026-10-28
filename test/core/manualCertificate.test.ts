@@ -35,10 +35,33 @@ describe('manualCertificate', () => {
   });
 
   it('never labels the transcribed pay as certificate data', async () => {
-    const result = await compileSample({ form16: undefined, manualCertificate: form16Summary() });
-    const sources = result.alerts.flatMap((alert) => [alert.used.source, alert.other.source]);
+    // A second, differently-sourced salary TDS is what makes reconciliation speak:
+    // the alert must name the transcribed certificate `manual`, never `form16`.
+    const result = await compileSample({
+      form16: undefined,
+      manualCertificate: form16Summary(),
+      tdsTcs: { rows: [{ kind: 'tds', head: 'salary', amount: 4_000_000, source: 'prefill' }] },
+    });
+    const salaryTds = result.alerts.filter((alert) => alert.path === 'tds.salary');
+    const sources = salaryTds.flatMap((alert) => [alert.used.source, alert.other.source]);
 
+    expect(salaryTds.length).toBeGreaterThan(0);
+    expect(sources).toContain('manual');
     expect(sources).not.toContain('form16');
+  });
+
+  it('treats a manual override of a transcribed figure as an edit, not a second source', async () => {
+    // A transcribed certificate IS manual data, so the later manual value replaces it
+    // instead of tripping reconcileSources' same-source duplicate guard.
+    const result = await compileSample({
+      form16: undefined,
+      manualCertificate: form16Summary(),
+      otherSources: { rows: [{ nature: 'DIV', amount: 5_000_000, source: 'manual' }] },
+      manual: { otherIncome: 5_000_000 },
+    });
+
+    expect(result.alerts.filter((alert) => alert.path === 'reported.otherSources')).toEqual([]);
+    expect(result.forms.old.runs.L1.pass).toBe(true);
   });
 
   it('marks the TDS explanation line as manual', async () => {
