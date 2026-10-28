@@ -447,6 +447,8 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 - [ ] **Step 1: Update statuses** — D8 stays **PARTIAL** until a human runs the browser check (the code fix is not the check); D46/D28/D29 unchanged; note the UI phase as built-but-not-piloted.
 - [ ] **Step 2: Run the full gate** — `npm run copy:types && npx vitest run && npx tsc --noEmit && npx astro build` green.
 - [ ] **Step 3: Commit** — `docs(deferred): record the UI phase state and the still-open gates` (name the files explicitly; `git add Docs/` would sweep the untracked plan and spec).
+- **Landed:** `Docs/ITRBridge-deferred.md` gained a **UI phase (built, not piloted)** block — D8/D46/D47/D48 named, plus the three things that are open without a D-number (taxes-only ledger, the founder-gated PDF-drop leg, `unlocked: false`) — and `AGENTS.md`'s status section now states what exists, what the gates are, and exactly what keeps the pilot closed. D1 stays **PARTIAL**, D8 stays **PARTIAL** (the code fix was never the browser check), D46/D28/D29 unchanged. No audit row: the UI phase touched no statutory rule, the engine, the golden set or `data/cbdt/`.
+- **Gate as run:** `copy:types` → `vitest` 1030/1030 → `tsc --noEmit` clean → `astro build` clean → `budget` 295.9 KB / 400 KB → `playwright` 5 passed + 1 skipped. That is the honest gate for this plan; `playwright` and `budget` are extra to Step 2's list because Task 23 created them.
 
 ---
 

@@ -53,11 +53,12 @@ Plan/amendments only after a dispatched reviewer has opined AND the points were 
 - Founder-gated human inputs Form 16 fixtures (Task 10), golden reviews (Tasks 4/12/20) — never substitute with
   generated fixtures.
 
-## Current status (2026-10-27)
+## Current status (2026-10-28)
 
 **Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
 register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
-and unpushed; at the time of writing `HEAD` is `1c3e380` and `npx vitest run` is 795/795 with `tsc --noEmit` clean.
+and unpushed; at the time of writing `HEAD` is `6dc9cd3`, `npx vitest run` is 1030/1030, `npx playwright test` is
+5 passed + 1 founder-gated skip, `tsc --noEmit` is clean and `/` measures 295.9 KB brotli against the 400 KB cap.
 
 - **Execution plans:** the 2026-10-22 core-pipeline plan (24 tasks) is complete. The reviewer-verified
   `Docs/superpowers/plans/2026-10-27-itrbridge-pending-fixes.md` is the follow-up; it is subordinate to this file
@@ -79,14 +80,24 @@ and unpushed; at the time of writing `HEAD` is `1c3e380` and `npx vitest run` is
   real masked samples. Never hand-build the key-trees.
 - **Product decisions:** D17 keeps the v1 refusal (no government source supports actual business profit);
   supporting it needs a new plan. D4/D5 remain roadmap until a second assessment year exists.
-- **Next phase:** UI is next in the blueprint build order (Engine → Parsers → Compiler → UI → payments). The
-  UI architecture amendment is **APPROVED (2026-10-28)**: `Docs/superpowers/specs/2026-10-27-itrbridge-ui-design.md`
-  ("The Ledger" art direction, "Living Ledger" motion charter, scene-runner + data manifest; linked from
-  architecture §3). The implementation plan `Docs/superpowers/plans/2026-10-28-itrbridge-ui.md` was rewritten
-  (v2) after an independent review found 11 blockers — **it is not approved yet; do not scaffold Astro until
-  the founder approves it.** UI imports `core` only (via `src/ui/session/`); no auth, no server, no portal
-  credentials, no compiled JSON on a server. The pilot gate stays closed until D46 and the D1 citation are
-  resolved, and no screen may present a final payable/refund figure while D1 is PARTIAL.
+- **Next phase — the UI is built, not piloted.** The UI architecture amendment is **APPROVED (2026-10-28)**
+  (`Docs/superpowers/specs/2026-10-27-itrbridge-ui-design.md`: "The Ledger" art direction, "Living Ledger" motion
+  charter, scene-runner + data manifest; linked from architecture §3) and its implementation plan
+  `Docs/superpowers/plans/2026-10-28-itrbridge-ui.md` (v2) is **executed end to end, Tasks 0–24**. What exists:
+  the landing at `/` (six trailer scenes, four-form price card from `data/ui/pricing.en.json`, five honest walls,
+  0-bytes badge) and the app at `/app` (door → papers or questions → ledger → regime compare → download guide),
+  a lazy `_runner` with a manifest-filtered journey line, a 300 ms re-run gated on `readyToCompile`, and a
+  `toReviewLedger` mapper that reads figures back from the written form. Gates that exist: `npx vitest run`,
+  `npx playwright test` (journey, reduced motion, zero cross-origin requests, landing budget), `scripts/check-budget.mjs`
+  (brotli, `/` only — see D47), `tsc --noEmit`. UI imports `core` only (via `src/ui/session/`); no auth, no
+  server, no portal credentials, no compiled JSON on a server.
+- **What keeps the pilot gate closed:** D46 (AY-2026 key-trees; L3 renders no verdict) and the D1 citation (no
+  screen may present a final payable/refund figure while D1 is PARTIAL). Also open on the UI surface: D8's manual
+  browser check (a real PDF must parse through the worker), D47 (`/app`'s own weight is ungated; the deferred
+  `runFiling` chunk carries xlsx + pdf.js), D48 (the manual path never asks for a mobile), the PDF-drop leg of the
+  smoke (needs a real AY 2025-26 Form 16), and the price card's `unlocked: false` (wedge §5 gates checkout on
+  payments that do not exist). The ledger currently renders the **taxes chapter only** — salary and deductions
+  rows need per-form path readers the sections own; that is absent, not deferred under a D-number.
 - **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new
   `PipelineInputs.revisedReturn` drives 234-I and `ReturnFileSec=17`; `RATE_80G_BP` is the single 80G rate table;
   `HraFrag.commission` is included in the worksheet base with the Rule 2A warning.

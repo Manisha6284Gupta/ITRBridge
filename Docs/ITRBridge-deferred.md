@@ -58,6 +58,27 @@ Money-affecting rows (marked 💰) must be closed before any screen shows a fina
 | D47 | `/app` first-load weight is ungated and the runner chunk is heavy | Task 21 (`4675462`) lazy-loads `runFiling` from both entry points (`src/ui/scenes/_runner.tsx`, `src/ui/scenes/dropHero/index.tsx`), so `/app` first paint is `_runner` 287.8 kB / 94 kB gzip plus the React client 44 kB gzip. What that defers is 1.97 MB / 411 kB gzip: `runFiling` carries xlsx **and** pdf.js because `compileFiling` is the main-thread fallback for browsers without workers. The budget script (`scripts/check-budget.mjs`) measures `/` only, so no gate catches this. Split xlsx/pdf.js out of the fallback (or make the fallback refuse loudly instead of shipping the parser) and extend the budget check to `/app` | bundle weight / product trust | **UI polish, before the pilot** | OPEN — plan Task 21 notes; the numbers are from the 2026-10-27 build |
 | D48 | The manual path carries one address and no mobile | Task 23 (`L1` in the browser) forced `email`, `residenceNo`, `localityOrArea`, `cityOrTownOrDistrict` and `stateCode` into the manual answers, and the mapper fills `CountryCode` with `'91'` because v1 is resident-only. `MobileNo`/`CountryCodeMobile` are `required` in the AY-2026 `Address` definition; the identity section writes them as placeholders the schema currently accepts, and no mobile is ever asked for. Ask for a mobile (integer-typed field, `[1-9]\d{4,9}`) or prove the placeholder is utility-safe | forms correctness | **founder call — before fileable manual returns ship** | OPEN — manual returns pass L1/L2 today; a mobile field and the placeholder question remain |
 
+### UI phase (built 2026-10-28, not piloted)
+
+`Docs/superpowers/plans/2026-10-28-itrbridge-ui.md` (v2) is executed end to end, Tasks 0–24. `/` and `/app` exist
+and run offline against IndexedDB only; the manual path reaches a downloaded ITR-1 whose **L1 and L2 both pass**,
+and the papers path exists but cannot produce a verdict without a certificate for the right year. Nothing in this
+phase changed a statutory rule — the engine, the golden set and `data/cbdt/` are untouched — so no audit row was
+added to `Docs/ITRBridge-rules-audit.md`.
+
+What is deferred by name is in the table above: **D8** (browser PDF check), **D46** (AY-2026 key-trees, and with
+it D28/D29), **D47** (`/app` weight), **D48** (no mobile on the manual path). What is open and *not* a D-number,
+because it has no owner decision yet:
+
+- **The ledger renders the taxes chapter only.** Salary and deductions rows need per-form path readers the
+  sections own; `toReviewLedger` reads the taxes figures back out of the written form and nothing else. Absent,
+  not deferred.
+- **The PDF-drop leg of the e2e smoke** is `test.skip` with a reason until a real AY 2025-26 Form 16 (or a
+  founder-approved `Form16Summary` JSON) exists — the repo fixtures are FY 2018-19 and FY 2021-22, which the
+  pipeline refuses by design.
+- **Payments do not exist**, so `data/ui/pricing.en.json` ships `unlocked: false` (wedge §5). Flipping that one
+  flag is the whole unlock.
+
 ### D46 investigation (2026-10-26)
 
 - Installed AY 2026 launcher: `%LOCALAPPDATA%\Programs\ITDe-Filing-2026` contains only `ITDe-Filing-2026.exe`, `ITDe-Filing-2026-Setup-1.2.5.exe` and `config.data`; there is no `resources/app.asar` and no `uploaditr*_2026.json`.
