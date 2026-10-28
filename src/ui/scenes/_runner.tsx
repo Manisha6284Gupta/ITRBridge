@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { JourneyLine } from '../components/JourneyLine';
-import { buildManualInputs, type ManualAnswers } from '../session/answers';
+import { buildManualInputs, readyToCompile, type ManualAnswers } from '../session/answers';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
@@ -112,7 +112,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const answersKey = JSON.stringify(session.answers);
   useEffect(() => {
     if (scene !== 'questions' || door !== 'empty') return;
-    if (Object.keys(getSession().answers).length === 0) return;
+    const answers = getSession().answers as ManualAnswers;
+    // A half-typed form can only refuse; the compile waits until the required facts are in.
+    if (!readyToCompile(answers)) return;
     const handle = setTimeout(() => void compileAnswers(), RERUN_DELAY_MS);
     return () => clearTimeout(handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps

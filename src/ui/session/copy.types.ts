@@ -82,9 +82,11 @@ export type CopyKey =
   | "q.capacity.partner"
   | "q.capacity.representative"
   | "q.capacity.self"
+  | "q.cityOrTownOrDistrict"
   | "q.declaration.title"
   | "q.dividend"
   | "q.dob"
+  | "q.email"
   | "q.employerName"
   | "q.exemptions"
   | "q.fatherName"
@@ -94,13 +96,16 @@ export type CopyKey =
   | "q.invalidAmount"
   | "q.invalidNumber"
   | "q.lastName"
+  | "q.localityOrArea"
   | "q.nps"
   | "q.otherIncome"
   | "q.otherTds"
   | "q.pan"
   | "q.place"
+  | "q.residenceNo"
   | "q.retirementExemptions"
   | "q.selfAssessmentTax"
+  | "q.stateCode"
   | "q.tenIea"
   | "q.tenIea.na"
   | "q.tenIea.no"
@@ -241,9 +246,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.capacity.partner",
   "q.capacity.representative",
   "q.capacity.self",
+  "q.cityOrTownOrDistrict",
   "q.declaration.title",
   "q.dividend",
   "q.dob",
+  "q.email",
   "q.employerName",
   "q.exemptions",
   "q.fatherName",
@@ -253,13 +260,16 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.invalidAmount",
   "q.invalidNumber",
   "q.lastName",
+  "q.localityOrArea",
   "q.nps",
   "q.otherIncome",
   "q.otherTds",
   "q.pan",
   "q.place",
+  "q.residenceNo",
   "q.retirementExemptions",
   "q.selfAssessmentTax",
+  "q.stateCode",
   "q.tenIea",
   "q.tenIea.na",
   "q.tenIea.no",

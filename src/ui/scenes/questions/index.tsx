@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { parseRupeesToPaise } from '../../components/MoneyFig/format';
+import { parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import type { ManualAnswers } from '../../session/answers';
 import { copy } from '../../session/copy';
 import { saveSession, getSession, useSession } from '../../session/store';
@@ -14,13 +14,24 @@ export function Questions({ onCompile }: QuestionsProps) {
   const session = useSession();
   const answers = session.answers as ManualAnswers;
   const [error, setError] = useState<string | null>(null);
+  // A money field shows the rupees being typed, never the paise the store keeps.
+  const [typed, setTyped] = useState<Record<string, string>>({});
   const missing = missingDeclaration(answers);
+
+  function shown(field: AnswerField): string {
+    if (field.kind !== 'money') return asText(answers[field.id]);
+    const text = typed[field.id];
+    if (text !== undefined) return text;
+    const stored = answers[field.id];
+    return typeof stored === 'number' ? rupeesText(stored) : '';
+  }
 
   async function answer(field: AnswerField, raw: string): Promise<void> {
     setError(null);
     // Merge against the store, not this render's snapshot: two quick edits must not lose one.
     const live = getSession().answers as ManualAnswers;
     if (field.kind === 'money') {
+      setTyped((current) => ({ ...current, [field.id]: raw }));
       const paise = parseRupeesToPaise(raw);
       if (paise === undefined) {
         setError(`${copy(field.labelKey)} ${copy('q.invalidAmount')}`);
@@ -64,7 +75,7 @@ export function Questions({ onCompile }: QuestionsProps) {
               id={`q-${field.id}`}
               type={field.kind === 'date' ? 'date' : 'text'}
               inputMode={field.kind === 'money' || field.kind === 'number' ? 'numeric' : undefined}
-              value={asText(answers[field.id])}
+              value={shown(field)}
               onChange={(event) => void answer(field, event.target.value)}
             />
           )}

@@ -196,7 +196,12 @@ export async function runFiling(
   const seq = latest;
 
   const classified = classifyFiles(files, deps.readWorkbook ?? readWorkbookWithXlsx);
-  if (classified.refusal) {
+  // "Nothing usable in these files" only ends the run when the caller brought nothing either:
+  // the empty-handed door files a complete return with no document at all. A file that cannot
+  // be READ is always a refusal, whatever else is on the table.
+  const callerFacts = Object.keys(inputs).filter((key) => key !== 'today');
+  const filesDecide = classified.refusal?.code !== 'no_usable_input' || callerFacts.length === 0;
+  if (classified.refusal && filesDecide) {
     return {
       status: 'error',
       code: classified.refusal.code,

@@ -3,6 +3,8 @@ dist/
 .astro/
 .superpowers/
 .playwright-mcp/
+test-results/
+playwright-report/
 *.asar
 *.exe
 *.zip

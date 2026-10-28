@@ -15,6 +15,7 @@
     "preview": "astro preview",
     "budget": "node scripts/check-budget.mjs",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "oracle:sync": "node scripts/build-golden.mjs",
     "profiles:build": "node scripts/build-profiles.mjs"
   },

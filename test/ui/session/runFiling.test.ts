@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import type { WorkBook } from 'xlsx';
+import { buildManualInputs } from '../../../src/ui/session/answers';
 import {
   classifyFiles,
   compileFiling,
@@ -147,6 +148,45 @@ describe('runFiling', () => {
 
     expect(outcome).toMatchObject({ status: 'error', code: 'no_usable_input' });
     expect(compile).not.toHaveBeenCalled();
+  });
+
+  it('compiles the empty-handed path: no files, but a complete set of manual answers', async () => {
+    const compile = vi.fn(async (request: FilingRequest) => committed(request.seq));
+    const outcome = await runFiling(
+      [],
+      buildManualInputs(
+        {
+          pan: 'ABCPE1234F',
+          firstName: 'Ravi',
+          lastName: 'Sharma',
+          dob: '1990-01-15',
+          fatherName: 'Suresh Sharma',
+          capacity: 'S',
+          place: 'Pune',
+          employerName: 'Acme Systems Pvt Ltd',
+          grossSalary: 120000000,
+        },
+        '2026-07-01',
+      ),
+      { compile },
+    );
+
+    expect(outcome.status).toBe('committed');
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(compile.mock.calls[0][0].inputs.manualCertificate).toMatchObject({
+      employerName: 'Acme Systems Pvt Ltd',
+      grossSalary: 120000000,
+    });
+  });
+
+  it('still refuses when a dropped file is unreadable, even with manual answers', async () => {
+    const outcome = await runFiling(
+      [{ name: 'broken.json', bytes: bytes('{oops') }],
+      buildManualInputs({ pan: 'ABCPE1234F' }),
+      { compile: vi.fn(async (request: FilingRequest) => committed(request.seq)) },
+    );
+
+    expect(outcome).toMatchObject({ status: 'error', code: 'unreadable_file' });
   });
 
   it('surfaces a typed refusal from the compile step', async () => {

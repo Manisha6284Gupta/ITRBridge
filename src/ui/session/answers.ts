@@ -10,6 +10,12 @@ export interface ManualAnswers {
   firstName?: string;
   lastName?: string;
   dob?: string;
+  /** The return cannot pass the schema without a postal address and an email. */
+  email?: string;
+  residenceNo?: string;
+  localityOrArea?: string;
+  cityOrTownOrDistrict?: string;
+  stateCode?: string;
   /** D45: the declaration is typed by the user, never mirrored from the PAN block. */
   fatherName?: string;
   capacity?: 'S' | 'R' | 'K' | 'A' | 'P';
@@ -32,6 +38,36 @@ export interface ManualAnswers {
 
 const FILING_FY = '2025-26';
 
+/**
+ * The facts the pipeline cannot do without on the manual path: identity, the typed declaration,
+ * and the hand-typed certificate. Below this line a compile can only refuse, so the runner does
+ * not start one — a half-typed form must never be thrown at the error scene.
+ */
+const REQUIRED: Array<keyof ManualAnswers> = [
+  'pan',
+  'firstName',
+  'lastName',
+  'dob',
+  'email',
+  'residenceNo',
+  'localityOrArea',
+  'cityOrTownOrDistrict',
+  'stateCode',
+  'fatherName',
+  'capacity',
+  'place',
+  'employerName',
+  'grossSalary',
+];
+
+export function readyToCompile(answers: ManualAnswers): boolean {
+  return REQUIRED.every((field) => {
+    const value = answers[field];
+    if (value === undefined || value === null) return false;
+    return typeof value !== 'string' || value.trim() !== '';
+  });
+}
+
 function positive(value: number | undefined): number | undefined {
   return value === undefined ? undefined : value;
 }
@@ -40,8 +76,7 @@ function positive(value: number | undefined): number | undefined {
  * Answers → pipeline inputs. The manual path is a first-class filing route, so it carries the
  * same facts a document would: identity, a hand-typed certificate, deduction facts with their
  * base, credit rows and the declaration the schema demands.
- */
-export function buildManualInputs(
+ */export function buildManualInputs(
   answers: ManualAnswers,
   today: string = new Date().toISOString().slice(0, 10),
 ): PipelineInputs {
@@ -52,6 +87,18 @@ export function buildManualInputs(
   if (answers.dob !== undefined) identity.dob = answers.dob;
   if (answers.firstName !== undefined && answers.lastName !== undefined) {
     identity.name = { first: answers.firstName, last: answers.lastName };
+  }
+  if (answers.email !== undefined) identity.email = answers.email;
+  const address: NonNullable<NonNullable<PipelineInputs['manualIdentity']>['address']> = {};
+  if (answers.residenceNo !== undefined) address.residenceNo = answers.residenceNo;
+  if (answers.localityOrArea !== undefined) address.localityOrArea = answers.localityOrArea;
+  if (answers.cityOrTownOrDistrict !== undefined) {
+    address.cityOrTownOrDistrict = answers.cityOrTownOrDistrict;
+  }
+  if (answers.stateCode !== undefined) address.stateCode = answers.stateCode;
+  if (Object.keys(address).length > 0) {
+    // v1 is resident-only (IdentityFrag), so the country is not a question anyone has to answer.
+    identity.address = { ...address, countryCode: address.countryCode ?? '91' };
   }
   if (Object.keys(identity).length > 0) inputs.manualIdentity = identity;
 

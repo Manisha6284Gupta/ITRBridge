@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { motionValue } from 'framer-motion';
 import { describe, expect, it } from 'vitest';
-import { formatRupees, parseRupeesToPaise } from '../../../../src/ui/components/MoneyFig/format';
+import { formatRupees, parseRupeesToPaise, rupeesText } from '../../../../src/ui/components/MoneyFig/format';
 import { MoneyFig } from '../../../../src/ui/components/MoneyFig';
 
 describe('formatRupees', () => {
@@ -39,6 +39,25 @@ describe('parseRupeesToPaise', () => {
     expect(parseRupeesToPaise('12 000 rupees')).toBeUndefined();
     expect(parseRupeesToPaise('-5')).toBeUndefined();
     expect(parseRupeesToPaise('')).toBeUndefined();
+  });
+});
+
+describe('rupeesText', () => {
+  it('renders integer paise as the plain text an input can read back', () => {
+    expect(rupeesText(120000000)).toBe('1200000');
+    expect(rupeesText(120050)).toBe('1200.50');
+    expect(rupeesText(0)).toBe('0');
+    expect(rupeesText(-5000)).toBe('-50');
+  });
+
+  it('round-trips through the parser, paise and all', () => {
+    for (const paise of [0, 1, 99, 100, 12345, 120000000, 999999999]) {
+      expect(parseRupeesToPaise(rupeesText(paise))).toBe(paise);
+    }
+  });
+
+  it('refuses a float instead of quietly truncating it', () => {
+    expect(() => rupeesText(1.5)).toThrow(/integer paise/);
   });
 });
 

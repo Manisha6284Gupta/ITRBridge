@@ -18,6 +18,20 @@ export function parseRupeesToPaise(text: string): number | undefined {
   return Number.isSafeInteger(paise) ? paise : undefined;
 }
 
+/**
+ * Integer paise → the plain rupee text an input should show. No grouping and no symbol: this is
+ * what `parseRupeesToPaise` reads back, and it is integer arithmetic the whole way.
+ */
+export function rupeesText(paise: number): string {
+  if (!Number.isInteger(paise)) {
+    throw new Error(`rupeesText needs integer paise, got ${paise}`);
+  }
+  const sign = paise < 0 ? '-' : '';
+  const whole = Math.trunc(Math.abs(paise) / 100);
+  const rest = Math.abs(paise) % 100;
+  return rest === 0 ? `${sign}${whole}` : `${sign}${whole}.${String(rest).padStart(2, '0')}`;
+}
+
 function groupIndian(rupees: number): string {
   const digits = String(rupees);
   if (digits.length <= 3) return digits;

@@ -46,6 +46,24 @@ const committed = (): FilingOutcome => ({ status: 'committed', result: real, war
 const stops = (container: HTMLElement): string[] =>
   [...container.querySelectorAll('[data-stop]')].map((node) => node.getAttribute('data-stop') ?? '');
 
+/** Every fact the manual path needs before a compile can succeed. */
+const COMPLETE = {
+  pan: 'ABCPE1234F',
+  firstName: 'Ravi',
+  lastName: 'Sharma',
+  dob: '1990-01-15',
+  email: 'ravi.sharma@example.com',
+  residenceNo: '12A',
+  localityOrArea: 'Kothrud',
+  cityOrTownOrDistrict: 'Pune',
+  stateCode: '27',
+  fatherName: 'Suresh Sharma',
+  capacity: 'S',
+  place: 'Pune',
+  employerName: 'Acme Systems Pvt Ltd',
+  grossSalary: 120000000,
+};
+
 describe('runner — the spine', () => {
   it('follows the manifest order for the door the user chose', async () => {
     await saveSession({ door: 'papers' });
@@ -113,8 +131,8 @@ describe('runner — one re-run per answer burst', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     await act(async () => {
-      await saveSession({ answers: { pan: 'ABCPE1234F' } });
-      await saveSession({ answers: { pan: 'ABCPE1234F', dob: '1990-01-15' } });
+      await saveSession({ answers: { ...COMPLETE } });
+      await saveSession({ answers: { ...COMPLETE, otherIncome: 500000 } });
     });
     await act(async () => {
       vi.advanceTimersByTime(600);
@@ -123,6 +141,23 @@ describe('runner — one re-run per answer burst', () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0][0]).toEqual([]);
     expect(run.mock.calls[0][1]).toMatchObject({ manualIdentity: { pan: 'ABCPE1234F' } });
+  });
+
+  it('never compiles a half-typed form at the error scene', async () => {
+    vi.useFakeTimers();
+    const run = vi.fn().mockResolvedValue(committed());
+    const { container } = render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await act(async () => {
+      await saveSession({ answers: { pan: 'ABCPE1234F' } });
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(run).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions');
   });
 });
 
@@ -139,12 +174,11 @@ describe('runner — the error path', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     await act(async () => {
-      await saveSession({ answers: { pan: 'ABCPE1234F' } });
+      await saveSession({ answers: { ...COMPLETE } });
     });
     await act(async () => {
       vi.advanceTimersByTime(600);
     });
-    await act(async () => {});
 
     expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview');
     expect(screen.getByText('Form 16: the assessment year is not 2025-26.')).toBeTruthy();

@@ -1,0 +1,117 @@
+import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * The journey smoke runs the *manual* path on purpose: the papers path needs a Form 16 whose FY
+ * is 2025-26, and the only certificates in the repo are FY 2021-22 and FY 2018-19, which the
+ * pipeline refuses by design. Fabricating one is not an option (AGENTS: founder-gated inputs).
+ */
+
+const MANUAL = {
+  'q-pan': 'ABCPE1234F',
+  'q-firstName': 'Ravi',
+  'q-lastName': 'Sharma',
+  'q-dob': '1990-01-15',
+  'q-email': 'ravi.sharma@example.com',
+  'q-residenceNo': '12A',
+  'q-localityOrArea': 'Kothrud',
+  'q-cityOrTownOrDistrict': 'Pune',
+  'q-stateCode': '27',
+  'q-employerName': 'Acme Systems Pvt Ltd',
+  'q-grossSalary': '1200000',
+  'q-fatherName': 'Suresh Sharma',
+  'q-place': 'Pune',
+};
+
+async function fillQuestions(page: Page): Promise<void> {
+  for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
+  await page.locator('#q-capacity').selectOption('S');
+}
+
+async function view(page: Page): Promise<string | null> {
+  return page.locator('[data-view]').getAttribute('data-view');
+}
+
+test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'questions');
+
+  await fillQuestions(page);
+
+  // The runner compiles once the required facts are in, then shows the ledger.
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'review', {
+    timeout: 20_000,
+  });
+
+  const seal = page.locator('.seal-button').first();
+  await seal.click();
+  await expect(seal).toHaveAttribute('data-sealed', 'yes');
+
+  await page.locator('.spine__continue').click();
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'regimeCompare');
+
+  await page.locator('input[name="regime"]').first().check();
+  await page.locator('.regime__confirm').click();
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'downloadGuide');
+
+  // L1 and L2 are verdicts; L3 is not, while D46 leaves the AY-2026 templates unavailable.
+  await expect(page.locator('[data-layer="L1"] [data-verdict]')).toHaveAttribute(
+    'data-verdict',
+    'pass',
+  );
+  await expect(page.locator('[data-layer="L2"] [data-verdict]')).toHaveAttribute(
+    'data-verdict',
+    'pass',
+  );
+  await expect(page.locator('[data-layer="L3"] [data-verdict]')).toHaveCount(0);
+  await expect(page.locator('.guide__pending')).toBeVisible();
+
+  const download = page.waitForEvent('download');
+  await page.locator('a.guide__download').click();
+  expect((await download).suggestedFilename()).toMatch(/^ITR-1-.*\.json$/);
+});
+
+test('reduced motion reaches the DOM signal and leaves no ambient node', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('reduced');
+  await expect(page.locator('[data-ambient]')).toHaveCount(0);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('full');
+  expect(await page.locator('[data-ambient]').count()).toBeGreaterThan(0);
+});
+
+for (const path of ['/', '/app']) {
+  test(`no request leaves the origin on ${path}`, async ({ page }) => {
+    const foreign: string[] = [];
+    page.on('request', (request) => {
+      const url = request.url();
+      if (url.startsWith('data:') || url.startsWith('blob:')) return;
+      if (!url.startsWith('http://127.0.0.1:4328')) foreign.push(url);
+    });
+
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+
+    expect(foreign).toEqual([]);
+  });
+}
+
+test('the landing stays inside its byte budget', () => {
+  // The gate itself: brotli bytes for `/` (HTML + CSS + JS + fonts), measured from the build.
+  expect(() => execFileSync('node', ['scripts/check-budget.mjs'], { stdio: 'pipe' })).not.toThrow();
+});
+
+test('the PDF-drop leg is founder-gated, not silently skipped', () => {
+  const fixtures = readdirSync('test/fixtures/form16');
+  test.skip(
+    !fixtures.some((name) => /2025-26|2025_26/.test(name)),
+    'needs a real AY 2025-26 Form 16 (or a founder-approved Form16Summary JSON fixture); ' +
+      `the repo only has ${fixtures.join(', ')}, whose FY the pipeline refuses`,
+  );
+});
