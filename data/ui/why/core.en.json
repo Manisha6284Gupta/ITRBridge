@@ -1,0 +1,90 @@
+{
+  "fallback": {
+    "title": "We can't explain this one yet",
+    "steps": [
+      "This figure came from a rule the app hasn't written up in plain words yet.",
+      "Nothing is hidden: the amount is exactly what the lines above it add up to."
+    ],
+    "curious": []
+  },
+  "flags": {
+    "fee234i_unaudited":
+      "Part of this figure is the late-filing fee under 234-I, taken from an unaudited reading of the rule — check it against the portal before you file."
+  },
+  "sources": {
+    "engine": "Computed by the app",
+    "form16": "Taken from your Form 16",
+    "prefill": "Taken from the income-tax portal download",
+    "manual": "Entered by you",
+    "broker": "Taken from your broker statement",
+    "summary": "Read back from the return the app built"
+  },
+  "inputs": {
+    "taxableTotal": "Total income after deductions",
+    "slabTax": "Tax at your slab rates",
+    "specialTaxTotal": "Tax on capital gains and other special-rate income",
+    "surcharge": "Surcharge",
+    "cess": "Health and education cess",
+    "rebate87a": "Rebate for small incomes",
+    "relief89": "Relief for salary arrears",
+    "tds": "Tax your employer already deducted",
+    "totalPaid": "Everything you have already paid",
+    "taxAndInterest": "Total tax due, including interest and fees",
+    "advance": "Advance tax you paid"
+  },
+  "rules": {
+    "totalIncome": {
+      "title": "Your total income",
+      "steps": [
+        "Everything you earn is added up, then the deductions you claimed are taken off, leaving {taxableTotal}."
+      ],
+      "curious": [
+        "The tax slabs are applied to this figure. It is rounded to the nearest ₹10 (s.288A)."
+      ]
+    },
+    "totalTax": {
+      "title": "Total tax",
+      "steps": [
+        "Tax at your slab rates comes to {slabTax}.",
+        "Income taxed at special rates adds {specialTaxTotal}.",
+        "Surcharge adds {surcharge}.",
+        "Cess adds {cess}.",
+        "The small-income rebate takes off {rebate87a}.",
+        "Relief for salary arrears takes off {relief89}."
+      ],
+      "curious": [
+        "Rebate: s.87A. Relief: s.89, which needs Form 10E filed first. Cess is 4% of tax plus surcharge."
+      ]
+    },
+    "rebate87A": {
+      "title": "Rebate for small incomes",
+      "steps": [
+        "Your income is below the limit for the regime you chose, so this rebate cancels tax: {rebate87a}."
+      ],
+      "curious": ["s.87A."]
+    },
+    "cess": {
+      "title": "Health and education cess",
+      "steps": ["4% of the tax after the rebate, which comes to {cess}."],
+      "curious": ["Charged on tax plus surcharge."]
+    },
+    "tdsCredit": {
+      "title": "Tax already deducted",
+      "steps": [
+        "Your employer deducted {tds} and paid it to the government. It counts against what you owe."
+      ],
+      "curious": ["Credit for tax deducted at source, s.199."]
+    },
+    "refundOrPayable": {
+      "title": "Refund or payable",
+      "steps": [
+        "You have already paid {totalPaid}.",
+        "The tax due, including interest and fees, is {taxAndInterest}.",
+        "The difference is what you get back or still owe."
+      ],
+      "curious": [
+        "Refund: s.237. Interest and fees are computed under s.234A, 234B, 234C, 234F and 234-I."
+      ]
+    }
+  }
+}

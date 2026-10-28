@@ -11,6 +11,9 @@ export type CopyKey =
   | "island.estimate.note"
   | "state.loading"
   | "state.manualReview"
+  | "why.close"
+  | "why.curious"
+  | "why.showWork"
   ;
 
 export const COPY_KEYS: readonly CopyKey[] = [
@@ -25,4 +28,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "island.estimate.note",
   "state.loading",
   "state.manualReview",
+  "why.close",
+  "why.curious",
+  "why.showWork",
 ];

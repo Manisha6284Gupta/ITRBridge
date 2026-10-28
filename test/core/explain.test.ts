@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNAUDITED_234I } from '../../src/core/explain';
 import type { ExplainSource } from '../../src/modules/types';
+import why from '../../data/ui/why/core.en.json';
 import { compileSample } from '../fixtures/compile';
 
 const SOURCES: ExplainSource[] = ['engine', 'form16', 'prefill', 'manual', 'broker', 'summary'];
@@ -58,5 +59,19 @@ describe('ExplanationRef', () => {
   it('reads the refund/payable inputs from the summary, not the engine', () => {
     const refund = refs.find((ref) => ref.ruleId === 'refundOrPayable');
     expect(refund?.inputs.map((input) => input.source)).toEqual(['summary', 'summary']);
+  });
+
+  it('has a plain-language write-up for every ref, key and flag it emits', () => {
+    expect(refs.length).toBe(6);
+    for (const ref of refs) {
+      expect(Object.keys(why.sources).length, 'sources').toBeGreaterThan(0);
+      expect(Object.keys(why.rules), ref.ruleId).toContain(ref.ruleId);
+      for (const input of ref.inputs) {
+        expect(Object.keys(why.inputs), `${ref.ruleId}.${input.key}`).toContain(input.key);
+      }
+      for (const flag of ref.flags ?? []) {
+        expect(Object.keys(why.flags), `${ref.ruleId}.${flag}`).toContain(flag);
+      }
+    }
   });
 });

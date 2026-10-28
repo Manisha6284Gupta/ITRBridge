@@ -242,6 +242,11 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 - [ ] **Step 1: Failing test** — a 3-input ref renders inline without the escalation link; a 6-input ref renders the link and opens the drawer; an unknown `ruleId` renders the curious-only fallback (never throws); `{value}` slots interpolate; **a ref with `flags: ['fee234i_unaudited']` renders the unaudited-fee line** (the D1 caveat must be visible wherever a figure is shown).
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** — why-data is keyed by `ruleId` + semantic `key` (no label strings in core).
 - [ ] **Step 4: Gate + Commit** — `feat(ui): why data + hybrid receipt/drawer`.
+- Threshold is **`inputs.length > 4`** (spec §8 "chains ≤ 4 lines"): at 5+ the receipt shows the title, the caveat and the "Read the full story" button; the drawer carries the steps, every input with its value **and its source label**, the flag line and a `details` "For the curious" layer. Escape and scrim-click close it.
+- **`{key}` slots are filled from the ref's own inputs**, and a placeholder with no matching input is left visible (`{key}` on screen) rather than blanked — a renamed core key fails loudly instead of silently printing a sentence with a hole in it.
+- **A flag with no write-up renders as its raw identifier** (`fee234i_unaudited`) instead of being dropped: an unknown caveat must never disappear.
+- `test/core/explain.test.ts` gates the data↔core contract: every `ruleId`, every `inputs[].key` and every `flags[]` value core emits must exist in `data/ui/why/core.en.json`, so a core rename cannot silently orphan a write-up.
+- Two new copy keys (`why.showWork`, `why.close`, `why.curious`) live in `copy.en.json`; `copy.types.ts` is regenerated. **No CSS in this task** — the `.why-*` class names are hooks for the review/island screens that mount them (Tasks 12/21).
 
 ### Task 12: Chrome components
 
