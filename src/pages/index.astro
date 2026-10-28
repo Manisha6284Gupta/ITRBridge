@@ -1,14 +1,9 @@
 ---
-import '../ui/theme/ledger.css';
+import Base from './_layout.astro';
+import '../ui/theme/landing.css';
+import { LandingRoot } from '../ui/scenes/_landing';
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ITRBridge</title>
-  </head>
-  <body>
-    <main id="landing-root"></main>
-  </body>
-</html>
+
+<Base>
+  <LandingRoot client:load />
+</Base>

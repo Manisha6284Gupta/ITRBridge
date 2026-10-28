@@ -34,6 +34,24 @@ export type CopyKey =
   | "island.regime.new"
   | "island.regime.old"
   | "island.tax.label"
+  | "landing.badge"
+  | "landing.cta"
+  | "landing.headline.accent"
+  | "landing.headline.lead"
+  | "landing.oneliner"
+  | "landing.price.notForSale"
+  | "landing.price.title"
+  | "landing.scene.assembly.kicker"
+  | "landing.scene.assembly.line"
+  | "landing.scene.door.kicker"
+  | "landing.scene.door.line"
+  | "landing.scene.drop.kicker"
+  | "landing.scene.drop.line"
+  | "landing.scene.fight.kicker"
+  | "landing.scene.fight.line"
+  | "landing.scene.file.kicker"
+  | "landing.scene.file.line"
+  | "landing.walls.title"
   | "ledger.acquired"
   | "ledger.advance"
   | "ledger.equityProceeds"
@@ -44,6 +62,17 @@ export type CopyKey =
   | "ledger.tcs"
   | "ledger.tds"
   | "ledger.transferred"
+  | "price.perReturn"
+  | "price.rule.cardFirst"
+  | "price.rule.final"
+  | "price.rule.flat"
+  | "price.rule.human"
+  | "price.rule.moneyBack"
+  | "price.rule.payAfter"
+  | "price.why.itr1"
+  | "price.why.itr2"
+  | "price.why.itr3"
+  | "price.why.itr4"
   | "q.advanceTax"
   | "q.basicPlusDa"
   | "q.build"
@@ -119,6 +148,11 @@ export type CopyKey =
   | "stuck.export"
   | "stuck.restart"
   | "stuck.title"
+  | "wall.audit"
+  | "wall.crypto"
+  | "wall.efile"
+  | "wall.itru"
+  | "wall.nri"
   | "why.close"
   | "why.curious"
   | "why.showWork"
@@ -159,6 +193,24 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "island.regime.new",
   "island.regime.old",
   "island.tax.label",
+  "landing.badge",
+  "landing.cta",
+  "landing.headline.accent",
+  "landing.headline.lead",
+  "landing.oneliner",
+  "landing.price.notForSale",
+  "landing.price.title",
+  "landing.scene.assembly.kicker",
+  "landing.scene.assembly.line",
+  "landing.scene.door.kicker",
+  "landing.scene.door.line",
+  "landing.scene.drop.kicker",
+  "landing.scene.drop.line",
+  "landing.scene.fight.kicker",
+  "landing.scene.fight.line",
+  "landing.scene.file.kicker",
+  "landing.scene.file.line",
+  "landing.walls.title",
   "ledger.acquired",
   "ledger.advance",
   "ledger.equityProceeds",
@@ -169,6 +221,17 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "ledger.tcs",
   "ledger.tds",
   "ledger.transferred",
+  "price.perReturn",
+  "price.rule.cardFirst",
+  "price.rule.final",
+  "price.rule.flat",
+  "price.rule.human",
+  "price.rule.moneyBack",
+  "price.rule.payAfter",
+  "price.why.itr1",
+  "price.why.itr2",
+  "price.why.itr3",
+  "price.why.itr4",
   "q.advanceTax",
   "q.basicPlusDa",
   "q.build",
@@ -244,6 +307,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "stuck.export",
   "stuck.restart",
   "stuck.title",
+  "wall.audit",
+  "wall.crypto",
+  "wall.efile",
+  "wall.itru",
+  "wall.nri",
   "why.close",
   "why.curious",
   "why.showWork",

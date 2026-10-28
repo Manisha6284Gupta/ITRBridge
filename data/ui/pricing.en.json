@@ -1,0 +1,18 @@
+{
+  "unlocked": false,
+  "rows": [
+    { "form": "ITR-1", "pricePaise": 4900, "whyKey": "price.why.itr1" },
+    { "form": "ITR-4", "pricePaise": 9900, "whyKey": "price.why.itr4" },
+    { "form": "ITR-2", "pricePaise": 14900, "whyKey": "price.why.itr2" },
+    { "form": "ITR-3", "pricePaise": 24900, "whyKey": "price.why.itr3" }
+  ],
+  "rules": [
+    "price.rule.cardFirst",
+    "price.rule.payAfter",
+    "price.rule.flat",
+    "price.rule.final",
+    "price.rule.moneyBack",
+    "price.rule.human"
+  ],
+  "walls": ["wall.nri", "wall.crypto", "wall.audit", "wall.itru", "wall.efile"]
+}

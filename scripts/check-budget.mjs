@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, normalize } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 
 const DIST = 'dist';
@@ -13,8 +13,37 @@ if (!existsSync(indexHtml)) {
 
 const brotli = (path) => brotliCompressSync(readFileSync(path)).length;
 
+const isFile = (path) => existsSync(path) && statSync(path).isFile();
+
+/**
+ * Everything the first paint of `/` actually fetches: scripts and stylesheets linked from the
+ * HTML, the island bundles Astro references through `astro-island` attributes, and their static
+ * imports — a transitive import is downloaded too, so it must be counted. Page links (`/app`)
+ * are not files and are skipped.
+ */
 const html = readFileSync(indexHtml, 'utf8');
-const assets = new Set([...html.matchAll(/(?:src|href)="\/(_astro\/[^"]+)"/g)].map((m) => m[1]));
+const assets = new Set(
+  [...html.matchAll(/(?:src|href|component-url|renderer-url|before-hydration-url)="\/([^"]+)"/g)]
+    .map((match) => match[1])
+    .filter((asset) => isFile(join(DIST, asset))),
+);
+
+const queue = [...assets];
+while (queue.length > 0) {
+  const asset = queue.shift();
+  if (!asset.endsWith('.js')) continue;
+  const path = join(DIST, asset);
+  if (!existsSync(path)) continue;
+  const source = readFileSync(path, 'utf8');
+  const dir = dirname(asset);
+  for (const match of source.matchAll(/(?:from\s*|import\s*)["'](\.{1,2}\/[^"']+\.js)["']/g)) {
+    const resolved = normalize(join(dir, match[1])).replace(/\\/g, '/');
+    if (!assets.has(resolved) && existsSync(join(DIST, resolved))) {
+      assets.add(resolved);
+      queue.push(resolved);
+    }
+  }
+}
 
 const cssTexts = [html];
 for (const asset of assets) {
@@ -31,7 +60,12 @@ let total = brotli(indexHtml);
 rows.push(['index.html', total]);
 
 for (const asset of assets) {
-  const bytes = brotli(join(DIST, asset));
+  const path = join(DIST, asset);
+  if (!existsSync(path)) {
+    console.error(`referenced asset missing from the build: ${asset}`);
+    process.exit(1);
+  }
+  const bytes = brotli(path);
   total += bytes;
   rows.push([asset, bytes]);
 }
