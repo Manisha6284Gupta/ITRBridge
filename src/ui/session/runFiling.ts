@@ -9,16 +9,16 @@ export interface FilingFile {
   bytes: ArrayBuffer;
 }
 
+/** Classification already ran, so the compile host only needs the inputs. */
 export interface FilingRequest {
   seq: number;
-  files: FilingFile[];
   inputs: Partial<PipelineInputs>;
 }
 
 export type FilingReply =
-  | { seq: number; status: 'committed'; result: PipelineResult; warnings: string[] }
+  | { seq: number; status: 'committed'; result: PipelineResult }
   | { seq: number; status: 'stale' }
-  | { seq: number; status: 'error'; error: { code: string; reasons: string[] }; warnings: string[] };
+  | { seq: number; status: 'error'; error: { code: string; reasons: string[] } };
 
 export type FilingOutcome =
   | { status: 'committed'; result: PipelineResult; warnings: string[] }
@@ -103,7 +103,8 @@ export function classifyFiles(files: FilingFile[], readWorkbook: ReadWorkbook): 
     warnings.push(`${skipped.join(', ')}: not a PDF, JSON or broker workbook — skipped.`);
   }
 
-  const usable = inputs.form16 !== undefined || inputs.prefill !== undefined || inputs.broker !== undefined;
+  const usable =
+    inputs.form16 !== undefined || inputs.prefill !== undefined || inputs.broker !== undefined;
   if (!usable) {
     return {
       inputs,
@@ -121,38 +122,23 @@ export function classifyFiles(files: FilingFile[], readWorkbook: ReadWorkbook): 
   return { inputs, warnings };
 }
 
-export async function executeFiling(request: FilingRequest): Promise<FilingReply> {
-  const classified = classifyFiles(request.files, readWorkbookWithXlsx);
-  if (classified.refusal) {
-    return {
-      seq: request.seq,
-      status: 'error',
-      error: classified.refusal,
-      warnings: classified.warnings,
-    };
-  }
+/** Compile one classified request. Runs in the worker, or inline when there is none. */
+export async function compileFiling(request: FilingRequest): Promise<FilingReply> {
   try {
-    const result = await compilePipeline({ ...request.inputs, ...classified.inputs }, ALL_PLUGINS);
-    return {
-      seq: request.seq,
-      status: 'committed',
-      result,
-      warnings: [...classified.warnings, ...result.warnings],
-    };
+    const result = await compilePipeline(request.inputs, ALL_PLUGINS);
+    return { seq: request.seq, status: 'committed', result };
   } catch (error) {
     if (error instanceof PipelineError) {
       return {
         seq: request.seq,
         status: 'error',
         error: { code: error.code, reasons: error.reasons },
-        warnings: classified.warnings,
       };
     }
     return {
       seq: request.seq,
       status: 'error',
       error: { code: 'compile_failed', reasons: [(error as Error).message] },
-      warnings: classified.warnings,
     };
   }
 }
@@ -164,6 +150,12 @@ function readWorkbookWithXlsx(bytes: ArrayBuffer): WorkBook {
 export interface RunnerDeps {
   compile?: (request: FilingRequest) => Promise<FilingReply>;
   commit?: (result: PipelineResult) => Promise<void>;
+  readWorkbook?: ReadWorkbook;
+}
+
+export interface Transport {
+  send: (request: FilingRequest) => Promise<FilingReply>;
+  warning?: string;
 }
 
 let latest = 0;
@@ -183,6 +175,18 @@ function workerTransport(request: FilingRequest): Promise<FilingReply> {
   });
 }
 
+/** Off the main thread when possible; the fallback says so out loud. */
+export function transportFor(deps: RunnerDeps): Transport {
+  if (deps.compile) return { send: deps.compile };
+  if (typeof Worker === 'undefined') {
+    return {
+      send: compileFiling,
+      warning: 'Compiled on the main thread: this browser has no Web Worker support.',
+    };
+  }
+  return { send: workerTransport };
+}
+
 export async function runFiling(
   files: FilingFile[],
   inputs: Partial<PipelineInputs> = {},
@@ -191,37 +195,34 @@ export async function runFiling(
   latest += 1;
   const seq = latest;
 
-  const warnings: string[] = [];
-  let reply: FilingReply;
-  try {
-    if (deps.compile) {
-      reply = await deps.compile({ seq, files, inputs });
-    } else if (typeof Worker === 'undefined') {
-      warnings.push('Compiled on the main thread: this browser has no Web Worker support.');
-      reply = await executeFiling({ seq, files, inputs });
-    } else {
-      reply = await workerTransport({ seq, files, inputs });
-    }
-  } catch (error) {
+  const classified = classifyFiles(files, deps.readWorkbook ?? readWorkbookWithXlsx);
+  if (classified.refusal) {
     return {
       status: 'error',
-      code: 'runner_failed',
-      reasons: [(error as Error).message],
-      warnings,
+      code: classified.refusal.code,
+      reasons: classified.refusal.reasons,
+      warnings: classified.warnings,
     };
   }
 
-  if (reply.status === 'stale' || seq !== latest) {
-    return { status: 'stale', warnings };
+  const transport = transportFor(deps);
+  const warnings = [
+    ...classified.warnings,
+    ...(transport.warning === undefined ? [] : [transport.warning]),
+  ];
+
+  let reply: FilingReply;
+  try {
+    reply = await transport.send({ seq, inputs: { ...inputs, ...classified.inputs } });
+  } catch (error) {
+    return { status: 'error', code: 'runner_failed', reasons: [(error as Error).message], warnings };
   }
+
+  if (reply.status === 'stale' || seq !== latest) return { status: 'stale', warnings };
   if (reply.status === 'error') {
-    return {
-      status: 'error',
-      code: reply.error.code,
-      reasons: reply.error.reasons,
-      warnings: [...warnings, ...reply.warnings],
-    };
+    return { status: 'error', code: reply.error.code, reasons: reply.error.reasons, warnings };
   }
+
   if (deps.commit) await deps.commit(reply.result);
-  return { status: 'committed', result: reply.result, warnings: [...warnings, ...reply.warnings] };
+  return { status: 'committed', result: reply.result, warnings: [...warnings, ...reply.result.warnings] };
 }

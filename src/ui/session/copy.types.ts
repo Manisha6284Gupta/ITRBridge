@@ -7,6 +7,11 @@ export type CopyKey =
   | "action.skip"
   | "app.name"
   | "app.tagline"
+  | "door.empty"
+  | "door.papers"
+  | "drop.browse"
+  | "drop.hint"
+  | "drop.title"
   | "island.estimate.badge"
   | "island.estimate.note"
   | "island.regime.new"
@@ -35,6 +40,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "action.skip",
   "app.name",
   "app.tagline",
+  "door.empty",
+  "door.papers",
+  "drop.browse",
+  "drop.hint",
+  "drop.title",
   "island.estimate.badge",
   "island.estimate.note",
   "island.regime.new",

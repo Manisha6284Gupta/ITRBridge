@@ -3,12 +3,19 @@ import type { PipelineResult } from '../../../src/core/orchestrator';
 import type { WorkBook } from 'xlsx';
 import {
   classifyFiles,
+  compileFiling,
   runFiling,
+  transportFor,
   type FilingReply,
   type FilingRequest,
 } from '../../../src/ui/session/runFiling';
 
 const bytes = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer as ArrayBuffer;
+
+const prefill = (): { name: string; bytes: ArrayBuffer } => ({
+  name: 'prefill.json',
+  bytes: bytes('{"pan":"ABCPE1234F"}'),
+});
 
 const result = {
   forms: {},
@@ -17,6 +24,8 @@ const result = {
   alerts: [],
   prefill: { unknownKeys: [], errors: [] },
 } as unknown as PipelineResult;
+
+const committed = (seq: number): FilingReply => ({ seq, status: 'committed', result });
 
 describe('classifyFiles', () => {
   const sheet = (tag: string) => ({ Sheets: { [tag]: {} }, SheetNames: [tag] }) as unknown as WorkBook;
@@ -71,6 +80,26 @@ describe('classifyFiles', () => {
   });
 });
 
+describe('transportFor', () => {
+  it('warns when it has to compile on the main thread', () => {
+    vi.stubGlobal('Worker', undefined);
+    const transport = transportFor({});
+    vi.unstubAllGlobals();
+
+    expect(transport.warning).toMatch(/main thread/i);
+    expect(transport.send).toBe(compileFiling);
+  });
+
+  it('stays quiet for an injected compile and for a real worker', () => {
+    expect(transportFor({ compile: compileFiling }).warning).toBeUndefined();
+
+    class FakeWorker {}
+    vi.stubGlobal('Worker', FakeWorker);
+    expect(transportFor({}).warning).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('runFiling', () => {
   it('commits only the latest call and marks the earlier one stale', async () => {
     const requests: FilingRequest[] = [];
@@ -81,31 +110,58 @@ describe('runFiling', () => {
         resolvers.push(resolve);
       });
     const commits: PipelineResult[] = [];
-    const commit = async (committed: PipelineResult) => void commits.push(committed);
+    const commit = async (committedResult: PipelineResult) => void commits.push(committedResult);
 
-    const first = runFiling([], {}, { compile, commit });
-    const second = runFiling([], {}, { compile, commit });
+    const first = runFiling([prefill()], {}, { compile, commit });
+    const second = runFiling([prefill()], {}, { compile, commit });
     expect(requests).toHaveLength(2);
 
-    resolvers[1]({ seq: requests[1].seq, status: 'committed', result, warnings: ['latest'] });
+    resolvers[1](committed(requests[1].seq));
     const secondOutcome = await second;
     expect(secondOutcome.status).toBe('committed');
     expect(commits).toHaveLength(1);
 
-    resolvers[0]({ seq: requests[0].seq, status: 'committed', result, warnings: ['first'] });
+    resolvers[0](committed(requests[0].seq));
     const firstOutcome = await first;
     expect(firstOutcome.status).toBe('stale');
     expect(commits).toHaveLength(1);
   });
 
-  it('compiles on the main thread, loudly, when the browser has no Worker', async () => {
-    vi.stubGlobal('Worker', undefined);
-    const outcome = await runFiling([{ name: 'notes.txt', bytes: bytes('hi') }]);
-    vi.unstubAllGlobals();
+  it('classifies before it compiles, so file warnings ride along', async () => {
+    const compile = vi.fn(async (request: FilingRequest) => committed(request.seq));
+    const outcome = await runFiling(
+      [prefill(), { name: 'notes.txt', bytes: bytes('hi') }],
+      {},
+      { compile },
+    );
 
-    expect(outcome.status).toBe('error');
-    expect(outcome.warnings.join(' ')).toContain('main thread');
-    if (outcome.status === 'error') expect(outcome.code).toBe('no_usable_input');
+    expect(outcome.status).toBe('committed');
+    expect(outcome.warnings.join(' ')).toContain('notes.txt');
+    expect(compile).toHaveBeenCalledTimes(1);
+    expect(compile.mock.calls[0][0].inputs.prefill).toEqual({ pan: 'ABCPE1234F' });
+  });
+
+  it('refuses a set with nothing usable without spinning up a transport', async () => {
+    const compile = vi.fn(async (request: FilingRequest) => committed(request.seq));
+    const outcome = await runFiling([{ name: 'notes.txt', bytes: bytes('hi') }], {}, { compile });
+
+    expect(outcome).toMatchObject({ status: 'error', code: 'no_usable_input' });
+    expect(compile).not.toHaveBeenCalled();
+  });
+
+  it('surfaces a typed refusal from the compile step', async () => {
+    const compile = async (request: FilingRequest): Promise<FilingReply> => ({
+      seq: request.seq,
+      status: 'error',
+      error: { code: 'manual_review_needed', reasons: ['Form 16 belongs to 2018-19'] },
+    });
+
+    const outcome = await runFiling([prefill()], {}, { compile });
+    expect(outcome).toMatchObject({
+      status: 'error',
+      code: 'manual_review_needed',
+      reasons: ['Form 16 belongs to 2018-19'],
+    });
   });
 
   it('posts through a Worker and terminates it when the reply lands', async () => {
@@ -120,9 +176,7 @@ describe('runFiling', () => {
       }
       postMessage(request: FilingRequest): void {
         posted.push(request);
-        this.onmessage?.({
-          data: { seq: request.seq, status: 'committed', result, warnings: ['from worker'] },
-        });
+        this.onmessage?.({ data: committed(request.seq) });
       }
       terminate(): void {
         terminated();
@@ -130,30 +184,13 @@ describe('runFiling', () => {
     }
 
     vi.stubGlobal('Worker', FakeWorker);
-    const outcome = await runFiling([], {}, {});
+    const outcome = await runFiling([prefill()], {}, {});
     vi.unstubAllGlobals();
 
     expect(posted).toHaveLength(1);
     expect(posted[0].seq).toBeGreaterThan(0);
-    expect(posted[0].files).toEqual([]);
+    expect(posted[0].inputs.prefill).toEqual({ pan: 'ABCPE1234F' });
     expect(terminated).toHaveBeenCalledTimes(1);
-    expect(outcome).toMatchObject({ status: 'committed', warnings: ['from worker'] });
-  });
-
-  it('surfaces a typed refusal from the compile step', async () => {
-    const compile = async (request: FilingRequest): Promise<FilingReply> => ({
-      seq: request.seq,
-      status: 'error',
-      error: { code: 'manual_review_needed', reasons: ['Form 16 belongs to 2018-19'] },
-      warnings: ['notes.txt: skipped'],
-    });
-
-    const outcome = await runFiling([], {}, { compile });
-    expect(outcome).toMatchObject({
-      status: 'error',
-      code: 'manual_review_needed',
-      reasons: ['Form 16 belongs to 2018-19'],
-      warnings: ['notes.txt: skipped'],
-    });
+    expect(outcome.status).toBe('committed');
   });
 });

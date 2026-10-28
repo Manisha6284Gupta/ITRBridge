@@ -1,4 +1,4 @@
-import { executeFiling, type FilingReply, type FilingRequest } from './runFiling';
+import { compileFiling, type FilingReply, type FilingRequest } from './runFiling';
 
 const scope = globalThis as unknown as {
   onmessage: ((event: MessageEvent<FilingRequest>) => void) | null;
@@ -6,7 +6,7 @@ const scope = globalThis as unknown as {
 };
 
 scope.onmessage = (event: MessageEvent<FilingRequest>) => {
-  void executeFiling(event.data).then((reply) => scope.postMessage(reply));
+  void compileFiling(event.data).then((reply) => scope.postMessage(reply));
 };
 
 export {};
