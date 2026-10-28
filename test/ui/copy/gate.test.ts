@@ -96,6 +96,12 @@ describe('gate A — used copy keys are defined', () => {
     expect(findUsedKeys(sources)).toEqual(['app.name', 'action.back']);
   });
 
+  it('is live on the real UI sources (active from Task 12 on)', () => {
+    expect(uiSources.length).toBeGreaterThan(0);
+    expect(jsxSources.length).toBeGreaterThan(0);
+    expect(findUsedKeys(uiSources).length).toBeGreaterThan(0);
+  });
+
   it('every literal key in src/ui/ exists in the deck', () => {
     const used = findUsedKeys(uiSources);
     for (const key of used) expect(defined.has(key), `missing copy key ${key}`).toBe(true);

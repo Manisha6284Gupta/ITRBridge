@@ -1,0 +1,170 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DynamicIsland } from '../../../src/ui/components/DynamicIsland';
+import { JourneyLine } from '../../../src/ui/components/JourneyLine';
+import { LedgerRow } from '../../../src/ui/components/LedgerRow';
+import { SealButton } from '../../../src/ui/components/SealButton';
+import { ThemeToggle } from '../../../src/ui/components/ThemeToggle';
+import type { CopyKey } from '../../../src/ui/session/copy.types';
+import type { ReviewRow } from '../../../src/ui/session/vm';
+
+afterEach(() => {
+  cleanup();
+  document.documentElement.removeAttribute('data-theme');
+  window.localStorage.clear();
+});
+
+const stops: { id: string; labelKey: CopyKey }[] = [
+  { id: 'dropHero', labelKey: 'app.name' },
+  { id: 'docGuides', labelKey: 'action.back' },
+  { id: 'extraction', labelKey: 'action.continue' },
+];
+
+describe('JourneyLine', () => {
+  it('marks the current stop and only the current stop', () => {
+    render(<JourneyLine stops={stops} current="docGuides" />);
+
+    const current = document.querySelectorAll('[aria-current="step"]');
+    expect(current).toHaveLength(1);
+    expect(current[0].textContent).toContain('Back');
+
+    const states = [...document.querySelectorAll('[data-state]')].map((node) =>
+      node.getAttribute('data-state'),
+    );
+    expect(states).toEqual(['done', 'current', 'todo']);
+  });
+
+  it('renders every stop label', () => {
+    render(<JourneyLine stops={stops} current="dropHero" />);
+
+    expect(screen.getByText('ITRBridge')).toBeTruthy();
+    expect(screen.getByText('Back')).toBeTruthy();
+    expect(screen.getByText('Continue')).toBeTruthy();
+  });
+});
+
+describe('DynamicIsland', () => {
+  it("shows the chosen side's figure, labelled as an estimate", () => {
+    render(<DynamicIsland regime="new" taxPaise={12345600} />);
+
+    expect(screen.getByText('₹1,23,456')).toBeTruthy();
+    expect(screen.getByText(/estimate/i)).toBeTruthy();
+    expect(document.querySelector('[data-regime="new"]')).toBeTruthy();
+  });
+
+  it('never presents the figure as final', () => {
+    render(<DynamicIsland regime="old" taxPaise={100} />);
+
+    expect(document.body.textContent).not.toMatch(/final/i);
+  });
+});
+
+describe('SealButton', () => {
+  it('seals once per press', () => {
+    const seal = vi.fn();
+    render(<SealButton sealed={false} onSeal={seal} />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(seal).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not double-fire from a pointer press alone', () => {
+    const seal = vi.fn();
+    render(<SealButton sealed={false} onSeal={seal} />);
+
+    fireEvent.pointerDown(screen.getByRole('button'));
+    fireEvent.pointerUp(screen.getByRole('button'));
+
+    expect(seal).not.toHaveBeenCalled();
+  });
+
+  it('cannot seal a row twice', () => {
+    const seal = vi.fn();
+    render(<SealButton sealed onSeal={seal} />);
+    const button = screen.getByRole('button') as HTMLButtonElement;
+
+    fireEvent.click(button);
+
+    expect(button.disabled).toBe(true);
+    expect(seal).not.toHaveBeenCalled();
+  });
+});
+
+describe('LedgerRow', () => {
+  const row = (state: ReviewRow['state']): ReviewRow => ({
+    id: 'salary.basic',
+    labelKey: 'action.seal',
+    paise: 12345600,
+    source: 'form16',
+    state,
+  });
+
+  it('renders a row in each of the three states', () => {
+    const { container } = render(
+      <>
+        <LedgerRow row={row('sealed')} />
+        <LedgerRow row={row('unsealed')} />
+        <LedgerRow row={row('ask')} />
+      </>,
+    );
+
+    expect(container.querySelector('[data-state="sealed"]')).toBeTruthy();
+    expect(container.querySelector('[data-state="unsealed"]')).toBeTruthy();
+    expect(container.querySelector('[data-state="ask"]')).toBeTruthy();
+  });
+
+  it('shows the amount and its source tag', () => {
+    const { container } = render(<LedgerRow row={row('sealed')} />);
+
+    expect(screen.getByText('₹1,23,456')).toBeTruthy();
+    expect(container.textContent).toContain('Form 16');
+  });
+
+  it('renders free text instead of an amount when the row has no paise', () => {
+    const textRow: ReviewRow = {
+      id: 'address',
+      labelKey: 'app.tagline',
+      text: '12 Kothrud, Pune',
+      state: 'ask',
+    };
+
+    render(<LedgerRow row={textRow} />);
+
+    expect(screen.getByText('12 Kothrud, Pune')).toBeTruthy();
+  });
+});
+
+describe('ThemeToggle', () => {
+  it('flips the document theme and remembers the choice', () => {
+    document.documentElement.dataset.theme = 'light';
+    render(<ThemeToggle />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(window.localStorage.getItem('itrbridge.theme')).toBe('dark');
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(window.localStorage.getItem('itrbridge.theme')).toBe('light');
+  });
+
+  it('names the theme it will switch to', () => {
+    document.documentElement.dataset.theme = 'light';
+    render(<ThemeToggle />);
+
+    expect(screen.getByRole('button').getAttribute('aria-label')).toMatch(/dark/i);
+  });
+
+  it('starts from the document theme when one is already set', () => {
+    document.documentElement.dataset.theme = 'dark';
+    render(<ThemeToggle />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(document.documentElement.dataset.theme).toBe('light');
+  });
+});

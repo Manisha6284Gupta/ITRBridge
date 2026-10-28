@@ -9,6 +9,17 @@ export type CopyKey =
   | "app.tagline"
   | "island.estimate.badge"
   | "island.estimate.note"
+  | "island.regime.new"
+  | "island.regime.old"
+  | "island.tax.label"
+  | "source.ais"
+  | "source.bank"
+  | "source.broker"
+  | "source.engine"
+  | "source.form16"
+  | "source.manual"
+  | "source.prefill"
+  | "source.summary"
   | "state.loading"
   | "state.manualReview"
   | "why.close"
@@ -26,6 +37,17 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "app.tagline",
   "island.estimate.badge",
   "island.estimate.note",
+  "island.regime.new",
+  "island.regime.old",
+  "island.tax.label",
+  "source.ais",
+  "source.bank",
+  "source.broker",
+  "source.engine",
+  "source.form16",
+  "source.manual",
+  "source.prefill",
+  "source.summary",
   "state.loading",
   "state.manualReview",
   "why.close",

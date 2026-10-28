@@ -256,6 +256,13 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 
 - [ ] **Step 1: Failing test** — JourneyLine marks the current stop from a manifest fixture; the island shows the **chosen** regime's estimate with the estimate label (never "final"); SealButton fires once per press; LedgerRow renders all three states; the toggle flips `document.documentElement.dataset.theme`. **This task turns the copy gates (a)/(b) on** — the gate test asserts they are active from here on.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): chrome components`.
+- **JourneyLine takes `stops` as props** (`{id, labelKey}[]` + `current`), not `loadStory()`: scene *names* are copy keys that do not exist yet, and inventing seven now would be speculative. It marks `aria-current="step"` on the current stop and `data-state` `done`/`current`/`todo`. Task 13 supplies real stops.
+- **`DynamicIsland` takes `{regime, taxPaise}`**, not the whole `IslandVM`: total income has no home in the island yet, and an unused prop is dead weight. It renders the regime, the label, the figure, the ESTIMATE badge and the caveat — never the word "final", never payable/refund (D1).
+- **`SealButton` binds `onClick` only** (a native button turns Enter/Space into a click), calls `onSeal` once, and is `disabled` when `sealed` — so a row cannot be sealed twice, and there is no pointer handler to double-count a press.
+- **`LedgerRow` is presentational** (no seal handler): the ledger scene owns the event (Task 16). `data-state` carries `sealed|unsealed|ask` for the styling law; a known source renders its copy tag from the `source.*` keys, and an unknown source name renders raw rather than vanishing.
+- **`ThemeToggle` reads the theme from the document root** (set pre-paint by the bootstrap), falling back to the stored key then `prefers-color-scheme`; a press calls `applyTheme` + `storeTheme` so a reload keeps it.
+- New copy keys: `island.regime.old`, `island.regime.new`, `island.tax.label`, `source.{ais,bank,broker,engine,form16,manual,prefill,summary}` (25 keys total). Gate A's live-on-real-sources assertion is what "the gates are on" means from here.
+- Still no CSS: `.journey-line`, `.dynamic-island`, `.seal-button`, `.ledger-row`, `.theme-toggle` classes are hooks for the screens that mount them.
 
 ### Task 13: Scene — dropHero (two doors + dropzone)
 
