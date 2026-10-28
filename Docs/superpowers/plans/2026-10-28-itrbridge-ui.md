@@ -36,7 +36,7 @@ created before Task 0 lands.
 - **Named new dependencies (nothing else):** runtime `astro@^5`, `@astrojs/react`, `react`/`react-dom` **18.x**, `@types/react`/`@types/react-dom` **18.x**, `tailwindcss@^4`, `@tailwindcss/vite`, `framer-motion`, `@radix-ui/react-dialog`, `@radix-ui/react-switch`; dev `@testing-library/react`, `jsdom`, `fake-indexeddb`, `@playwright/test`.
 - **`astro check` is not usable in this repo** — this project pins TypeScript 7, whose native compiler dropped the programmatic API `@astrojs/check` needs (it refuses to start: "found 7.0.2 … does not expose the programmatic API"). Do not add it back. `.astro` files are checked by `astro build`; all TS/TSX is typechecked by `tsc --noEmit`.
 - **Every commit lands green:** `npm run copy:types && npx vitest run && npx tsc --noEmit && npx astro build` (from Task 4; Tasks 1–3 omit `copy:types` until that script exists).
-- **This shell exports `NODE_ENV=production`**, so `npm install` omits devDependencies and prunes existing ones. Always install with `--include=dev` (or clear `NODE_ENV` for the command) and re-check that `vitest`/`typescript` are still in `node_modules`.
+- **This shell exports `NODE_ENV=production`**, so `npm install` omits devDependencies and prunes existing ones. Always install with `--include=dev` (or clear `NODE_ENV` for the command) and re-check that `vitest`/`typescript` are still in `node_modules`. `vitest.config.ts` pins `NODE_ENV=test` for the same reason: a production React build has no `act()`, which breaks every component test.
 - **No existing test case is changed or weakened.** New cases may be added to mirrored files, and new mirrored files are created for new modules. The 795 existing cases keep passing untouched.
 - **The UI never claims utility conformance.** L3 runs against the AY-2024 fallback maps (D46), so L3 is **not** rendered as a pass/fail validation row; the download chapter shows L1/L2 verdicts plus one fixed copy line naming the pending AY-2026 template check.
 - **No final payable/refund figure is shown as final.** D1 is PARTIAL (the 234-I rule has no Act/CBDT citation), so the island figure is an **estimate** carrying the `fee234i_unaudited` flag and an explicit "verify before filing" line. A test pins that state.
@@ -113,7 +113,8 @@ created before Task 0 lands.
 ### Task 3: Motion library (Living Ledger charter)
 
 **Files:**
-- Create: `src/ui/motion/tokens.ts`, `src/ui/motion/variants.ts` (incl. `instantVariants`), `src/ui/motion/reduced.ts` (`useMotionPrefs()`)
+- Create: `src/ui/motion/tokens.ts`, `src/ui/motion/variants.ts` (`instantTransition` + `instantize`), `src/ui/motion/reduced.ts` (`useMotionPrefs()`)
+- The motion-law test walks **every** variant and rejects any animated property outside `opacity`/`x`/`y`/`scale`/`rotate`/`transformOrigin`. That is why the spec §4 "cross-fade with **blur**" is rendered as opacity + lateral drift: `filter: blur()` is the one thing that reliably drops a ₹8,000 phone below 60fps, and the same charter says transform/opacity only. The law wins; noted here so nobody "restores" the blur.
 - Test: `test/ui/motion/motion.test.ts` (`// @vitest-environment jsdom`)
 
 - [ ] **Step 1: Failing test** — pin token values exactly; `instantVariants` zeroes durations and drops `repeat: Infinity`; with `matchMedia('(prefers-reduced-motion: reduce)')` true, `useMotionPrefs` returns `ambient: false` **and sets `document.documentElement.dataset.motion = 'reduced'`** (the DOM signal the Playwright test asserts — Framer drives ambient loops with JS/WAAPI, so a CSS `animation-play-state` assertion would be vacuous).

@@ -1,0 +1,154 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AMBIENT, DURATION, EASE, SPRING } from '../../../src/ui/motion/tokens';
+import {
+  chapterTransition,
+  figureWrite,
+  goldShiver,
+  headlineLine,
+  headlineLines,
+  instantTransition,
+  instantize,
+  islandPulse,
+  odometerRoll,
+  sealPress,
+  sealRing,
+} from '../../../src/ui/motion/variants';
+import { readReducedMotion, useMotionPrefs } from '../../../src/ui/motion/reduced';
+
+const VARIANTS = {
+  chapterTransition,
+  figureWrite,
+  goldShiver,
+  headlineLine,
+  headlineLines,
+  islandPulse,
+  odometerRoll,
+  sealPress,
+  sealRing,
+};
+
+const ALLOWED_KEYS = new Set([
+  'opacity',
+  'x',
+  'y',
+  'scale',
+  'scaleX',
+  'scaleY',
+  'rotate',
+  'transformOrigin',
+  'transition',
+]);
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete document.documentElement.dataset.motion;
+});
+
+describe('motion tokens', () => {
+  it('pins the choreography values', () => {
+    expect(DURATION).toEqual({ fast: 0.18, base: 0.32, slow: 0.6, chapter: 0.9, odometer: 0.5 });
+    expect(EASE.standard).toEqual([0.22, 1, 0.36, 1]);
+    expect(EASE.inOut).toEqual([0.65, 0, 0.35, 1]);
+    expect(SPRING.island.type).toBe('spring');
+    expect(AMBIENT.daylightSweep.repeat).toBe(Infinity);
+    expect(AMBIENT.islandBreath.repeat).toBe(Infinity);
+    expect(AMBIENT.gleam.repeat).toBe(Infinity);
+    expect(AMBIENT.grainShimmer.repeat).toBe(Infinity);
+  });
+});
+
+describe('motion law — transform and opacity only', () => {
+  for (const [name, variants] of Object.entries(VARIANTS)) {
+    it(`${name} animates nothing else`, () => {
+      for (const [state, variant] of Object.entries(variants)) {
+        for (const key of Object.keys(variant as Record<string, unknown>)) {
+          expect(ALLOWED_KEYS.has(key), `${name}.${state} animates ${key}`).toBe(true);
+        }
+      }
+    });
+  }
+});
+
+describe('instant variants', () => {
+  it('zeroes ambient transitions and drops their repeats', () => {
+    for (const ambient of Object.values(AMBIENT)) {
+      const instant = instantTransition(ambient);
+      expect(instant.duration).toBe(0);
+      expect(instant).not.toHaveProperty('repeat');
+      expect(instant).not.toHaveProperty('repeatDelay');
+    }
+  });
+
+  it('instantizes every state of a variant set', () => {
+    const instant = instantize(chapterTransition) as Record<
+      string,
+      { transition: Record<string, unknown>; opacity?: number }
+    >;
+    for (const state of Object.values(instant)) {
+      expect(state.transition['duration']).toBe(0);
+      expect(state.transition).not.toHaveProperty('repeat');
+    }
+    expect(instant['visible'].opacity).toBe(1);
+  });
+
+  it('turns a spring into a zero-length tween', () => {
+    expect(instantTransition(SPRING.seal)).toEqual({ type: 'tween', duration: 0 });
+  });
+
+  it('keeps the animated properties', () => {
+    const instant = instantize({ fade: { opacity: 0.5, transition: { duration: 3 } } }) as Record<
+      string,
+      { opacity: number }
+    >;
+    expect(instant.fade.opacity).toBe(0.5);
+  });
+});
+
+describe('reduced motion', () => {
+  function stubMatchMedia(initial: boolean) {
+    const listeners = new Set<(event: { matches: boolean }) => void>();
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: initial,
+      media: query,
+      addEventListener: (_: string, cb: (event: { matches: boolean }) => void) => listeners.add(cb),
+      removeEventListener: (_: string, cb: (event: { matches: boolean }) => void) =>
+        listeners.delete(cb),
+    }));
+    return (next: boolean) => {
+      for (const cb of listeners) cb({ matches: next });
+    };
+  }
+
+  it('reads the preference, and defaults to motion when the API is missing', () => {
+    stubMatchMedia(true);
+    expect(readReducedMotion()).toBe(true);
+    vi.unstubAllGlobals();
+    vi.stubGlobal('matchMedia', undefined);
+    expect(readReducedMotion()).toBe(false);
+  });
+
+  it('kills ambient and marks the document when the device asks for less motion', () => {
+    stubMatchMedia(true);
+    const { result } = renderHook(() => useMotionPrefs());
+    expect(result.current).toEqual({ reduced: true, ambient: false });
+    expect(document.documentElement.dataset.motion).toBe('reduced');
+  });
+
+  it('keeps motion and marks the document as full otherwise', () => {
+    stubMatchMedia(false);
+    const { result } = renderHook(() => useMotionPrefs());
+    expect(result.current).toEqual({ reduced: false, ambient: true });
+    expect(document.documentElement.dataset.motion).toBe('full');
+  });
+
+  it('follows a live preference change', () => {
+    const fire = stubMatchMedia(false);
+    const { result } = renderHook(() => useMotionPrefs());
+    expect(result.current.ambient).toBe(true);
+    act(() => fire(true));
+    expect(result.current).toEqual({ reduced: true, ambient: false });
+    expect(document.documentElement.dataset.motion).toBe('reduced');
+  });
+});
