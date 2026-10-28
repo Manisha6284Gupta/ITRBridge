@@ -332,6 +332,14 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 - [ ] **Step 1: Failing test** — `buildManualInputs(answers)` maps: DOB → `manualIdentity.dob`; **father name / capacity / place → `verification`** (v1 never collected these, so every UI return failed L2's `core.verification-complete` rule); 10-IEA → `regimeAnswer`; salary/employer → `manualCertificate`; NPS → `manual.deductionsOld` **with `manual.basicPlusDa`** (else the engine throws `NPS_BASIC_DA_REQUIRED`); credits → `taxPayments`/`tdsTcs`; property count → `hpCount`; **`today` is an injectable seam** (tests pin `2026-07-01`); and a full manual answer set compiles to a return with **`runs.L2.pass === true`**.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** — the declaration is typed by the user, never auto-filled (D45).
 - [ ] **Step 4: Gate + Commit** — `feat(ui): questions scene + answers→inputs mapper`.
+- **The L2 gate is real now**: a full manual answer set (PAN/name/DOB, employer + gross salary, the declaration) compiles through `compilePipeline` and both sides report `runs.L2.pass === true` with empty `errors`. That closes B3/B4 for the empty-handed door.
+- **The manual certificate needs the section-10 split, not just a total.** The summary reader refuses an unreadable retirement/allowance split (`Form 16: the section-10 retirement exemption split is unreadable`), so `ManualAnswers` carries `exemptions` (total) and `retirementExemptions` (the part), and the mapper sets `exemptAllowances = total − retirement`. All-one-bucket would silently change old-regime deductibility; retirement over total throws.
+- **`basicPlusDa` is mandatory with NPS** and the mapper throws rather than sending NPS without the base the engine caps against (`NPS_BASIC_DA_REQUIRED`).
+- **Store race fixed at the root** (`src/ui/session/store.ts`): `saveSession` now publishes synchronously and queues the IndexedDB write behind the previous one. Before, it awaited the write before publishing, so two edits arriving inside one tick both merged against the stale `current` and the later save dropped the earlier field — the questions test caught it with three fast changes. `clearSession`/`deleteAllMyData` join the same queue so a pending write cannot resurrect cleared data. Regression test added to `db.test.ts`.
+- **The scene merges answers against `getSession()`**, never against the render snapshot, for the same reason.
+- **Money in, integer paise out**: `parseRupeesToPaise('12,00,000') → 120000000`, tolerating `₹`/commas, refusing >2 decimals/negatives/junk with a visible row instead of storing zero.
+- **D45**: the declaration fields (`q.fatherName`, `q.capacity`, `q.place`) start empty even when the identity is known, and `Build the return` stays disabled while any is missing, with the missing facts named in a `data-missing` list.
+- Deck at 74 keys; `questions` is off `pending`.
 
 ### Task 18: Scene — regimeCompare (advisory pick, user confirms)
 

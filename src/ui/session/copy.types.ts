@@ -22,6 +22,38 @@ export type CopyKey =
   | "ledger.equityProceeds"
   | "ledger.grossSalary"
   | "ledger.transferred"
+  | "q.advanceTax"
+  | "q.basicPlusDa"
+  | "q.build"
+  | "q.capacity"
+  | "q.capacity.authorised"
+  | "q.capacity.karta"
+  | "q.capacity.partner"
+  | "q.capacity.representative"
+  | "q.capacity.self"
+  | "q.declaration.title"
+  | "q.dividend"
+  | "q.dob"
+  | "q.employerName"
+  | "q.exemptions"
+  | "q.fatherName"
+  | "q.firstName"
+  | "q.grossSalary"
+  | "q.houseProperties"
+  | "q.invalidAmount"
+  | "q.invalidNumber"
+  | "q.lastName"
+  | "q.nps"
+  | "q.otherIncome"
+  | "q.otherTds"
+  | "q.pan"
+  | "q.place"
+  | "q.retirementExemptions"
+  | "q.selfAssessmentTax"
+  | "q.tenIea"
+  | "q.tenIea.na"
+  | "q.tenIea.no"
+  | "q.tenIea.yes"
   | "receipt.clean"
   | "receipt.conflicts"
   | "receipt.empty.body"
@@ -67,6 +99,38 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "ledger.equityProceeds",
   "ledger.grossSalary",
   "ledger.transferred",
+  "q.advanceTax",
+  "q.basicPlusDa",
+  "q.build",
+  "q.capacity",
+  "q.capacity.authorised",
+  "q.capacity.karta",
+  "q.capacity.partner",
+  "q.capacity.representative",
+  "q.capacity.self",
+  "q.declaration.title",
+  "q.dividend",
+  "q.dob",
+  "q.employerName",
+  "q.exemptions",
+  "q.fatherName",
+  "q.firstName",
+  "q.grossSalary",
+  "q.houseProperties",
+  "q.invalidAmount",
+  "q.invalidNumber",
+  "q.lastName",
+  "q.nps",
+  "q.otherIncome",
+  "q.otherTds",
+  "q.pan",
+  "q.place",
+  "q.retirementExemptions",
+  "q.selfAssessmentTax",
+  "q.tenIea",
+  "q.tenIea.na",
+  "q.tenIea.no",
+  "q.tenIea.yes",
   "receipt.clean",
   "receipt.conflicts",
   "receipt.empty.body",

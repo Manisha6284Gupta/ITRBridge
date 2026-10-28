@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { motionValue } from 'framer-motion';
 import { describe, expect, it } from 'vitest';
-import { formatRupees } from '../../../../src/ui/components/MoneyFig/format';
+import { formatRupees, parseRupeesToPaise } from '../../../../src/ui/components/MoneyFig/format';
 import { MoneyFig } from '../../../../src/ui/components/MoneyFig';
 
 describe('formatRupees', () => {
@@ -24,6 +24,21 @@ describe('formatRupees', () => {
 
   it('refuses a float instead of quietly truncating it', () => {
     expect(() => formatRupees(1.5)).toThrow(/integer paise/);
+  });
+});
+
+describe('parseRupeesToPaise', () => {
+  it('reads what a user types into integer paise', () => {
+    expect(parseRupeesToPaise('12,00,000')).toBe(120000000);
+    expect(parseRupeesToPaise('₹1200.5')).toBe(120050);
+    expect(parseRupeesToPaise('0')).toBe(0);
+  });
+
+  it('refuses anything it cannot read exactly', () => {
+    expect(parseRupeesToPaise('12.345')).toBeUndefined();
+    expect(parseRupeesToPaise('12 000 rupees')).toBeUndefined();
+    expect(parseRupeesToPaise('-5')).toBeUndefined();
+    expect(parseRupeesToPaise('')).toBeUndefined();
   });
 });
 

@@ -86,6 +86,19 @@ describe('session store', () => {
     expect(result.current.door).toBe('papers');
   });
 
+  it('keeps both fields when two edits race the same write', async () => {
+    const first = saveSession({ answers: { pan: 'ABCPE1234F' } });
+    const second = saveSession({ door: 'papers' });
+
+    await Promise.all([first, second]);
+
+    expect(getSession().answers).toEqual({ pan: 'ABCPE1234F' });
+    expect(getSession().door).toBe('papers');
+    const reloaded = await loadSession();
+    expect(reloaded.answers).toEqual({ pan: 'ABCPE1234F' });
+    expect(reloaded.door).toBe('papers');
+  });
+
   it('deleteAllMyData clears the store, the memory map and the theme preference', async () => {
     window.localStorage.setItem('itrbridge.theme', 'dark');
     await saveSession({ door: 'papers', sealedRows: ['a'] });

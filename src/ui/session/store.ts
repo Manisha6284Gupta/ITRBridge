@@ -65,15 +65,22 @@ export async function loadSession(): Promise<SessionState> {
   return publish(withStorage(stored ? { ...current, ...stored } : current));
 }
 
+/** Persistence writes are serialised so the disk order matches the order of the patches. */
+let writes: Promise<void> = Promise.resolve();
+
 export async function saveSession(patch: Partial<SessionState>): Promise<SessionState> {
-  const next = withStorage({ ...current, ...patch });
-  await db.write(next);
-  return publish(withStorage(next));
+  // Publish before awaiting the write: the store is the live truth, and a second edit arriving
+  // while the first is still being persisted must merge against it, not against a stale copy.
+  const next = publish(withStorage({ ...current, ...patch }));
+  writes = writes.then(() => db.write(next));
+  await writes;
+  return next;
 }
 
 export async function clearSession(): Promise<void> {
-  await db.clear();
   publish(withStorage(emptySession()));
+  writes = writes.then(() => db.clear());
+  await writes;
 }
 
 export function exportSession(): string {
@@ -81,11 +88,12 @@ export function exportSession(): string {
 }
 
 export async function deleteAllMyData(): Promise<void> {
-  await db.clear();
+  publish(withStorage(emptySession()));
+  writes = writes.then(() => db.clear());
+  await writes;
   try {
     globalThis.localStorage?.removeItem(THEME_KEY);
   } catch (error) {
     console.warn('could not clear the stored theme', error);
   }
-  publish(withStorage(emptySession()));
 }

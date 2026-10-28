@@ -6,6 +6,18 @@ export function formatRupees(paise: number): string {
   return `${sign}₹${groupIndian(Math.round(Math.abs(paise) / 100))}`;
 }
 
+/**
+ * Rupees as the user types them → integer paise. Commas and a leading ₹ are tolerated; more
+ * than two decimals is not, and anything unreadable returns undefined so the caller can say so.
+ */
+export function parseRupeesToPaise(text: string): number | undefined {
+  const cleaned = text.replace(/[₹,\s]/g, '');
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return undefined;
+  const [rupees, decimals = ''] = cleaned.split('.');
+  const paise = Number(rupees) * 100 + Number(decimals.padEnd(2, '0'));
+  return Number.isSafeInteger(paise) ? paise : undefined;
+}
+
 function groupIndian(rupees: number): string {
   const digits = String(rupees);
   if (digits.length <= 3) return digits;
