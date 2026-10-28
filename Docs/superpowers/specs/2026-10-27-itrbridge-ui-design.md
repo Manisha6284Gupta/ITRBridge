@@ -239,8 +239,10 @@ data/ui/
 **New dependencies (named, nothing else).** The UI stack is not yet in this repo: runtime `astro@^5`,
 `@astrojs/react`, `react`, `react-dom`, `@types/react`, `@types/react-dom`, `tailwindcss@^4`,
 `@tailwindcss/vite`, `framer-motion`, `@radix-ui/react-dialog`, `@radix-ui/react-switch`; dev
-`@astrojs/check`, `@testing-library/react`, `jsdom`, `fake-indexeddb`, `@playwright/test`. Fonts are
-self-hosted files, not packages. **Playwright tooling is not already in the repo** — it needs installing.
+`@testing-library/react`, `jsdom`, `fake-indexeddb`, `@playwright/test`. Fonts are self-hosted files, not
+packages. **Playwright tooling is not already in the repo** — it needs installing. `@astrojs/check` is
+**not** added: this project pins TypeScript 7, whose native compiler no longer exposes the API it needs, so
+`.astro` files are checked by `astro build` and all TS/TSX by `tsc --noEmit`.
 
 **Founder amendments recorded 2026-10-27:**
 1. v1 §4 "Obsidian & Emerald" token lock → theme-aware Ledger (§3.1); emerald/gold accents carried.
