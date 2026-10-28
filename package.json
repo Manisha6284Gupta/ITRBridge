@@ -9,6 +9,9 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
+    "prebuild": "npm run copy:types",
+    "copy:types": "node scripts/gen-copy-types.mjs",
+    "pretest": "npm run copy:types",
     "preview": "astro preview",
     "budget": "node scripts/check-budget.mjs",
     "test": "vitest run",
