@@ -1,5 +1,6 @@
 {
   "a11y.theme.toggle": "Switch to {theme} theme",
+  "action.answer": "Answer this",
   "action.back": "Back",
   "action.continue": "Continue",
   "action.seal": "Seal this row",
@@ -16,6 +17,10 @@
   "island.regime.new": "New regime",
   "island.regime.old": "Old regime",
   "island.tax.label": "Tax so far",
+  "ledger.acquired": "Acquired",
+  "ledger.equityProceeds": "Equity sale proceeds",
+  "ledger.grossSalary": "Gross salary",
+  "ledger.transferred": "Transferred",
   "receipt.clean": "Nothing disagreed between your papers.",
   "receipt.conflicts": "What disagreed",
   "receipt.empty.body": "Drop a Form 16, a portal download or a broker file first — or check how to get each one.",

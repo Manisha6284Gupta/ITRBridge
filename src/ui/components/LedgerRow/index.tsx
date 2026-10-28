@@ -14,6 +14,17 @@ export function LedgerRow({ row }: LedgerRowProps) {
       <p className="ledger-row__value">
         {row.paise !== undefined ? formatRupees(row.paise) : (row.text ?? '')}
       </p>
+      {row.dates === undefined ? null : (
+        <p className="ledger-row__dates">
+          <span className="ledger-row__date">
+            {copy('ledger.acquired')} <time dateTime={row.dates.acquired}>{row.dates.acquired}</time>
+          </span>
+          <span className="ledger-row__date">
+            {copy('ledger.transferred')}{' '}
+            <time dateTime={row.dates.transferred}>{row.dates.transferred}</time>
+          </span>
+        </p>
+      )}
       {row.source === undefined ? null : (
         <span className="ledger-row__source">{sourceTagLabel(row.source)}</span>
       )}

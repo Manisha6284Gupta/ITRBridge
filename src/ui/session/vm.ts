@@ -44,6 +44,8 @@ export interface ReviewRow {
   text?: string;
   source?: string;
   state: 'sealed' | 'unsealed' | 'ask';
+  /** A row whose meaning is a pair of dates (112A): both are shown, never one. */
+  dates?: { acquired: string; transferred: string };
 }
 
 export interface ReviewLedgerVM {

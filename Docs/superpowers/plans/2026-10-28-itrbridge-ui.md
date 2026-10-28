@@ -316,6 +316,12 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 
 - [ ] **Step 1: Failing test** — chapters render only for heads present in the VM fixture (heads come from the manifest, never hardcoded per form); sealing a row persists to the store; an `ask` row's fix path emits an edit event carrying the row id; a 112A row shows both dates.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): review ledger chapters, four-form composed`.
+- **Head order comes from the form manifest, read through `src/ui/session/heads.ts`** (`registerPlugins(ALL_PLUGINS).manifestFor(form)`). No per-form head list exists in the UI, so adding a form cannot silently change which chapters render. `orderChapters(form, chapters)` also drops chapters with no rows (an empty chapter is not a chapter) and drops a head the form does not compose — a stray chapter cannot invent a schedule.
+- **Row 112A carries a date pair.** `ReviewRow` gained `dates?: { acquired, transferred }` in `src/ui/session/vm.ts` and `LedgerRow` renders both as `<time datetime>` elements with `ledger.acquired` / `ledger.transferred` labels; one date alone would be unreviewable because the holding period decides the rate.
+- **Sealing writes to the store** (`sealedRows`, deduped) and the row reads back through `applySeals`, so a seal survives leaving and returning to the scene. The sealed row's `SealButton` disables itself (Task 12), and an `ask` row renders **`Answer this` instead of a seal button** — `applySeals` keeps it `ask` even when the store already lists its id, which the test pins.
+- **An `ask` row's fix path is `onEdit(rowId)`**, a callback the runner owns; the scene never decides where a fix is entered.
+- Row labels resolve through the copy deck (`ledger.grossSalary`, `ledger.equityProceeds`); a test asserts the raw key never reaches the DOM. Deck at 42 keys.
+- `review` is off `pending`. The chapters themselves are a **VM prop** here — the mapper from a compiled return to chapters is Task 21's job, and a scene test proves the rendering contract without pretending that mapping exists yet.
 
 ### Task 17: Scene — questions (gaps + the full manual path)
 

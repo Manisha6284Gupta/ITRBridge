@@ -122,6 +122,18 @@ describe('LedgerRow', () => {
     expect(container.textContent).toContain('Form 16');
   });
 
+  it('shows both dates on a row that is a pair of dates', () => {
+    const { container } = render(
+      <LedgerRow
+        row={{ ...row('sealed'), dates: { acquired: '2023-05-01', transferred: '2025-11-20' } }}
+      />,
+    );
+
+    expect([...container.querySelectorAll('time')].map((node) => node.getAttribute('datetime'))).toEqual(
+      ['2023-05-01', '2025-11-20'],
+    );
+  });
+
   it('renders free text instead of an amount when the row has no paise', () => {
     const textRow: ReviewRow = {
       id: 'address',
