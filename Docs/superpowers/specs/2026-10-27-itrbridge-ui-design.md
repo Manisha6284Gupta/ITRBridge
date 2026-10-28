@@ -56,7 +56,9 @@ editorial design. Distinctive — no fintech occupies this register.
 | Seal emerald (accent) | `#0F5132` (deep, desaturated) | same + lighter text tint |
 | Gold (stamps, validation) | `#B08D57` | same |
 
-- **Default = `prefers-color-scheme`; toggle on every screen; choice remembered in IndexedDB.**
+- **Default = `prefers-color-scheme`; toggle on every screen; choice remembered in `localStorage`
+  (`itrbridge.theme`).** A pre-paint read must be synchronous, which IndexedDB cannot be — a display
+  preference is the one thing that may use `localStorage`; it never leaves the browser.
 - Emerald is used with discipline (seals, progress, key figures). Gold marks stamps and validation states.
 
 ### 3.2 Typography
@@ -259,6 +261,7 @@ packages. **Playwright tooling is not already in the repo** — it needs install
 9. §7/§9: L3 is not a user-facing verdict while D46 is open; the badge is enforced by a request test.
 10. §10: the landing budget is defined as brotli-compressed transferred bytes for `/`.
 11. §11/§12: Playwright is a new dependency needing an install step; the PDF-drop leg is founder-gated.
+12. §3.1: the theme choice lives in `localStorage`, not IndexedDB (pre-paint reads must be synchronous).
 
 ## 13. Explicit non-goals
 

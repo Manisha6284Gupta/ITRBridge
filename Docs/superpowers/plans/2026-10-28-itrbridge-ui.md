@@ -100,7 +100,8 @@ created before Task 0 lands.
 ### Task 2: Ledger theme tokens + self-hosted fonts
 
 **Files:**
-- Create: `src/ui/theme/ledger.css`, `src/ui/theme/theme.ts` (`resolveTheme(stored?: 'light'|'dark'|null): 'light'|'dark'`), `src/ui/theme/bootstrap.ts` (the pre-paint `data-theme` setter), `public/fonts/*` + `public/fonts/README.md`
+- Create: `src/ui/theme/ledger.css`, `src/ui/theme/theme.ts` (`resolveTheme(stored: string|null, prefersDark: boolean): 'light'|'dark'` + `applyTheme`/`readStoredTheme`/`storeTheme`), `src/ui/theme/bootstrap.ts` (the pre-paint `data-theme` setter), `public/fonts/*` + `public/fonts/README.md`
+- **Theme persistence is `localStorage` (`itrbridge.theme`), not IndexedDB** — a pre-paint read cannot be async, and the spec's "remembered in IndexedDB" (§3.1) would flash the wrong theme on every load. Amended in spec §3.1; it is a display preference, never financial data, and never leaves the browser.
 - Test: `test/ui/theme/theme.test.ts` (`// @vitest-environment jsdom`)
 
 - [ ] **Step 1: Failing test** — `resolveTheme(null)` follows a mocked `matchMedia`; `resolveTheme('dark')` returns `'dark'` regardless; every `url(/fonts/...)` in `ledger.css` exists under `public/fonts/`; **and a size assertion**: each woff2 ≤ its recorded cap in `public/fonts/README.md` (subset the fonts to the used weights/axes — the raw variable faces plus React/Framer cannot fit 400 KB).
@@ -156,7 +157,7 @@ created before Task 0 lands.
 **Interfaces:**
 - Produces: `SessionState`, `useSession()`, `loadSession`, `saveSession`, `clearSession`, `exportSession`, `deleteAllMyData`.
 
-- [ ] **Step 1: Failing test** — `SessionState = { door: 'papers'|'empty'|null; theme: 'light'|'dark'|null; chosenRegime: 'old'|'new'|null; sealedRows: string[]; answers: Record<string, unknown>; fragments: Fragments | null; result: PipelineResult | null; idb: 'ok'|'memory'; warnings: string[] }` — **`chosenRegime` and `fragments` are new in v2**: v1 had no way to render the user's chosen side, and nothing to recompile from after a reload. Tests: save→load roundtrip; `clearSession` empties; `exportSession` returns parseable JSON; with `indexedDB` undefined → memory + warning; **with `put` throwing `QuotaExceededError`** → memory + warning (the compiled result is multi-MB, so this is a real path, not a theoretical one); `deleteAllMyData()` clears the in-memory store, the memory map and IndexedDB together.
+- [ ] **Step 1: Failing test** — `SessionState = { door: 'papers'|'empty'|null; chosenRegime: 'old'|'new'|null; sealedRows: string[]; answers: Record<string, unknown>; fragments: Fragments | null; result: PipelineResult | null; idb: 'ok'|'memory'; warnings: string[] }` — **`chosenRegime` and `fragments` are new in v2**: v1 had no way to render the user's chosen side, and nothing to recompile from after a reload. `theme` is **not** in `SessionState` (it lives in `localStorage` for the pre-paint read, Task 2). Tests: save→load roundtrip; `clearSession` empties; `exportSession` returns parseable JSON; with `indexedDB` undefined → memory + warning; **with `put` throwing `QuotaExceededError`** → memory + warning (the compiled result is multi-MB, so this is a real path, not a theoretical one); `deleteAllMyData()` clears the in-memory store, the memory map and IndexedDB together.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): session store + IndexedDB with loud memory fallback`.
 
 ### Task 8: Filing runner (worker + inline fallback, latest-wins)
