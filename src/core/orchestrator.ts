@@ -18,12 +18,19 @@ import { ageFromDob } from './age';
 import { mapForm16Set, type Form16Income } from './form16Income';
 import { aggregateForm16 } from './form16Set';
 import { applySummaries } from './summaries';
+import { readTotals, type FormTotals } from './readTotals';
+import { explainSide } from './explain';
 import { sanitizeForUtility } from './asciiSanitizer';
 import { validateSchemaL1 } from './validateSchemaL1';
 import { runL2 } from './L2';
 import { validateTemplateL3 } from './validateTemplateL3';
 import { registerPlugins } from './registry';
-import { reconcileSources, type SourceAlert, type SourceValue } from './sourceReconciliation';
+import {
+  reconcileSources,
+  type SourceAlert,
+  type SourceName,
+  type SourceValue,
+} from './sourceReconciliation';
 import { buildSkeleton } from './skeleton';
 import { mapPrefill } from '../modules/parsers/prefill';
 import { parseForm16 } from '../modules/parsers/form16';
@@ -47,6 +54,7 @@ import type {
   BrokerRow,
   CGRow,
   DeductionsFrag,
+  ExplanationRef,
   Form16Summary,
   Fragments,
   HousePropertyFrag,
@@ -111,6 +119,10 @@ export interface RegimeSide {
   totals: TaxResult;
   runs: { L1: LayerResult; L2: LayerResult; L3: LayerResult };
   warnings: string[];
+  /** The six headline figures with their semantic inputs (Task 10). */
+  explain?: ExplanationRef[];
+  /** The return's own paid/refund totals, read back from the written form. */
+  paid?: FormTotals;
 }
 
 export interface PipelineResult {
@@ -124,6 +136,11 @@ export interface PipelineResult {
 export interface PipelineInputs {
   /** One confirmed certificate, a list, or one/more raw Form 16 PDFs. */
   form16?: ArrayBuffer | Form16Summary[];
+  /**
+   * A certificate the user transcribed by hand (no PDF). Reconciles as `manual`,
+   * never as `form16`, so D12 cannot report user-entered pay as certificate data.
+   */
+  manualCertificate?: Form16Summary;
   broker?: WorkBook;
   /** Already-parsed broker rows (manual capital-gains rows use the same shape). */
   brokerRows?: BrokerRow[];
@@ -441,6 +458,16 @@ export async function compilePipeline(
       : Array.isArray(inputs.form16)
         ? inputs.form16
         : [await parseForm16(inputs.form16)];
+    if (summaries.length > 0 && inputs.manualCertificate) {
+      throw new PipelineError('manual_review_needed', [
+        'Supply either a Form 16 PDF or the transcribed certificate, not both — two certificates would double-count the salary.',
+      ]);
+    }
+    if (inputs.manualCertificate) summaries.push(inputs.manualCertificate);
+    // A transcribed certificate is the user's own data: D12 must label it `manual`.
+    const certificateSource: SourceName = summaries.length > 0 && !inputs.manualCertificate
+      ? 'form16'
+      : 'manual';
     if (summaries.length > 0 && summaries.some((summary) => summary.fy !== FILING_FY)) {
       throw new PipelineError('manual_review_needed', [
         `Form 16 belongs to ${summaries.map((summary) => summary.fy).join(', ')}; this return is ${FILING_FY}.`,
@@ -473,7 +500,7 @@ export async function compilePipeline(
     flattenIdentity(prefill.fragments.identity, 'prefill', values);
     flattenIdentity(inputs.manualIdentity, 'manual', values);
     flattenIncome(prefill.mapped, 'prefill', values, true);
-    flattenIncome(bridge?.income, 'form16', values, false);
+    flattenIncome(bridge?.income, certificateSource, values, false);
     // When loss rows are supplied they own the totals; a scalar alongside them
     // is a duplicate source, not a second opinion.
     const manualForSources = inputs.loss
@@ -485,8 +512,8 @@ export async function compilePipeline(
       values.push({ path: `specialPlus.${key}`, source: 'broker', value: amount });
     }
     if (bridge) {
-      values.push({ path: 'reported.houseProperty', source: 'form16', value: bridge.reported.houseProperty ?? 0 });
-      values.push({ path: 'reported.otherSources', source: 'form16', value: bridge.reported.otherSources ?? 0 });
+      values.push({ path: 'reported.houseProperty', source: certificateSource, value: bridge.reported.houseProperty ?? 0 });
+      values.push({ path: 'reported.otherSources', source: certificateSource, value: bridge.reported.otherSources ?? 0 });
       if (inputs.manual?.houseProperty !== undefined) {
         values.push({ path: 'reported.houseProperty', source: 'manual', value: inputs.manual.houseProperty });
       }
@@ -505,7 +532,7 @@ export async function compilePipeline(
       current.total += row.amount;
       creditTotals.set(key, current);
     }
-    if (form16Set) values.push({ path: 'tds.salary', source: 'form16', value: form16Set.tds });
+    if (form16Set) values.push({ path: 'tds.salary', source: certificateSource, value: form16Set.tds });
     for (const entry of creditTotals.values()) {
       values.push({ path: entry.path, source: entry.source, value: entry.total });
     }
@@ -823,6 +850,15 @@ export async function compilePipeline(
       const l2 = runL2(form, compiled, registry.pluginsFor(form));
       const l3 = validateTemplateL3(compiled, TEMPLATES[form]);
 
+      // Read the totals back from the written form, not from `root`: applySummaries
+      // returns the completed tree, and recomputing here would drift from the file.
+      const paid = readTotals(form, summarized);
+      const explain = explainSide({
+        tax: finalOutcome[regime],
+        paid,
+        tdsSource: form16Set ? certificateSource : 'manual',
+      });
+
       return {
         regime,
         form,
@@ -835,6 +871,8 @@ export async function compilePipeline(
           L3: layerOfL3(l3.errors),
         },
         warnings,
+        explain,
+        paid,
       };
     };
 

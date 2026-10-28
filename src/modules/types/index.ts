@@ -118,6 +118,23 @@ export interface TaxResult {
   warnings: string[];
 }
 
+/** Where a figure came from; never prose (the engine stays language-dumb). */
+export type ExplainSource = 'engine' | 'form16' | 'prefill' | 'manual' | 'broker' | 'summary';
+
+export interface ExplainInput {
+  /** Semantic key, e.g. `tds` or `taxableTotal` — the UI maps it to copy. */
+  key: string;
+  valuePaise: number;
+  source: ExplainSource;
+}
+
+/** Why a displayed figure is what it is. `flags` carries machine identifiers only. */
+export interface ExplanationRef {
+  ruleId: string;
+  inputs: ExplainInput[];
+  flags?: string[];
+}
+
 export interface LossSetOffSummary {
   /** Raw paise total (pre-row-rounding). */
   total: number;
