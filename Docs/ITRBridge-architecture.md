@@ -112,13 +112,22 @@ src/
 │   ├── itr2.manifest.ts     # itr1 + [lossoffset] (plugin set, different def names)
 │   ├── itr3.manifest.ts     # itr2 + [businessPresumptive, businessBooks]
 │   └── itr4.manifest.ts     # base + [businessPresumptive] (no lossoffset: B/F loss ⇒ not ITR-4)
+├── pages/                   # UI phase — Astro routes only, thin shells, zero logic (UI spec §6)
+├── ui/                      # UI phase — scenes/ components/ motion/ session/ theme/; imports core only via session/
 └── core/                    # orchestrator, skeleton walker, plugin registry, summaries pass,
                              #   L1/L2/L3 runners, core reconciliation rules, sanitizer
 data/cbdt/                   # schemas + MANIFEST(url+sha256) + templates/ (L3)
+data/ui/                     # UI phase — copy/story/guides/why, pure data, .en.json (UI spec §6)
 data/profiles/, data/prefill-map.json, data/loss-fields.json, data/tds-sections.json, data/validation-patterns.json
 test/                        # mirrors src/ 1:1 (test/<area>/<name>.test.ts) + golden/ + fixtures/
 scripts/                     # build-golden.mjs, oracle_run.py, build-profiles.mjs, gen-manifest.mjs
 ```
+
+> **UI phase (founder-approved 2026-10-28):** file placement, art direction ("The Ledger"), the motion
+> charter ("Living Ledger"), and the scene/data contracts for `src/pages/` + `src/ui/` + `data/ui/` are
+> specified in **`Docs/superpowers/specs/2026-10-27-itrbridge-ui-design.md`** — the law for the UI layer.
+> All four forms' income heads get ledger chapters; the UI composes them from the selected form's story
+> manifest (data), never hardcoding a form.
 
 ## 4. Plugin contract + the two removal-safety invariants
 

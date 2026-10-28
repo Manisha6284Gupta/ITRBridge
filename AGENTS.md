@@ -79,10 +79,14 @@ and unpushed; at the time of writing `HEAD` is `1c3e380` and `npx vitest run` is
   real masked samples. Never hand-build the key-trees.
 - **Product decisions:** D17 keeps the v1 refusal (no government source supports actual business profit);
   supporting it needs a new plan. D4/D5 remain roadmap until a second assessment year exists.
-- **Next phase:** UI is next in the blueprint build order (Engine → Parsers → Compiler → UI → payments), but
-  architecture §3 does not yet define a UI folder or boundary. Do not scaffold Astro before a UI architecture
-  amendment + plan are approved. UI imports `core` only; no auth, no server, no portal credentials, no compiled
-  JSON on a server. The pilot gate stays closed until D46 and the D1 citation are resolved.
+- **Next phase:** UI is next in the blueprint build order (Engine → Parsers → Compiler → UI → payments). The
+  UI architecture amendment is **APPROVED (2026-10-28)**: `Docs/superpowers/specs/2026-10-27-itrbridge-ui-design.md`
+  ("The Ledger" art direction, "Living Ledger" motion charter, scene-runner + data manifest; linked from
+  architecture §3). The implementation plan `Docs/superpowers/plans/2026-10-28-itrbridge-ui.md` was rewritten
+  (v2) after an independent review found 11 blockers — **it is not approved yet; do not scaffold Astro until
+  the founder approves it.** UI imports `core` only (via `src/ui/session/`); no auth, no server, no portal
+  credentials, no compiled JSON on a server. The pilot gate stays closed until D46 and the D1 citation are
+  resolved, and no screen may present a final payable/refund figure while D1 is PARTIAL.
 - **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new
   `PipelineInputs.revisedReturn` drives 234-I and `ReturnFileSec=17`; `RATE_80G_BP` is the single 80G rate table;
   `HraFrag.commission` is included in the worksheet base with the Rule 2A warning.

@@ -1,0 +1,377 @@
+# ITRBridge UI Implementation Plan (The Ledger) — v2 (independent review applied)
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+>
+> **v2 note:** v1 of this plan was reviewed by an independent reviewer that found 11 blockers, 19 major and 16
+> minor defects (wrong-money risk, silently-skipped tests, a folder-law violation, missing carriers, and a
+> false money expectation). Every finding is applied here; **Appendix A maps each one to its fix.** Do not
+> execute v1.
+
+**Goal:** Build the approved UI phase — the cinematic landing trailer plus the four-form story-spine app — on the approved Ledger architecture, without changing pipeline behaviour.
+
+**Architecture:** Astro 5 static site with thin `src/pages/` routes and React island roots (`_runner` for the app, `_landing` for the trailer). All pipeline access goes through one bridge in `src/ui/session/` (worker-based `compilePipeline` call + view-model mappers + IndexedDB session). All copy, story order, guides and why-prose are pure data in `data/ui/`; the story manifest composes scenes per selected form. Scene folders under `src/ui/scenes/` are removable by folder-delete + one manifest line, mirroring the core's plugin-removal law.
+
+**Tech Stack:** Astro 5 · React 18 · Tailwind CSS 4 (`@tailwindcss/vite`) · Framer Motion · Radix (dialog, switch) · Vitest + jsdom + Testing Library · fake-indexeddb · Playwright (smoke). Fonts: self-hosted woff2 (Fraunces, Space Grotesk, JetBrains Mono) in `public/fonts/`.
+
+**Spec:** `Docs/superpowers/specs/2026-10-27-itrbridge-ui-design.md` (founder-approved; linked from `Docs/ITRBridge-architecture.md` §3). This checkout uses `Docs/` (capital D). v2 also amends the spec in three places (folder list gains `theme/`; §8's explanation contract becomes key-based; §11's "Playwright tooling already in repo" is false and is corrected) — see Task 0.
+
+## Precondition (Task 0): the UI law must be committed before any UI code
+
+The UI amendment (AGENTS.md + architecture §3 + the spec) exists only as **uncommitted working-tree edits**, and
+the spec's folder list does not yet include `src/ui/theme/`. Task 0 commits the law set. No Astro file may be
+created before Task 0 lands.
+
+## Global Constraints
+
+- Money crosses the component boundary as **integer paise only**; `MoneyFig`/`formatRupees` are the only formatters. Display is whole rupees with Indian grouping; rounding is **halves away from zero** (same as core `toRupees`). `formatRupees(99_999_999_900)` → `₹99,99,99,999`; `formatRupees(99_999_999_999)` → `₹1,00,00,00,000`.
+- **The float gate is scoped to money code only** — `src/ui/components/MoneyFig/**` and `src/ui/session/vm.ts`. Motion durations/easings (`0.18`, `[0.22, 1, 0.36, 1]`) are not money and are exempt; generated files are exempt.
+- **Copy never lives in code.** Components consume copy keys; a missing key is a compile error (generated type). The literal gate applies to `src/ui/{scenes,components}/**` source files and excludes the generated `src/ui/session/copy.types.ts` and key identifiers.
+- **`core` is imported only inside `src/ui/session/`.** Scenes/components receive typed view-models (VMs) only — never fragments, engine types, or schemas. The plugin composition comes from the canonical `src/forms/plugins.ts` export, never from a copy of the e2e array.
+- Story order is data (`data/ui/story.en.json`); scene removal = delete folder + one manifest line; a build test enforces manifest ↔ folder integrity both ways.
+- Theme tokens are exactly spec §3.1 (bone `#F7F5F0` / warm ink `#16140F` / secondary `#57534A` / hairline `#DDD8CC` / card `#FFFEFA` / seal `#0F5132` / gold `#B08D57`; dark: canvas `#12100C`, card `#1A1712`, secondary `#A8A396`, hairline `#2A2721`). Default follows `prefers-color-scheme`; toggle persisted in IndexedDB.
+- Motion law: transform/opacity only · `prefers-reduced-motion` kills all ambient and makes swaps instant · landing page **brotli-compressed transferred bytes for `/` (HTML+CSS+JS+fonts) < 400 KB** · no video files.
+- Anti-slop law (spec §3.3): no purple-blue gradients, no neon-glow spam, no 3D blobs, no glassmorphism stacking, no stock illustration, no chatbot bubbles.
+- Fonts are self-hosted woff2; **zero network calls at runtime** (no CDN, no analytics, no beacons) — enforced by a Playwright test asserting no cross-origin request, not by a badge.
+- Folder law: UI code only in `src/pages/`, `src/ui/{scenes,components,motion,session,theme}`; data only in `data/ui/`; tests mirror `test/ui/<area>/<name>.test.ts(x)` 1:1. `src/modules|sections|forms|core` change only where a task names the exact file and change.
+- **Named new dependencies (nothing else):** runtime `astro@^5`, `@astrojs/react`, `react`, `react-dom`, `@types/react`, `@types/react-dom`, `tailwindcss@^4`, `@tailwindcss/vite`, `framer-motion`, `@radix-ui/react-dialog`, `@radix-ui/react-switch`; dev `@astrojs/check`, `@testing-library/react`, `jsdom`, `fake-indexeddb`, `@playwright/test`.
+- **Every commit lands green:** `npm run copy:types && npx vitest run && npx tsc --noEmit && npx astro check && npx astro build` (from Task 4; Tasks 1–3 omit `copy:types` and `astro check` until those pieces exist).
+- **No existing test case is changed or weakened.** New cases may be added to mirrored files, and new mirrored files are created for new modules. The 795 existing cases keep passing untouched.
+- **The UI never claims utility conformance.** L3 runs against the AY-2024 fallback maps (D46), so L3 is **not** rendered as a pass/fail validation row; the download chapter shows L1/L2 verdicts plus one fixed copy line naming the pending AY-2026 template check.
+- **No final payable/refund figure is shown as final.** D1 is PARTIAL (the 234-I rule has no Act/CBDT citation), so the island figure is an **estimate** carrying the `fee234i_unaudited` flag and an explicit "verify before filing" line. A test pins that state.
+- **No silent degradation.** Every fallback is loud: in-memory session (IndexedDB missing/open failed/quota exceeded), inline worker (no `Worker`), reload without persisted fragments, unknown file types, and a file set with no usable input.
+
+## Review Focus
+
+1. **Double-drop / stale run:** a second file set drops while a run is in flight → the stale result must never overwrite the newer session. Pinned in Task 8 (envelope `status: 'stale'`).
+2. **IndexedDB unavailable or full:** the session degrades to memory **with a visible warning row** and never loses data silently. Pinned in Task 7 (open failure + quota-exceeded write failure).
+3. **Pipeline hard-fail (`manual_review_needed`)** mid-journey: the `manualReview` scene renders the reasons + partial-data export, never a half-JSON or a dead end. Pinned in Task 20.
+4. **A taxpayer with no Form 16** (the *empty-handed* door): the manual path must produce a compilable return — a manual certificate carrier, a declaration step (father name/capacity/place), and no L2 failure. Pinned in Tasks 10 and 17.
+5. **A `prefers-reduced-motion` user:** all ambient loops off, transitions instant, and the state is observable in the DOM. Pinned in Task 3 (`data-motion="reduced"`) and Task 23.
+
+---
+
+### Task 0: Commit the UI law set (no code)
+
+**Files:**
+- Modify: `Docs/ITRBridge-architecture.md` (§3 UI folder line gains `theme/`)
+- Modify: `Docs/superpowers/specs/2026-10-27-itrbridge-ui-design.md` (§6 folder list gains `theme/`; §8 explanation contract becomes key-based; §11 Playwright dependency corrected; §5 "data-driven gaps" wording corrected)
+- Modify: `AGENTS.md` (status line: implementation plan is under revision after the independent review)
+
+- [ ] **Step 1: Amend the spec** — three precise edits, recorded in spec §12 "recorded amendments":
+  - §6: `src/ui/{scenes,components,motion,session,theme}`.
+  - §8: `ExplanationRef` carries **semantic keys**, not display strings — `{ ruleId, inputs: { key, valuePaise, source }[], flags?: string[] }` — so core owns no prose and the UI maps keys to copy.
+  - §11/§12: Playwright is **not** already in the repo — `@playwright/test` is a new dev dependency and needs `npx playwright install`.
+  - §5: heads and forms are data-driven; the **question set is fixed data in `data/ui/`** (the pipeline exposes warnings, not a structured gap list) — drop the "never requires code changes" claim.
+- [ ] **Step 2: Amend architecture §3** — the `ui/` line reads `scenes/ components/ motion/ session/ theme/`.
+- [ ] **Step 3: Record the scene-root exception** — `_runner.tsx`, `_landing.tsx`, `_manifest.ts`, `_contract.ts` live at the `src/ui/scenes/` root and are not scenes; the manifest integrity test ignores `_`-prefixed entries.
+- [ ] **Step 4: Commit** — `docs(ui): commit the UI law set (architecture §3 + spec amendments)`.
+
+### Task 1: Scaffold + toolchain roots
+
+**Files:**
+- Modify: `package.json` (named deps; scripts `dev`, `build`, `check`)
+- Modify: `vitest.config.ts` (**include `.tsx`; exclude `test/e2e-ui/**`**)
+- Modify: `tsconfig.json` (explicit override block — see below)
+- Create: `astro.config.mjs`, `src/pages/index.astro` (**static copy only — no island import**), `src/ui/{scenes,components,motion,session,theme}/.gitkeep`, `data/ui/.gitkeep`
+- Test: `test/ui/scaffold.test.ts`
+
+**Interfaces:**
+- Produces: the folder roots every later task lands in; `npx astro build` green; the test collector actually collects `.tsx`.
+
+- [ ] **Step 1: Write the failing test** — `test/ui/scaffold.test.ts`: the six folder roots exist; **and a config assertion** that `vitest.config.ts`'s `include` matches `.tsx` and that `exclude` contains `test/e2e-ui/**` (this is the pin for the v1 blocker where every `.tsx` test was silently skipped and the Playwright `.spec.ts` was collected by Vitest).
+- [ ] **Step 2: Run to verify it fails** — `npx vitest run test/ui/scaffold.test.ts` → FAIL.
+- [ ] **Step 3: Install + configure**
+  - `vitest.config.ts`: `include: ['test/**/*.{test,spec}.{ts,tsx}']`, `exclude: ['test/e2e-ui/**', 'node_modules/**', 'dist/**']`.
+  - `tsconfig.json` — do **not** blindly extend `astro/tsconfigs/strict`; keep this block explicit so the 795 core tests still typecheck:
+    ```jsonc
+    { "extends": "astro/tsconfigs/strict",
+      "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "react",
+        "lib": ["ES2022","DOM","DOM.Iterable"], "resolveJsonModule": true, "strict": true,
+        "moduleResolution": "bundler", "module": "ESNext", "target": "ES2022", "noEmit": true },
+      "include": ["src", "test", "vitest.config.ts"] }
+    ```
+    `scripts/` stays out of `include` (Astro's base sets `allowJs: true`, which would drag `scripts/*.mjs` into the program). The four schema JSON imports in `src/core/orchestrator.ts` need `resolveJsonModule` — keep it.
+  - `astro.config.mjs` with `react()` and `@tailwindcss/vite`; `index.astro` renders **static copy only** (the `<LandingRoot client:load />` island arrives in Task 22; Astro resolves island imports at build time, so referencing it in Task 1 breaks the gate).
+- [ ] **Step 4: Verify** — `npx vitest run && npx tsc --noEmit && npx astro build` green, and the existing 795 cases are untouched and passing.
+- [ ] **Step 5: Commit** — `chore(ui): Astro 5 scaffold, test collector covers tsx, explicit tsconfig`.
+
+### Task 2: Ledger theme tokens + self-hosted fonts
+
+**Files:**
+- Create: `src/ui/theme/ledger.css`, `src/ui/theme/theme.ts` (`resolveTheme(stored?: 'light'|'dark'|null): 'light'|'dark'`), `src/ui/theme/bootstrap.ts` (the pre-paint `data-theme` setter), `public/fonts/*` + `public/fonts/README.md`
+- Test: `test/ui/theme/theme.test.ts` (`// @vitest-environment jsdom`)
+
+- [ ] **Step 1: Failing test** — `resolveTheme(null)` follows a mocked `matchMedia`; `resolveTheme('dark')` returns `'dark'` regardless; every `url(/fonts/...)` in `ledger.css` exists under `public/fonts/`; **and a size assertion**: each woff2 ≤ its recorded cap in `public/fonts/README.md` (subset the fonts to the used weights/axes — the raw variable faces plus React/Framer cannot fit 400 KB).
+- [ ] **Step 2: Run → FAIL** (css/fonts absent).
+- [ ] **Step 3: Implement** — tokens with the exact hex values from Global Constraints, subsetted fonts, `theme.ts`, `bootstrap.ts`.
+- [ ] **Step 4: Budget check at this task too** — `scripts/check-budget.mjs` (Task 23 creates it; Task 2 needs it earlier) measures **brotli-compressed** transferred bytes for `/`; record the number in `public/fonts/README.md`.
+- [ ] **Step 5: Gate + Commit** — `feat(ui): Ledger theme tokens + subsetted self-hosted fonts`.
+
+### Task 3: Motion library (Living Ledger charter)
+
+**Files:**
+- Create: `src/ui/motion/tokens.ts`, `src/ui/motion/variants.ts` (incl. `instantVariants`), `src/ui/motion/reduced.ts` (`useMotionPrefs()`)
+- Test: `test/ui/motion/motion.test.ts` (`// @vitest-environment jsdom`)
+
+- [ ] **Step 1: Failing test** — pin token values exactly; `instantVariants` zeroes durations and drops `repeat: Infinity`; with `matchMedia('(prefers-reduced-motion: reduce)')` true, `useMotionPrefs` returns `ambient: false` **and sets `document.documentElement.dataset.motion = 'reduced'`** (the DOM signal the Playwright test asserts — Framer drives ambient loops with JS/WAAPI, so a CSS `animation-play-state` assertion would be vacuous).
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): motion tokens, variants, reduced-motion prefs`.
+
+### Task 4: Copy data layer (keys are compile-checked)
+
+**Files:**
+- Create: `data/ui/copy.en.json`, `scripts/gen-copy-types.mjs`, `src/ui/session/copy.types.ts` (generated), `src/ui/session/copy.ts` (`resolveCopy`, `useCopy`)
+- Modify: `package.json` (`"copy:types"`, plus `"pretest"`/`"prebuild"` hooks so the generated types are always fresh — v1 left the generator out of the gate, so a clean checkout failed `tsc`)
+- Test: `test/ui/copy/gate.test.ts`
+
+- [ ] **Step 1: Failing test** — (a) every `copy('…')`/`useCopy('…')` literal key found in `src/ui/` exists in `copy.en.json`; (b) no bare user-facing text nodes in `src/ui/{scenes,components}/**` JSX (allowlist: punctuation, `{` expressions); (c) `resolveCopy` throws on an unknown key and interpolates `{name}`; (d) **the generated `copy.types.ts` matches `copy.en.json`** (staleness pin). Gates (a)/(b) are vacuous until JSX exists — the test asserts they are **inactive** while no scene/component source exists, and Task 12 turns them on.
+- [ ] **Step 2: Run → FAIL** (copy layer absent) · **Step 3: Implement + `npm run copy:types`** · **Step 4: Gate + Commit** — `feat(ui): copy data layer with compile-checked keys`.
+
+### Task 5: Story manifest + scene contract
+
+**Files:**
+- Create: `data/ui/story.en.json`, `src/ui/scenes/_contract.ts` (`SceneId`, `SceneProps<VM>`, `StoryScene`), `src/ui/scenes/_manifest.ts` (`loadStory()`)
+- Test: `test/ui/scenes/manifest.test.ts`
+
+- [ ] **Step 1: Failing test** — integrity both ways: every manifest `id` has `src/ui/scenes/<id>/index.tsx` **or** is on the explicit `pending` allowlist (a named, shrinking set — not a blanket escape hatch), and every non-underscore scene folder appears in the manifest; doors ⊆ `papers|empty`; `forms` ⊆ the four `FormKey`s; ids ⊆ `SceneId`.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): story manifest + scene contract`.
+
+### Task 6: MoneyFig + formatRupees (paise-only boundary)
+
+**Files:**
+- Create: `src/ui/components/MoneyFig/format.ts`, `src/ui/components/MoneyFig/index.tsx`
+- Test: `test/ui/components/MoneyFig/format.test.ts`
+
+- [ ] **Step 1: Failing test** — `formatRupees(123456700)` → `₹12,34,567`; `formatRupees(-5000)` → `−₹50`; `formatRupees(0)` → `₹0`; `formatRupees(1.5)` throws; `formatRupees(99_999_999_900)` → `₹99,99,99,999`; `formatRupees(99_999_999_999)` → `₹1,00,00,00,000` (v1 pinned the wrong figure — 99,999,999,999 paise is ₹99,99,99,999.**99**, which rounds away to ₹1,00,00,00,000). Plus a MoneyFig test: a mid-roll spring value (a float) renders without throwing.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** — `MoneyFig` renders through `useTransform(v => formatRupees(Math.round(v)))`; the spring never hands a float to the formatter.
+- [ ] **Step 4: Gate + Commit** — `feat(ui): MoneyFig paise-only formatter + rolling figure`.
+
+### Task 7: Session store + IndexedDB (degrades loudly)
+
+**Files:**
+- Create: `src/ui/session/store.ts`, `src/ui/session/db.ts`
+- Test: `test/ui/session/db.test.ts`
+
+**Interfaces:**
+- Produces: `SessionState`, `useSession()`, `loadSession`, `saveSession`, `clearSession`, `exportSession`, `deleteAllMyData`.
+
+- [ ] **Step 1: Failing test** — `SessionState = { door: 'papers'|'empty'|null; theme: 'light'|'dark'|null; chosenRegime: 'old'|'new'|null; sealedRows: string[]; answers: Record<string, unknown>; fragments: Fragments | null; result: PipelineResult | null; idb: 'ok'|'memory'; warnings: string[] }` — **`chosenRegime` and `fragments` are new in v2**: v1 had no way to render the user's chosen side, and nothing to recompile from after a reload. Tests: save→load roundtrip; `clearSession` empties; `exportSession` returns parseable JSON; with `indexedDB` undefined → memory + warning; **with `put` throwing `QuotaExceededError`** → memory + warning (the compiled result is multi-MB, so this is a real path, not a theoretical one); `deleteAllMyData()` clears the in-memory store, the memory map and IndexedDB together.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): session store + IndexedDB with loud memory fallback`.
+
+### Task 8: Filing runner (worker + inline fallback, latest-wins)
+
+**Files:**
+- Create: `src/ui/session/pipeline.worker.ts`, `src/ui/session/runFiling.ts`
+- Modify: `src/modules/parsers/form16.ts` (worker-context pdf.js guard — see below)
+- Modify: `src/core/orchestrator.ts` (no change expected; confirm `PipelineInputs` is the only input surface)
+- Test: `test/ui/session/runFiling.test.ts`, `test/modules/parsers/form16.test.ts` (new case)
+
+- [ ] **Step 1: Failing tests**
+  - runner: two concurrent calls, the first resolving after the second → the first envelope is `status: 'stale'` and never reaches the store; a file set with **no usable input** (only a `.txt`) refuses loudly instead of compiling a zero return; a missing `Worker` pushes a visible warning row; a PDF + JSON + unknown `.txt` produces one Form 16 slot, a prefill object, and a warning naming `.txt`; two workbooks → the first wins with a warning naming the second.
+  - pdf.js guard: with `WorkerGlobalScope` defined (mocked) and `workerSrc` unset, `parseForm16` sets `GlobalWorkerOptions.workerSrc`; in Node (no `window`, no `WorkerGlobalScope`) it does not.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement**
+  - **Message contract** (v1 could not carry the inputs): `{ seq: number; files: { name: string; bytes: ArrayBuffer }[]; inputs: Partial<PipelineInputs> }` → reply `{ seq, status: 'committed' | 'stale', result?: PipelineResult }` or `{ seq, status: 'error', error: { code: string; reasons: string[] } }`. `manual` in v1 was ambiguous (core's `manual` is `Partial<NormalizedIncome>`, not `manualIdentity`).
+  - **pdf.js in the worker** (v1 blocker): `src/modules/parsers/form16.ts` currently sets `workerSrc` only under `typeof window !== 'undefined'`, which is false inside a dedicated worker — the filing worker could not start pdf.js. Change the guard to `typeof window !== 'undefined' || typeof WorkerGlobalScope !== 'undefined'`; Node behaviour is unchanged. Update the D8 row in `Docs/ITRBridge-deferred.md` in the same commit (the browser check still has to be run by a human).
+  - **Plugin composition**: import the canonical `ALL_PLUGINS` from `src/forms/plugins.ts` (Task 10), never a copy of the e2e array.
+- [ ] **Step 4: Gate + Commit** — `feat(ui): worker filing runner, latest-wins, loud classification`.
+
+### Task 9: View-model mappers (PipelineResult → VMs)
+
+**Files:**
+- Create: `src/ui/session/vm.ts`
+- Test: `test/ui/session/vm.test.ts`
+
+- [ ] **Step 1: Failing test** — **fixtures come from a real compile**, not a hand-built object: `compilePipeline({ …e2e inputs…, today: '2026-07-01' }, ALL_PLUGINS)` (pinned date per AGENTS) → mappers. Assert: `toIslandVM(r, regime)` returns the paise of the **chosen** side; `toRegimeVM(r)` carries both cards + `recommended`; review rows default `unsealed` and flip to `sealed` when the id is in `sealedRows`; `toGuideVM(r, regime)` copies `runs.L1/L2` verbatim and exposes `l3` as the raw `LayerResult` **plus** a `l3Pending: true` marker (never a pass/fail verdict — D46).
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** — every VM type is defined here (v1 named `RegimeCard`, `StoryScene`, `QuestionVM`, `ManualReviewVM`, `GuideVM` without shapes):
+
+```ts
+export interface RegimeCard { regime: 'old'|'new'; taxPaise: number; totalIncomePaise: number; reasonCode: string; }
+export interface QuestionVM { id: string; key: CopyKey; kind: 'text'|'number'|'choice'; prompt: string; required: boolean; }
+export interface GuideVM { fileName: string; l1: LayerResult; l2: LayerResult; l3: LayerResult; l3Pending: true; warnings: string[]; }
+export interface ManualReviewVM { reasons: string[]; steps: string[]; }
+export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: string; labelKey: CopyKey; paise?: number; text?: string; source?: string; state: 'sealed'|'unsealed'|'ask' }[]; }
+```
+
+  `ay` is **display copy** (`chrome.island.ay` in `copy.en.json`), not a field invented on `PipelineResult`. `leftovers` is not a `PipelineResult` field (v1 invented it) — the guide VM uses `warnings`; if per-plugin leftovers must be separated, that is a core change in Task 10.
+- [ ] **Step 4: Gate + Commit** — `feat(ui): PipelineResult → view-model mappers`.
+
+### Task 10: Additive core contract (the one core change)
+
+**Files:**
+- Modify: `src/modules/types/index.ts`, `src/core/orchestrator.ts`, `src/core/summaries.ts` (read-only use), `src/sections/salary/index.ts`
+- Create: `src/core/readTotals.ts`, `src/forms/plugins.ts`, `src/core/manualCertificate.ts`
+- Test: `test/core/readTotals.test.ts`, `test/core/manualCertificate.test.ts`, `test/forms/plugins.test.ts`, `test/core/explain.test.ts`
+
+**Interfaces:**
+- Produces: `ExplanationRef` (key-based), `RegimeSide.explain?`, `RegimeSide.paid?`, `ALL_PLUGINS`, `PipelineInputs.manualCertificate?`.
+
+- [ ] **Step 1: Failing tests**
+  - `readTotals(form, root)` → `{ totalPaid, taxAndInterest, refundOrPayable, tds, tcs, advance, selfAssessment }` in **paise**, read from the **written** form (the single owner of totals — never recomputed in the UI, and never re-derived from `TaxResult`, which has no paid/refund field).
+  - `explain`: the six keys `totalIncome, totalTax, rebate87A, cess, tdsCredit, refundOrPayable`; `inputs[].key` is a semantic key (no prose in core), `inputs[].source` is a typed union (`'engine'|'form16'|'prefill'|'manual'|'broker'|'summary'`), and `flags` carries `'fee234i_unaudited'` while D1 is PARTIAL.
+  - `ALL_PLUGINS` ids match the union of `src/forms/*.manifest.ts` id lists (so the UI never composes plugins itself).
+  - `manualCertificate`: a `PipelineInputs.manualCertificate` (a `Form16Summary` the user transcribed) makes the salary plugin write the salary block and the ScheduleS row **without** a Form 16 PDF, and the reconciliation labels its source `manual` (not `form16`) so D12 does not misreport user-entered pay as certificate data.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** (additive only; no existing type narrows) · **Step 4: Gate + Commit** — `feat(core): additive explanation/paid/canonical-plugin/manual-certificate contracts`.
+
+### Task 11: Why data + WhyReceipt/WhyDrawer
+
+**Files:**
+- Create: `data/ui/why/core.en.json`, `src/ui/components/WhyReceipt/index.tsx`, `src/ui/components/WhyDrawer/index.tsx`
+- Test: `test/ui/components/why.test.tsx` (`// @vitest-environment jsdom`)
+
+- [ ] **Step 1: Failing test** — a 3-input ref renders inline without the escalation link; a 6-input ref renders the link and opens the drawer; an unknown `ruleId` renders the curious-only fallback (never throws); `{value}` slots interpolate; **a ref with `flags: ['fee234i_unaudited']` renders the unaudited-fee line** (the D1 caveat must be visible wherever a figure is shown).
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** — why-data is keyed by `ruleId` + semantic `key` (no label strings in core).
+- [ ] **Step 4: Gate + Commit** — `feat(ui): why data + hybrid receipt/drawer`.
+
+### Task 12: Chrome components
+
+**Files:**
+- Create: `src/ui/components/{JourneyLine,DynamicIsland,SealButton,LedgerRow,ThemeToggle}/index.tsx`
+- Test: `test/ui/components/chrome.test.tsx` (`// @vitest-environment jsdom`)
+
+- [ ] **Step 1: Failing test** — JourneyLine marks the current stop from a manifest fixture; the island shows the **chosen** regime's estimate with the estimate label (never "final"); SealButton fires once per press; LedgerRow renders all three states; the toggle flips `document.documentElement.dataset.theme`. **This task turns the copy gates (a)/(b) on** — the gate test asserts they are active from here on.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): chrome components`.
+
+### Task 13: Scene — dropHero (two doors + dropzone)
+
+**Files:**
+- Create: `src/ui/scenes/dropHero/index.tsx` + `contract.ts`
+- Modify: `data/ui/story.en.json` (dropHero `pending` off)
+- Test: `test/ui/scenes/dropHero/index.test.tsx` (mirror 1:1)
+
+- [ ] **Step 1: Failing test** — choosing *empty-handed* sets `door: 'empty'` and advances; dropping a PDF + JSON pair calls `runFilingPipeline` with both files; an unknown extension surfaces the classification warning as a visible row; **a file set with no usable input refuses with a visible row** (no zero return).
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): dropHero scene with two doors`.
+
+### Task 14: Scene — docGuides
+
+**Files:**
+- Create: `data/ui/guides/{prefill,form16,broker}.en.json`, `src/ui/scenes/docGuides/index.tsx` + `contract.ts`
+- Test: `test/ui/scenes/docGuides/index.test.tsx`
+
+- [ ] **Step 1: Failing test** — each guide parses to the declared shape; steps render in order; the return action routes to `dropHero`.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): docGuides pull-guide scenes`.
+
+### Task 15: Scene — extraction (live receipt)
+
+**Files:**
+- Create: `src/ui/scenes/extraction/index.tsx` + `contract.ts`
+- Test: `test/ui/scenes/extraction/index.test.tsx`
+
+- [ ] **Step 1: Failing test** — with a `PipelineResult` in the store, rows render with source tags and counts; without it, the empty state shows and offers `docGuides`.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): extraction live-receipt scene`.
+
+### Task 16: Scene — review (ledger chapters, four forms)
+
+**Files:**
+- Create: `src/ui/scenes/review/index.tsx` + `contract.ts`
+- Test: `test/ui/scenes/review/index.test.tsx`
+
+- [ ] **Step 1: Failing test** — chapters render only for heads present in the VM fixture (heads come from the manifest, never hardcoded per form); sealing a row persists to the store; an `ask` row's fix path emits an edit event carrying the row id; a 112A row shows both dates.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): review ledger chapters, four-form composed`.
+
+### Task 17: Scene — questions (gaps + the full manual path)
+
+**Files:**
+- Create: `src/ui/scenes/questions/index.tsx` + `contract.ts`, `src/ui/session/answers.ts`
+- Test: `test/ui/scenes/questions/index.test.tsx`, `test/ui/session/answers.test.ts`
+
+- [ ] **Step 1: Failing test** — `buildManualInputs(answers)` maps: DOB → `manualIdentity.dob`; **father name / capacity / place → `verification`** (v1 never collected these, so every UI return failed L2's `core.verification-complete` rule); 10-IEA → `regimeAnswer`; salary/employer → `manualCertificate`; NPS → `manual.deductionsOld` **with `manual.basicPlusDa`** (else the engine throws `NPS_BASIC_DA_REQUIRED`); credits → `taxPayments`/`tdsTcs`; property count → `hpCount`; **`today` is an injectable seam** (tests pin `2026-07-01`); and a full manual answer set compiles to a return with **`runs.L2.pass === true`**.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** — the declaration is typed by the user, never auto-filled (D45).
+- [ ] **Step 4: Gate + Commit** — `feat(ui): questions scene + answers→inputs mapper`.
+
+### Task 18: Scene — regimeCompare (advisory pick, user confirms)
+
+**Files:**
+- Create: `src/ui/scenes/regimeCompare/index.tsx` + `contract.ts`
+- Test: `test/ui/scenes/regimeCompare/index.test.tsx`
+
+- [ ] **Step 1: Failing test** — bars scale to the VM paise with a **zero guard** (both sides ₹0 → height 0, never `NaN`); the recommended side shows the reason copy; **no confirm is pre-selected**; confirming writes `chosenRegime` to the store.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): regimeCompare scene`.
+
+### Task 19: Scene — downloadGuide (file + 2-minute guide)
+
+**Files:**
+- Create: `src/ui/scenes/downloadGuide/index.tsx` + `contract.ts`, `data/ui/guides/utility-import.en.json`
+- Test: `test/ui/scenes/downloadGuide/index.test.tsx`
+
+- [ ] **Step 1: Failing test** — the download payload equals the **chosen** regime's `json` (deep-equal) with the filename `${form}-AY2026-27.json` (v1's `ITR-<form>-…` produced `ITR-ITR-1-…`); **L1/L2 rows render verbatim, L3 renders as the fixed "utility template check pending (AY-2026)" line and never as a pass/fail verdict**; the estimate label and the D1 caveat are present; warnings are listed; "Delete my data" calls `deleteAllMyData()` and shows the confirmation copy.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): downloadGuide scene`.
+
+### Task 20: Scene — manualReview (never a dead end)
+
+**Files:**
+- Create: `src/ui/scenes/manualReview/index.tsx` + `contract.ts`
+- Test: `test/ui/scenes/manualReview/index.test.tsx`
+
+- [ ] **Step 1: Failing test** — reasons render from the VM; export contains the current answers + warnings; the back paths route correctly; a runner error envelope sets the scene to `manualReview`.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): manualReview scene`.
+
+### Task 21: Runner + app page (story spine, chrome, theme)
+
+**Files:**
+- Create: `src/ui/scenes/_runner.tsx`, `src/pages/app.astro`, `src/pages/_layout.astro` (**thin shell only** — the theme bootstrap call lives in `src/ui/theme/bootstrap.ts`; architecture says pages are "routes only, thin shells, zero logic")
+- Test: `test/ui/scenes/runner.test.tsx`
+
+- [ ] **Step 1: Failing test** — with a `papers` door and a manifest fixture, the runner renders chapters in manifest order and hides empty-door-only scenes; an answer change schedules one re-run; a `manual_review_needed` envelope switches to the error scene; the manifest has zero `pending` flags; **a reload with no persisted fragments routes to `dropHero` with a visible row** (never a stale result served silently).
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): story runner + /app page + theme bootstrap`.
+
+### Task 22: Landing page (the art piece)
+
+**Files:**
+- Create: `src/ui/scenes/_landing.tsx`
+- Modify: `src/pages/index.astro` (hydrate `<LandingRoot client:load />`)
+- Test: `test/ui/scenes/landing.test.tsx`
+
+- [ ] **Step 1: Failing test** — hero renders the one-liner + 0-bytes badge; the price card shows all four prices and all six rules; the honest walls list every wedge §4 item; the door CTA points to `/app`. **The price card is build-only**: `Docs/ITRBridge-wedge-and-pricing.md` is still "pending founder approval" and its §5 gate requires payments before the card goes live, so the card renders behind a "not yet for sale" copy key until the founder unlocks it.
+- [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Budget check** — `npm run budget` under 400 KB brotli for `/` · **Step 5: Gate + Commit** — `feat(ui): landing scroll-trailer + static trust sections`.
+
+### Task 23: Playwright smoke + reduced-motion + budget + zero-network gate
+
+**Files:**
+- Create: `playwright.config.ts`, `test/e2e-ui/journey.spec.ts`, `scripts/check-budget.mjs`
+- Modify: `package.json` (`"test:e2e"`, `"budget"`)
+- Test: the specs are the tests (excluded from Vitest by Task 1's `exclude`)
+
+- [ ] **Step 1: Write the failing specs** — (a) journey: `/` → door → drop → extraction → review (seal one row) → questions → regime → download (the download event fires); (b) reduced motion: `reducedMotion: 'reduce'` → `document.documentElement.dataset.motion === 'reduced'` and no ambient nodes present (the DOM signal from Task 3, not a CSS `animation-play-state` assertion, which would be vacuous for JS-driven loops); (c) **zero network**: no request leaves the origin on `/` or `/app`; (d) budget: brotli-compressed transferred bytes for `/` < 400 KB.
+- [ ] **Step 2: Tooling** — `@playwright/test` is a **new** dev dependency (the spec's "already in repo" was wrong): `npx playwright install chromium` in the setup step, and `playwright.config.ts` sets `webServer: { command: 'npm run build && npx astro preview', url: 'http://localhost:4321', reuseExistingServer: true }` (v1 said "run against astro preview" without specifying the server).
+- [ ] **Step 3: Fixtures — founder-gated** — the repo's only Form 16 fixtures are `test/fixtures/form16/cleartax_sample.pdf` (FY 2021-22) and `traces_partb_sample.pdf` (FY 2018-19); the pipeline refuses any certificate whose FY is not `2025-26`, so both land on `manualReview`. Use a **founder-supplied AY 2025-26 certificate**, or a founder-approved `Form16Summary` **JSON fixture (data, not a fabricated document)**. Until one exists, the PDF-drop leg of the journey spec is marked `test.skip` with the reason — never fabricate a certificate (AGENTS: founder-gated inputs).
+- [ ] **Step 4: Full gate** — `npm run copy:types && npx vitest run && npx tsc --noEmit && npx astro check && npx astro build && npm run budget && npx playwright test` green · **Step 5: Commit** — `test(ui): journey smoke, reduced-motion, zero-network, landing budget`.
+  This is a **journey smoke**, not pilot readiness: the pilot gate stays closed until D46 and the D1 citation are resolved.
+
+### Task 24: Close-out
+
+**Files:**
+- Modify: `Docs/ITRBridge-deferred.md` (D8 row: the worker-context pdf.js fix; the browser check still OPEN), `Docs/ITRBridge-rules-audit.md` (if the core change in Task 10 adds a statutory surface — it does not, so no new audit row), `AGENTS.md` (status: UI phase state, pilot gate, what is still open)
+
+- [ ] **Step 1: Update statuses** — D8 stays **PARTIAL** until a human runs the browser check (the code fix is not the check); D46/D28/D29 unchanged; note the UI phase as built-but-not-piloted.
+- [ ] **Step 2: Run the full gate** — `npm run copy:types && npx vitest run && npx tsc --noEmit && npx astro check && npx astro build` green.
+- [ ] **Step 3: Commit** — `docs(deferred): record the UI phase state and the still-open gates` (name the files explicitly; `git add Docs/` would sweep the untracked plan and spec).
+
+---
+
+## Appendix A — Independent review findings, and where each is applied
+
+**Blockers (11):**
+| # | Finding | Applied in |
+|---|---|---|
+| B1 | Vitest never collected `.tsx`; the Playwright `.spec.ts` was collected by Vitest | Task 1 (config + a config pin) |
+| B2 | `src/ui/theme/` unapproved; the UI amendment was uncommitted | Task 0 (law committed first; `theme/` added) |
+| B3 | Empty-handed door has no salary/employer carrier; `manual.salary` is refused | Task 10 (`manualCertificate`) + Task 17 |
+| B4 | `verification` never collected → L2 fails on every UI return | Task 17 (declaration step + L2-pass assertion) |
+| B5 | Worker message could not carry the inputs; a promise cannot express a stale drop | Task 8 (`inputs` + `status:'stale'`) |
+| B6 | L3 rendered as a validation result while D46 fails it always | Task 9/19 (`l3Pending` + fixed copy line) |
+| B7 | A final payable/refund figure shown while D1 is PARTIAL | Global Constraints + Task 11/12/19 (estimate label + `fee234i_unaudited` flag) |
+| B8 | pdf.js could not start inside the filing worker (window-gated guard) | Task 8 (worker-context guard + test) |
+| B9 | Task 1's `index.astro` referenced `LandingRoot` before Task 22 | Task 1 (static copy only) |
+| B10 | `@types/react` / `@types/react-dom` missing | Global Constraints (named deps) |
+| B11 | Task 23 not executable: no dep/install/webServer; fixtures are the wrong FY | Task 23 (dep + install + webServer + founder-gated fixture) |
+
+**Major (19):** M1 chosen-regime state → Task 7/9/18 · M2 `leftovers` invented → Task 9 · M3 refund/payable not in `totals` → Task 10 `readTotals` · M4 label prose in core → Task 0/10 (key-based) · M5 spring float → Task 6 · M6 gates reject own files → Global Constraints (scoped gates) · M7 wrong money figure → Task 6 · M8 reload cannot re-run → Task 7 (persisted fragments) + Task 21 · M9 silent inline fallback → Task 8 · M10 plugin array duplication → Task 10 (`src/forms/plugins.ts`) · M11 `copy:types` not in the gate → Task 4 (hooks) · M12 vacuous reduced-motion assertion → Task 3 (`data-motion`) + Task 23 · M13 400 KB budget undefined → Task 2/22/23 (brotli metric + caps) · M14 zero-bar NaN → Task 18 · M15 delete/quota scope → Task 7 · M16 "data-driven gaps" impossible → Task 0 (spec §5) + Task 17 · M17 tsconfig extend risk → Task 1 (explicit block) · M18 badge not enforced → Task 23 (request assertion) · M19 hand-built fixtures / unpinned `today` → Task 9/17 (real compile, pinned date).
+
+**Minor (16):** wrong e2e line ref → Task 8/10 (canonical export, no line ref) · test mirror 1:1 → Task 13–21 (`test/ui/scenes/<id>/index.test.tsx`) · `test/e2e-ui` outside the mirror → Task 1 (`exclude`) + Task 23 · layout logic → Task 21 (`src/ui/theme/bootstrap.ts`) · scene-root `_` files → Task 0/5 (recorded exception) · undefined VM types → Task 9 · layer typing → Task 9 · theme test env → Task 2 · `pending` allowlist → Task 5 · copy gates vacuous → Task 4/12 · double `ITR-` filename → Task 19 · `ay` source → Task 9 (copy data) · wedge not approved → Task 22 (build-only price card) · "pilot-readiness" wording → Task 23 (journey smoke) · no `astro check` → Global Constraints + Task 1 · `hpCount`/`disqualifiers` → Task 17.
+
+## Self-Review
+
+1. **Spec coverage:** unchanged from v1, with the §5/§8/§11 corrections recorded in Task 0 and Appendix A.
+2. **Step scan:** every step is one action with a checkable result.
+3. **Type consistency:** `runFilingPipeline` (T8) → T13/T17/T20/T21; the VM mappers (T9) → T15–T21; `ExplanationRef`/`readTotals`/`ALL_PLUGINS`/`manualCertificate` (T10) → T8/T9/T11/T17; `CopyKey`/`resolveCopy` (T4) → all scenes; `loadStory`/`SceneId` (T5) → T12/T21; `SessionState` (T7) → T8+; `MoneyFig`/`formatRupees` (T6) → T12/T18/T22; `buildManualInputs` (T17) → T21.
+4. **Review Focus:** all five lines pinned (T8 stale envelope, T7 IDB open+quota, T20 manualReview, T10/T17 manual path + L2 pass, T3/T23 reduced motion).
+5. **Proportion:** the plan grew by design — each blocker added a task step, a core contract, or a gate.
