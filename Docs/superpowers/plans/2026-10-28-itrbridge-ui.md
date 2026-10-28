@@ -349,6 +349,10 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 
 - [ ] **Step 1: Failing test** — bars scale to the VM paise with a **zero guard** (both sides ₹0 → height 0, never `NaN`); the recommended side shows the reason copy; **no confirm is pre-selected**; confirming writes `chosenRegime` to the store.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): regimeCompare scene`.
+- **Bars are scaled against the larger tax, not the income**, and `barHeight` returns 0 when both sides are 0 — the NaN case a naive `paise / max` would produce on a nil return.
+- **Nothing is pre-selected, including the recommendation**: both radios start unchecked and `Use this regime` starts disabled, so confirming is always a deliberate act. The recommendation only carries a `Recommended:` badge and a reason line.
+- **Reason copy is keyed by the engine's codes** (`lower_total`, `belated_locked`, `tie_default_new` → `regime.reason.lowerTotal|belatedLocked|tieDefaultNew`); an unknown code renders raw rather than disappearing. The deck's key pattern forbids snake_case segments, which is why the deck keys are camelCase while the codes stay as the engine emits them.
+- `RegimeCompare` derives its VM from the stored `PipelineResult` (`toRegimeVM`) and has an empty state when there is no return yet; confirming writes `chosenRegime` and advances. Deck at 84 keys; `regimeCompare` is off `pending`.
 
 ### Task 19: Scene — downloadGuide (file + 2-minute guide)
 

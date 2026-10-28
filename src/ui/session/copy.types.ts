@@ -61,6 +61,16 @@ export type CopyKey =
   | "receipt.guides"
   | "receipt.prefill"
   | "receipt.warnings"
+  | "regime.confirm"
+  | "regime.empty"
+  | "regime.income"
+  | "regime.pick"
+  | "regime.reason.belatedLocked"
+  | "regime.reason.lowerTotal"
+  | "regime.reason.tieDefaultNew"
+  | "regime.recommended"
+  | "regime.tax"
+  | "regime.title"
   | "source.ais"
   | "source.bank"
   | "source.broker"
@@ -138,6 +148,16 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "receipt.guides",
   "receipt.prefill",
   "receipt.warnings",
+  "regime.confirm",
+  "regime.empty",
+  "regime.income",
+  "regime.pick",
+  "regime.reason.belatedLocked",
+  "regime.reason.lowerTotal",
+  "regime.reason.tieDefaultNew",
+  "regime.recommended",
+  "regime.tax",
+  "regime.title",
   "source.ais",
   "source.bank",
   "source.broker",
