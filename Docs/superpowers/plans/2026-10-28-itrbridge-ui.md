@@ -178,7 +178,9 @@ created before Task 0 lands.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement**
   - **Message contract** (v1 could not carry the inputs): `{ seq: number; files: { name: string; bytes: ArrayBuffer }[]; inputs: Partial<PipelineInputs> }` → reply `{ seq, status: 'committed' | 'stale', result?: PipelineResult }` or `{ seq, status: 'error', error: { code: string; reasons: string[] } }`. `manual` in v1 was ambiguous (core's `manual` is `Partial<NormalizedIncome>`, not `manualIdentity`).
   - **pdf.js in the worker** (v1 blocker): `src/modules/parsers/form16.ts` currently sets `workerSrc` only under `typeof window !== 'undefined'`, which is false inside a dedicated worker — the filing worker could not start pdf.js. Change the guard to `typeof window !== 'undefined' || typeof WorkerGlobalScope !== 'undefined'`; Node behaviour is unchanged. Update the D8 row in `Docs/ITRBridge-deferred.md` in the same commit (the browser check still has to be run by a human).
-  - **Plugin composition**: import the canonical `ALL_PLUGINS` from `src/forms/plugins.ts` (Task 10), never a copy of the e2e array.
+  - **Plugin composition**: import the canonical `ALL_PLUGINS` from `src/forms/plugins.ts` (Task 10), never a copy of the e2e array. **Landed here, ahead of Task 10** — the runner cannot compile without it; Task 10 adds the id↔manifest test.
+- **Reply carries `warnings` on both variants** (`committed` and `error`). The v1 sketch only had `result`/`error`, so a skipped `.txt` would have lost its row exactly when compilation refused. `stale` stays bare.
+- **Codes vs prose**: refusals carry `code` (`no_usable_input`, `unreadable_file`, `manual_review_needed`, `compile_failed`, `runner_failed`) with English `reasons`, the same shape core already throws. File-level warnings are English sentences naming the file, because the user has to be able to recognise which paper was skipped.
 - [ ] **Step 4: Gate + Commit** — `feat(ui): worker filing runner, latest-wins, loud classification`.
 
 ### Task 9: View-model mappers (PipelineResult → VMs)

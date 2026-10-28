@@ -6,8 +6,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { parseForm16, chapterVia, section10, otherEmployerSalary, entertainmentAllowance16ii, type Line } from '../../../src/modules/parsers/form16';
+import { describe, expect, it, vi } from 'vitest';
+import { parseForm16, readLines, chapterVia, section10, otherEmployerSalary, entertainmentAllowance16ii, type Line } from '../../../src/modules/parsers/form16';
 import type { Form16Summary } from '../../../src/modules/types';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/form16');
@@ -198,5 +198,27 @@ describe('layout extraction — synthetic line tests (drift branches)', () => {
       line(9, [[58, 'Reported total amount of salary received from other employer(s)'], [420, '12,000.00']]),
     ];
     expect(otherEmployerSalary(lines)).toBe(1_200_000);
+  });
+});
+
+describe('pdf.js worker configuration', () => {
+  it('leaves workerSrc alone in Node, where there is no window and no WorkerGlobalScope', async () => {
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = '';
+
+    await expect(readLines(new ArrayBuffer(8))).rejects.toBeTruthy();
+
+    expect(pdfjs.GlobalWorkerOptions.workerSrc).toBe('');
+  });
+
+  it('configures workerSrc inside a dedicated worker, which has no window', async () => {
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = '';
+    vi.stubGlobal('WorkerGlobalScope', class {});
+
+    await expect(readLines(new ArrayBuffer(8))).rejects.toBeTruthy();
+
+    expect(pdfjs.GlobalWorkerOptions.workerSrc).toMatch(/pdf\.worker\.mjs/);
+    vi.unstubAllGlobals();
   });
 });

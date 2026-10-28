@@ -29,8 +29,10 @@ export async function readLines(buf: ArrayBuffer): Promise<Line[]> {
   // assumes DOM globals at import time.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   // shortcut: the host must serve pdf.worker.mjs alongside the app; the browser
-  // build cannot fall back to the Node fake worker.
-  if (typeof window !== 'undefined' && !pdfjs.GlobalWorkerOptions.workerSrc) {
+  // build cannot fall back to the Node fake worker. A dedicated worker has no
+  // `window`, so the filing worker would never configure pdf.js without this.
+  const inWorker = typeof globalThis !== 'undefined' && 'WorkerGlobalScope' in globalThis;
+  if ((typeof window !== 'undefined' || inWorker) && !pdfjs.GlobalWorkerOptions.workerSrc) {
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(
       'pdfjs-dist/legacy/build/pdf.worker.mjs',
       import.meta.url,
