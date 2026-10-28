@@ -202,6 +202,8 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 
   `ay` is **display copy** (`chrome.island.ay` in `copy.en.json`), not a field invented on `PipelineResult`. `leftovers` is not a `PipelineResult` field (v1 invented it) — the guide VM uses `warnings`; if per-plugin leftovers must be separated, that is a core change in Task 10.
 - [ ] **Step 4: Gate + Commit** — `feat(ui): PipelineResult → view-model mappers`.
+- Shipped instead: `IslandVM` (`regime`, `form`, `taxPaise`, `totalIncomePaise`), `RegimeCard`/`RegimeVM`, `GuideVM`, `ReviewRow`/`ReviewLedgerVM`, `applySeals`, `toIslandVM`, `toRegimeVM`, `toGuideVM`. **`QuestionVM` and `ManualReviewVM` are not defined yet** — nothing maps them until the questions scene and the refusal view arrive (Tasks 19–20); writing their shapes now would be guesswork. `ReviewLedgerVM` has no mapper yet either: the rows come from the review chapters' own fragments, so `applySeals` is the piece Task 9 can honestly land (defaults `unsealed`, flips on `sealedRows`, and never seals an `ask` row).
+- The island VM carries **tax and total income, not refund/payable**: that figure is owned by `readTotals` on the written form (Task 10) and must stay an estimate until D1 is resolved.
 
 ### Task 10: Additive core contract (the one core change)
 
