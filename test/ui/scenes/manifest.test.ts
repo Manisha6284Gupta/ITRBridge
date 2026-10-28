@@ -20,6 +20,8 @@ const EXPECTED: SceneId[] = [
   'questions',
   'regimeCompare',
   'downloadGuide',
+  // The error branch: a refused or unreadable filing lands here, never on a blank screen.
+  'manualReview',
 ];
 
 function sceneFolders(): string[] {

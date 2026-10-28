@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { copy } from '../../session/copy';
+import { deleteAllMyData, useSession } from '../../session/store';
+import { toGuideVM, type Regime } from '../../session/vm';
+import { buildDownload, utilityGuide } from './contract';
+
+/** The file, what the checks said, and the way to take it to the utility. */
+export function DownloadGuide() {
+  const session = useSession();
+  const [deleted, setDeleted] = useState(false);
+  const regime = session.chosenRegime;
+
+  if (deleted) {
+    return (
+      <section className="guide guide--deleted">
+        <p className="guide__deleted">{copy('guide.deleted')}</p>
+      </section>
+    );
+  }
+
+  if (!session.result || regime === null) {
+    return (
+      <section className="guide guide--empty">
+        <p className="guide__empty">{copy('guide.empty')}</p>
+      </section>
+    );
+  }
+
+  const side = session.result.forms[regime];
+  const payload = buildDownload(session.result, regime);
+  const vm = toGuideVM(session.result, regime, payload.fileName);
+  const utility = utilityGuide();
+
+  return (
+    <section className="guide" data-form={side.form}>
+      <h2 className="guide__title">{copy('guide.title')}</h2>
+      <p className="guide__badge">{copy('island.estimate.badge')}</p>
+      <p className="guide__caveat">{copy('island.estimate.note')}</p>
+
+      <a className="guide__download" href={payload.href} download={payload.fileName}>
+        {copy('guide.download')} — {payload.fileName}
+      </a>
+
+      <section className="guide__layers">
+        {(['L1', 'L2'] as const).map((layer) => {
+          const run = layer === 'L1' ? vm.l1 : vm.l2;
+          return (
+            <section key={layer} className="guide__layer" data-layer={layer}>
+              <h3 className="guide__layer-title">
+                {copy(layer === 'L1' ? 'guide.layerL1' : 'guide.layerL2')}{' '}
+                <span data-verdict={run.pass ? 'pass' : 'fail'}>
+                  {copy(run.pass ? 'guide.pass' : 'guide.fail')}
+                </span>
+              </h3>
+              <ul className="guide__errors">
+                {run.errors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+
+        {/* L3 is a mechanism smoke test while D46 is open: no verdict may be rendered. */}
+        <section className="guide__layer" data-layer="L3">
+          <h3 className="guide__layer-title">{copy('guide.layerL3')}</h3>
+          <p className="guide__pending">{copy('guide.l3Pending')}</p>
+        </section>
+      </section>
+
+      <section className="guide__warnings">
+        <h3 className="guide__warnings-title">{copy('guide.warnings')}</h3>
+        <ul className="guide__warning-list">
+          {vm.warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="guide__utility">
+        <h3 className="guide__utility-title">{utility.title}</h3>
+        <p className="guide__utility-intro">{utility.intro}</p>
+        <ol className="guide__utility-steps">
+          {utility.steps.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+      </section>
+
+      <button
+        type="button"
+        className="guide__delete"
+        onClick={() => {
+          void deleteAllMyData().then(() => setDeleted(true));
+        }}
+      >
+        {copy('guide.delete')}
+      </button>
+    </section>
+  );
+}

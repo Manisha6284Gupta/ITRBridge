@@ -13,6 +13,19 @@ export type CopyKey =
   | "drop.browse"
   | "drop.hint"
   | "drop.title"
+  | "guide.badge"
+  | "guide.delete"
+  | "guide.deleted"
+  | "guide.download"
+  | "guide.empty"
+  | "guide.fail"
+  | "guide.l3Pending"
+  | "guide.layerL1"
+  | "guide.layerL2"
+  | "guide.layerL3"
+  | "guide.pass"
+  | "guide.title"
+  | "guide.warnings"
   | "island.estimate.badge"
   | "island.estimate.note"
   | "island.regime.new"
@@ -81,6 +94,11 @@ export type CopyKey =
   | "source.summary"
   | "state.loading"
   | "state.manualReview"
+  | "stuck.back"
+  | "stuck.body"
+  | "stuck.export"
+  | "stuck.restart"
+  | "stuck.title"
   | "why.close"
   | "why.curious"
   | "why.showWork"
@@ -100,6 +118,19 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "drop.browse",
   "drop.hint",
   "drop.title",
+  "guide.badge",
+  "guide.delete",
+  "guide.deleted",
+  "guide.download",
+  "guide.empty",
+  "guide.fail",
+  "guide.l3Pending",
+  "guide.layerL1",
+  "guide.layerL2",
+  "guide.layerL3",
+  "guide.pass",
+  "guide.title",
+  "guide.warnings",
   "island.estimate.badge",
   "island.estimate.note",
   "island.regime.new",
@@ -168,6 +199,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "source.summary",
   "state.loading",
   "state.manualReview",
+  "stuck.back",
+  "stuck.body",
+  "stuck.export",
+  "stuck.restart",
+  "stuck.title",
   "why.close",
   "why.curious",
   "why.showWork",

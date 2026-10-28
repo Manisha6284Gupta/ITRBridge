@@ -362,6 +362,13 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 
 - [ ] **Step 1: Failing test** — the download payload equals the **chosen** regime's `json` (deep-equal) with the filename `${form}-AY2026-27.json` (v1's `ITR-<form>-…` produced `ITR-ITR-1-…`); **L1/L2 rows render verbatim, L3 renders as the fixed "utility template check pending (AY-2026)" line and never as a pass/fail verdict**; the estimate label and the D1 caveat are present; warnings are listed; "Delete my data" calls `deleteAllMyData()` and shows the confirmation copy.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): downloadGuide scene`.
+- **The file is a `data:` URL on an `<a download>`.** No Blob/`URL.createObjectURL` plumbing, nothing leaves the page, and the test can decode the href and deep-compare it with the chosen side's `json` — the download is verifiable in jsdom instead of being another untested browser path.
+- **Filename is `${form}-AY2026-27.json`** built from `side.form`, so `ITR-1-AY2026-27.json` — the v1 `ITR-<form>` prefix would have produced `ITR-ITR-1-…`. Pinned for ITR-1 and ITR-4.
+- **L3 has no verdict shape at all**: the L3 block renders the fixed `Utility template check pending (AY-2026)` line, carries no `data-verdict`, and the test asserts the block contains neither "pass" nor "fail" — the D46 gap cannot be read as a result even by accident.
+- **L1/L2 render verbatim**, status plus every error string, and the estimate badge + D1 caveat sit above the file.
+- **Delete my data** calls `deleteAllMyData()` and replaces the scene with the confirmation copy; the test asserts the store is emptied (result null, answers `{}`) rather than trusting the button.
+- The utility import guide lives in `data/ui/guides/utility-import.en.json` and is validated by the same `parseGuide` as the document guides (its `GuideId` is `utility`; `listGuides()` still returns only the three dropzone documents).
+- With no `chosenRegime` the scene offers no file and says a regime must be chosen first. Deck at 102 keys; `downloadGuide` is off `pending`, so `pending` is now empty.
 
 ### Task 20: Scene — manualReview (never a dead end)
 
@@ -371,6 +378,11 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 
 - [ ] **Step 1: Failing test** — reasons render from the VM; export contains the current answers + warnings; the back paths route correctly; a runner error envelope sets the scene to `manualReview`.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): manualReview scene`.
+- **The scene entered the story manifest.** `SceneId` gained `manualReview` and `data/ui/story.en.json` lists it last (all four forms, both doors) — without that, the manifest gate's folder↔built comparison has an unaccounted folder, which is exactly how it failed. `test/ui/scenes/manifest.test.ts` EXPECTED now names it as the error branch.
+- **`toManualReviewVM(outcome)`** maps a runner error envelope (`code`, `reasons`, `warnings`) straight onto the scene's props, so the same screen serves a refusal, a typed pipeline error and a thrown runner.
+- Every reason renders in order with a `data-reason` attribute and the original text (file names included), so nothing is paraphrased away.
+- **Two ways out, always**: `Back to my answers` (the runner returns to `questions`, answers intact) and `Start again`. A data-URL export of `exportSession()` gives the user their answers and warnings as a file — the test decodes it and checks the answers, the door and that the stored warning survived (the export legitimately also carries the storage warning jsdom produces).
+- All text comes from `stuck.*` deck keys (102 total).
 
 ### Task 21: Runner + app page (story spine, chrome, theme)
 

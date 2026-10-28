@@ -9,7 +9,8 @@ export type SceneId =
   | 'review'
   | 'questions'
   | 'regimeCompare'
-  | 'downloadGuide';
+  | 'downloadGuide'
+  | 'manualReview';
 
 export interface StoryScene {
   id: SceneId;

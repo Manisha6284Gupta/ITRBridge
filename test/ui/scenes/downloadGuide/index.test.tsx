@@ -1,0 +1,153 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PipelineResult, RegimeSide } from '../../../../src/core/orchestrator';
+import { DownloadGuide } from '../../../../src/ui/scenes/downloadGuide';
+import { buildDownload, utilityGuide } from '../../../../src/ui/scenes/downloadGuide/contract';
+import { clearSession, getSession, saveSession } from '../../../../src/ui/session/store';
+
+afterEach(async () => {
+  cleanup();
+  await clearSession();
+});
+
+const side = (over: Partial<RegimeSide> = {}): RegimeSide =>
+  ({
+    regime: 'new',
+    form: 'ITR-1',
+    json: { ITR: { ITR1: { Form_ITR1: { FormName: 'ITR-1' } } } },
+    reasons: [],
+    totals: { total: 5000000, taxableTotal: 100000000 },
+    runs: {
+      L1: { pass: true, errors: [] },
+      L2: { pass: true, errors: [] },
+      L3: { pass: false, errors: ['template kind ITR-1 does not match'] },
+    },
+    warnings: ['Only one employer certificate was read.'],
+    ...over,
+  }) as unknown as RegimeSide;
+
+const result = (over: Partial<PipelineResult> = {}): PipelineResult =>
+  ({
+    forms: {
+      old: side({ regime: 'old', json: { ITR: { ITR1: { Form_ITR1: { FormName: 'ITR-1-old' } } } } }),
+      new: side(),
+    },
+    recommended: { regime: 'new', reasonCode: 'lower_total' },
+    warnings: ['Check the 80G aggregate claim.'],
+    alerts: [],
+    prefill: { unknownKeys: [], errors: [] },
+    ...over,
+  }) as unknown as PipelineResult;
+
+const decode = (href: string): unknown =>
+  JSON.parse(decodeURIComponent(href.slice(href.indexOf(',') + 1)));
+
+describe('downloadGuide — the payload', () => {
+  it('hands over the chosen regime’s own json, byte for byte', () => {
+    const payload = buildDownload(result(), 'old');
+
+    expect(payload.json).toEqual(result().forms.old.json);
+    expect(payload.json).not.toEqual(result().forms.new.json);
+  });
+
+  it('names the file after the form without doubling the prefix', () => {
+    expect(buildDownload(result(), 'new').fileName).toBe('ITR-1-AY2026-27.json');
+    expect(buildDownload(result({ forms: { old: side({ form: 'ITR-4' }), new: side({ form: 'ITR-4' }) } }), 'new').fileName).toBe(
+      'ITR-4-AY2026-27.json',
+    );
+  });
+
+  it('offers the payload as a download the browser can take', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    const { container } = render(<DownloadGuide />);
+
+    const link = container.querySelector('a[download]') as HTMLAnchorElement;
+    expect(link.getAttribute('download')).toBe('ITR-1-AY2026-27.json');
+    expect(decode(link.getAttribute('href') ?? '')).toEqual(result().forms.new.json);
+  });
+});
+
+describe('downloadGuide — the checks', () => {
+  it('shows L1 and L2 verbatim, including their errors', async () => {
+    await saveSession({
+      result: result({
+        forms: {
+          old: side({ regime: 'old' }),
+          new: side({ runs: { L1: { pass: true, errors: [] }, L2: { pass: false, errors: ['Verification: Place is required before filing.'] }, L3: { pass: false, errors: [] } } }),
+        },
+      }),
+      chosenRegime: 'new',
+    });
+    render(<DownloadGuide />);
+
+    expect(screen.getByText('Verification: Place is required before filing.')).toBeTruthy();
+    expect(screen.getByText(/layer 2/i)).toBeTruthy();
+  });
+
+  it('renders L3 as the fixed pending line and never as a verdict', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    const { container } = render(<DownloadGuide />);
+
+    const l3 = container.querySelector('[data-layer="L3"]');
+    expect(l3?.textContent).toContain('Utility template check pending (AY-2026)');
+    expect(l3?.textContent).not.toMatch(/\bpass\b|\bfail\b/i);
+    expect(l3?.querySelector('[data-verdict]')).toBeNull();
+  });
+
+  it('carries the estimate label and the 234-I caveat', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    render(<DownloadGuide />);
+
+    expect(screen.getByText('ESTIMATE')).toBeTruthy();
+    expect(screen.getByText(/unaudited reading of the 234-I rule/i)).toBeTruthy();
+  });
+
+  it('lists the warnings it was given', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    render(<DownloadGuide />);
+
+    expect(screen.getByText('Check the 80G aggregate claim.')).toBeTruthy();
+    expect(screen.getByText('Only one employer certificate was read.')).toBeTruthy();
+  });
+});
+
+describe('downloadGuide — deleting everything', () => {
+  it('wipes the store and says so', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new', answers: { pan: 'ABCPE1234F' } });
+    render(<DownloadGuide />);
+
+    fireEvent.click(screen.getByRole('button', { name: /delete my data/i }));
+
+    await waitFor(() => expect(getSession().result).toBeNull());
+    expect(getSession().answers).toEqual({});
+    expect(await screen.findByText(/deleted from this device/i)).toBeTruthy();
+  });
+});
+
+describe('downloadGuide — before a regime is chosen', () => {
+  it('refuses to offer a file and says what is missing', async () => {
+    await saveSession({ result: result(), chosenRegime: null });
+    const { container } = render(<DownloadGuide />);
+
+    expect(container.querySelector('a[download]')).toBeNull();
+    expect(screen.getByText(/choose a regime/i)).toBeTruthy();
+  });
+});
+
+describe('the utility guide', () => {
+  it('has the same validated shape as the document guides', () => {
+    const guide = utilityGuide();
+
+    expect(guide.title.trim().length).toBeGreaterThan(0);
+    expect(guide.steps.length).toBeGreaterThan(0);
+    for (const step of guide.steps) expect(step.trim().length).toBeGreaterThan(0);
+  });
+
+  it('is rendered with the download so the file is usable', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    render(<DownloadGuide />);
+
+    expect(screen.getByText(utilityGuide().title)).toBeTruthy();
+  });
+});

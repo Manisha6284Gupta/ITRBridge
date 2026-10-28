@@ -1,8 +1,9 @@
 import brokerJson from '../../../../data/ui/guides/broker.en.json';
 import form16Json from '../../../../data/ui/guides/form16.en.json';
 import prefillJson from '../../../../data/ui/guides/prefill.en.json';
+import utilityJson from '../../../../data/ui/guides/utility-import.en.json';
 
-export type GuideId = 'prefill' | 'form16' | 'broker';
+export type GuideId = 'prefill' | 'form16' | 'broker' | 'utility';
 
 export interface Guide {
   id: GuideId;
@@ -49,12 +50,14 @@ const GUIDES: Record<GuideId, Guide> = {
   prefill: parseGuide(prefillJson, 'prefill'),
   form16: parseGuide(form16Json, 'form16'),
   broker: parseGuide(brokerJson, 'broker'),
+  utility: parseGuide(utilityJson, 'utility'),
 };
 
 export function guideFor(id: GuideId): Guide {
   return GUIDES[id];
 }
 
+/** The three documents the dropzone accepts; the utility guide is not one of them. */
 export function listGuides(): Guide[] {
   return [GUIDES.prefill, GUIDES.form16, GUIDES.broker];
 }

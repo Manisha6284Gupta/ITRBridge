@@ -1,0 +1,12 @@
+{
+  "id": "utility",
+  "title": "Import this file into the income-tax utility",
+  "intro": "The JSON you just downloaded is the return. The government's utility reads it, checks it against the schema and gives you the upload file.",
+  "steps": [
+    "Download the offline utility for this form and assessment year from the income-tax portal and open it.",
+    "Choose to import an existing return, and pick the JSON you downloaded here.",
+    "Let the utility validate it; it will show any line it wants corrected before upload.",
+    "Generate the upload file and submit it on the portal.",
+    "Keep the acknowledgement once the portal issues it."
+  ]
+}
