@@ -301,6 +301,12 @@ export interface ReviewLedgerVM { head: string; chapter: string; rows: { id: str
 
 - [ ] **Step 1: Failing test** — with a `PipelineResult` in the store, rows render with source tags and counts; without it, the empty state shows and offers `docGuides`.
 - [ ] **Step 2: Run → FAIL** · **Step 3: Implement** · **Step 4: Gate + Commit** — `feat(ui): extraction live-receipt scene`.
+- **The receipt only claims what `PipelineResult` actually records.** It has no per-document contribution count and no provenance list (reconciliation returns `use[]`, but the pipeline keeps only `alerts[]`), so the scene builds its rows from the evidence that exists: cross-source disagreements (`alerts`, both sources and both values), the prefill rows the mapper refused or did not recognise (`prefill.errors`, `prefill.unknownKeys`), and the warnings (deduped across both sides, which usually carry the same text). Adding a per-source tally would have meant a core change outside this task — and printing "Form 16 · 0 rows" for a source the pipeline does not count would be a lie.
+- Warnings are deduped by value across `result.warnings`, `forms.old.warnings` and `forms.new.warnings`; the group count is the deduped length.
+- `clean` means **no disagreements and nothing refused**, not "no groups at all": a result carrying only warnings still says "Nothing disagreed between your papers", which is true.
+- Empty state (no result in the store) shows the title/body copy and offers the pull guides via `onGuides`; the runner maps it to `docGuides`.
+- New copy keys: `receipt.clean`, `receipt.conflicts`, `receipt.prefill`, `receipt.warnings`, `receipt.empty.title`, `receipt.empty.body`, `receipt.guides` (37 keys). `sourceTagLabel()` moved to `src/ui/components/sourceTag.ts` so the receipt and `LedgerRow` resolve source tags identically; `LedgerRow` keeps the unknown-source-shows-raw behaviour its test pins.
+- `extraction` is off `pending`.
 
 ### Task 16: Scene — review (ledger chapters, four forms)
 

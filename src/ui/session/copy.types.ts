@@ -17,6 +17,13 @@ export type CopyKey =
   | "island.regime.new"
   | "island.regime.old"
   | "island.tax.label"
+  | "receipt.clean"
+  | "receipt.conflicts"
+  | "receipt.empty.body"
+  | "receipt.empty.title"
+  | "receipt.guides"
+  | "receipt.prefill"
+  | "receipt.warnings"
   | "source.ais"
   | "source.bank"
   | "source.broker"
@@ -50,6 +57,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "island.regime.new",
   "island.regime.old",
   "island.tax.label",
+  "receipt.clean",
+  "receipt.conflicts",
+  "receipt.empty.body",
+  "receipt.empty.title",
+  "receipt.guides",
+  "receipt.prefill",
+  "receipt.warnings",
   "source.ais",
   "source.bank",
   "source.broker",
