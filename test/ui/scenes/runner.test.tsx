@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { compilePipeline } from '../../../src/core/orchestrator';
+import type { PipelineResult } from '../../../src/core/orchestrator';
+import { ALL_PLUGINS } from '../../../src/forms/plugins';
+import { Runner } from '../../../src/ui/scenes/_runner';
+import type { Story } from '../../../src/ui/scenes/_contract';
+import { loadStory } from '../../../src/ui/scenes/_manifest';
+import { buildManualInputs } from '../../../src/ui/session/answers';
+import type { FilingOutcome } from '../../../src/ui/session/runFiling';
+import { clearSession, saveSession } from '../../../src/ui/session/store';
+
+afterEach(async () => {
+  cleanup();
+  vi.useRealTimers();
+  await clearSession();
+});
+
+/** A real compiled return: the ledger is read back from its written form, so a fake would not do. */
+let real: PipelineResult;
+
+beforeAll(async () => {
+  real = await compilePipeline(
+    buildManualInputs(
+      {
+        pan: 'ABCPE1234F',
+        firstName: 'Ravi',
+        lastName: 'Sharma',
+        dob: '1990-01-15',
+        fatherName: 'Suresh Sharma',
+        capacity: 'S',
+        place: 'Pune',
+        tenIea: 'N',
+        employerName: 'Acme Systems Pvt Ltd',
+        grossSalary: 120000000,
+      },
+      '2026-07-01',
+    ),
+    ALL_PLUGINS,
+  );
+});
+
+const committed = (): FilingOutcome => ({ status: 'committed', result: real, warnings: [] });
+
+const stops = (container: HTMLElement): string[] =>
+  [...container.querySelectorAll('[data-stop]')].map((node) => node.getAttribute('data-stop') ?? '');
+
+describe('runner — the spine', () => {
+  it('follows the manifest order for the door the user chose', async () => {
+    await saveSession({ door: 'papers' });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    expect(stops(container)).toEqual(
+      loadStory()
+        .scenes.filter((scene) => scene.doors.includes('papers'))
+        .map((scene) => scene.id),
+    );
+  });
+
+  it('hides what the empty-handed door never reaches', async () => {
+    await saveSession({ door: 'empty' });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    expect(stops(container)).not.toContain('docGuides');
+    expect(stops(container)).not.toContain('extraction');
+  });
+
+  it('has no pending scene left in the manifest it reads', () => {
+    expect(loadStory().pending).toEqual([]);
+  });
+
+  it('starts from the papers each time the device kept nothing', async () => {
+    await saveSession({ door: 'papers', result: real });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero');
+    expect(screen.getByText(/started again from the beginning/i)).toBeTruthy();
+  });
+});
+
+describe('runner — the doors', () => {
+  it('takes the empty-handed door straight to the questions', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+    );
+  });
+
+  it('takes the papers door to the receipt once the compile commits', async () => {
+    const run = vi.fn().mockResolvedValue(committed());
+    const { container } = render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(['%PDF-1.4'], 'form16.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('extraction'),
+    );
+  });
+});
+
+describe('runner — one re-run per answer burst', () => {
+  it('coalesces a burst of answers into a single compile', async () => {
+    vi.useFakeTimers();
+    const run = vi.fn().mockResolvedValue(committed());
+    render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await act(async () => {
+      await saveSession({ answers: { pan: 'ABCPE1234F' } });
+      await saveSession({ answers: { pan: 'ABCPE1234F', dob: '1990-01-15' } });
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(run.mock.calls[0][0]).toEqual([]);
+    expect(run.mock.calls[0][1]).toMatchObject({ manualIdentity: { pan: 'ABCPE1234F' } });
+  });
+});
+
+describe('runner — the error path', () => {
+  it('switches to the review scene when the compile refuses', async () => {
+    vi.useFakeTimers();
+    const run = vi.fn().mockResolvedValue({
+      status: 'error',
+      code: 'manual_review_needed',
+      reasons: ['Form 16: the assessment year is not 2025-26.'],
+      warnings: [],
+    } satisfies FilingOutcome);
+    const { container } = render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await act(async () => {
+      await saveSession({ answers: { pan: 'ABCPE1234F' } });
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    await act(async () => {});
+
+    expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview');
+    expect(screen.getByText('Form 16: the assessment year is not 2025-26.')).toBeTruthy();
+  });
+});
+
+describe('runner — the injected story', () => {
+  it('renders whatever spine it is handed', async () => {
+    const story: Story = {
+      scenes: [
+        { id: 'dropHero', doors: ['empty'], forms: ['ITR-1'] },
+        { id: 'review', doors: ['empty'], forms: ['ITR-1'] },
+      ],
+      pending: [],
+    };
+    await saveSession({ door: 'empty' });
+    const { container } = render(<Runner run={vi.fn()} story={story} />);
+
+    expect(stops(container)).toEqual(['dropHero', 'review']);
+  });
+});

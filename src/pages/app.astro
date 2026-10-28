@@ -1,0 +1,14 @@
+---
+import Base from './_layout.astro';
+import { Runner } from '../ui/scenes/_runner';
+---
+
+<Base>
+  <Runner client:only="react" />
+</Base>
+
+<script>
+  import { bootOnThisPage } from '../ui/theme/bootstrap';
+
+  bootOnThisPage();
+</script>

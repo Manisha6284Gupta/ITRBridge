@@ -6,5 +6,7 @@ export default defineConfig({
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],
+    // The filing worker pulls xlsx in, so its bundle is code-split; IIFE cannot express that.
+    worker: { format: 'es' },
   },
 });

@@ -8,6 +8,9 @@ export type CopyKey =
   | "action.skip"
   | "app.name"
   | "app.tagline"
+  | "chapter.deductions"
+  | "chapter.salary"
+  | "chapter.taxes"
   | "door.empty"
   | "door.papers"
   | "drop.browse"
@@ -32,8 +35,14 @@ export type CopyKey =
   | "island.regime.old"
   | "island.tax.label"
   | "ledger.acquired"
+  | "ledger.advance"
   | "ledger.equityProceeds"
   | "ledger.grossSalary"
+  | "ledger.refundOrPayable"
+  | "ledger.selfAssessment"
+  | "ledger.taxAndInterest"
+  | "ledger.tcs"
+  | "ledger.tds"
   | "ledger.transferred"
   | "q.advanceTax"
   | "q.basicPlusDa"
@@ -84,6 +93,17 @@ export type CopyKey =
   | "regime.recommended"
   | "regime.tax"
   | "regime.title"
+  | "runner.continue"
+  | "runner.journey"
+  | "runner.lost"
+  | "scene.docGuides"
+  | "scene.downloadGuide"
+  | "scene.dropHero"
+  | "scene.extraction"
+  | "scene.manualReview"
+  | "scene.questions"
+  | "scene.regimeCompare"
+  | "scene.review"
   | "source.ais"
   | "source.bank"
   | "source.broker"
@@ -113,6 +133,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "action.skip",
   "app.name",
   "app.tagline",
+  "chapter.deductions",
+  "chapter.salary",
+  "chapter.taxes",
   "door.empty",
   "door.papers",
   "drop.browse",
@@ -137,8 +160,14 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "island.regime.old",
   "island.tax.label",
   "ledger.acquired",
+  "ledger.advance",
   "ledger.equityProceeds",
   "ledger.grossSalary",
+  "ledger.refundOrPayable",
+  "ledger.selfAssessment",
+  "ledger.taxAndInterest",
+  "ledger.tcs",
+  "ledger.tds",
   "ledger.transferred",
   "q.advanceTax",
   "q.basicPlusDa",
@@ -189,6 +218,17 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "regime.recommended",
   "regime.tax",
   "regime.title",
+  "runner.continue",
+  "runner.journey",
+  "runner.lost",
+  "scene.docGuides",
+  "scene.downloadGuide",
+  "scene.dropHero",
+  "scene.extraction",
+  "scene.manualReview",
+  "scene.questions",
+  "scene.regimeCompare",
+  "scene.review",
   "source.ais",
   "source.bank",
   "source.broker",

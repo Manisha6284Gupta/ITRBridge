@@ -22,6 +22,7 @@ export function JourneyLine({ stops, current }: JourneyLineProps) {
           <li
             key={stop.id}
             className="journey-line__stop"
+            data-stop={stop.id}
             data-state={state}
             aria-current={state === 'current' ? 'step' : undefined}
           >

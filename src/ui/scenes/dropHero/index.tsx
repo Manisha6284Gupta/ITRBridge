@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { copy } from '../../session/copy';
-import { runFiling, type FilingFile } from '../../session/runFiling';
+import type { FilingFile } from '../../session/runFiling';
 import { saveSession } from '../../session/store';
 import type { DropHeroProps } from './contract';
 
@@ -10,8 +10,17 @@ async function readFiles(files: FileList): Promise<FilingFile[]> {
   );
 }
 
+/**
+ * The real runner is fetched on first use, not with the page: it carries xlsx and pdf.js, and
+ * the first screen needs neither.
+ */
+async function runOnFirstUse(files: FilingFile[]) {
+  const { runFiling } = await import('../../session/runFiling');
+  return runFiling(files);
+}
+
 /** The first scene: two doors, one dropzone. It never compiles a return from nothing. */
-export function DropHero({ onNext, run = (files) => runFiling(files) }: DropHeroProps) {
+export function DropHero({ onNext, run = runOnFirstUse }: DropHeroProps) {
   const [rows, setRows] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
