@@ -178,8 +178,8 @@ data/ui/
 6. Each scene folder contains exactly: `index.tsx` (the island) + `contract.ts` (its VM type + the copy
    keys it consumes). Scenes never import each other; sharing happens only via `components/`.
 7. **Scene-root exception:** `src/ui/scenes/` also holds the non-scene files `_runner.tsx`, `_landing.tsx`,
-   `_manifest.ts`, `_contract.ts`. Underscore-prefixed entries are not scenes and are excluded from the
-   manifest ↔ folder integrity test.
+   `_trailer.tsx`, `_manifest.ts`, `_contract.ts`. Underscore-prefixed entries are not scenes and are excluded
+   from the manifest ↔ folder integrity test.
 
 ## 7. Data flow & session
 
@@ -278,6 +278,28 @@ packages. **Playwright tooling is not already in the repo** — it needs install
     plan. The 2026-10-29 plan implements the static layer for `/app`. The landing trailer (six pinned scroll
     scenes, §5) and the §4 motion charter on `/app` remain a separate phase B build. The ledger's
     salary/deductions chapters need per-form readers, not styling, and are not part of either phase.
+
+**Amendments recorded 2026-10-29 (UI phase B plan):**
+
+14. §5's illustrative "New saves ₹18,300" is not rendered. The trailer prints no rupee figure and no
+    percentage: every figure in this product must come from a compiled return, and the trailer has none.
+    The regime fight shows two unlabelled bars.
+15. §4's "cross-fade with blur" ships as a cross-fade with lateral drift. §4's own motion law
+    (transform/opacity only) forbids animating `filter`; the law wins over the flourish.
+16. §6 item 7 gains `_trailer.tsx` to the scene-root exception list.
+17. §4 causal layer ships in the two beats that can be told truthfully from the UI's own data: the island
+    figure rolls when the tax changes and a ledger figure that changed rewrites itself. A row-level colour
+    glow is not built — colour is outside the motion law, and the diff store it would need does not exist.
+18. §5 scene 0 says "price card visible". The hero carries an anchor to the card instead of a second copy
+    of the prices: the "no rupee figure outside the price card" invariant (already pinned by a test) wins
+    over the duplication.
+19. §3.1's toggle on every screen exposed a latent defect: `/` is server-rendered (`client:load`) while
+    `/app` is not (`client:only`), and `ThemeToggle` reads `document` during render. The component becomes
+    SSR-safe with a mounted-flag, which is the same pattern `src/ui/motion/reduced.ts` already uses.
+20. §4's `/app` ambient layer ships as the island breathing and the journey-line gleam. The grain shimmer is
+    **not** built on `/app`: the static grain overlay that exists there is a 4 %-opacity texture, and
+    animating it is a repaint of a full-viewport layer with no perceptual payoff on a phone. The landing's
+    grain keeps its existing CSS shimmer.
 
 ## 13. Explicit non-goals
 
