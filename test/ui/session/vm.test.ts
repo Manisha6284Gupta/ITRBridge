@@ -111,6 +111,19 @@ describe('toGuideVM', () => {
     expect(vm.prefillErrors).toBe(result.prefill.errors);
     expect(vm.prefillUnknownKeys).toBe(result.prefill.unknownKeys);
   });
+
+  it('shows each warning once even when the side and the result both carry it', () => {
+    const doubled = {
+      ...result,
+      warnings: ['same warning', 'same warning'],
+      forms: {
+        ...result.forms,
+        new: { ...result.forms.new, warnings: ['same warning'] },
+      },
+    };
+
+    expect(toGuideVM(doubled, 'new', 'x').warnings).toEqual(['same warning']);
+  });
 });
 
 describe('applySeals', () => {

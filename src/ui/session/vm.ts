@@ -95,7 +95,7 @@ export function toGuideVM(result: PipelineResult, regime: Regime, fileName: stri
     l2: side.runs.L2,
     l3: side.runs.L3,
     l3Pending: true,
-    warnings: [...side.warnings, ...result.warnings],
+    warnings: [...new Set([...side.warnings, ...result.warnings])],
     alerts: result.alerts,
     prefillErrors: result.prefill.errors,
     prefillUnknownKeys: result.prefill.unknownKeys,

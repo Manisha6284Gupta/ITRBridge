@@ -17,6 +17,7 @@ afterEach(async () => {
   vi.useRealTimers();
   document.documentElement.removeAttribute('data-theme');
   window.localStorage.clear();
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   await clearSession();
 });
 
@@ -118,6 +119,20 @@ describe('runner — the chrome', () => {
     expect(toggle).toBeTruthy();
     fireEvent.click(toggle as Element);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+  });
+
+  it('brings a new view back to the top', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { container } = render(<Runner run={vi.fn()} />);
+    scrollIntoView.mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+    );
+    expect(scrollIntoView).toHaveBeenCalled();
   });
 });
 

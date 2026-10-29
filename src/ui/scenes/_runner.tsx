@@ -69,6 +69,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
   const booted = useRef(false);
+  const spine = useRef<HTMLDivElement>(null);
 
   const door = session.door;
 
@@ -123,6 +124,13 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   }, [answersKey, scene, door]);
 
   const view: SceneId = ledger.error === null ? scene : 'manualReview';
+
+  // A new scene starts at its own top: the questions form is long, so a compile would
+  // otherwise land in the middle of the ledger.
+  useEffect(() => {
+    spine.current?.scrollIntoView?.({ block: 'start' });
+  }, [view]);
+
   const shownReasons = ledger.error === null ? reasons : [ledger.error];
   const form = session.result?.forms[regime].form ?? 'ITR-1';
   const stops = (door === null ? [] : story.scenes.filter((entry) => entry.doors.includes(door))).map(
@@ -139,7 +147,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   }
 
   return (
-    <div className="spine" data-view={view}>
+    <div className="spine" data-view={view} ref={spine}>
       <header className="spine__chrome">
         <div className="spine__topbar">
           <span className="spine__name">{copy('app.name')}</span>
