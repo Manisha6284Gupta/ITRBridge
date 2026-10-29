@@ -136,6 +136,144 @@
   min-height: min(88vh, 46rem);
 }
 
+/* One decorative beat per scene, after its line. No text, never in the a11y tree. */
+.trailer__figure {
+  position: relative;
+  width: min(100%, 24rem);
+  margin-top: clamp(0.5rem, 2vh, 1.5rem);
+  pointer-events: none;
+}
+
+.trailer__zone {
+  position: relative;
+  height: 9rem;
+  border: 1px dashed var(--ledger-hairline);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ledger-card) 55%, transparent);
+}
+
+.trailer__sheet {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 2.6rem;
+  background: var(--ledger-card);
+  border: 1px solid var(--ledger-hairline);
+  box-shadow: 0 10px 22px -20px var(--ledger-ink);
+}
+
+.trailer__sheet:nth-child(1) {
+  top: 12%;
+  left: 8%;
+  right: 22%;
+}
+
+.trailer__sheet:nth-child(2) {
+  top: 38%;
+  left: 18%;
+  right: 12%;
+}
+
+.trailer__sheet:nth-child(3) {
+  top: 64%;
+  left: 26%;
+  right: 6%;
+}
+
+.trailer__receipt {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--ledger-card);
+  border: 1px solid var(--ledger-hairline);
+  box-shadow: 0 14px 30px -26px var(--ledger-ink);
+}
+
+.trailer__receipt-row {
+  height: 0.55rem;
+  background: var(--ledger-hairline);
+  transform-origin: left center;
+}
+
+.trailer__receipt-row:nth-child(1) {
+  width: 42%;
+  background: var(--landing-seal-text);
+}
+
+.trailer__receipt-row:nth-child(2) {
+  width: 78%;
+}
+
+.trailer__receipt-row:nth-child(3) {
+  width: 64%;
+}
+
+.trailer__receipt-row:nth-child(4) {
+  width: 86%;
+}
+
+.trailer__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5rem;
+  height: 9rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--ledger-hairline);
+}
+
+.trailer__bar {
+  width: 3.5rem;
+  transform-origin: bottom center;
+}
+
+.trailer__bar[data-side='old'] {
+  height: 42%;
+  background: var(--ledger-gold);
+}
+
+.trailer__bar[data-side='new'] {
+  height: 58%;
+  background: var(--ledger-seal);
+}
+
+.trailer__json {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem 1.1rem;
+  border-left: 2px solid var(--landing-seal-text);
+  background: color-mix(in srgb, var(--ledger-card) 70%, transparent);
+}
+
+.trailer__json-line {
+  height: 0.45rem;
+  background: var(--ledger-hairline);
+}
+
+.trailer__json-line:nth-child(1) { width: 34%; }
+.trailer__json-line:nth-child(2) { width: 62%; margin-left: 0.9rem; }
+.trailer__json-line:nth-child(3) { width: 78%; margin-left: 0.9rem; }
+.trailer__json-line:nth-child(4) { width: 46%; margin-left: 1.8rem; }
+.trailer__json-line:nth-child(5) { width: 70%; margin-left: 0.9rem; }
+.trailer__json-line:nth-child(6) { width: 28%; }
+
+.trailer__chevron {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-right: 2px solid var(--landing-seal-text);
+  border-bottom: 2px solid var(--landing-seal-text);
+  transform: rotate(45deg);
+  animation: trailer-chevron 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes trailer-chevron {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .landing__headline {
   display: flex;
   flex-direction: column;
@@ -318,6 +456,10 @@
 
   .trailer__scene {
     position: static;
+  }
+
+  .trailer__chevron {
+    animation: none;
   }
 }
 

@@ -1,4 +1,4 @@
-import { motion, useScroll, useTransform } from 'framer-motion';
+﻿import { motion, useScroll, useTransform } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
@@ -36,7 +36,8 @@ export interface TrailerProps {
   reduced: boolean;
 }
 
-export function Trailer({ reduced }: TrailerProps) {  const track = useRef<HTMLElement>(null);
+export function Trailer({ reduced }: TrailerProps) {
+  const track = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] });
 
   return (
@@ -86,7 +87,123 @@ function Scene({
         style={reduced ? undefined : { y }}
       >
         {children}
+        <Figure id={id} progress={progress} start={input[0]} end={input[1]} reduced={reduced} />
       </motion.section>
+    </div>
+  );
+}
+
+export type SceneFigure = 'zone' | 'receipt' | 'bars' | 'json' | 'chevron';
+
+/** The decorative beat each scene owns; the hero carries copy only. */
+export function sceneFigure(id: string): SceneFigure | null {
+  switch (id) {
+    case 'drop':
+      return 'zone';
+    case 'assembly':
+      return 'receipt';
+    case 'fight':
+      return 'bars';
+    case 'file':
+      return 'json';
+    case 'door':
+      return 'chevron';
+    default:
+      return null;
+  }
+}
+
+/** Each element of a beat travels its own stagger of the scene's scroll slice. */
+function beatSpan(start: number, end: number, offset: number, count: number): number[] {
+  const step = (end - start) / count;
+  return [start + step * offset, Math.min(end, start + step * offset + step * 1.6)];
+}
+
+interface BeatProps {
+  progress: MotionValue<number>;
+  start: number;
+  end: number;
+  reduced: boolean;
+}
+
+function Sheet({ progress, start, end, offset, reduced }: BeatProps & { offset: number }) {
+  const y = useTransform(progress, beatSpan(start, end, offset, 3), [-18, 0]);
+
+  return <motion.div className="trailer__sheet" style={reduced ? undefined : { y }} />;
+}
+
+function ReceiptRow({ progress, start, end, offset, reduced }: BeatProps & { offset: number }) {
+  const scaleX = useTransform(progress, beatSpan(start, end, offset, 4), [0, 1]);
+
+  return <motion.div className="trailer__receipt-row" style={reduced ? undefined : { scaleX }} />;
+}
+
+function Bar({
+  progress,
+  start,
+  end,
+  side,
+  reduced,
+}: BeatProps & { side: 'old' | 'new' }) {
+  const scaleY = useTransform(progress, [start, end], [0.2, 1]);
+
+  return (
+    <motion.div className="trailer__bar" data-side={side} style={reduced ? undefined : { scaleY }} />
+  );
+}
+
+function Figure({ id, progress, start, end, reduced }: BeatProps & { id: string }) {
+  const beat = sceneFigure(id);
+  if (beat === null) return null;
+
+  return (
+    <div className="trailer__figure" data-figure={beat} aria-hidden="true">
+      {beat === 'zone' ? (
+        <div className="trailer__zone">
+          {[0, 1, 2].map((offset) => (
+            <Sheet
+              key={offset}
+              progress={progress}
+              start={start}
+              end={end}
+              offset={offset}
+              reduced={reduced}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {beat === 'receipt' ? (
+        <div className="trailer__receipt">
+          {[0, 1, 2, 3].map((offset) => (
+            <ReceiptRow
+              key={offset}
+              progress={progress}
+              start={start}
+              end={end}
+              offset={offset}
+              reduced={reduced}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {beat === 'bars' ? (
+        <div className="trailer__bars">
+          <Bar progress={progress} start={start} end={end} side="old" reduced={reduced} />
+          <Bar progress={progress} start={start} end={end} side="new" reduced={reduced} />
+        </div>
+      ) : null}
+
+      {beat === 'json' ? (
+        <div className="trailer__json">
+          {[0, 1, 2, 3, 4, 5].map((line) => (
+            <div key={line} className="trailer__json-line" data-line={line} />
+          ))}
+        </div>
+      ) : null}
+
+      {beat === 'chevron' ? <div className="trailer__chevron" /> : null}
     </div>
   );
 }

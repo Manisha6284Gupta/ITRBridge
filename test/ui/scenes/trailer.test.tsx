@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TRAILER_SCENES, Trailer, sceneDrift } from '../../../src/ui/scenes/_trailer';
-
+import { TRAILER_SCENES, Trailer, sceneDrift, sceneFigure } from '../../../src/ui/scenes/_trailer';
 afterEach(cleanup);
 
 describe('trailer stage', () => {
@@ -49,5 +48,26 @@ describe('scene drift', () => {
   it('leaves the last scene on screen at the end of the page', () => {
     const last = sceneDrift(5, 6, 24);
     expect(last.input.at(-1)).toBe(1);
+  });
+});
+
+describe('scene figures', () => {
+  it('gives every scene its own visual beat, and the hero none', () => {
+    expect(TRAILER_SCENES.map(sceneFigure)).toEqual([
+      null,
+      'zone',
+      'receipt',
+      'bars',
+      'json',
+      'chevron',
+    ]);
+  });
+
+  it('keeps every decorative visual out of the accessibility tree', () => {
+    const { container } = render(<Trailer reduced={false} />);
+    const decorations = [...container.querySelectorAll('.trailer__figure')];
+
+    expect(decorations).toHaveLength(5);
+    for (const node of decorations) expect(node.getAttribute('aria-hidden')).toBe('true');
   });
 });

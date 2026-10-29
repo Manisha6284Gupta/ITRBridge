@@ -113,6 +113,11 @@ describe('landing — the trailer', () => {
     const { container } = renders();
     expect(container.querySelector('.landing__trailer')?.getAttribute('data-pinned')).toBe('yes');
   });
+
+  it('lets the regime fight claim no number', () => {
+    const fight = renders().container.querySelector('[data-trailer-scene="fight"]');
+    expect(fight?.textContent ?? '').not.toMatch(/[0-9]/);
+  });
 });
 
 describe('landing — motion', () => {
