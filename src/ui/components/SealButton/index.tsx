@@ -15,6 +15,7 @@ export function SealButton({ sealed, onSeal }: SealButtonProps) {
       type="button"
       className="seal-button"
       data-sealed={sealed ? 'yes' : 'no'}
+      aria-pressed={sealed}
       disabled={sealed}
       onClick={() => {
         if (!sealed) onSeal();

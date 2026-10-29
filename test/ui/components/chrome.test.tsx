@@ -42,6 +42,14 @@ describe('JourneyLine', () => {
     expect(screen.getByText('Back')).toBeTruthy();
     expect(screen.getByText('Continue')).toBeTruthy();
   });
+
+  it('gives the journey a text equivalent with its position', () => {
+    render(<JourneyLine stops={stops} current="docGuides" />);
+
+    const label = screen.getByRole('list').getAttribute('aria-label');
+    expect(label).toContain('The journey');
+    expect(label).toContain('2 / 3');
+  });
 });
 
 describe('DynamicIsland', () => {
@@ -57,6 +65,12 @@ describe('DynamicIsland', () => {
     render(<DynamicIsland regime="old" taxPaise={100} />);
 
     expect(document.body.textContent).not.toMatch(/final/i);
+  });
+
+  it('names the assessment year it belongs to', () => {
+    render(<DynamicIsland regime="new" taxPaise={12345600} />);
+
+    expect(screen.getByText('AY 2026-27')).toBeTruthy();
   });
 });
 
@@ -89,6 +103,14 @@ describe('SealButton', () => {
 
     expect(button.disabled).toBe(true);
     expect(seal).not.toHaveBeenCalled();
+  });
+
+  it('exposes whether it is pressed', () => {
+    const { rerender } = render(<SealButton sealed={false} onSeal={vi.fn()} />);
+    expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('false');
+
+    rerender(<SealButton sealed onSeal={vi.fn()} />);
+    expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true');
   });
 });
 

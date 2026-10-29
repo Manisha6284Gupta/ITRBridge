@@ -15,7 +15,10 @@ export function JourneyLine({ stops, current }: JourneyLineProps) {
   const currentIndex = stops.findIndex((stop) => stop.id === current);
 
   return (
-    <ol className="journey-line">
+    <ol
+      className="journey-line"
+      aria-label={`${copy('runner.journey')} — ${currentIndex + 1} / ${stops.length}`}
+    >
       {stops.map((stop, index) => {
         const state = index === currentIndex ? 'current' : index < currentIndex ? 'done' : 'todo';
         return (

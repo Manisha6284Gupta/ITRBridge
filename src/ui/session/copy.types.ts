@@ -29,6 +29,7 @@ export type CopyKey =
   | "guide.pass"
   | "guide.title"
   | "guide.warnings"
+  | "island.ay"
   | "island.estimate.badge"
   | "island.estimate.note"
   | "island.regime.new"
@@ -193,6 +194,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "guide.pass",
   "guide.title",
   "guide.warnings",
+  "island.ay",
   "island.estimate.badge",
   "island.estimate.note",
   "island.regime.new",

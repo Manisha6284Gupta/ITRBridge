@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
+import { formatRupees } from '../../../src/ui/components/MoneyFig/format';
 import { Runner } from '../../../src/ui/scenes/_runner';
 import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
@@ -14,6 +15,8 @@ import { clearSession, saveSession } from '../../../src/ui/session/store';
 afterEach(async () => {
   cleanup();
   vi.useRealTimers();
+  document.documentElement.removeAttribute('data-theme');
+  window.localStorage.clear();
   await clearSession();
 });
 
@@ -94,6 +97,27 @@ describe('runner — the spine', () => {
 
     expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero');
     expect(screen.getByText(/started again from the beginning/i)).toBeTruthy();
+  });
+});
+
+describe('runner — the chrome', () => {
+  it('mounts the island with the chosen side’s estimate once a return exists', async () => {
+    await saveSession({ door: 'papers', result: real, chosenRegime: 'old' });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    const island = container.querySelector('.dynamic-island');
+    expect(island?.getAttribute('data-regime')).toBe('old');
+    expect(island?.textContent).toContain(formatRupees(real.forms.old.totals.total));
+    expect(island?.textContent).toContain('AY 2026-27');
+  });
+
+  it('mounts the theme toggle on every view', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    const toggle = container.querySelector('.theme-toggle');
+
+    expect(toggle).toBeTruthy();
+    fireEvent.click(toggle as Element);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 });
 

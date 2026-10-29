@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { DynamicIsland } from '../components/DynamicIsland';
 import { JourneyLine } from '../components/JourneyLine';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { buildManualInputs, readyToCompile, type ManualAnswers } from '../session/answers';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import type { FilingOutcome } from '../session/runFiling';
 import { clearSession, getSession, saveSession, useSession } from '../session/store';
-import type { Regime, ReviewLedgerVM } from '../session/vm';
+import { toIslandVM, type Regime, type ReviewLedgerVM } from '../session/vm';
 import { loadStory } from './_manifest';
 import type { SceneId, Story } from './_contract';
 import { DocGuides } from './docGuides';
@@ -139,6 +141,15 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   return (
     <div className="spine" data-view={view}>
       <header className="spine__chrome">
+        <div className="spine__topbar">
+          <span className="spine__name">{copy('app.name')}</span>
+          {session.result ? (
+            <DynamicIsland regime={regime} taxPaise={toIslandVM(session.result, regime).taxPaise} />
+          ) : (
+            <span />
+          )}
+          <ThemeToggle />
+        </div>
         {stops.length === 0 ? null : <JourneyLine stops={stops} current={view} />}
       </header>
 

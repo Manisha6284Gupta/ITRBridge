@@ -17,6 +17,7 @@ export function DynamicIsland({ regime, taxPaise }: DynamicIslandProps) {
       <p className="dynamic-island__regime">
         {copy(regime === 'old' ? 'island.regime.old' : 'island.regime.new')}
       </p>
+      <p className="dynamic-island__ay">{copy('island.ay')}</p>
       <p className="dynamic-island__label">{copy('island.tax.label')}</p>
       <p className="dynamic-island__figure">
         <MoneyFig paise={taxPaise} />
