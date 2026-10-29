@@ -1,7 +1,7 @@
 /* The Ledger — app surface. Tokens only; landing.css owns `/`. */
 
 .spine {
-  --app-seal-text: color-mix(in srgb, var(--ledger-seal) 72%, var(--ledger-ink));
+  --app-seal-text: color-mix(in srgb, var(--ledger-seal) 60%, var(--ledger-ink));
   --app-gold-text: color-mix(in srgb, var(--ledger-gold) 55%, var(--ledger-ink));
   position: relative;
   min-height: 100vh;
@@ -165,6 +165,7 @@
 }
 
 .dynamic-island__regime,
+.dynamic-island__ay,
 .dynamic-island__label,
 .dynamic-island__figure,
 .dynamic-island__badge,
@@ -203,7 +204,7 @@
   font-family: var(--ledger-font-mono);
   font-size: var(--ledger-text-xs);
   letter-spacing: 0.08em;
-  color: var(--ledger-gold);
+  color: var(--app-gold-text);
 }
 
 .dynamic-island__note {
@@ -265,7 +266,7 @@
 }
 
 .drop-hero__zone:focus-within {
-  outline: 2px solid var(--ledger-gold);
+  outline: 2px solid var(--app-seal-text);
   outline-offset: 2px;
 }
 
@@ -1183,5 +1184,15 @@
     grid-column: 1 / -1;
     grid-row: 2;
     border-radius: var(--ledger-radius);
+  }
+}
+
+:focus-visible {
+  outline-color: var(--app-seal-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drop-hero__door {
+    transition: none;
   }
 }

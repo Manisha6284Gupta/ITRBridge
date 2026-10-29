@@ -9,7 +9,7 @@
   },
   "flags": {
     "fee234i_unaudited":
-      "Part of this figure is the late-filing fee under 234-I, taken from an unaudited reading of the rule — check it against the portal before you file."
+      "This figure can include the late-filing fee under 234-I, taken from an unaudited reading of the rule — check it against the portal before you file."
   },
   "sources": {
     "engine": "Computed by the app",

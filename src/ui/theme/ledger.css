@@ -90,6 +90,7 @@
     --ledger-ink: #f7f5f0;
     --ledger-ink-2: #a8a396;
     --ledger-hairline: #2a2721;
+    --ledger-shadow-paper: 0 1px 0 var(--ledger-hairline), 0 24px 48px -36px rgb(0 0 0 / 55%);
     color-scheme: dark;
   }
 }

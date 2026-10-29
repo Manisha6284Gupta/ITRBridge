@@ -96,8 +96,9 @@ and unpushed; at the time of writing `HEAD` is `6dc9cd3`, `npx vitest run` is 10
   and components render (gated by `test/ui/theme/app-css.test.ts`); the dynamic island, theme toggle and
   why-receipts are mounted; Playwright baselines cover the drop, questions and a 390 px dark view. Still not
   built: the landing cinematic trailer (§5), the §4 motion charter on `/app`, the final §3.3 validation stamp,
-  the salary/deductions ledger chapters, an interest-inclusive why for the tax-and-interest row, why-drawer
-  escalation (no attached ref exceeds four inputs), and per-source TDS precision.
+  the salary/deductions ledger chapters, an interest-inclusive why for the tax-and-interest row, why refs for
+  the TCS/advance/self-assessment rows (core emits none), why-drawer escalation (no attached ref exceeds four
+  inputs), per-source TDS precision, and the landing's theme toggle (§3.1 says every screen).
 - **What keeps the pilot gate closed:** D46 (AY-2026 key-trees; L3 renders no verdict) and the D1 citation (no
   screen may present a final payable/refund figure while D1 is PARTIAL). Also open on the UI surface: D8's manual
   browser check (a real PDF must parse through the worker), D47 (`/app`'s own weight is ungated; the deferred

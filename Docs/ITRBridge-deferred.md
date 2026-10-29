@@ -72,10 +72,11 @@ because it has no owner decision yet:
 
 - **`/app` visual layer — landed 2026-10-29 (static only).** `src/ui/theme/app.css` covers every rendered class;
   the dynamic island, theme toggle and why-receipts are mounted; Playwright baselines gate drop, questions and a
-  390 px dark view. Still open: the landing trailer, the §4 app motion charter, the final §3.3 validation stamp,
-  the salary/deductions ledger chapters, the tax-and-interest why (needs a core interest-inclusive ref), the
-  why-drawer escalation (no attached ref has more than four inputs), and the aggregate-TDS source precision
-  (`tdsCredit` labels `salaryTds + otherTds` with the salary source).
+  390 px dark view. Still open: the landing trailer, the landing's theme toggle (§3.1 says every screen), the
+  §4 app motion charter, the final §3.3 validation stamp, the salary/deductions ledger chapters, the
+  tax-and-interest why (needs a core interest-inclusive ref), why refs for the TCS/advance/self-assessment rows
+  (core emits none), the why-drawer escalation (no attached ref has more than four inputs), and the
+  aggregate-TDS source precision (`tdsCredit` labels `salaryTds + otherTds` with the salary source).
 - **The ledger renders the taxes chapter only.** Salary and deductions rows need per-form path readers the
   sections own; `toReviewLedger` reads the taxes figures back out of the written form and nothing else. Absent,
   not deferred.
