@@ -1,7 +1,10 @@
+﻿import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DynamicIsland } from '../components/DynamicIsland';
 import { JourneyLine } from '../components/JourneyLine';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { useMotionPrefs } from '../motion/reduced';
+import { chapterTransition } from '../motion/variants';
 import { buildManualInputs, readyToCompile, type ManualAnswers } from '../session/answers';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
@@ -50,7 +53,7 @@ export interface RunFiling {
 
 /**
  * The real runner drags xlsx and pdf.js in with it, and neither is needed to paint the first
- * screen — so it is fetched the moment a door is actually used, not on load.
+ * screen â€” so it is fetched the moment a door is actually used, not on load.
  */
 async function lazyRun(...args: Parameters<RunFiling>): ReturnType<RunFiling> {
   const { runFiling } = await import('../session/runFiling');
@@ -65,6 +68,7 @@ export interface RunnerProps {
 
 export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const session = useSession();
+  const { reduced } = useMotionPrefs();
   const [scene, setScene] = useState<SceneId>('dropHero');
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
@@ -166,38 +170,45 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       ) : null}
 
       <main className="spine__scene">
-        {view === 'dropHero' ? (
-          <DropHero
-            run={(files) => run(files)}
-            onNext={() => setScene(getSession().door === 'empty' ? 'questions' : 'extraction')}
-          />
-        ) : null}
+        <motion.div
+          className="spine__stage"
+          key={view}
+          data-stage={reduced ? 'static' : 'enter'}
+          {...(reduced ? {} : { variants: chapterTransition, initial: 'hidden', animate: 'visible' })}
+        >
+          {view === 'dropHero' ? (
+            <DropHero
+              run={(files) => run(files)}
+              onNext={() => setScene(getSession().door === 'empty' ? 'questions' : 'extraction')}
+            />
+          ) : null}
 
-        {view === 'docGuides' ? (
-          <DocGuides guide="prefill" onBack={() => setScene('dropHero')} />
-        ) : null}
+          {view === 'docGuides' ? (
+            <DocGuides guide="prefill" onBack={() => setScene('dropHero')} />
+          ) : null}
 
-        {view === 'extraction' ? <Extraction onGuides={() => setScene('docGuides')} /> : null}
+          {view === 'extraction' ? <Extraction onGuides={() => setScene('docGuides')} /> : null}
 
-        {view === 'review' ? (
-          <Review form={form} chapters={ledger.chapters} onEdit={() => setScene('questions')} />
-        ) : null}
+          {view === 'review' ? (
+            <Review form={form} chapters={ledger.chapters} onEdit={() => setScene('questions')} />
+          ) : null}
 
-        {view === 'questions' ? <Questions onCompile={() => void compileAnswers()} /> : null}
+          {view === 'questions' ? <Questions onCompile={() => void compileAnswers()} /> : null}
 
-        {view === 'regimeCompare' ? (
-          <RegimeCompare onNext={() => setScene('downloadGuide')} />
-        ) : null}
+          {view === 'regimeCompare' ? (
+            <RegimeCompare onNext={() => setScene('downloadGuide')} />
+          ) : null}
 
-        {view === 'downloadGuide' ? <DownloadGuide /> : null}
+          {view === 'downloadGuide' ? <DownloadGuide /> : null}
 
-        {view === 'manualReview' ? (
-          <ManualReview
-            reasons={shownReasons}
-            onBack={() => setScene('questions')}
-            onRestart={() => void restart()}
-          />
-        ) : null}
+          {view === 'manualReview' ? (
+            <ManualReview
+              reasons={shownReasons}
+              onBack={() => setScene('questions')}
+              onRestart={() => void restart()}
+            />
+          ) : null}
+        </motion.div>
       </main>
 
       {canAdvance ? (

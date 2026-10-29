@@ -139,6 +139,17 @@ test('a phone keeps the trailer readable and unclipped', async ({ page }) => {
   await expect(scene.locator('.landing__line')).toBeInViewport();
 });
 
+test('the app carries no ambient motion when the device asks for less', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/app');
+
+  await expect(page.locator('.spine__stage')).toHaveAttribute('data-stage', 'static');
+  const breath = await page
+    .locator('.spine__stage')
+    .evaluate((el) => getComputedStyle(el).animationName);
+  expect(breath).toBe('none');
+});
+
 test('the landing stays inside its byte budget', () => {
   // The gate itself: brotli bytes for `/` (HTML + CSS + JS + fonts), measured from the build.
   expect(() => execFileSync('node', ['scripts/check-budget.mjs'], { stdio: 'pipe' })).not.toThrow();

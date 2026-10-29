@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AMBIENT, DURATION, EASE, SPRING } from '../../../src/ui/motion/tokens';
@@ -41,6 +43,9 @@ const ALLOWED_KEYS = new Set([
   'transition',
 ]);
 
+/** CSS keyframes are written in CSS properties, not framer's shorthand — same two properties. */
+const ALLOWED_CSS = new Set(['transform', 'opacity']);
+
 afterEach(() => {
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.motion;
@@ -69,6 +74,20 @@ describe('motion law — transform and opacity only', () => {
       }
     });
   }
+
+  it('keeps every CSS keyframe inside the motion law', () => {
+    const sheets = ['ledger.css', 'app.css', 'landing.css'].map((name) =>
+      readFileSync(join(process.cwd(), 'src/ui/theme', name), 'utf8'),
+    );
+
+    for (const css of sheets) {
+      for (const block of css.matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?)\n\}/g)) {
+        for (const property of block[2].matchAll(/([a-z-]+)\s*:/g)) {
+          expect(ALLOWED_CSS.has(property[1]), `${block[1]} animates ${property[1]}`).toBe(true);
+        }
+      }
+    }
+  });
 });
 
 describe('instant variants', () => {

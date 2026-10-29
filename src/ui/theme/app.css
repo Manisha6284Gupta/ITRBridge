@@ -40,6 +40,38 @@
   padding-block: clamp(1.5rem, 4vh, 3rem);
 }
 
+.spine__stage {
+  min-height: 0;
+}
+
+/* One breath per island, one gleam on the current stop: ambient only, transform/opacity only. */
+@keyframes island-breath {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.014);
+  }
+}
+
+@keyframes journey-gleam {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+.dynamic-island {
+  animation: island-breath 4.2s ease-in-out infinite;
+}
+
+.journey-line__stop[data-state='current'] {
+  animation: journey-gleam 7s ease-in-out infinite alternate;
+}
+
 .spine__topbar {
   display: flex;
   flex-wrap: wrap;
@@ -1164,4 +1196,14 @@
   .drop-hero__door {
     transition: none;
   }
+
+  .dynamic-island,
+  .journey-line__stop[data-state='current'] {
+    animation: none;
+  }
+}
+
+html[data-motion='reduced'] .dynamic-island,
+html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
+  animation: none;
 }

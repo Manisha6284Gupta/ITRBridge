@@ -15,7 +15,9 @@ import { clearSession, saveSession } from '../../../src/ui/session/store';
 afterEach(async () => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   document.documentElement.removeAttribute('data-theme');
+  document.documentElement.removeAttribute('data-motion');
   window.localStorage.clear();
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   await clearSession();
@@ -98,6 +100,32 @@ describe('runner — the spine', () => {
 
     expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero');
     expect(screen.getByText(/started again from the beginning/i)).toBeTruthy();
+  });
+
+  it('remounts the stage when the scene changes', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    const first = container.querySelector('.spine__stage');
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+    );
+    expect(container.querySelector('.spine__stage')).not.toBe(first);
+  });
+
+  it('enters without a transition when the device asks for less motion', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const { container } = render(<Runner run={vi.fn()} />);
+    const stage = container.querySelector('.spine__stage')!;
+
+    expect(stage.getAttribute('data-stage')).toBe('static');
+    expect(stage.hasAttribute('style')).toBe(false);
   });
 });
 
