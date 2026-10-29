@@ -1,0 +1,55 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { classesIn, missingClasses, selectorsIn, walk } from './css-scan';
+
+const ROOT = process.cwd();
+const file = (path: string) => join(ROOT, path);
+
+describe('class-coverage scanner', () => {
+  it('reads every class in a className literal', () => {
+    expect(classesIn('<div className="a b" /><p className="c" />')).toEqual(['a', 'b', 'c']);
+  });
+
+  it('reads the static part of a template literal and ignores expressions', () => {
+    expect(classesIn('<div className={`a ${x} b`} />')).toEqual(['a', 'b']);
+  });
+
+  it('reads selectors, including state variants, but not font URLs', () => {
+    const css =
+      "@font-face { src: url('/fonts/x.woff2') } .a { color: red } .b[data-x='1'] { color: blue }";
+    expect([...selectorsIn(css)]).toEqual(['a', 'b']);
+  });
+});
+
+describe('the app stylesheet covers what the app renders', () => {
+  it('is imported by the app page, not the shared layout', () => {
+    const app = readFileSync(file('src/pages/app.astro'), 'utf8');
+    const layout = readFileSync(file('src/pages/_layout.astro'), 'utf8');
+    expect(app).toContain("import '../ui/theme/app.css';");
+    expect(layout).not.toContain('app.css');
+  });
+
+  it('styles the shell and the chrome', () => {
+    const files = [
+      'src/ui/scenes/_runner.tsx',
+      'src/ui/components/JourneyLine/index.tsx',
+      'src/ui/components/DynamicIsland/index.tsx',
+      'src/ui/components/ThemeToggle/index.tsx',
+    ].map(file);
+    expect(missingClasses(files)).toEqual([]);
+  });
+
+  it('does not let a dynamic class name bypass the gate', () => {
+    const roots = ['src/ui/scenes', 'src/ui/components'].map(file);
+    const offenders = roots
+      .flatMap((dir) => walk(dir))
+      .filter(
+        (path) =>
+          !path.replace(/\\/g, '/').endsWith('MoneyFig/index.tsx') &&
+          /className=\{(?!`)/.test(readFileSync(path, 'utf8')),
+      );
+
+    expect(offenders).toEqual([]);
+  });
+});

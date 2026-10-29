@@ -155,7 +155,7 @@ function PriceCard({ card }: { card: Pricing }) {
 
       <ol className="landing__price-rules">
         {card.rules.map((rule) => (
-          <li key={rule} className="landing__price-rule">
+          <li key={rule}>
             {copy(rule)}
           </li>
         ))}

@@ -1,0 +1,189 @@
+/* The Ledger — app surface. Tokens only; landing.css owns `/`. */
+
+.spine {
+  --app-seal-text: color-mix(in srgb, var(--ledger-seal) 72%, var(--ledger-ink));
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  max-width: var(--ledger-max);
+  margin-inline: auto;
+  padding: 1rem var(--ledger-gutter) 4rem;
+}
+
+/* Paper grain, fixed so the sheet does not scroll with the content. */
+.spine::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.spine > * {
+  position: relative;
+  z-index: 1;
+}
+
+.spine__chrome {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--ledger-bg);
+  border-bottom: 1px solid var(--ledger-hairline);
+}
+
+.spine__scene {
+  flex: 1;
+  padding-block: clamp(1.5rem, 4vh, 3rem);
+}
+
+.spine__forward {
+  display: flex;
+  justify-content: flex-end;
+  padding-block: 1.5rem 0;
+  border-top: 1px solid var(--ledger-hairline);
+}
+
+.spine__continue {
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  border: 0;
+  border-radius: var(--ledger-radius);
+  padding: 0.7rem 1.2rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.spine__continue:hover {
+  background: color-mix(in srgb, var(--ledger-seal) 88%, var(--ledger-ink));
+}
+
+.spine__lost {
+  border: 1px dashed var(--ledger-gold);
+  padding: 0.8rem 1rem;
+  margin-block: 1rem;
+}
+
+.journey-line {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.75rem 0 0.6rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.journey-line__stop {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ledger-ink-2);
+}
+
+.journey-line__stop::before {
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.journey-line__stop:not(:last-child)::after {
+  content: '';
+  width: 1.4rem;
+  height: 1px;
+  margin-inline: 0.5rem;
+  background: var(--ledger-hairline);
+}
+
+.journey-line__stop[data-state='done'],
+.journey-line__stop[data-state='current'] {
+  color: var(--app-seal-text);
+}
+
+.journey-line__stop[data-state='current'] {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+.theme-toggle {
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: transparent;
+  color: var(--ledger-ink-2);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--ledger-ink);
+  border-color: var(--ledger-ink-2);
+}
+
+.dynamic-island {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.6rem;
+  background: var(--ledger-card);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  box-shadow: var(--ledger-shadow-paper);
+}
+
+.dynamic-island__regime,
+.dynamic-island__label,
+.dynamic-island__figure,
+.dynamic-island__badge,
+.dynamic-island__note {
+  margin: 0;
+}
+
+.dynamic-island__regime {
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-seal-text);
+}
+
+.dynamic-island__label {
+  font-size: var(--ledger-text-xs);
+  color: var(--ledger-ink-2);
+}
+
+.dynamic-island__figure {
+  font-family: var(--ledger-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--ledger-text-md);
+}
+
+.dynamic-island__badge {
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-xs);
+  letter-spacing: 0.08em;
+  color: var(--ledger-gold);
+}
+
+.dynamic-island__note {
+  flex-basis: 100%;
+  max-width: 42ch;
+  text-align: center;
+  font-size: var(--ledger-text-xs);
+  color: var(--ledger-ink-2);
+}
