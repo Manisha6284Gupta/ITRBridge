@@ -1001,6 +1001,7 @@
 }
 
 .seal-button {
+  position: relative;
   border: 2px solid var(--ledger-seal);
   border-radius: 2px;
   background: transparent;
@@ -1018,6 +1019,19 @@
   background: var(--ledger-seal);
   color: var(--ledger-seal-ink);
   cursor: default;
+}
+
+/* A press, not a second click path: the ring is decorative and aria-hidden. */
+.seal-button__ring {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--ledger-seal);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.guide__layer[data-shiver='yes'] {
+  border-color: var(--ledger-gold);
 }
 
 /* Why receipt and drawer */

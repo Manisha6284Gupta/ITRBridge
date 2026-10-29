@@ -1,4 +1,7 @@
+import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { useMotionPrefs } from '../../motion/reduced';
+import { goldShiver } from '../../motion/variants';
 import { copy } from '../../session/copy';
 import { deleteAllMyData, useSession } from '../../session/store';
 import { toGuideVM, type Regime } from '../../session/vm';
@@ -7,6 +10,7 @@ import { buildDownload, utilityGuide } from './contract';
 /** The file, what the checks said, and the way to take it to the utility. */
 export function DownloadGuide() {
   const session = useSession();
+  const { reduced } = useMotionPrefs();
   const [deleted, setDeleted] = useState(false);
   const regime = session.chosenRegime;
 
@@ -44,8 +48,9 @@ export function DownloadGuide() {
       <section className="guide__layers">
         {(['L1', 'L2'] as const).map((layer) => {
           const run = layer === 'L1' ? vm.l1 : vm.l2;
-          return (
-            <section key={layer} className="guide__layer" data-layer={layer}>
+          const shiver = !run.pass && !reduced;
+          const body = (
+            <>
               <h3 className="guide__layer-title">
                 {copy(layer === 'L1' ? 'guide.layerL1' : 'guide.layerL2')}{' '}
                 <span data-verdict={run.pass ? 'pass' : 'fail'}>
@@ -57,6 +62,24 @@ export function DownloadGuide() {
                   <li key={error}>{error}</li>
                 ))}
               </ul>
+            </>
+          );
+
+          return shiver ? (
+            <motion.section
+              key={layer}
+              className="guide__layer"
+              data-layer={layer}
+              data-shiver="yes"
+              variants={goldShiver}
+              initial="idle"
+              animate="shiver"
+            >
+              {body}
+            </motion.section>
+          ) : (
+            <section key={layer} className="guide__layer" data-layer={layer}>
+              {body}
             </section>
           );
         })}

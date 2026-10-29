@@ -72,6 +72,17 @@ describe('DynamicIsland', () => {
 
     expect(screen.getByText('AY 2026-27')).toBeTruthy();
   });
+
+  it('rolls the figure when the tax changes, and not before', () => {
+    const { container, rerender } = render(<DynamicIsland regime="new" taxPaise={100} />);
+    const first = container.querySelector('.dynamic-island__figure');
+
+    rerender(<DynamicIsland regime="new" taxPaise={100} />);
+    expect(container.querySelector('.dynamic-island__figure')).toBe(first);
+
+    rerender(<DynamicIsland regime="new" taxPaise={200} />);
+    expect(container.querySelector('.dynamic-island__figure')).not.toBe(first);
+  });
 });
 
 describe('SealButton', () => {
@@ -111,6 +122,28 @@ describe('SealButton', () => {
 
     rerender(<SealButton sealed onSeal={vi.fn()} />);
     expect(screen.getByRole('button').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('carries a ring that can expand from the press', () => {
+    const { container } = render(<SealButton sealed={false} onSeal={vi.fn()} />);
+    const ring = container.querySelector('[data-seal-ring]');
+
+    expect(ring?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('drops the ring when the device asks for less motion', () => {
+    const { container } = render(<SealButton sealed={false} onSeal={vi.fn()} reduced />);
+
+    expect(container.querySelector('[data-seal-ring]')).toBeNull();
+  });
+
+  it('still seals exactly once with motion attached', () => {
+    const seal = vi.fn();
+    render(<SealButton sealed={false} onSeal={seal} />);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(seal).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -194,6 +227,24 @@ describe('LedgerRow', () => {
 
     expect(container.querySelectorAll('.why-flags__line')).toHaveLength(1);
     expect(container.textContent).toMatch(/234-I/);
+  });
+
+  it('rewrites the figure only when its own value moves', () => {
+    const amount = row('sealed');
+    const { container, rerender } = render(<LedgerRow row={amount} />);
+    const first = container.querySelector('.ledger-row__value');
+
+    rerender(<LedgerRow row={{ ...amount, state: 'unsealed' }} />);
+    expect(container.querySelector('.ledger-row__value')).toBe(first);
+
+    rerender(<LedgerRow row={{ ...amount, paise: 250 }} />);
+    expect(container.querySelector('.ledger-row__value')).not.toBe(first);
+  });
+
+  it('leaves the figure unbound when the device asks for less motion', () => {
+    const { container } = render(<LedgerRow row={row('sealed')} reduced />);
+
+    expect(container.querySelector('.ledger-row__value')?.hasAttribute('style')).toBe(false);
   });
 });
 

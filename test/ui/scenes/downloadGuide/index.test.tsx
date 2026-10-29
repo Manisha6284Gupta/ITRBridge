@@ -110,6 +110,29 @@ describe('downloadGuide — the checks', () => {
     expect(screen.getByText('Check the 80G aggregate claim.')).toBeTruthy();
     expect(screen.getByText('Only one employer certificate was read.')).toBeTruthy();
   });
+
+  it('shivers the gold edge on a failed layer, never a red box', async () => {
+    await saveSession({
+      chosenRegime: 'new',
+      result: result({
+        forms: {
+          old: side({ regime: 'old' }),
+          new: side({
+            runs: {
+              L1: { pass: true, errors: [] },
+              L2: { pass: false, errors: ['Verification: Place is required before filing.'] },
+              L3: { pass: false, errors: [] },
+            },
+          }),
+        },
+      }),
+    });
+    const { container } = render(<DownloadGuide />);
+
+    const failed = container.querySelector('[data-verdict="fail"]');
+    expect(failed).toBeTruthy();
+    expect(failed?.closest('.guide__layer')?.getAttribute('data-shiver')).toBe('yes');
+  });
 });
 
 describe('downloadGuide — deleting everything', () => {
