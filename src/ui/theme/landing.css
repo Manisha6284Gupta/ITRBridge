@@ -2,6 +2,8 @@
 
 .landing {
   --landing-gutter: clamp(1.25rem, 4vw, 4rem);
+  /* Seal is a fill; on ink it must lighten to stay readable as text. */
+  --landing-seal-text: color-mix(in srgb, var(--ledger-seal) 60%, var(--ledger-ink));
   position: relative;
   min-height: 100vh;
   padding: clamp(1rem, 3vw, 2rem) var(--landing-gutter) clamp(4rem, 12vh, 9rem);
@@ -86,9 +88,9 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 0.3rem 0.6rem;
-  border: 1px solid var(--ledger-seal);
+  border: 1px solid var(--landing-seal-text);
   border-radius: 999px;
-  color: var(--ledger-seal);
+  color: var(--landing-seal-text);
   white-space: nowrap;
 }
 
@@ -128,7 +130,7 @@
 .landing__headline-accent {
   display: block;
   font-style: italic;
-  color: var(--ledger-seal);
+  color: var(--landing-seal-text);
 }
 
 .landing__oneliner {
@@ -160,7 +162,7 @@
   margin-top: 0.75rem;
   padding: 0.85rem 1.6rem;
   background: var(--ledger-seal);
-  color: var(--ledger-bg);
+  color: var(--ledger-seal-ink);
   border-radius: 2px;
   font-size: 0.95rem;
   letter-spacing: 0.02em;
