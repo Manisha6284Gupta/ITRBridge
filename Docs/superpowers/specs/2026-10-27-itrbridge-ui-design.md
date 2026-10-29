@@ -241,6 +241,9 @@ data/ui/
   assertion (ambient off, via the `data-motion` DOM signal); zero-cross-origin-request assertion;
   landing budget check. The PDF-drop leg needs a founder-supplied AY 2025-26 certificate — the two fixtures
   in the repo are FY 2018-19 and 2021-22, which the pipeline refuses.
+- The visual layer is gated by a class-coverage unit test (every class used in `src/ui/scenes|components`
+  has a selector in `src/ui/theme/*.css`) and Playwright baseline screenshots for `/app` (drop, questions
+  at 390 px, dark). A passing suite without these is not evidence that the UI is styled.
 
 ## 12. Dependencies & recorded amendments
 
@@ -268,6 +271,13 @@ packages. **Playwright tooling is not already in the repo** — it needs install
 10. §10: the landing budget is defined as brotli-compressed transferred bytes for `/`.
 11. §11/§12: Playwright is a new dependency needing an install step; the PDF-drop leg is founder-gated.
 12. §3.1: the theme choice lives in `localStorage`, not IndexedDB (pre-paint reads must be synchronous).
+
+**Amendment recorded 2026-10-29 (UI visual-layer plan):**
+
+13. The visual layer (`src/ui/theme/app.css`) is part of §3 and was omitted from the 2026-10-28 implementation
+    plan. The 2026-10-29 plan implements the static layer for `/app`. The landing trailer (six pinned scroll
+    scenes, §5) and the §4 motion charter on `/app` remain a separate phase B build. The ledger's
+    salary/deductions chapters need per-form readers, not styling, and are not part of either phase.
 
 ## 13. Explicit non-goals
 

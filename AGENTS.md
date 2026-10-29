@@ -91,6 +91,11 @@ and unpushed; at the time of writing `HEAD` is `6dc9cd3`, `npx vitest run` is 10
   `npx playwright test` (journey, reduced motion, zero cross-origin requests, landing budget), `scripts/check-budget.mjs`
   (brotli, `/` only — see D47), `tsc --noEmit`. UI imports `core` only (via `src/ui/session/`); no auth, no
   server, no portal credentials, no compiled JSON on a server.
+- **Correction (2026-10-29) — the UI is a functional scaffold, not a finished design.** `/app` renders with no
+  visual layer: 124 class names have no CSS rule, and the dynamic island, theme toggle and why-receipt are built
+  but unmounted. It is unstyled until `Docs/superpowers/plans/2026-10-29-itrbridge-ui-visual-layer.md` lands
+  (static layer only). The landing is not the §5 cinematic trailer, and the §4 motion charter is not implemented
+  on `/app`; both are phase B.
 - **What keeps the pilot gate closed:** D46 (AY-2026 key-trees; L3 renders no verdict) and the D1 citation (no
   screen may present a final payable/refund figure while D1 is PARTIAL). Also open on the UI surface: D8's manual
   browser check (a real PDF must parse through the worker), D47 (`/app`'s own weight is ungated; the deferred
