@@ -74,4 +74,16 @@ describe('the app stylesheet covers what the app renders', () => {
     const dirs = ['WhyReceipt', 'WhyDrawer'].map((name) => join(ROOT, 'src/ui/components', name));
     expect(missingClasses(dirs.flatMap((dir) => walk(dir)))).toEqual([]);
   });
+
+  it('leaves no rendered class unstyled anywhere in the app', () => {
+    const files = ['src/ui/scenes', 'src/ui/components'].flatMap((dir) =>
+      walk(join(ROOT, dir)),
+    );
+    expect(missingClasses(files)).toEqual([]);
+  });
+
+  it('app.css uses tokens, never a literal hex colour', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  });
 });

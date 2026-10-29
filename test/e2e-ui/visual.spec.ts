@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+
+test.use({ reducedMotion: 'reduce' });
+
+test('the app shell and drop screen are styled', async ({ page }) => {
+  await page.goto('/app');
+  await page.evaluate(() => document.fonts.ready);
+
+  await expect(page.locator('.spine')).toBeVisible();
+  const maxWidth = await page.locator('.spine').evaluate((el) => getComputedStyle(el).maxWidth);
+  expect(maxWidth).not.toBe('none');
+  await expect(page.locator('.drop-hero__zone')).toHaveCSS('border-top-style', 'dashed');
+  await expect(page).toHaveScreenshot('app-drop.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.02,
+  });
+});
+
+test('the questions form is a form grid', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await expect(page.locator('.questions')).toBeVisible();
+
+  await expect(page.locator('.questions')).toHaveCSS('display', 'grid');
+  await expect(page).toHaveScreenshot('app-questions.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.02,
+  });
+});
+
+test('dark mode and a phone keep the questions usable', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app');
+  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await expect(page.locator('.questions')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 16, 12)');
+  const columns = await page
+    .locator('.questions')
+    .evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  expect(columns.trim().split(/\s+/)).toHaveLength(1);
+  await expect(page).toHaveScreenshot('app-questions-mobile-dark.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.02,
+  });
+});

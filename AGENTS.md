@@ -87,15 +87,17 @@ and unpushed; at the time of writing `HEAD` is `6dc9cd3`, `npx vitest run` is 10
   the landing at `/` (six trailer scenes, four-form price card from `data/ui/pricing.en.json`, five honest walls,
   0-bytes badge) and the app at `/app` (door → papers or questions → ledger → regime compare → download guide),
   a lazy `_runner` with a manifest-filtered journey line, a 300 ms re-run gated on `readyToCompile`, and a
-  `toReviewLedger` mapper that reads figures back from the written form. Gates that exist: `npx vitest run`,
-  `npx playwright test` (journey, reduced motion, zero cross-origin requests, landing budget), `scripts/check-budget.mjs`
-  (brotli, `/` only — see D47), `tsc --noEmit`. UI imports `core` only (via `src/ui/session/`); no auth, no
-  server, no portal credentials, no compiled JSON on a server.
-- **Correction (2026-10-29) — the UI is a functional scaffold, not a finished design.** `/app` renders with no
-  visual layer: 124 class names have no CSS rule, and the dynamic island, theme toggle and why-receipt are built
-  but unmounted. It is unstyled until `Docs/superpowers/plans/2026-10-29-itrbridge-ui-visual-layer.md` lands
-  (static layer only). The landing is not the §5 cinematic trailer, and the §4 motion charter is not implemented
-  on `/app`; both are phase B.
+  `toReviewLedger` mapper that reads figures back from the written form. Gates that exist: `npx vitest run`
+  (including the class-coverage gate in `test/ui/theme/app-css.test.ts`), `npx playwright test` (journey,
+  reduced motion, zero cross-origin requests, landing budget, visual baselines for `/app`),
+  `scripts/check-budget.mjs` (brotli, `/` only — see D47), `tsc --noEmit`. UI imports `core` only (via
+  `src/ui/session/`); no auth, no server, no portal credentials, no compiled JSON on a server.
+- **UI visual layer (2026-10-29) — landed, static only.** `src/ui/theme/app.css` styles every class the scenes
+  and components render (gated by `test/ui/theme/app-css.test.ts`); the dynamic island, theme toggle and
+  why-receipts are mounted; Playwright baselines cover the drop, questions and a 390 px dark view. Still not
+  built: the landing cinematic trailer (§5), the §4 motion charter on `/app`, the final §3.3 validation stamp,
+  the salary/deductions ledger chapters, an interest-inclusive why for the tax-and-interest row, why-drawer
+  escalation (no attached ref exceeds four inputs), and per-source TDS precision.
 - **What keeps the pilot gate closed:** D46 (AY-2026 key-trees; L3 renders no verdict) and the D1 citation (no
   screen may present a final payable/refund figure while D1 is PARTIAL). Also open on the UI surface: D8's manual
   browser check (a real PDF must parse through the worker), D47 (`/app`'s own weight is ungated; the deferred

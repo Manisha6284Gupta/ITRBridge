@@ -70,12 +70,12 @@ What is deferred by name is in the table above: **D8** (browser PDF check), **D4
 it D28/D29), **D47** (`/app` weight), **D48** (no mobile on the manual path). What is open and *not* a D-number,
 because it has no owner decision yet:
 
-- **`/app` has no visual layer.** 124 used classes have no rule; the dynamic island, theme toggle and
-  why-receipt are unmounted. `Docs/superpowers/plans/2026-10-29-itrbridge-ui-visual-layer.md` is in progress
-  (static layer only). Also open there, not claimed by that plan: the landing trailer, the §4 app motion
-  charter, the final §3.3 validation stamp, the tax-and-interest why (needs a core interest-inclusive ref),
-  the why-drawer escalation (no attached ref has more than four inputs), and the aggregate-TDS source
-  precision (`tdsCredit` labels `salaryTds + otherTds` with the salary source).
+- **`/app` visual layer — landed 2026-10-29 (static only).** `src/ui/theme/app.css` covers every rendered class;
+  the dynamic island, theme toggle and why-receipts are mounted; Playwright baselines gate drop, questions and a
+  390 px dark view. Still open: the landing trailer, the §4 app motion charter, the final §3.3 validation stamp,
+  the salary/deductions ledger chapters, the tax-and-interest why (needs a core interest-inclusive ref), the
+  why-drawer escalation (no attached ref has more than four inputs), and the aggregate-TDS source precision
+  (`tdsCredit` labels `salaryTds + otherTds` with the salary source).
 - **The ledger renders the taxes chapter only.** Salary and deductions rows need per-form path readers the
   sections own; `toReviewLedger` reads the taxes figures back out of the written form and nothing else. Absent,
   not deferred.
