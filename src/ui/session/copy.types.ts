@@ -282,6 +282,22 @@ export type CopyKey =
   | "land.nav.start"
   | "land.notice.link"
   | "land.notice.text"
+  | "land.papers.ais.gives"
+  | "land.papers.ais.note"
+  | "land.papers.ais.what"
+  | "land.papers.broker.gives"
+  | "land.papers.broker.what"
+  | "land.papers.col.gives"
+  | "land.papers.col.paper"
+  | "land.papers.col.what"
+  | "land.papers.eyebrow"
+  | "land.papers.form16.gives"
+  | "land.papers.form16.what"
+  | "land.papers.open"
+  | "land.papers.prefill.gives"
+  | "land.papers.prefill.what"
+  | "land.papers.sub"
+  | "land.papers.title"
   | "land.popup.1.give.1"
   | "land.popup.1.give.2"
   | "land.popup.1.give.3"
@@ -327,9 +343,44 @@ export type CopyKey =
   | "land.price.eyebrow"
   | "land.price.sub"
   | "land.price.title"
+  | "land.screen.1.line"
+  | "land.screen.1.point.1"
+  | "land.screen.1.point.2"
+  | "land.screen.1.point.3"
+  | "land.screen.1.title"
+  | "land.screen.2.line"
+  | "land.screen.2.point.1"
+  | "land.screen.2.point.2"
+  | "land.screen.2.point.3"
+  | "land.screen.2.title"
+  | "land.screen.3.line"
+  | "land.screen.3.point.1"
+  | "land.screen.3.point.2"
+  | "land.screen.3.point.3"
+  | "land.screen.3.title"
+  | "land.screen.4.line"
+  | "land.screen.4.point.1"
+  | "land.screen.4.point.2"
+  | "land.screen.4.point.3"
+  | "land.screen.4.title"
+  | "land.screen.5.line"
+  | "land.screen.5.point.1"
+  | "land.screen.5.point.2"
+  | "land.screen.5.point.3"
+  | "land.screen.5.title"
+  | "land.screen.6.line"
+  | "land.screen.6.point.1"
+  | "land.screen.6.point.2"
+  | "land.screen.6.point.3"
+  | "land.screen.6.title"
+  | "land.screen.more"
+  | "land.screen.step"
   | "land.stage.hint"
   | "land.stage.more"
   | "land.stage.step"
+  | "land.statement.accent"
+  | "land.statement.lead"
+  | "land.statement.note"
   | "land.steps.eyebrow"
   | "land.steps.sub"
   | "land.steps.title"
@@ -772,6 +823,22 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.nav.start",
   "land.notice.link",
   "land.notice.text",
+  "land.papers.ais.gives",
+  "land.papers.ais.note",
+  "land.papers.ais.what",
+  "land.papers.broker.gives",
+  "land.papers.broker.what",
+  "land.papers.col.gives",
+  "land.papers.col.paper",
+  "land.papers.col.what",
+  "land.papers.eyebrow",
+  "land.papers.form16.gives",
+  "land.papers.form16.what",
+  "land.papers.open",
+  "land.papers.prefill.gives",
+  "land.papers.prefill.what",
+  "land.papers.sub",
+  "land.papers.title",
   "land.popup.1.give.1",
   "land.popup.1.give.2",
   "land.popup.1.give.3",
@@ -817,9 +884,44 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.price.eyebrow",
   "land.price.sub",
   "land.price.title",
+  "land.screen.1.line",
+  "land.screen.1.point.1",
+  "land.screen.1.point.2",
+  "land.screen.1.point.3",
+  "land.screen.1.title",
+  "land.screen.2.line",
+  "land.screen.2.point.1",
+  "land.screen.2.point.2",
+  "land.screen.2.point.3",
+  "land.screen.2.title",
+  "land.screen.3.line",
+  "land.screen.3.point.1",
+  "land.screen.3.point.2",
+  "land.screen.3.point.3",
+  "land.screen.3.title",
+  "land.screen.4.line",
+  "land.screen.4.point.1",
+  "land.screen.4.point.2",
+  "land.screen.4.point.3",
+  "land.screen.4.title",
+  "land.screen.5.line",
+  "land.screen.5.point.1",
+  "land.screen.5.point.2",
+  "land.screen.5.point.3",
+  "land.screen.5.title",
+  "land.screen.6.line",
+  "land.screen.6.point.1",
+  "land.screen.6.point.2",
+  "land.screen.6.point.3",
+  "land.screen.6.title",
+  "land.screen.more",
+  "land.screen.step",
   "land.stage.hint",
   "land.stage.more",
   "land.stage.step",
+  "land.statement.accent",
+  "land.statement.lead",
+  "land.statement.note",
   "land.steps.eyebrow",
   "land.steps.sub",
   "land.steps.title",

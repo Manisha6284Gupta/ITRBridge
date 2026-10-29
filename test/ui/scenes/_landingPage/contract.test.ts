@@ -19,7 +19,8 @@ describe('the landing config', () => {
   it('turns a preset into custom properties, one per value', () => {
     const style = themeStyle(themeFor());
     expect(style['--land-accent']).toBe(themeFor().accent);
-    expect(style['--land-font-display']).toContain('Bricolage');
+    // Taken from the preset, never hard-coded: switching preset must change the face too.
+    expect(style['--land-font-display']).toBe(themeFor().fontDisplay);
     expect(Object.keys(style)).toHaveLength(Object.keys(themeFor()).length);
   });
 

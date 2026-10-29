@@ -62,6 +62,23 @@ test('the reduced landing is the static page', async ({ page }) => {
   });
 });
 
+test('the landing follows the theme toggle into its dark paper', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+
+  const paper = await page.locator('.land').evaluate((el) => getComputedStyle(el).backgroundColor);
+  await page.locator('.theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.evaluate(() => document.fonts.ready);
+
+  const dark = await page.locator('.land').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(dark).not.toBe(paper);
+  await expect(page).toHaveScreenshot('landing-dark.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.02,
+  });
+});
+
 test('the current landing is unchanged', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/classic');

@@ -100,20 +100,59 @@ h3 {
 
 /* Both pages load this sheet; the toggle is mounted on `/` and `/app`. */
 .theme-toggle {
-  font-family: var(--ledger-font-mono);
-  font-size: var(--ledger-text-xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0;
   background: transparent;
-  color: var(--ledger-ink-2);
-  border: 1px solid var(--ledger-hairline);
-  border-radius: var(--ledger-radius);
-  padding: 0.35rem 0.6rem;
+  border: 0;
   cursor: pointer;
 }
 
-.theme-toggle:hover {
+.theme-toggle__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 2.55rem;
+  height: 1.4rem;
+  padding: 0 0.15rem;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 999px;
+  background: var(--ledger-bg);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.theme-toggle__thumb {
+  display: block;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: var(--ledger-ink-2);
+  transform: translateX(0);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease;
+}
+
+.theme-toggle[aria-checked='true'] .theme-toggle__track {
+  border-color: var(--ledger-gold);
+  background: color-mix(in srgb, var(--ledger-gold) 18%, var(--ledger-bg));
+}
+
+.theme-toggle[aria-checked='true'] .theme-toggle__thumb {
+  transform: translateX(1.05rem);
+  background: var(--ledger-gold);
+}
+
+.theme-toggle__icon {
+  font-size: 0.85rem;
+  line-height: 1;
+  color: var(--ledger-ink-2);
+}
+
+:root[data-theme='dark'] .theme-toggle__icon {
   color: var(--ledger-ink);
+}
+
+.theme-toggle:hover .theme-toggle__track {
   border-color: var(--ledger-ink-2);
 }
 

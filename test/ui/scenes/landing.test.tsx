@@ -123,7 +123,7 @@ describe('landing — the trailer', () => {
 describe('landing — the way into the app', () => {
   it('offers the theme toggle on the landing too', () => {
     renders();
-    expect(screen.getByRole('button', { name: /switch to .* theme/i })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: /switch to .* theme/i })).toBeTruthy();
   });
 
   it('points the hero at the price card instead of reprinting the prices', () => {

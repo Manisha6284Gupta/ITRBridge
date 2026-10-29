@@ -10,9 +10,9 @@ function initialTheme(): Theme {
 }
 
 /**
- * `/` is server-rendered, so the first render cannot touch `document`. Reading it in a lazy
- * initialiser keeps the client's first frame correct (no "switch to dark" on a dark page); the
- * server renders the light label, which `suppressHydrationWarning` lets React patch quietly.
+ * A two-state switch, not a button that says what it does. `/` is server-rendered, so the first
+ * render cannot touch `document`; reading it lazily keeps the client's first frame correct and
+ * `suppressHydrationWarning` lets React patch the server's light-side markup quietly.
  */
 export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(() =>
@@ -24,6 +24,8 @@ export function ThemeToggle() {
     <button
       type="button"
       className="theme-toggle"
+      role="switch"
+      aria-checked={theme === 'dark'}
       aria-label={copy('a11y.theme.toggle', { theme: next })}
       suppressHydrationWarning
       onClick={() => {
@@ -32,7 +34,12 @@ export function ThemeToggle() {
         setTheme(next);
       }}
     >
-      {copy('a11y.theme.toggle', { theme: next })}
+      <span className="theme-toggle__track" aria-hidden="true">
+        <span className="theme-toggle__thumb" />
+      </span>
+      <span className="theme-toggle__icon" aria-hidden="true">
+        {theme === 'dark' ? '☾' : '☀'}
+      </span>
     </button>
   );
 }

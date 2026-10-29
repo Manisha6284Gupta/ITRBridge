@@ -1,7 +1,7 @@
 {
   "$comment": "Landing page configuration. Change a value here, not in the components.",
-  "preset": "paper",
-  "darkPreset": "paper-dark",
+  "preset": "ledger",
+  "darkPreset": "ledger-dark",
   "presets": {
     "paper": {
       "fontDisplay": "'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif",
@@ -77,6 +77,31 @@
       "darkInk": "#f4f8f4",
       "darkBody": "#aebdb2",
       "darkMuted": "#9fb0a6"
+    },
+    "ledger-dark": {
+      "fontDisplay": "'Fraunces', Georgia, serif",
+      "fontBody": "'Space Grotesk', system-ui, -apple-system, sans-serif",
+      "bg": "#12100c",
+      "bgAlt": "#1a1712",
+      "card": "#1a1712",
+      "ink": "#f7f5f0",
+      "inkSoft": "#ded9cd",
+      "body": "#b6b0a3",
+      "muted": "#8e897c",
+      "line": "#2a2721",
+      "lineStrong": "#3b362e",
+      "accent": "#8fbfa3",
+      "accentDeep": "#c6e3d1",
+      "accentSoft": "#22301f",
+      "accentTint": "#191d16",
+      "accentLight": "#b08d57",
+      "accentLightSoft": "#d9c8a8",
+      "warn": "#e8c17d",
+      "warnSoft": "#2c2417",
+      "darkBg": "#0d0c09",
+      "darkInk": "#f7f5f0",
+      "darkBody": "#b6b0a3",
+      "darkMuted": "#8e897c"
     }
   },
   "motion": {

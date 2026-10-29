@@ -13,7 +13,7 @@
   --land-wrap: 1180px;
   --land-gutter: clamp(20px, 4vw, 32px);
   --land-section-y: clamp(64px, 8.5vw, 112px);
-  --land-header-h: 68px;
+  --land-header-h: 84px;
   --land-display: clamp(2.65rem, 6.2vw, 4.6rem);
   --land-h2: clamp(2rem, 4vw, 3.1rem);
   --land-h3: clamp(1.6rem, 2.8vw, 2.15rem);
@@ -268,10 +268,18 @@
   background: color-mix(in srgb, var(--land-card) 96%, transparent);
 }
 
+/*
+ * The header has to be a direct child of the scroll container to stick. Its block wrapper is
+ * `display: contents`, so the sticky element's containing block is the page, not an 84px box.
+ */
+.land-block[data-block='header'] {
+  display: contents;
+}
+
 .land-header__bar {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: clamp(16px, 2.2vw, 32px);
   min-height: var(--land-header-h);
 }
 
@@ -906,26 +914,40 @@
     min-height: 0;
   }
 
-  /* The hero must still show its two ways in on a short screen. */
+  /* The hero must still show its two ways in on a short screen. Notice (40) + header (85) leave
+     little room, so the type and the spacing give way before the buttons do. */
   .land-hero {
-    padding-block: 24px 32px;
+    padding-block: 14px 22px;
   }
 
   .land-hero__stage {
     display: none;
   }
 
+  .land-pill {
+    margin-bottom: 10px;
+    padding-block: 4px;
+    font-size: 0.72rem;
+  }
+
+  .land-h1 {
+    font-size: clamp(1.75rem, 5vw, 2.4rem);
+    line-height: 1.02;
+  }
+
   .land-hero__sub {
-    margin-top: 14px;
-    font-size: 0.95rem;
+    margin-top: 10px;
+    font-size: 0.88rem;
+    line-height: 1.4;
   }
 
   .land-hero__actions {
-    margin-top: 18px;
+    margin-top: 14px;
   }
 
-  .land-pill {
-    margin-bottom: 14px;
+  .land-hero__meta {
+    margin-top: 10px;
+    font-size: 0.74rem;
   }
 }
 
@@ -2201,6 +2223,16 @@
 .land[data-reveal='yes'] .land-block[data-seen='yes'] {
   opacity: 1;
   transform: none;
+}
+
+/*
+ * The chrome is never hidden or moved: a `transform` on an ancestor makes it a containing block,
+ * which is what stopped the header sticking, and fading the first screen only flickers.
+ */
+.land[data-reveal='yes'] .land-block[data-static='yes'] {
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
 /* --- narrow screens ---------------------------------------------------- */

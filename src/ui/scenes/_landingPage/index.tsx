@@ -661,6 +661,13 @@ function useDarkTheme(): boolean {
   return dark;
 }
 
+/**
+ * Bands that are already on screen at the top of the page, so hiding them to fade them in only
+ * makes the first paint flicker. The header is also the sticky one: a `transform` on its wrapper
+ * would trap it, and `position: sticky` cannot travel inside a parent with no spare height.
+ */
+const STATIC_BLOCKS: BlockId[] = ['notice', 'header', 'hero'];
+
 export interface LandingRootProps {
   config?: LandingConfig;
 }
@@ -686,7 +693,12 @@ export function LandingRoot({ config = LANDING }: LandingRootProps) {
       style={themeStyle(theme)}
     >
       {config.blocks.map((id) => (
-        <div className="land-block" data-block={id} key={id}>
+        <div
+          className="land-block"
+          data-block={id}
+          data-static={STATIC_BLOCKS.includes(id) ? 'yes' : 'no'}
+          key={id}
+        >
           {BLOCKS[id](pinned)}
         </div>
       ))}

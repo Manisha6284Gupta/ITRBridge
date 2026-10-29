@@ -249,16 +249,17 @@ describe('LedgerRow', () => {
 });
 
 describe('ThemeToggle', () => {
+  // A two-state setting is a switch, not a button: screen readers announce on/off with it.
   it('flips the document theme and remembers the choice', () => {
     document.documentElement.dataset.theme = 'light';
     render(<ThemeToggle />);
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('switch'));
 
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(window.localStorage.getItem('itrbridge.theme')).toBe('dark');
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('switch'));
 
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(window.localStorage.getItem('itrbridge.theme')).toBe('light');
@@ -268,14 +269,23 @@ describe('ThemeToggle', () => {
     document.documentElement.dataset.theme = 'light';
     render(<ThemeToggle />);
 
-    expect(screen.getByRole('button').getAttribute('aria-label')).toMatch(/dark/i);
+    expect(screen.getByRole('switch').getAttribute('aria-label')).toMatch(/dark/i);
+  });
+
+  it('reports its state, not only its label', () => {
+    document.documentElement.dataset.theme = 'light';
+    render(<ThemeToggle />);
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false');
+
+    fireEvent.click(screen.getByRole('switch'));
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
   });
 
   it('starts from the document theme when one is already set', () => {
     document.documentElement.dataset.theme = 'dark';
     render(<ThemeToggle />);
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('switch'));
 
     expect(document.documentElement.dataset.theme).toBe('light');
   });

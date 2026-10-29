@@ -109,6 +109,46 @@ for (const path of ['/', '/classic', '/app']) {
   });
 }
 
+test('the header stays on top of the page while it scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+
+  const header = page.locator('.land-header');
+  // Past the notice bar first, which is above the header and is not sticky.
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.waitForTimeout(120);
+  const pinned = (await header.boundingBox())!;
+  expect(pinned.y).toBeLessThanOrEqual(1);
+
+  await page.evaluate(() => window.scrollTo(0, 2400));
+  await page.waitForTimeout(120);
+
+  const after = (await header.boundingBox())!;
+  // Pinned means it did not move, and it is still what a click would land on.
+  expect(Math.abs(after.y - pinned.y)).toBeLessThanOrEqual(1);
+  await expect(header).toBeInViewport();
+  expect(await header.evaluate((el) => getComputedStyle(el).position)).toBe('sticky');
+
+  // The page underneath must have moved, or the check above proves nothing.
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(2000);
+});
+
+test('the theme control is a switch that changes the page', async ({ page }) => {
+  await page.goto('/');
+
+  const control = page.locator('.theme-toggle');
+  await expect(control).toHaveAttribute('role', 'switch');
+  await expect(control).toHaveAttribute('aria-checked', 'false');
+
+  const paper = await page.locator('.land').evaluate((el) => getComputedStyle(el).backgroundColor);
+  await control.click();
+
+  await expect(control).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const dark = await page.locator('.land').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(dark).not.toBe(paper);
+});
+
 test('the stage pins and advances through its four steps', async ({ page }) => {
   // A desktop viewport, which is where the pinned track is meant to run.
   await page.setViewportSize({ width: 1280, height: 900 });
