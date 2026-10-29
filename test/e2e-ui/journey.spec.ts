@@ -1,6 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+
+const BLOCK_COUNT = (
+  JSON.parse(readFileSync('data/ui/landing.en.json', 'utf8')) as { blocks: string[] }
+).blocks.length;
 
 /**
  * The journey smoke runs the *manual* path on purpose: the papers path needs a Form 16 whose FY
@@ -223,7 +227,7 @@ test('the page is complete without JavaScript', async ({ browser }) => {
 
   // Every band is in the markup and visible: the reveal effect is armed by script, and a
   // visitor without it must not get an empty page below the first screen.
-  await expect(page.locator('[data-block]')).toHaveCount(14);
+  await expect(page.locator('[data-block]')).toHaveCount(BLOCK_COUNT);
   const hidden = await page.evaluate(() =>
     [...document.querySelectorAll('[data-block]')]
       .filter((el) => getComputedStyle(el).opacity !== '1')

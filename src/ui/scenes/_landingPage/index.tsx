@@ -8,6 +8,7 @@ import { Calculator } from './Calculator';
 import { FormPicker } from './FormPicker';
 import { IncomeTabs } from './IncomeTabs';
 import { ScrollStage } from './ScrollStage';
+import { Sketch } from './Sketch';
 import { Statement } from './Statement';
 import {
   DEMO_READY,
@@ -236,14 +237,7 @@ function DemoCard() {
 function Hero() {
   return (
     <section className="land-hero" id="land-top">
-      <div className="land-sketch" aria-hidden="true">
-        <span className="land-sketch__rule" />
-        <span className="land-sketch__box" />
-        <span className="land-sketch__line" />
-        <span className="land-sketch__line" />
-        <span className="land-sketch__tick" />
-        <span className="land-sketch__margin" />
-      </div>
+      <Sketch />
 
       <div className="land-wrap">
         <div className="land-hero__copy">
