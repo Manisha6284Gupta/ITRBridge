@@ -52,11 +52,24 @@ test('the reduced landing is the static page', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  // `/` is server-rendered, so the first paint is the full-motion DOM. Wait for hydration to
-  // hand over to the reduced path before the screenshot, or which DOM is captured varies run to run.
+
+  // With motion reduced the stage is never pinned, so the page never depends on script for height.
+  await expect(page.locator('.land-stage')).toHaveAttribute('data-pinned', 'no');
+  await expect(page.locator('.land-stage__step')).toHaveCount(4);
+  await expect(page).toHaveScreenshot('landing-hero.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.02,
+  });
+});
+
+test('the current landing is unchanged', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/classic');
+  await page.evaluate(() => document.fonts.ready);
+
   await expect(page.locator('[data-hold]')).toHaveCount(6);
   await expect(page.locator('[data-trailer-scene="drop"]')).toHaveCSS('position', 'static');
-  await expect(page).toHaveScreenshot('landing-hero.png', {
+  await expect(page).toHaveScreenshot('landing-classic.png', {
     animations: 'disabled',
     maxDiffPixelRatio: 0.02,
   });

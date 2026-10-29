@@ -1,0 +1,574 @@
+/* The current landing page at /classic, kept beside the new one for comparison. */
+
+.landing {
+  --landing-gutter: clamp(1.25rem, 4vw, 4rem);
+  /* Seal is a fill; on ink it must lighten to stay readable as text. */
+  --landing-seal-text: color-mix(in srgb, var(--ledger-seal) 60%, var(--ledger-ink));
+  position: relative;
+  min-height: 100vh;
+  padding: clamp(1rem, 3vw, 2rem) var(--landing-gutter) clamp(4rem, 12vh, 9rem);
+  background: var(--ledger-bg);
+  color: var(--ledger-ink);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+.landing__sweep,
+.landing__grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Daylight crossing the paper, all day, no input. */
+.landing__sweep {
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--ledger-gold) 7%, transparent) 45%,
+    transparent 70%
+  );
+  animation: landing-sweep 38s ease-in-out infinite alternate;
+}
+
+.landing__grain {
+  opacity: 0.05;
+  animation: landing-shimmer 9s ease-in-out infinite alternate;
+}
+
+.landing__grain::before {
+  content: '';
+  position: absolute;
+  inset: -100%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes landing-sweep {
+  from {
+    transform: translateX(-18%);
+  }
+  to {
+    transform: translateX(18%);
+  }
+}
+
+@keyframes landing-shimmer {
+  from {
+    opacity: 0.035;
+  }
+  to {
+    opacity: 0.07;
+  }
+}
+
+.landing > * {
+  position: relative;
+  z-index: 1;
+}
+
+.landing__wordmark {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--ledger-hairline);
+}
+
+.landing__name {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.01em;
+}
+
+.landing__badge {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--landing-seal-text);
+  border-radius: 999px;
+  color: var(--landing-seal-text);
+  white-space: nowrap;
+}
+
+.landing__theme {
+  margin-left: auto;
+}
+
+/* The toggle's visible sentence is for the app header; here it is a quiet glyph. */
+.landing__theme .theme-toggle {
+  font-size: 0;
+  padding: 0.3rem 0.55rem;
+}
+
+.landing__theme .theme-toggle::before {
+  content: '◐';
+  font-size: var(--ledger-text-sm);
+}
+
+.landing__price-jump {
+  font-size: 0.85rem;
+  color: var(--ledger-ink-2);
+  text-decoration-color: var(--ledger-hairline);
+  text-underline-offset: 0.2em;
+}
+
+.landing__price-jump:hover,
+.landing__price-jump:focus-visible {
+  color: var(--ledger-ink);
+  text-decoration-color: var(--ledger-ink-2);
+}
+
+.landing__trailer {
+  display: block;
+}
+
+.trailer__hold {
+  position: relative;
+}
+
+/*
+ * Only the scene carries the divider. A `+` sibling rule would stack a second 1px line between
+ * holds, so the plain page showed 2px seams where the page before phase B showed 1px.
+ */
+.trailer__scene {
+  min-height: min(88vh, 46rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: clamp(2rem, 8vh, 5rem) 0;
+  border-bottom: 1px solid var(--ledger-hairline);
+}
+
+/*
+ * Pinning needs a viewport tall enough to hold the content. On a phone held sideways the
+ * centring pushed both hero links past the bottom edge, so short screens simply scroll.
+ */
+@media (min-height: 40rem) {
+  .landing__trailer[data-pinned='yes'] .trailer__hold {
+    height: 200svh;
+  }
+
+  .landing__trailer[data-pinned='yes'] .trailer__scene {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+  }
+}
+
+
+.landing[data-motion='reduced'] .trailer__hold {
+  height: auto;
+}
+
+.landing[data-motion='reduced'] .trailer__scene {
+  position: static;
+  min-height: min(88vh, 46rem);
+}
+
+/* One decorative beat per scene, after its line. No text, never in the a11y tree. */
+.trailer__figure {
+  position: relative;
+  width: min(100%, 24rem);
+  margin-top: clamp(0.5rem, 2vh, 1.5rem);
+  pointer-events: none;
+}
+
+.trailer__zone {
+  position: relative;
+  height: 9rem;
+  border: 1px dashed var(--ledger-hairline);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ledger-card) 55%, transparent);
+}
+
+.trailer__sheet {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 2.6rem;
+  background: var(--ledger-card);
+  border: 1px solid var(--ledger-hairline);
+  box-shadow: 0 10px 22px -20px var(--ledger-ink);
+}
+
+.trailer__sheet:nth-child(1) {
+  top: 12%;
+  left: 8%;
+  right: 22%;
+}
+
+.trailer__sheet:nth-child(2) {
+  top: 38%;
+  left: 18%;
+  right: 12%;
+}
+
+.trailer__sheet:nth-child(3) {
+  top: 64%;
+  left: 26%;
+  right: 6%;
+}
+
+.trailer__receipt {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--ledger-card);
+  border: 1px solid var(--ledger-hairline);
+  box-shadow: 0 14px 30px -26px var(--ledger-ink);
+}
+
+.trailer__receipt-row {
+  height: 0.55rem;
+  background: var(--ledger-hairline);
+  transform-origin: left center;
+}
+
+.trailer__receipt-row:nth-child(1) {
+  width: 42%;
+  background: var(--landing-seal-text);
+}
+
+.trailer__receipt-row:nth-child(2) {
+  width: 78%;
+}
+
+.trailer__receipt-row:nth-child(3) {
+  width: 64%;
+}
+
+.trailer__receipt-row:nth-child(4) {
+  width: 86%;
+}
+
+.trailer__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.5rem;
+  height: 9rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--ledger-hairline);
+}
+
+.trailer__bar {
+  width: 3.5rem;
+  transform-origin: bottom center;
+}
+
+.trailer__bar[data-side='old'] {
+  height: 42%;
+  background: var(--ledger-gold);
+}
+
+.trailer__bar[data-side='new'] {
+  height: 58%;
+  background: var(--ledger-seal);
+}
+
+.trailer__json {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem 1.1rem;
+  border-left: 2px solid var(--landing-seal-text);
+  background: color-mix(in srgb, var(--ledger-card) 70%, transparent);
+}
+
+.trailer__json-line {
+  height: 0.45rem;
+  background: var(--ledger-hairline);
+}
+
+.trailer__json-line:nth-child(1) { width: 34%; }
+.trailer__json-line:nth-child(2) { width: 62%; margin-left: 0.9rem; }
+.trailer__json-line:nth-child(3) { width: 78%; margin-left: 0.9rem; }
+.trailer__json-line:nth-child(4) { width: 46%; margin-left: 1.8rem; }
+.trailer__json-line:nth-child(5) { width: 70%; margin-left: 0.9rem; }
+.trailer__json-line:nth-child(6) { width: 28%; }
+
+.trailer__chevron {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-right: 2px solid var(--landing-seal-text);
+  border-bottom: 2px solid var(--landing-seal-text);
+  transform: rotate(45deg);
+  animation: trailer-chevron 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes trailer-chevron {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.landing__headline {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  margin: 0;
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(2.4rem, 7vw, 5.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  max-width: 22ch;
+  overflow: hidden;
+}
+
+.landing__headline-lead {
+  display: block;
+}
+
+.landing__headline-accent {
+  display: block;
+  font-style: italic;
+  color: var(--landing-seal-text);
+}
+
+/* A CSS entrance, so the headline is readable with scripts off. Transform and opacity only. */
+@keyframes landing-headline-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * Animating only when the device allows motion is the whole guard: the server does not know
+ * the preference, so `data-hero-headline` alone would start a fade a reduced visitor must
+ * never see.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .landing__headline[data-hero-headline='in'] .landing__headline-lead,
+  .landing__headline[data-hero-headline='in'] .landing__headline-accent {
+    animation: landing-headline-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .landing__headline[data-hero-headline='in'] .landing__headline-accent {
+    animation-delay: 0.1s;
+  }
+}
+
+.landing__oneliner {
+  margin: 0;
+  max-width: 34ch;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  color: var(--ledger-ink-2);
+}
+
+.landing__kicker {
+  margin: 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ledger-gold);
+}
+
+.landing__line {
+  margin: 0;
+  max-width: 30ch;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: clamp(1.5rem, 3.2vw, 2.6rem);
+  line-height: 1.15;
+}
+
+.landing__door {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding: 0.85rem 1.6rem;
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  border-radius: 2px;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  box-shadow: 0 1px 0 var(--ledger-hairline), 0 10px 24px -18px var(--ledger-ink);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.landing__door:hover,
+.landing__door:focus-visible {
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 var(--ledger-hairline), 0 16px 30px -18px var(--ledger-ink);
+}
+
+.landing__price,
+.landing__walls {
+  margin-top: clamp(3rem, 10vh, 6rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--ledger-hairline);
+}
+
+.landing__price-title,
+.landing__walls-title {
+  margin: 0 0 1.5rem;
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+}
+
+.landing__price-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+  background: var(--ledger-hairline);
+  border: 1px solid var(--ledger-hairline);
+}
+
+.landing__price-row {
+  display: grid;
+  grid-template-columns: 5.5rem 7rem 1fr;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 1rem 1.1rem;
+  background: var(--ledger-card);
+}
+
+.landing__price-form {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ledger-ink-2);
+}
+
+.landing__price-figure {
+  font-size: 1.35rem;
+}
+
+.landing__price-per {
+  font-size: 0.78rem;
+  color: var(--ledger-ink-2);
+}
+
+.landing__price-why {
+  grid-column: 2 / -1;
+  font-size: 0.85rem;
+  color: var(--ledger-ink-2);
+}
+
+.landing__price-rules {
+  margin: 1.75rem 0 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.7rem;
+  max-width: 62ch;
+  font-size: 0.92rem;
+  color: var(--ledger-ink-2);
+}
+
+.landing__price-gate {
+  margin: 1.75rem 0 0;
+  padding: 0.8rem 1rem;
+  border: 1px dashed var(--ledger-gold);
+  border-radius: 2px;
+  font-size: 0.85rem;
+  color: var(--ledger-ink-2);
+  max-width: 62ch;
+}
+
+.landing__walls-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+  max-width: 62ch;
+}
+
+.landing__wall {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--ledger-hairline);
+  font-size: 0.92rem;
+  color: var(--ledger-ink-2);
+}
+
+.landing[data-motion='reduced'] .landing__sweep,
+.landing[data-motion='reduced'] .landing__grain {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /*
+   * These must carry the same weight as the pinning rules above, or the pin wins: a media
+   * query adds no weight in CSS. Without this, a visitor with scripts blocked keeps six pinned
+   * 200svh scenes instead of the plain page.
+   */
+  .landing__trailer[data-pinned='yes'] .trailer__hold {
+    height: auto;
+  }
+
+  .landing__trailer[data-pinned='yes'] .trailer__scene {
+    position: static;
+    min-height: min(88vh, 46rem);
+  }
+
+  .landing__sweep,
+  .landing__grain {
+    animation: none;
+  }
+
+  .landing__door {
+    transition: none;
+  }
+
+  .trailer__chevron {
+    animation: none;
+  }
+
+  /* Reduced motion is the plain page: no entrance animation, no mid-fade opacity. */
+  .landing__headline-lead,
+  .landing__headline-accent {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 34rem) {
+  .landing__price-row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .landing__price-why {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A short screen must still show the way in: the headline steps down so both links fit. */
+@media (max-height: 40rem) {
+  .landing__headline {
+    font-size: clamp(1.5rem, 5vw, 2.2rem);
+  }
+
+  .landing__oneliner {
+    font-size: 0.9rem;
+  }
+
+  .landing__scene,
+  .trailer__scene {
+    gap: 0.5rem;
+    justify-content: flex-start;
+    padding-block: 1rem;
+  }
+
+  .landing__door {
+    margin-top: 0.25rem;
+    padding: 0.6rem 1.2rem;
+  }
+}

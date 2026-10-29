@@ -1,0 +1,88 @@
+---
+import Base from './_layout.astro';
+import '../ui/theme/landing.css';
+---
+
+<Base>
+  <main class="compare">
+    <header class="compare__head">
+      <h1 class="compare__title">Landing page comparison</h1>
+      <p class="compare__sub">
+        The new page is on the left, the current one on the right. Both are the real pages, loading
+        in their own frame, so you can scroll each one on its own.
+      </p>
+      <p class="compare__links">
+        <a href="/">Open the new page</a>
+        <a href="/classic">Open the current page</a>
+      </p>
+    </header>
+
+    <section class="compare__pair">
+      <div class="compare__side">
+        <h2 class="compare__label">New</h2>
+        <iframe class="compare__frame" src="/" title="The new landing page"></iframe>
+      </div>
+      <div class="compare__side">
+        <h2 class="compare__label">Current</h2>
+        <iframe class="compare__frame" src="/classic" title="The current landing page"></iframe>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .compare {
+    margin: 0;
+    padding: 16px;
+    background: #e9ece7;
+    color: #0a1118;
+    font-family: system-ui, sans-serif;
+  }
+  .compare__head {
+    max-width: 70ch;
+    margin: 0 auto 16px;
+  }
+  .compare__title {
+    margin: 0;
+    font-size: 1.4rem;
+  }
+  .compare__sub {
+    margin: 8px 0 0;
+    font-size: 0.9rem;
+    color: #3f4a55;
+  }
+  .compare__links {
+    display: flex;
+    gap: 16px;
+    margin: 10px 0 0;
+    font-size: 0.9rem;
+  }
+  .compare__pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .compare__label {
+    margin: 0 0 6px;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #65707c;
+  }
+  .compare__frame {
+    width: 100%;
+    height: calc(100vh - 150px);
+    min-height: 480px;
+    background: #fff;
+    border: 1px solid #c6cfc7;
+    border-radius: 10px;
+  }
+  @media (max-width: 900px) {
+    .compare__pair {
+      grid-template-columns: 1fr;
+    }
+    .compare__frame {
+      height: 70vh;
+    }
+  }
+</style>

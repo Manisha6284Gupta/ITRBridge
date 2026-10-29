@@ -35,6 +35,330 @@ export type CopyKey =
   | "island.regime.new"
   | "island.regime.old"
   | "island.tax.label"
+  | "land.a11y.demo"
+  | "land.a11y.marquee"
+  | "land.a11y.mobile"
+  | "land.a11y.primary"
+  | "land.band.chip.80c"
+  | "land.band.chip.advance"
+  | "land.band.chip.bank"
+  | "land.band.chip.business"
+  | "land.band.chip.capital"
+  | "land.band.chip.donations"
+  | "land.band.chip.exempt"
+  | "land.band.chip.foreign"
+  | "land.band.chip.house"
+  | "land.band.chip.other"
+  | "land.band.chip.salary"
+  | "land.band.chip.setoff"
+  | "land.band.chip.tds"
+  | "land.band.chip.vda"
+  | "land.band.eyebrow"
+  | "land.band.stat.forms"
+  | "land.band.stat.formsCap"
+  | "land.band.stat.rules"
+  | "land.band.stat.rulesCap"
+  | "land.band.stat.workspace"
+  | "land.band.stat.workspaceCap"
+  | "land.band.sub"
+  | "land.band.title"
+  | "land.calc.both"
+  | "land.calc.cess"
+  | "land.calc.cessValue"
+  | "land.calc.error"
+  | "land.calc.eyebrow"
+  | "land.calc.income"
+  | "land.calc.incomeHelp"
+  | "land.calc.new"
+  | "land.calc.newLower"
+  | "land.calc.none"
+  | "land.calc.note"
+  | "land.calc.old"
+  | "land.calc.oldLower"
+  | "land.calc.out"
+  | "land.calc.rate"
+  | "land.calc.savings"
+  | "land.calc.savingsHelp"
+  | "land.calc.sub"
+  | "land.calc.taxableNew"
+  | "land.calc.taxableOld"
+  | "land.calc.title"
+  | "land.cta.eyebrow"
+  | "land.cta.fine"
+  | "land.cta.form"
+  | "land.cta.start"
+  | "land.cta.sub"
+  | "land.cta.title"
+  | "land.demo.badge"
+  | "land.demo.foot"
+  | "land.demo.head"
+  | "land.demo.path"
+  | "land.demo.readiness"
+  | "land.demo.refund.label"
+  | "land.demo.refund.sub"
+  | "land.demo.row.bank.state"
+  | "land.demo.row.bank.sub"
+  | "land.demo.row.bank.title"
+  | "land.demo.row.capital.state"
+  | "land.demo.row.capital.sub"
+  | "land.demo.row.capital.title"
+  | "land.demo.row.deductions.state"
+  | "land.demo.row.deductions.sub"
+  | "land.demo.row.deductions.title"
+  | "land.demo.row.review.state"
+  | "land.demo.row.review.sub"
+  | "land.demo.row.review.title"
+  | "land.demo.row.salary.state"
+  | "land.demo.row.salary.sub"
+  | "land.demo.row.salary.title"
+  | "land.demo.saved"
+  | "land.demo.step.bank"
+  | "land.demo.step.file"
+  | "land.demo.step.income"
+  | "land.demo.step.review"
+  | "land.demo.step.savings"
+  | "land.demo.sub"
+  | "land.faq.a1"
+  | "land.faq.a2"
+  | "land.faq.a3"
+  | "land.faq.a4"
+  | "land.faq.a5"
+  | "land.faq.a6"
+  | "land.faq.eyebrow"
+  | "land.faq.q1"
+  | "land.faq.q2"
+  | "land.faq.q3"
+  | "land.faq.q4"
+  | "land.faq.q5"
+  | "land.faq.q6"
+  | "land.faq.title"
+  | "land.float.checked.sub"
+  | "land.float.checked.title"
+  | "land.float.form16.sub"
+  | "land.float.form16.title"
+  | "land.footer.about"
+  | "land.footer.forms"
+  | "land.footer.legal"
+  | "land.footer.limits"
+  | "land.footer.links"
+  | "land.footer.rights"
+  | "land.form.desc.itr1"
+  | "land.form.desc.itr2"
+  | "land.form.desc.itr3"
+  | "land.form.desc.itr4"
+  | "land.form.eyebrow"
+  | "land.form.guide"
+  | "land.form.name.itr1"
+  | "land.form.name.itr2"
+  | "land.form.name.itr3"
+  | "land.form.name.itr4"
+  | "land.form.need"
+  | "land.form.needs.itr1.1"
+  | "land.form.needs.itr1.2"
+  | "land.form.needs.itr1.3"
+  | "land.form.needs.itr2.1"
+  | "land.form.needs.itr2.2"
+  | "land.form.needs.itr2.3"
+  | "land.form.needs.itr3.1"
+  | "land.form.needs.itr3.2"
+  | "land.form.needs.itr3.3"
+  | "land.form.needs.itr4.1"
+  | "land.form.needs.itr4.2"
+  | "land.form.needs.itr4.3"
+  | "land.form.panel"
+  | "land.form.panelNote"
+  | "land.form.pick"
+  | "land.form.pickSub"
+  | "land.form.reason.agri"
+  | "land.form.reason.business"
+  | "land.form.reason.capital"
+  | "land.form.reason.capitalExtra"
+  | "land.form.reason.cryptoExtra"
+  | "land.form.reason.foreignExtra"
+  | "land.form.reason.presumptiveMixed"
+  | "land.form.reason.presumptiveOnly"
+  | "land.form.reason.salaryOnly"
+  | "land.form.reset"
+  | "land.form.src.agri.note"
+  | "land.form.src.agri.title"
+  | "land.form.src.business.note"
+  | "land.form.src.business.title"
+  | "land.form.src.capital.note"
+  | "land.form.src.capital.title"
+  | "land.form.src.crypto.note"
+  | "land.form.src.crypto.title"
+  | "land.form.src.director.note"
+  | "land.form.src.director.title"
+  | "land.form.src.foreign.note"
+  | "land.form.src.foreign.title"
+  | "land.form.src.house.note"
+  | "land.form.src.house.title"
+  | "land.form.src.other.note"
+  | "land.form.src.other.title"
+  | "land.form.src.presumptive.note"
+  | "land.form.src.presumptive.title"
+  | "land.form.src.salary.note"
+  | "land.form.src.salary.title"
+  | "land.form.src.unlisted.note"
+  | "land.form.src.unlisted.title"
+  | "land.form.start"
+  | "land.form.stays"
+  | "land.form.sub"
+  | "land.form.title"
+  | "land.hero.find"
+  | "land.hero.meta.local"
+  | "land.hero.meta.login"
+  | "land.hero.meta.saved"
+  | "land.hero.pill"
+  | "land.hero.pillTag"
+  | "land.hero.start"
+  | "land.hero.sub"
+  | "land.hero.title.accent"
+  | "land.hero.title.lead"
+  | "land.income.business.body"
+  | "land.income.business.h3"
+  | "land.income.business.t1"
+  | "land.income.business.t2"
+  | "land.income.business.t3"
+  | "land.income.business.t4"
+  | "land.income.capital.body"
+  | "land.income.capital.h3"
+  | "land.income.capital.t1"
+  | "land.income.capital.t2"
+  | "land.income.capital.t3"
+  | "land.income.capital.t4"
+  | "land.income.freelance.body"
+  | "land.income.freelance.h3"
+  | "land.income.freelance.t1"
+  | "land.income.freelance.t2"
+  | "land.income.freelance.t3"
+  | "land.income.freelance.t4"
+  | "land.income.salaried.body"
+  | "land.income.salaried.h3"
+  | "land.income.salaried.t1"
+  | "land.income.salaried.t2"
+  | "land.income.salaried.t3"
+  | "land.income.salaried.t4"
+  | "land.income.sub"
+  | "land.income.tab.business"
+  | "land.income.tab.capital"
+  | "land.income.tab.freelance"
+  | "land.income.tab.salaried"
+  | "land.income.title"
+  | "land.limits.title"
+  | "land.marquee.advance"
+  | "land.marquee.bank"
+  | "land.marquee.business"
+  | "land.marquee.capital"
+  | "land.marquee.form16"
+  | "land.marquee.forms"
+  | "land.marquee.house"
+  | "land.marquee.label"
+  | "land.marquee.other"
+  | "land.marquee.portal"
+  | "land.marquee.salary"
+  | "land.marquee.tds"
+  | "land.mistakes.body.1"
+  | "land.mistakes.body.2"
+  | "land.mistakes.body.3"
+  | "land.mistakes.body.4"
+  | "land.mistakes.eyebrow"
+  | "land.mistakes.fix.1"
+  | "land.mistakes.fix.2"
+  | "land.mistakes.fix.3"
+  | "land.mistakes.fix.4"
+  | "land.mistakes.sub"
+  | "land.mistakes.title"
+  | "land.mistakes.title.1"
+  | "land.mistakes.title.2"
+  | "land.mistakes.title.3"
+  | "land.mistakes.title.4"
+  | "land.mnav.close"
+  | "land.mnav.open"
+  | "land.nav.calc"
+  | "land.nav.form"
+  | "land.nav.how"
+  | "land.nav.price"
+  | "land.nav.start"
+  | "land.notice.link"
+  | "land.notice.text"
+  | "land.popup.1.give.1"
+  | "land.popup.1.give.2"
+  | "land.popup.1.give.3"
+  | "land.popup.1.read.1"
+  | "land.popup.1.read.2"
+  | "land.popup.1.read.3"
+  | "land.popup.1.refuse.1"
+  | "land.popup.1.refuse.2"
+  | "land.popup.1.write.1"
+  | "land.popup.1.write.2"
+  | "land.popup.2.give.1"
+  | "land.popup.2.give.2"
+  | "land.popup.2.read.1"
+  | "land.popup.2.read.2"
+  | "land.popup.2.read.3"
+  | "land.popup.2.refuse.1"
+  | "land.popup.2.refuse.2"
+  | "land.popup.2.write.1"
+  | "land.popup.2.write.2"
+  | "land.popup.3.give.1"
+  | "land.popup.3.give.2"
+  | "land.popup.3.read.1"
+  | "land.popup.3.read.2"
+  | "land.popup.3.read.3"
+  | "land.popup.3.refuse.1"
+  | "land.popup.3.refuse.2"
+  | "land.popup.3.write.1"
+  | "land.popup.3.write.2"
+  | "land.popup.4.give.1"
+  | "land.popup.4.give.2"
+  | "land.popup.4.read.1"
+  | "land.popup.4.read.2"
+  | "land.popup.4.refuse.1"
+  | "land.popup.4.refuse.2"
+  | "land.popup.4.write.1"
+  | "land.popup.4.write.2"
+  | "land.popup.close"
+  | "land.popup.give"
+  | "land.popup.read"
+  | "land.popup.refuse"
+  | "land.popup.write"
+  | "land.price.each"
+  | "land.price.eyebrow"
+  | "land.price.sub"
+  | "land.price.title"
+  | "land.stage.hint"
+  | "land.stage.more"
+  | "land.stage.step"
+  | "land.steps.eyebrow"
+  | "land.steps.sub"
+  | "land.steps.title"
+  | "land.steps.title.1"
+  | "land.steps.title.2"
+  | "land.steps.title.3"
+  | "land.steps.title.4"
+  | "land.steps.why.1"
+  | "land.steps.why.2"
+  | "land.steps.why.3"
+  | "land.steps.why.4"
+  | "land.tabs.card.badge"
+  | "land.tabs.card.business.foot"
+  | "land.tabs.card.business.form"
+  | "land.tabs.card.business.head"
+  | "land.tabs.card.capital.foot"
+  | "land.tabs.card.capital.form"
+  | "land.tabs.card.capital.head"
+  | "land.tabs.card.freelance.foot"
+  | "land.tabs.card.freelance.form"
+  | "land.tabs.card.freelance.head"
+  | "land.tabs.card.salaried.foot"
+  | "land.tabs.card.salaried.form"
+  | "land.tabs.card.salaried.head"
+  | "land.tabs.eyebrow"
+  | "land.tabs.row.1"
+  | "land.tabs.row.2"
+  | "land.tabs.row.3"
+  | "land.tabs.row.4"
   | "landing.badge"
   | "landing.cta"
   | "landing.headline.accent"
@@ -201,6 +525,330 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "island.regime.new",
   "island.regime.old",
   "island.tax.label",
+  "land.a11y.demo",
+  "land.a11y.marquee",
+  "land.a11y.mobile",
+  "land.a11y.primary",
+  "land.band.chip.80c",
+  "land.band.chip.advance",
+  "land.band.chip.bank",
+  "land.band.chip.business",
+  "land.band.chip.capital",
+  "land.band.chip.donations",
+  "land.band.chip.exempt",
+  "land.band.chip.foreign",
+  "land.band.chip.house",
+  "land.band.chip.other",
+  "land.band.chip.salary",
+  "land.band.chip.setoff",
+  "land.band.chip.tds",
+  "land.band.chip.vda",
+  "land.band.eyebrow",
+  "land.band.stat.forms",
+  "land.band.stat.formsCap",
+  "land.band.stat.rules",
+  "land.band.stat.rulesCap",
+  "land.band.stat.workspace",
+  "land.band.stat.workspaceCap",
+  "land.band.sub",
+  "land.band.title",
+  "land.calc.both",
+  "land.calc.cess",
+  "land.calc.cessValue",
+  "land.calc.error",
+  "land.calc.eyebrow",
+  "land.calc.income",
+  "land.calc.incomeHelp",
+  "land.calc.new",
+  "land.calc.newLower",
+  "land.calc.none",
+  "land.calc.note",
+  "land.calc.old",
+  "land.calc.oldLower",
+  "land.calc.out",
+  "land.calc.rate",
+  "land.calc.savings",
+  "land.calc.savingsHelp",
+  "land.calc.sub",
+  "land.calc.taxableNew",
+  "land.calc.taxableOld",
+  "land.calc.title",
+  "land.cta.eyebrow",
+  "land.cta.fine",
+  "land.cta.form",
+  "land.cta.start",
+  "land.cta.sub",
+  "land.cta.title",
+  "land.demo.badge",
+  "land.demo.foot",
+  "land.demo.head",
+  "land.demo.path",
+  "land.demo.readiness",
+  "land.demo.refund.label",
+  "land.demo.refund.sub",
+  "land.demo.row.bank.state",
+  "land.demo.row.bank.sub",
+  "land.demo.row.bank.title",
+  "land.demo.row.capital.state",
+  "land.demo.row.capital.sub",
+  "land.demo.row.capital.title",
+  "land.demo.row.deductions.state",
+  "land.demo.row.deductions.sub",
+  "land.demo.row.deductions.title",
+  "land.demo.row.review.state",
+  "land.demo.row.review.sub",
+  "land.demo.row.review.title",
+  "land.demo.row.salary.state",
+  "land.demo.row.salary.sub",
+  "land.demo.row.salary.title",
+  "land.demo.saved",
+  "land.demo.step.bank",
+  "land.demo.step.file",
+  "land.demo.step.income",
+  "land.demo.step.review",
+  "land.demo.step.savings",
+  "land.demo.sub",
+  "land.faq.a1",
+  "land.faq.a2",
+  "land.faq.a3",
+  "land.faq.a4",
+  "land.faq.a5",
+  "land.faq.a6",
+  "land.faq.eyebrow",
+  "land.faq.q1",
+  "land.faq.q2",
+  "land.faq.q3",
+  "land.faq.q4",
+  "land.faq.q5",
+  "land.faq.q6",
+  "land.faq.title",
+  "land.float.checked.sub",
+  "land.float.checked.title",
+  "land.float.form16.sub",
+  "land.float.form16.title",
+  "land.footer.about",
+  "land.footer.forms",
+  "land.footer.legal",
+  "land.footer.limits",
+  "land.footer.links",
+  "land.footer.rights",
+  "land.form.desc.itr1",
+  "land.form.desc.itr2",
+  "land.form.desc.itr3",
+  "land.form.desc.itr4",
+  "land.form.eyebrow",
+  "land.form.guide",
+  "land.form.name.itr1",
+  "land.form.name.itr2",
+  "land.form.name.itr3",
+  "land.form.name.itr4",
+  "land.form.need",
+  "land.form.needs.itr1.1",
+  "land.form.needs.itr1.2",
+  "land.form.needs.itr1.3",
+  "land.form.needs.itr2.1",
+  "land.form.needs.itr2.2",
+  "land.form.needs.itr2.3",
+  "land.form.needs.itr3.1",
+  "land.form.needs.itr3.2",
+  "land.form.needs.itr3.3",
+  "land.form.needs.itr4.1",
+  "land.form.needs.itr4.2",
+  "land.form.needs.itr4.3",
+  "land.form.panel",
+  "land.form.panelNote",
+  "land.form.pick",
+  "land.form.pickSub",
+  "land.form.reason.agri",
+  "land.form.reason.business",
+  "land.form.reason.capital",
+  "land.form.reason.capitalExtra",
+  "land.form.reason.cryptoExtra",
+  "land.form.reason.foreignExtra",
+  "land.form.reason.presumptiveMixed",
+  "land.form.reason.presumptiveOnly",
+  "land.form.reason.salaryOnly",
+  "land.form.reset",
+  "land.form.src.agri.note",
+  "land.form.src.agri.title",
+  "land.form.src.business.note",
+  "land.form.src.business.title",
+  "land.form.src.capital.note",
+  "land.form.src.capital.title",
+  "land.form.src.crypto.note",
+  "land.form.src.crypto.title",
+  "land.form.src.director.note",
+  "land.form.src.director.title",
+  "land.form.src.foreign.note",
+  "land.form.src.foreign.title",
+  "land.form.src.house.note",
+  "land.form.src.house.title",
+  "land.form.src.other.note",
+  "land.form.src.other.title",
+  "land.form.src.presumptive.note",
+  "land.form.src.presumptive.title",
+  "land.form.src.salary.note",
+  "land.form.src.salary.title",
+  "land.form.src.unlisted.note",
+  "land.form.src.unlisted.title",
+  "land.form.start",
+  "land.form.stays",
+  "land.form.sub",
+  "land.form.title",
+  "land.hero.find",
+  "land.hero.meta.local",
+  "land.hero.meta.login",
+  "land.hero.meta.saved",
+  "land.hero.pill",
+  "land.hero.pillTag",
+  "land.hero.start",
+  "land.hero.sub",
+  "land.hero.title.accent",
+  "land.hero.title.lead",
+  "land.income.business.body",
+  "land.income.business.h3",
+  "land.income.business.t1",
+  "land.income.business.t2",
+  "land.income.business.t3",
+  "land.income.business.t4",
+  "land.income.capital.body",
+  "land.income.capital.h3",
+  "land.income.capital.t1",
+  "land.income.capital.t2",
+  "land.income.capital.t3",
+  "land.income.capital.t4",
+  "land.income.freelance.body",
+  "land.income.freelance.h3",
+  "land.income.freelance.t1",
+  "land.income.freelance.t2",
+  "land.income.freelance.t3",
+  "land.income.freelance.t4",
+  "land.income.salaried.body",
+  "land.income.salaried.h3",
+  "land.income.salaried.t1",
+  "land.income.salaried.t2",
+  "land.income.salaried.t3",
+  "land.income.salaried.t4",
+  "land.income.sub",
+  "land.income.tab.business",
+  "land.income.tab.capital",
+  "land.income.tab.freelance",
+  "land.income.tab.salaried",
+  "land.income.title",
+  "land.limits.title",
+  "land.marquee.advance",
+  "land.marquee.bank",
+  "land.marquee.business",
+  "land.marquee.capital",
+  "land.marquee.form16",
+  "land.marquee.forms",
+  "land.marquee.house",
+  "land.marquee.label",
+  "land.marquee.other",
+  "land.marquee.portal",
+  "land.marquee.salary",
+  "land.marquee.tds",
+  "land.mistakes.body.1",
+  "land.mistakes.body.2",
+  "land.mistakes.body.3",
+  "land.mistakes.body.4",
+  "land.mistakes.eyebrow",
+  "land.mistakes.fix.1",
+  "land.mistakes.fix.2",
+  "land.mistakes.fix.3",
+  "land.mistakes.fix.4",
+  "land.mistakes.sub",
+  "land.mistakes.title",
+  "land.mistakes.title.1",
+  "land.mistakes.title.2",
+  "land.mistakes.title.3",
+  "land.mistakes.title.4",
+  "land.mnav.close",
+  "land.mnav.open",
+  "land.nav.calc",
+  "land.nav.form",
+  "land.nav.how",
+  "land.nav.price",
+  "land.nav.start",
+  "land.notice.link",
+  "land.notice.text",
+  "land.popup.1.give.1",
+  "land.popup.1.give.2",
+  "land.popup.1.give.3",
+  "land.popup.1.read.1",
+  "land.popup.1.read.2",
+  "land.popup.1.read.3",
+  "land.popup.1.refuse.1",
+  "land.popup.1.refuse.2",
+  "land.popup.1.write.1",
+  "land.popup.1.write.2",
+  "land.popup.2.give.1",
+  "land.popup.2.give.2",
+  "land.popup.2.read.1",
+  "land.popup.2.read.2",
+  "land.popup.2.read.3",
+  "land.popup.2.refuse.1",
+  "land.popup.2.refuse.2",
+  "land.popup.2.write.1",
+  "land.popup.2.write.2",
+  "land.popup.3.give.1",
+  "land.popup.3.give.2",
+  "land.popup.3.read.1",
+  "land.popup.3.read.2",
+  "land.popup.3.read.3",
+  "land.popup.3.refuse.1",
+  "land.popup.3.refuse.2",
+  "land.popup.3.write.1",
+  "land.popup.3.write.2",
+  "land.popup.4.give.1",
+  "land.popup.4.give.2",
+  "land.popup.4.read.1",
+  "land.popup.4.read.2",
+  "land.popup.4.refuse.1",
+  "land.popup.4.refuse.2",
+  "land.popup.4.write.1",
+  "land.popup.4.write.2",
+  "land.popup.close",
+  "land.popup.give",
+  "land.popup.read",
+  "land.popup.refuse",
+  "land.popup.write",
+  "land.price.each",
+  "land.price.eyebrow",
+  "land.price.sub",
+  "land.price.title",
+  "land.stage.hint",
+  "land.stage.more",
+  "land.stage.step",
+  "land.steps.eyebrow",
+  "land.steps.sub",
+  "land.steps.title",
+  "land.steps.title.1",
+  "land.steps.title.2",
+  "land.steps.title.3",
+  "land.steps.title.4",
+  "land.steps.why.1",
+  "land.steps.why.2",
+  "land.steps.why.3",
+  "land.steps.why.4",
+  "land.tabs.card.badge",
+  "land.tabs.card.business.foot",
+  "land.tabs.card.business.form",
+  "land.tabs.card.business.head",
+  "land.tabs.card.capital.foot",
+  "land.tabs.card.capital.form",
+  "land.tabs.card.capital.head",
+  "land.tabs.card.freelance.foot",
+  "land.tabs.card.freelance.form",
+  "land.tabs.card.freelance.head",
+  "land.tabs.card.salaried.foot",
+  "land.tabs.card.salaried.form",
+  "land.tabs.card.salaried.head",
+  "land.tabs.eyebrow",
+  "land.tabs.row.1",
+  "land.tabs.row.2",
+  "land.tabs.row.3",
+  "land.tabs.row.4",
   "landing.badge",
   "landing.cta",
   "landing.headline.accent",

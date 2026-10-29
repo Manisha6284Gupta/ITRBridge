@@ -47,7 +47,7 @@ export function usedClasses(files: string[]): string[] {
 
 export function styledClasses(): Set<string> {
   const out = new Set<string>();
-  for (const name of ['ledger.css', 'app.css', 'landing.css']) {
+  for (const name of ['ledger.css', 'app.css', 'landing.css', 'classic.css']) {
     const path = join(THEME, name);
     if (!existsSync(path)) continue;
     for (const selector of selectorsIn(readFileSync(path, 'utf8'))) out.add(selector);

@@ -12,7 +12,8 @@ import {
 import { bootstrapTheme } from '../../../src/ui/theme/bootstrap';
 
 const ROOT = process.cwd();
-const CSS = readFileSync(join(ROOT, 'src/ui/theme/ledger.css'), 'utf8');
+const FONT_SHEETS = ['ledger.css', 'fonts-paper.css', 'fonts-ledger.css'];
+const CSS = FONT_SHEETS.map((name) => readFileSync(join(ROOT, 'src/ui/theme', name), 'utf8')).join('\n');
 const README = readFileSync(join(ROOT, 'public/fonts/README.md'), 'utf8');
 
 function block(selector: string): string {

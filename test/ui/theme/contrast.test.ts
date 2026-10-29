@@ -40,10 +40,29 @@ describe('the seal is a fill colour, not a text colour', () => {
     expect(sealAsText).toHaveLength(0);
   });
 
-  it('keeps the primary call to action readable in both themes', () => {
+  it('never paints landing text with the accent on the dark canvas', () => {
+    // Inside a `.land-dark` block the only readable text tint is the light one: the accent on the
+    // dark background is about 2:1. The `ledger` preset used to make exactly this mistake.
     const landing = css('landing.css');
-    const door = landing.match(/\.landing__door\s*\{([^}]*)\}/)?.[1] ?? '';
+    for (const block of landing.matchAll(/\.land-dark[^{]*\{([^}]*)\}/g)) {
+      expect(block[1], block[0].slice(0, 60)).not.toMatch(/color:\s*var\(--land-accent\)/);
+    }
+  });
 
-    expect(door).toContain('--ledger-seal-ink');
+  it('keeps the primary call to action readable in both themes', () => {
+    // The landing's primary button is `.land-btn--primary`: accent fill, and text taken from a
+    // light token rather than a literal, so a theme preset swap cannot land dark-on-dark.
+    const landing = css('landing.css');
+    const primary = landing.match(/\.land-btn--primary\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(primary).toContain('background: var(--land-accent)');
+    expect(primary).toContain('color: var(--land-dark-ink)');
+  });
+
+  it('pins no literal colour of its own on the landing', () => {
+    // Every colour arrives as a --land-* property from data/ui/landing.en.json; a hex here would
+    // quietly win over the preset.
+    const landing = css('landing.css').replace(/rgba?\([^)]*\)/g, '');
+    expect(landing).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 });

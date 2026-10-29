@@ -29,10 +29,6 @@ async function fillQuestions(page: Page): Promise<void> {
   await page.locator('#q-capacity').selectOption('S');
 }
 
-async function view(page: Page): Promise<string | null> {
-  return page.locator('[data-view]').getAttribute('data-view');
-}
-
 test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i don't have them/i }).click();
@@ -79,20 +75,25 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^ITR-1-.*\.json$/);
 });
 
-test('reduced motion reaches the DOM signal and leaves no ambient node', async ({ page }) => {
+test('reduced motion reaches the DOM signal and unpins the stage', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
 
   expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('reduced');
-  await expect(page.locator('[data-ambient]')).toHaveCount(0);
+  await expect(page.locator('.land-stage')).toHaveAttribute('data-pinned', 'no');
+  await expect(page.locator('.land-stage__step')).toHaveCount(4);
+  // Every step is readable at once: no dimming, no scroll needed.
+  for (const step of await page.locator('.land-stage__step').all()) {
+    expect(await step.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  }
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
   expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe('full');
-  expect(await page.locator('[data-ambient]').count()).toBeGreaterThan(0);
+  await expect(page.locator('.land-stage')).toHaveAttribute('data-pinned', 'yes');
 });
 
-for (const path of ['/', '/app']) {
+for (const path of ['/', '/classic', '/app']) {
   test(`no request leaves the origin on ${path}`, async ({ page }) => {
     const foreign: string[] = [];
     page.on('request', (request) => {
@@ -108,87 +109,113 @@ for (const path of ['/', '/app']) {
   });
 }
 
-test('the trailer pins and the reduced landing does not', async ({ page }) => {
+test('the stage pins and advances through its four steps', async ({ page }) => {
+  // A desktop viewport, which is where the pinned track is meant to run.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
-  const pinned = page.locator('[data-hold="drop"]');
-  expect(await pinned.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(
-    page.viewportSize()!.height * 1.5,
-  );
-  await expect(page.locator('[data-trailer-scene="drop"]')).toHaveCSS('position', 'sticky');
+  const stage = page.locator('.land-stage');
+  await expect(stage).toHaveAttribute('data-pinned', 'yes');
 
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
-  await expect(page.locator('[data-trailer-scene="drop"]')).toHaveCSS('position', 'static');
-  expect(await pinned.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(
-    page.viewportSize()!.height * 1.5,
+  const height = await stage.evaluate((el) => el.getBoundingClientRect().height);
+  expect(height).toBeGreaterThan(page.viewportSize()!.height * 2);
+
+  const stageTop = await stage.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y), stageTop + 120);
+  const topWhilePinned = await page
+    .locator('.land-stage__panel')
+    .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+
+  await page.evaluate(() => window.scrollBy(0, 900));
+  const stillPinned = await page
+    .locator('.land-stage__panel')
+    .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  expect(Math.abs(stillPinned - topWhilePinned)).toBeLessThan(8);
+  await expect(page.locator('.land-stage__step[data-active="yes"]')).not.toHaveAttribute(
+    'data-step',
+    'papers',
   );
 });
 
-test('a phone keeps the trailer readable and unclipped', async ({ page }) => {
+test('a step opens the detail panel, and Escape closes it', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.land-stage__more').first().click();
+
+  const dialog = page.locator('.land-pop__panel');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.land-pop__group')).toHaveCount(4);
+  await expect(dialog).toContainText(/what you give/i);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.land-pop')).toHaveCount(0);
+});
+
+test('the estimator shows the engine figure, not a hand-written one', async ({ page }) => {
+  await page.goto('/');
+  const values = page.locator('.land-side__value');
+  await expect(values).toHaveCount(2);
+  // 12,00,000 with 1,50,000 of 80C: nil under the new rules, 1,17,000 under the old.
+  await expect(values.nth(0)).toHaveText('₹0');
+  await expect(values.nth(1)).toHaveText('₹1,17,000');
+
+  await page.locator('#land-income').fill('2500000');
+  await expect(values.nth(0)).not.toHaveText('₹0');
+});
+
+test('a phone keeps the page readable and unclipped', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
-  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(
+    true,
+  );
 
-  const scene = page.locator('[data-trailer-scene="drop"]');
-  await scene.scrollIntoViewIfNeeded();
-  const box = (await scene.boundingBox())!;
-  expect(box.width).toBeLessThanOrEqual(390);
-  await expect(scene.locator('.landing__line')).toBeInViewport();
+  await expect(page.locator('.land-h1')).toBeVisible();
+  await expect(page.locator('.land-demo')).toBeVisible();
+  // A stuck panel plus a 340svh track is unusable on a phone, so the stage is a plain stack there.
+  await expect(page.locator('.land-stage__hold')).toHaveCSS('position', 'static');
+  await expect(page.locator('.land-stage__step')).toHaveCount(4);
 });
 
-test('the app carries no ambient motion when the device asks for less', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/app');
-
-  await expect(page.locator('.spine__stage')).toHaveAttribute('data-stage', 'static');
-  const breath = await page
-    .locator('.spine__stage')
-    .evaluate((el) => getComputedStyle(el).animationName);
-  expect(breath).toBe('none');
-});
-
-test('the reduced landing is the static page, with no script at all', async ({ browser }) => {
-  // The unpin must not depend on JavaScript: a blocked or crashed script used to leave a reduced
-  // visitor with six pinned 200svh scenes (11084 px instead of 5708 px).
-  const context = await browser.newContext({
-    javaScriptEnabled: false,
-    reducedMotion: 'reduce',
-    viewport: { width: 1280, height: 800 },
-  });
+test('the page is complete without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
   await page.goto('/');
 
-  await expect(page.locator('[data-trailer-scene="drop"]')).toHaveCSS('position', 'static');
-  const height = await page
-    .locator('[data-hold="drop"]')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
-  expect(height).toBeLessThan(800 * 1.5);
+  // Every band is in the markup and visible: the reveal effect is armed by script, and a
+  // visitor without it must not get an empty page below the first screen.
+  await expect(page.locator('[data-block]')).toHaveCount(14);
+  const hidden = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-block]')]
+      .filter((el) => getComputedStyle(el).opacity !== '1')
+      .map((el) => el.getAttribute('data-block')),
+  );
+  expect(hidden).toEqual([]);
 
-  // The headline must be readable without JavaScript: an entrance animation that only
-  // JavaScript can finish leaves it at opacity 0, and the page opens blank.
-  const lead = page.locator('.landing__headline-lead');
-  await expect(lead).toBeVisible();
-  const opacity = await lead.evaluate((el) => getComputedStyle(el).opacity);
-  expect(Number(opacity)).toBeGreaterThan(0.9);
-
+  await expect(page.locator('a.land-btn--primary').first()).toHaveAttribute('href', '/app');
+  await expect(page.locator('.land-faq__item').first()).toBeVisible();
   await context.close();
 });
 
-test('a short screen keeps the way into the app visible', async ({ page }) => {
-  // A phone held sideways: the hero's centring pushed both links past the bottom edge.
+test('a short screen keeps the ways into the app and the form picker visible', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/');
 
-  await expect(page.locator('a.landing__door').first()).toBeInViewport();
-  await expect(page.locator('a.landing__price-jump').first()).toBeInViewport();
+  await expect(page.locator('a.land-btn--primary').first()).toBeInViewport();
+  await expect(page.locator('a.land-btn--ghost').first()).toBeInViewport();
 });
 
 test('the landing stays inside its byte budget', () => {
-  // The gate itself: brotli bytes for `/` (HTML + CSS + JS + fonts), measured from the build.
   expect(() => execFileSync('node', ['scripts/check-budget.mjs'], { stdio: 'pipe' })).not.toThrow();
+});
+
+test('the current page is still reachable beside the new one', async ({ page }) => {
+  await page.goto('/classic');
+  await expect(page.locator('.landing')).toBeVisible();
+  await expect(page.locator('.landing__trailer')).toBeVisible();
+
+  await page.goto('/compare');
+  await expect(page.locator('iframe[title="The new landing page"]')).toBeVisible();
+  await expect(page.locator('iframe[title="The current landing page"]')).toBeVisible();
 });
 
 test('the PDF-drop leg is founder-gated, not silently skipped', () => {

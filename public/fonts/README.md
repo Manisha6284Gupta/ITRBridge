@@ -15,8 +15,16 @@ spends the 400 KB landing budget (Global Constraints, UI plan).
 | space-grotesk-latin-ext.woff2 | 20000 |
 | jetbrains-mono-latin.woff2 | 33000 |
 | jetbrains-mono-latin-ext.woff2 | 12500 |
+| bricolage-grotesque-latin.woff2 | 78000 |
+| bricolage-grotesque-latin-ext.woff2 | 31500 |
+| public-sans-latin.woff2 | 27500 |
+| public-sans-latin-ext.woff2 | 19000 |
 
-Fraunces — Undercase Type · Space Grotesk — Florian Karsten · JetBrains Mono — JetBrains.
+Fraunces — Undercase Type · Space Grotesk — Florian Karsten · JetBrains Mono — JetBrains ·
+Bricolage Grotesque — Mathieu Triay · Public Sans — US Web Design System.
+
+The last four are the landing page's `paper` preset; Fraunces and Space Grotesk remain for the
+`ledger` preset and for `/app`, so switching `preset` in `data/ui/landing.en.json` needs no download.
 
 Measured `/` payload at Task 2: **206.9 KB brotli** (six fonts + inline CSS + HTML), leaving ~193 KB of the
 400 KB budget for the React island, Framer Motion and copy data. `npm run budget` prints the breakdown.
