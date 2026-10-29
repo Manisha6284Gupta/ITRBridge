@@ -324,25 +324,138 @@ reference:
 
 ## 9. Open questions for the founder
 
-Asked before any work starts; each answer changes what gets built.
+All five were answered on 2026-10-29 and 2026-10-30. The answers are recorded in §10.2.
 
-| # | Question | Why it matters |
+| # | Question | Answer |
 |---|---|---|
-| Q1 | Should the landing page show real screenshots of the app, or a drawn preview? | Real screenshots need the app screens to be finished first; a drawing can ship now and be replaced later |
-| Q2 | Should the page keep the six full-screen scroll scenes, or drop them for a normal page with sections? | The scenes are the main reason the page feels unlike the reference and cannot work without JavaScript |
-| Q3 | Until ITR-3 and ITR-4 are reachable from the app, should their prices stay on the page? | Keeping them repeats F15; removing them makes the page honest but smaller |
-| Q4 | For the bank account and PIN code gaps (F3, F5): ask these questions now, or fix them when the app rebuild reaches that screen? | Asking now makes the downloaded file usable; it adds two questions to the current form |
-| Q5 | Is `open-design.ai` the standard for the landing page only, or for the app screens too? | The app needs a form-first look, not a marketing look |
+| Q1 | Real screenshots, or a drawn preview? | Drawn panels in code, labelled as an example. AIS stays, and the code will be connected later. |
+| Q2 | Keep the six scroll scenes, or a normal page? | Neither: the new page stacks six full screens, one per detail. |
+| Q3 | Keep the ITR-3/ITR-4 prices while they are unreachable? | Prices stay; they are data and the founder updates them. |
+| Q4 | Bank account and PIN: now or later? | Later. The app rebuild is what adds them. |
+| Q5 | Is the reference site the standard for the app too? | No. Landing page only. |
 
 ---
 
-## 10. Suggested order of work, one item at a time
+## 10. Landing page rebuild: what landed, what is pending
+
+The founder supplied a finished HTML design (an OpenDesign project) and asked for it to be built as
+real React in this repository, with the old page kept beside it for comparison.
+
+### 10.1 What landed
+
+| Commit | What it does |
+|---|---|
+| `e59b14d` | The page became a list of blocks from `data/ui/landing.en.json`: notice, header, hero, source strip, statement, pinned stage, form picker, schedules, calculator, income tabs, mistakes, price, limits, FAQ, closing, footer. The stage pins with `position: sticky` and its progress drives which of four steps is live; each step opens a detail panel. The calculator calls `computeBothRegimes`, so no second tax table exists. |
+| `8e80c23` | Paper palette back (Fraunces on bone paper, seal green) plus a dark side of the same palette. The theme control became a switch with `role="switch"`. The header sticks. Every sentence that claimed we file, verify or submit was rewritten. |
+| `4da0376` | Pencil sketch behind the hero; the statement band (the old page's own sentence) centred with a word-by-word fade; two layout bugs fixed: a broad `p` rule left the hero paragraph off-centre, and the small print sat 18 px under the buttons. |
+| `846b824` | The sketch became a real page of pencil scribble (about 1,500 loops and 240 strokes from a fixed seed) instead of three stray lines. The browser tour was added. |
+
+**Kept beside the old page:** `/classic` is the current page; `/compare` shows both in frames.
+
+**Gates at `846b824`:** 1118 unit tests, 32 browser tests plus 1 founder-gated skip, `tsc` clean,
+`/` is 275.7 KB brotli against the 400 KB cap.
+
+**The browser tour** (`test/e2e-ui/tour.spec.ts`, `tour2.spec.ts`) walks the page, opens its
+interactive parts, and writes screenshots to `test-results/tour/`. It is a reading aid, not a gate.
+
+### 10.2 Decisions the founder made, recorded so they are not lost
+
+| Decision | Value |
+|---|---|
+| Hero line | "Your ITR, produced without the guesswork." The word is **produced**, never filed. |
+| The old page's line | Lives in the statement band after the source strip, not in the hero. |
+| Scroll feel | Each detail owns a whole screen; they stack, one covering the last. No snap. |
+| Text animation | Word by word, by fading in. Not by colour: that would need the motion rule amended. |
+| Dots | A moving dot canvas on **both** dark bands. |
+| Images | Dummy pictures for now, with content, not empty boxes. |
+| Fonts | Configurable; the paper preset is the default. |
+| Pricing | Configurable data, updated by the founder. |
+| AIS | Stays on the page; the code gets connected later (see L11). |
+| Prefill steps | Generic wording now; the exact portal menu path to be verified once. |
+
+### 10.3 Pending items on the landing page
+
+Each was found by driving the real browser, not by reading the code. Severity is the founder's
+experience, in the order a visitor would hit it.
+
+| # | Item | Evidence | Severity |
+|---|---|---|---|
+| **L1** | **The header is 6% transparent**, so text behind it shows through. In the FAQ screenshot the heading is legible *through* the bar. | `background: color-mix(in srgb, var(--land-bg) 94%, transparent)` | High |
+| **L2** | **Band headings slide under the header.** "One price per form", "Questions filers actually ask" and "Made for how you actually earn" are partly hidden behind the 85 px bar when scrolled to. | `tour-11`, `tour-15`, `tour-16` | High |
+| **L3** | **The pinned stage is taller than the window.** The panel is 1022 px in an 800 px viewport, so steps 3 and 4 can never be read while stuck. | measured `panelTallerThanViewport: true` | High |
+| **L4** | **The stage lights the wrong step.** At one position nothing is lit; scrolling on, "Compare both rules" lights while "Bring your papers" stays darkest. | `tour-04`, `tour-06` | High |
+| **L5** | **Three claims on the price section are false.** "The account and its type are asked for, and written into the refund block" (we never ask, F3); "If the government utility refuses the file, 100% comes back by email within 48 hours" (no checkout exists); "A human answers by email within 48 hours" (no such service). | measured on the live page | **Critical: truth** |
+| **L6** | **"Bank details" is listed** in the form picker's "you'll need". The app never collects one. | measured | **Critical: truth** |
+| **L7** | **Mistakes are three across, not 2x2**, so the fourth box sits alone beside empty space. No hover movement either. | measured `mistakeColumns: 3`; `tour-10` | Medium |
+| **L8** | **The price paragraph prints twice**: the same copy key is used as the intro and as the footnote. | `land.price.sub` used at two places | Medium |
+| **L9** | **The price cards are still bordered boxes with a button each**, which the founder called "dumb box, no great aesthetics". Proposal: one strip of four columns on hairlines, price large, a quiet underlined link. | `tour-11` | Medium |
+| **L10** | **No dot canvas on the dark bands.** The dark band is flat black; there is no dot layer and no movement. | `tour-14`, `tour-18` | Medium |
+| **L11** | **AIS is listed as a paper the app reads, but the drop box skips it.** `classifyFiles` accepts only PDF, JSON and workbook; the AIS reader exists in `src/modules/parsers/ais.ts` and no route reaches it. | `src/ui/session/runFiling.ts` | Medium |
+| **L12** | **The dark switch glyph is clipped**: the moon is cut off at the right edge of the pill. | `tour-18`, top right | Low |
+| **L13** | **The calculator fields still look like buttons.** Needs the template's field: normal-weight number, visible caret, `₹` in its own cell, clear focus ring, Indian grouping as you type. No stepper arrows. | `tour-09` | Medium |
+| **L14** | **The detail pop-up is text only.** No images, and its four groups lay out as three plus one orphan. | `tour-07` | Medium |
+| **L15** | **The hero dashboard is cut by the fold**, with the floating "Form 16 read" card half off-screen. | `tour-01` | Low |
+| **L16** | **The six full screens do not exist yet.** The page has one pinned stage of four steps. The approved design is six stacked screens: bring papers, map, compare, file, in the utility, nothing leaves the laptop. | plan in §10.4 | High |
+| **L17** | **The "where each paper comes from" band does not exist.** The four guides already exist in `data/ui/guides/` and are shown nowhere. | absent | Medium |
+| **L18** | **The papers table under the statement band does not exist**, though the copy for it does (`land.papers.*`). | absent | Medium |
+| **L19** | **The prefill path is generic.** `data/ui/guides/prefill.en.json` says the portal offers a prefill download once a return is open, but the real menu names were never verified. | not verified | Low |
+| **L20** | **The sketch has not been checked in dark mode.** On the dark paper it may read heavier than on light. | not measured | Low |
+
+### 10.4 The approved band order, once L16 to L18 land
+
+| # | Band | State |
+|---|---|---|
+| 1 | Notice bar | built |
+| 2 | Header | built (L1, L2 open) |
+| 3 | Hero: line, sketch, dashboard | built (L15 open) |
+| 4 | Source strip | built |
+| 5 | Statement band plus papers table | statement built, table missing (L18) |
+| 6 | Where each paper comes from (four guides) | missing (L17) |
+| 7 | Screen 1, bring your papers | part of the pinned stage today |
+| 8 | Screen 2, we map every entry | part of the pinned stage today |
+| 9 | Screen 3, compare both rules | part of the pinned stage today |
+| 10 | Screen 4, your file | part of the pinned stage today |
+| 11 | Screen 5, in the government utility | missing (L16) |
+| 12 | Screen 6, nothing leaves this laptop | missing (L16) |
+| 13 | Form picker | built (L6 open) |
+| 14 | Schedules band, centred, moving dots | built, dots missing (L10) |
+| 15 | Calculator | built (L13 open) |
+| 16 | Income tabs | built |
+| 17 | Mistakes 2x2 with hover | built as three across (L7) |
+| 18 | Price | built (L5, L8, L9 open) |
+| 19 | Limits | built |
+| 20 | FAQ | built |
+| 21 | Closing and footer | built |
+
+### 10.5 Why the copy pass matters more than the looks
+
+F16 said the old page contained claims that were not true. The rebuild fixed the ones it touched and
+**introduced three new ones**, because the template's own price rules promise a refund policy, a
+human on email and a validated bank account, none of which exist.
+
+Until L5 and L6 are closed, `/classic` is the only honest landing page on this site.
+
+---
+
+## 11. Suggested order for the landing page items
+
+| Step | Items | Why |
+|---|---|---|
+| 1 | L1, L2, L5, L6 | Felt in the first fifteen seconds, and two of them are untrue |
+| 2 | L3, L4 | The stage is the page's main idea and it does not work |
+| 3 | L16, L17, L18 | The six screens and the papers band are the approved structure |
+| 4 | L10, L7, L9, L8 | The look of the bands the founder called dumb |
+| 5 | L13, L14, L11, L12, L15, L19, L20 | The remaining details |
+
+---
+
+## 12. Suggested order of work, one item at a time
 
 Chosen so each item leaves the product honest at the end of the item, never half-rebuilt.
 
 | Step | Item | Why this order |
 |---|---|---|
-| 1 | **Landing page** (this was the founder's pick) | It is the first thing anyone sees; it can be made honest without touching the app |
+| 1 | **Landing page** (the founder's pick) | It is the first thing anyone sees; it can be made honest without touching the app |
 | 2 | Words: strip the jargon from every screen and the step names | Cheap, and it makes every later screenshot readable |
 | 3 | One-question-at-a-time flow, with the papers answer deciding what appears | The founder's clearest single complaint |
 | 4 | Field checks next to each field, plus required marks and help text | Makes the form feel like a product |
@@ -351,5 +464,6 @@ Chosen so each item leaves the product honest at the end of the item, never half
 | 7 | Capital-gains questions, then business questions (F1) | Makes ITR-2, ITR-3 and ITR-4 reachable, and only then keeps their prices |
 | 8 | Visual pass over the app screens | Last, because the structure above will change every screen |
 
-Steps 1–4 can be done without touching the tax core. Steps 5–7 touch the core contract, so each
-needs its own plan and its own tests.
+Steps 1 to 4 can be done without touching the tax core. Steps 5 to 7 touch the core contract, so
+each needs its own plan and its own tests. The landing page items are tracked separately as L1 to
+L20 in §10.3.
