@@ -45,6 +45,12 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
     timeout: 20_000,
   });
 
+  // A wide island must not squeeze the chrome: at laptop width the toggle stays one line.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  const toggle = page.locator('.theme-toggle');
+  await expect(toggle).toBeVisible();
+  expect((await toggle.boundingBox())!.height).toBeLessThan(40);
+
   const seal = page.locator('.seal-button').first();
   await seal.click();
   await expect(seal).toHaveAttribute('data-sealed', 'yes');

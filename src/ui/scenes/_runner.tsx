@@ -153,9 +153,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           <span className="spine__name">{copy('app.name')}</span>
           {session.result ? (
             <DynamicIsland regime={regime} taxPaise={toIslandVM(session.result, regime).taxPaise} />
-          ) : (
-            <span />
-          )}
+          ) : null}
           <ThemeToggle />
         </div>
         {stops.length === 0 ? null : <JourneyLine stops={stops} current={view} />}
