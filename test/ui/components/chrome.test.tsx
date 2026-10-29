@@ -228,4 +228,9 @@ describe('ThemeToggle', () => {
 
     expect(document.documentElement.dataset.theme).toBe('light');
   });
+
+  it('renders without a document, so the server can render the landing', async () => {
+    const { renderToString } = await import('react-dom/server');
+    expect(() => renderToString(<ThemeToggle />)).not.toThrow();
+  });
 });

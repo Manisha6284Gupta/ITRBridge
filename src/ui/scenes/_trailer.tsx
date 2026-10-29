@@ -226,6 +226,9 @@ export function Hero({ reduced }: { reduced: boolean }) {
       </motion.h1>
 
       <p className="landing__oneliner">{copy('landing.oneliner')}</p>
+      <a className="landing__price-jump" href="#price">
+        {copy('landing.price.jump')}
+      </a>
       <DoorLink />
     </>
   );

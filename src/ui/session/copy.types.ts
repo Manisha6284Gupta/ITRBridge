@@ -40,6 +40,7 @@ export type CopyKey =
   | "landing.headline.accent"
   | "landing.headline.lead"
   | "landing.oneliner"
+  | "landing.price.jump"
   | "landing.price.notForSale"
   | "landing.price.title"
   | "landing.scene.assembly.kicker"
@@ -205,6 +206,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "landing.headline.accent",
   "landing.headline.lead",
   "landing.oneliner",
+  "landing.price.jump",
   "landing.price.notForSale",
   "landing.price.title",
   "landing.scene.assembly.kicker",

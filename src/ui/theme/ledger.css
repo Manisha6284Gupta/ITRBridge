@@ -144,6 +144,25 @@ h3 {
   outline-offset: 2px;
 }
 
+/* Both pages load this sheet; the toggle is mounted on `/` and `/app`. */
+.theme-toggle {
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: transparent;
+  color: var(--ledger-ink-2);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--ledger-ink);
+  border-color: var(--ledger-ink-2);
+}
+
 ::selection {
   background: var(--ledger-gold);
   color: var(--ledger-ink);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { applyTheme, readStoredTheme, resolveTheme, storeTheme, type Theme } from '../../theme/theme';
 import { copy } from '../../session/copy';
 
@@ -10,7 +10,14 @@ function initialTheme(): Theme {
 }
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
+  // `/` is server-rendered, so the first render must not touch `document`; the bootstrap has
+  // already set the attribute before hydration, so reading it in the effect does not flicker.
+  const [theme, setTheme] = useState<Theme>('light');
+
+  useEffect(() => {
+    setTheme(initialTheme());
+  }, []);
+
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
 
   return (

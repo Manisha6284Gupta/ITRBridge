@@ -94,6 +94,34 @@
   white-space: nowrap;
 }
 
+.landing__theme {
+  margin-left: auto;
+}
+
+/* The toggle's visible sentence is for the app header; here it is a quiet glyph. */
+.landing__theme .theme-toggle {
+  font-size: 0;
+  padding: 0.3rem 0.55rem;
+}
+
+.landing__theme .theme-toggle::before {
+  content: '◐';
+  font-size: var(--ledger-text-sm);
+}
+
+.landing__price-jump {
+  font-size: 0.85rem;
+  color: var(--ledger-ink-2);
+  text-decoration-color: var(--ledger-hairline);
+  text-underline-offset: 0.2em;
+}
+
+.landing__price-jump:hover,
+.landing__price-jump:focus-visible {
+  color: var(--ledger-ink);
+  text-decoration-color: var(--ledger-ink-2);
+}
+
 .landing__trailer {
   display: block;
 }

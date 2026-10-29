@@ -1,4 +1,5 @@
 ﻿import { MoneyFig } from '../components/MoneyFig';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { useMotionPrefs } from '../motion/reduced';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
@@ -42,6 +43,9 @@ export function LandingRoot({ pricing: card = BUILT_PRICING }: LandingRootProps)
         <span className="landing__badge" data-badge="zero-bytes">
           {copy('landing.badge')}
         </span>
+        <span className="landing__theme">
+          <ThemeToggle />
+        </span>
       </header>
 
       <Trailer reduced={reduced} />
@@ -66,6 +70,7 @@ function PriceCard({ card }: { card: Pricing }) {
   return (
     <section
       className="landing__price"
+      id="price"
       data-price-card
       data-for-sale={card.unlocked ? 'yes' : 'no'}
     >

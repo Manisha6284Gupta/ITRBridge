@@ -144,3 +144,13 @@ describe('self-hosted fonts', () => {
     expect(CSS).toContain('U+20AD-20C4');
   });
 });
+
+describe('the theme toggle sheet', () => {
+  it('styles the toggle once, in the sheet both pages load', () => {
+    const shared = readFileSync(join(ROOT, 'src/ui/theme/ledger.css'), 'utf8');
+    const app = readFileSync(join(ROOT, 'src/ui/theme/app.css'), 'utf8');
+
+    expect(shared).toContain('.theme-toggle');
+    expect(app).not.toContain('.theme-toggle');
+  });
+});

@@ -109,16 +109,30 @@ describe('landing — the trailer', () => {
     ).toEqual(['hero', 'drop', 'assembly', 'fight', 'file', 'door']);
   });
 
-  it('keeps the trailer pinned for a device that allows motion', () => {
-    const { container } = renders();
-    expect(container.querySelector('.landing__trailer')?.getAttribute('data-pinned')).toBe('yes');
-  });
-
   it('lets the regime fight claim no number', () => {
     const fight = renders().container.querySelector('[data-trailer-scene="fight"]');
     expect(fight?.textContent ?? '').not.toMatch(/[0-9]/);
   });
+
+  it('keeps the trailer pinned for a device that allows motion', () => {
+    const { container } = renders();
+    expect(container.querySelector('.landing__trailer')?.getAttribute('data-pinned')).toBe('yes');
+  });
 });
+
+describe('landing — the way into the app', () => {
+  it('offers the theme toggle on the landing too', () => {
+    renders();
+    expect(screen.getByRole('button', { name: /switch to .* theme/i })).toBeTruthy();
+  });
+
+  it('points the hero at the price card instead of reprinting the prices', () => {
+    const { container } = renders();
+    const link = container.querySelector('a[href="#price"]');
+
+    expect(link?.textContent).toBe(copy('landing.price.jump'));
+    expect(container.querySelector('[data-price-card]')?.getAttribute('id')).toBe('price');
+  });});
 
 describe('landing — motion', () => {
   it('keeps no ambient node alive when the device asks for less motion', () => {
