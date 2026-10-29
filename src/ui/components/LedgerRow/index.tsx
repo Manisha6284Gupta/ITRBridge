@@ -2,6 +2,8 @@ import { copy } from '../../session/copy';
 import type { ReviewRow } from '../../session/vm';
 import { formatRupees } from '../MoneyFig/format';
 import { sourceTagLabel } from '../sourceTag';
+import { WhyReceipt } from '../WhyReceipt';
+import { FlagLine } from '../WhyReceipt/why';
 
 export interface LedgerRowProps {
   row: ReviewRow;
@@ -28,6 +30,8 @@ export function LedgerRow({ row }: LedgerRowProps) {
       {row.source === undefined ? null : (
         <span className="ledger-row__source">{sourceTagLabel(row.source)}</span>
       )}
+      {row.explanation === undefined ? null : <WhyReceipt explanation={row.explanation} />}
+      <FlagLine flags={row.flags} />
     </div>
   );
 }

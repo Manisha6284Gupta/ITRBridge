@@ -94,4 +94,18 @@ describe('WhyReceipt', () => {
     fireEvent.click(screen.getByLabelText(/close/i));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('does not claim an employer paid a credit that also carries other TDS', () => {
+    render(
+      <WhyReceipt
+        explanation={{
+          ruleId: 'tdsCredit',
+          inputs: [{ key: 'tds', valuePaise: 1_000_000, source: 'prefill' }],
+        }}
+      />,
+    );
+
+    expect(document.body.textContent).not.toMatch(/employer/i);
+    expect(screen.getByText(/credited against what you owe/i)).toBeTruthy();
+  });
 });

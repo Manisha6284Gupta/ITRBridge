@@ -43,6 +43,12 @@ describe('toReviewLedger', () => {
     expect(row('advance')?.paise).toBe(totals.advance);
     expect(row('taxAndInterest')?.paise).toBe(totals.taxAndInterest);
     expect(row('refundOrPayable')?.paise).toBe(totals.refundOrPayable);
+    expect(row('tds')?.explanation?.ruleId).toBe('tdsCredit');
+    expect(row('refundOrPayable')?.explanation?.ruleId).toBe('refundOrPayable');
+    expect(row('refundOrPayable')?.explanation?.flags).toContain('fee234i_unaudited');
+    expect(row('refundOrPayable')?.flags).toBeUndefined();
+    expect(row('taxAndInterest')?.explanation).toBeUndefined();
+    expect(row('taxAndInterest')?.flags).toEqual(['fee234i_unaudited']);
   });
 
   it('only builds chapters for heads the form actually composes', async () => {

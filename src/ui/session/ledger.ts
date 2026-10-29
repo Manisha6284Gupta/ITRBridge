@@ -1,9 +1,10 @@
 import type { PipelineResult } from '../../core/orchestrator';
+import { UNAUDITED_234I } from '../../core/explain';
 import { FormTotalsError, readTotals } from '../../core/readTotals';
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
 import { headsFor } from './heads';
-import type { Regime, ReviewLedgerVM, ReviewRow } from './vm';
+import type { Regime, ReviewLedgerVM, ReviewRow, WhyRef } from './vm';
 
 const CHAPTER_KEYS: Record<string, CopyKey> = {
   salary: 'chapter.salary',
@@ -29,15 +30,40 @@ export function toReviewLedger(result: PipelineResult, regime: Regime): ReviewLe
   const totals = readTotals(side.form, root);
   const heads = headsFor(side.form);
 
+  const refFor = (ruleId: string): WhyRef | undefined =>
+    side.explain?.find((ref) => ref.ruleId === ruleId);
+
+  type TaxRowSeed = Pick<ReviewRow, 'id' | 'labelKey' | 'paise'> &
+    Partial<Pick<ReviewRow, 'flags' | 'explanation'>>;
+
+  // shortcut: the tax row has no interest-inclusive ref yet; the flag line carries the
+  // unaudited 234-I caveat until core emits one.
+  // shortcut: the tds ref labels aggregate TDS with the salary source; split the source in
+  // core before claiming per-source credit.
   const taxes: ReviewRow[] = (
     [
-      { id: 'taxes.taxAndInterest', labelKey: 'ledger.taxAndInterest', paise: totals.taxAndInterest },
-      { id: 'taxes.tds', labelKey: 'ledger.tds', paise: totals.tds },
+      {
+        id: 'taxes.taxAndInterest',
+        labelKey: 'ledger.taxAndInterest',
+        paise: totals.taxAndInterest,
+        flags: [UNAUDITED_234I],
+      },
+      {
+        id: 'taxes.tds',
+        labelKey: 'ledger.tds',
+        paise: totals.tds,
+        explanation: refFor('tdsCredit'),
+      },
       { id: 'taxes.tcs', labelKey: 'ledger.tcs', paise: totals.tcs },
       { id: 'taxes.advance', labelKey: 'ledger.advance', paise: totals.advance },
       { id: 'taxes.selfAssessment', labelKey: 'ledger.selfAssessment', paise: totals.selfAssessment },
-      { id: 'taxes.refundOrPayable', labelKey: 'ledger.refundOrPayable', paise: totals.refundOrPayable },
-    ] satisfies Array<Pick<ReviewRow, 'id' | 'labelKey' | 'paise'>>
+      {
+        id: 'taxes.refundOrPayable',
+        labelKey: 'ledger.refundOrPayable',
+        paise: totals.refundOrPayable,
+        explanation: refFor('refundOrPayable'),
+      },
+    ] satisfies TaxRowSeed[]
   ).map((row) => ({ ...row, state: 'unsealed' as const }));
 
   const chapters: Array<{ head: string; rows: ReviewRow[] }> = [{ head: 'taxes', rows: taxes }];

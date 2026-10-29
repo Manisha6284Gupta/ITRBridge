@@ -168,6 +168,33 @@ describe('LedgerRow', () => {
 
     expect(screen.getByText('12 Kothrud, Pune')).toBeTruthy();
   });
+
+  it('renders the why-receipt only when the row carries a ref', () => {
+    const withWhy: ReviewRow = {
+      ...row('unsealed'),
+      explanation: {
+        ruleId: 'tdsCredit',
+        inputs: [{ key: 'tds', valuePaise: 12345600, source: 'form16' }],
+      },
+    };
+    const { container } = render(
+      <>
+        <LedgerRow row={withWhy} />
+        <LedgerRow row={row('unsealed')} />
+      </>,
+    );
+
+    expect(container.querySelectorAll('.why-receipt')).toHaveLength(1);
+  });
+
+  it('shows the D1 caveat on a row that carries only a flag', () => {
+    const { container } = render(
+      <LedgerRow row={{ ...row('unsealed'), flags: ['fee234i_unaudited'] }} />,
+    );
+
+    expect(container.querySelectorAll('.why-flags__line')).toHaveLength(1);
+    expect(container.textContent).toMatch(/234-I/);
+  });
 });
 
 describe('ThemeToggle', () => {

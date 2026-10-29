@@ -1,4 +1,4 @@
-import type { ExplanationRef } from '../../../modules/types';
+import type { WhyRef } from '../../session/vm';
 import whyJson from '../../../../data/ui/why/core.en.json';
 import { formatRupees } from '../MoneyFig/format';
 
@@ -31,7 +31,7 @@ export function sourceFor(source: string): string {
 }
 
 /** `{key}` slots take that input's value; a key the ref does not carry stays visible. */
-export function fill(template: string, explanation: ExplanationRef): string {
+export function fill(template: string, explanation: WhyRef): string {
   return explanation.inputs.reduce(
     (text, input) => text.split(`{${input.key}}`).join(formatRupees(input.valuePaise)),
     template,

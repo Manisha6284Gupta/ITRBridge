@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import type { ExplanationRef } from '../../../modules/types';
+import type { WhyRef } from '../../session/vm';
 import { copy } from '../../session/copy';
 import { formatRupees } from '../MoneyFig/format';
 import { FlagLine, fill, labelFor, ruleFor, sourceFor } from '../WhyReceipt/why';
 
 export interface WhyDrawerProps {
-  explanation: ExplanationRef;
+  explanation: WhyRef;
   onClose: () => void;
 }
 

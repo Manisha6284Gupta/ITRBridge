@@ -27,7 +27,7 @@
     "cess": "Health and education cess",
     "rebate87a": "Rebate for small incomes",
     "relief89": "Relief for salary arrears",
-    "tds": "Tax your employer already deducted",
+    "tds": "Tax deducted at source",
     "totalPaid": "Everything you have already paid",
     "taxAndInterest": "Total tax due, including interest and fees",
     "advance": "Advance tax you paid"
@@ -71,7 +71,7 @@
     "tdsCredit": {
       "title": "Tax already deducted",
       "steps": [
-        "Your employer deducted {tds} and paid it to the government. It counts against what you owe."
+        "Tax already deducted comes to {tds} and is credited against what you owe."
       ],
       "curious": ["Credit for tax deducted at source, s.199."]
     },

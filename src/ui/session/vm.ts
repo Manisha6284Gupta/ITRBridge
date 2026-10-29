@@ -1,8 +1,13 @@
 import type { LayerResult, PipelineResult } from '../../core/orchestrator';
 import type { SourceAlert } from '../../core/sourceReconciliation';
+import type { ExplanationRef, ExplainSource } from '../../modules/types';
 import type { CopyKey } from './copy.types';
 
 export type Regime = 'old' | 'new';
+
+/** The UI's view of a core explanation; aliases keep the source unions from drifting. */
+export type WhyRef = ExplanationRef;
+export type WhySource = ExplainSource;
 
 export interface IslandVM {
   regime: Regime;
@@ -44,6 +49,10 @@ export interface ReviewRow {
   text?: string;
   source?: string;
   state: 'sealed' | 'unsealed' | 'ask';
+  /** The rule that produced this figure; absent when no honest write-up exists. */
+  explanation?: WhyRef;
+  /** A caveat that must show even when no write-up exists for the figure. */
+  flags?: string[];
   /** A row whose meaning is a pair of dates (112A): both are shown, never one. */
   dates?: { acquired: string; transferred: string };
 }

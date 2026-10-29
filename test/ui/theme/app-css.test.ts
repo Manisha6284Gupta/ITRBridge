@@ -69,4 +69,9 @@ describe('the app stylesheet covers what the app renders', () => {
     );
     expect(missingClasses([...scenes, ...components].flatMap((dir) => walk(dir)))).toEqual([]);
   });
+
+  it('styles the why receipt and drawer', () => {
+    const dirs = ['WhyReceipt', 'WhyDrawer'].map((name) => join(ROOT, 'src/ui/components', name));
+    expect(missingClasses(dirs.flatMap((dir) => walk(dir)))).toEqual([]);
+  });
 });

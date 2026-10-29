@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ExplanationRef } from '../../../modules/types';
+import type { WhyRef } from '../../session/vm';
 import { copy } from '../../session/copy';
 import { WhyDrawer } from '../WhyDrawer';
 import { FlagLine, fill, ruleFor } from './why';
@@ -8,7 +8,7 @@ import { FlagLine, fill, ruleFor } from './why';
 export const INLINE_LINES = 4;
 
 export interface WhyReceiptProps {
-  explanation: ExplanationRef;
+  explanation: WhyRef;
 }
 
 export function WhyReceipt({ explanation }: WhyReceiptProps) {
