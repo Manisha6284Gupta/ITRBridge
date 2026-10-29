@@ -108,6 +108,11 @@ describe('landing — the trailer', () => {
       ),
     ).toEqual(['hero', 'drop', 'assembly', 'fight', 'file', 'door']);
   });
+
+  it('keeps the trailer pinned for a device that allows motion', () => {
+    const { container } = renders();
+    expect(container.querySelector('.landing__trailer')?.getAttribute('data-pinned')).toBe('yes');
+  });
 });
 
 describe('landing — motion', () => {

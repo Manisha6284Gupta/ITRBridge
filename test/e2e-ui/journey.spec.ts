@@ -108,6 +108,37 @@ for (const path of ['/', '/app']) {
   });
 }
 
+test('the trailer pins and the reduced landing does not', async ({ page }) => {
+  await page.goto('/');
+  const pinned = page.locator('[data-hold="drop"]');
+  expect(await pinned.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(
+    page.viewportSize()!.height * 1.5,
+  );
+  await expect(page.locator('[data-trailer-scene="drop"]')).toHaveCSS('position', 'sticky');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(page.locator('[data-trailer-scene="drop"]')).toHaveCSS('position', 'static');
+  expect(await pinned.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(
+    page.viewportSize()!.height * 1.5,
+  );
+});
+
+test('a phone keeps the trailer readable and unclipped', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
+
+  const scene = page.locator('[data-trailer-scene="drop"]');
+  await scene.scrollIntoViewIfNeeded();
+  const box = (await scene.boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(390);
+  await expect(scene.locator('.landing__line')).toBeInViewport();
+});
+
 test('the landing stays inside its byte budget', () => {
   // The gate itself: brotli bytes for `/` (HTML + CSS + JS + fonts), measured from the build.
   expect(() => execFileSync('node', ['scripts/check-budget.mjs'], { stdio: 'pipe' })).not.toThrow();

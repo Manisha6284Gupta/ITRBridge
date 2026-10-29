@@ -1,11 +1,9 @@
-import { motion } from 'framer-motion';
-import type { ReactNode } from 'react';
-import pricing from '../../../data/ui/pricing.en.json';
-import { MoneyFig } from '../components/MoneyFig';
-import { headlineLine, headlineLines } from '../motion/variants';
+﻿import { MoneyFig } from '../components/MoneyFig';
 import { useMotionPrefs } from '../motion/reduced';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
+import { Trailer } from './_trailer';
+import pricing from '../../../data/ui/pricing.en.json';
 
 export interface PriceRow {
   form: string;
@@ -22,14 +20,6 @@ export interface Pricing {
 }
 
 export const BUILT_PRICING = pricing as unknown as Pricing;
-
-const CHAPTERS: ReadonlyArray<{ id: string; kicker: CopyKey; line: CopyKey }> = [
-  { id: 'drop', kicker: 'landing.scene.drop.kicker', line: 'landing.scene.drop.line' },
-  { id: 'assembly', kicker: 'landing.scene.assembly.kicker', line: 'landing.scene.assembly.line' },
-  { id: 'fight', kicker: 'landing.scene.fight.kicker', line: 'landing.scene.fight.line' },
-  { id: 'file', kicker: 'landing.scene.file.kicker', line: 'landing.scene.file.line' },
-  { id: 'door', kicker: 'landing.scene.door.kicker', line: 'landing.scene.door.line' },
-];
 
 export interface LandingRootProps {
   pricing?: Pricing;
@@ -54,19 +44,7 @@ export function LandingRoot({ pricing: card = BUILT_PRICING }: LandingRootProps)
         </span>
       </header>
 
-      <main className="landing__trailer">
-        <section className="landing__scene" data-trailer-scene="hero">
-          <Hero reduced={reduced} />
-        </section>
-
-        {CHAPTERS.map((chapter) => (
-          <section key={chapter.id} className="landing__scene" data-trailer-scene={chapter.id}>
-            <Chapter kicker={copy(chapter.kicker)} line={copy(chapter.line)}>
-              {chapter.id === 'door' ? <DoorLink /> : null}
-            </Chapter>
-          </section>
-        ))}
-      </main>
+      <Trailer reduced={reduced} />
 
       <PriceCard card={card} />
 
@@ -81,55 +59,6 @@ export function LandingRoot({ pricing: card = BUILT_PRICING }: LandingRootProps)
         </ul>
       </section>
     </div>
-  );
-}
-
-function Hero({ reduced }: { reduced: boolean }) {
-  return (
-    <>
-      <motion.h1
-        className="landing__headline"
-        variants={headlineLines}
-        initial={reduced ? false : 'hidden'}
-        animate="visible"
-      >
-        <motion.span className="landing__headline-lead" variants={headlineLine}>
-          {copy('landing.headline.lead')}
-        </motion.span>
-        <motion.span className="landing__headline-accent" variants={headlineLine}>
-          {copy('landing.headline.accent')}
-        </motion.span>
-      </motion.h1>
-
-      <p className="landing__oneliner">{copy('landing.oneliner')}</p>
-      <DoorLink />
-    </>
-  );
-}
-
-function Chapter({
-  kicker,
-  line,
-  children,
-}: {
-  kicker: string;
-  line: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <>
-      <p className="landing__kicker">{kicker}</p>
-      <p className="landing__line">{line}</p>
-      {children}
-    </>
-  );
-}
-
-function DoorLink() {
-  return (
-    <a className="landing__door" href="/app">
-      {copy('landing.cta')}
-    </a>
   );
 }
 

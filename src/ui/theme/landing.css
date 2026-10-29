@@ -98,7 +98,19 @@
   display: block;
 }
 
-.landing__scene {
+.trailer__hold {
+  position: relative;
+}
+
+.landing__trailer[data-pinned='yes'] .trailer__hold {
+  height: 200svh;
+}
+
+.trailer__hold + .trailer__hold {
+  border-top: 1px solid var(--ledger-hairline);
+}
+
+.trailer__scene {
   min-height: min(88vh, 46rem);
   display: flex;
   flex-direction: column;
@@ -107,6 +119,21 @@
   gap: 1rem;
   padding: clamp(2rem, 8vh, 5rem) 0;
   border-bottom: 1px solid var(--ledger-hairline);
+}
+
+.landing__trailer[data-pinned='yes'] .trailer__scene {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+}
+
+.landing[data-motion='reduced'] .trailer__hold {
+  height: auto;
+}
+
+.landing[data-motion='reduced'] .trailer__scene {
+  position: static;
+  min-height: min(88vh, 46rem);
 }
 
 .landing__headline {
@@ -283,6 +310,14 @@
 
   .landing__door {
     transition: none;
+  }
+
+  .trailer__hold {
+    height: auto;
+  }
+
+  .trailer__scene {
+    position: static;
   }
 }
 
