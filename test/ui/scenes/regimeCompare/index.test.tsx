@@ -48,6 +48,15 @@ describe('regimeCompare — the bars', () => {
     expect(heights(container)).toEqual(['0', '0']);
     expect(container.textContent).not.toContain('NaN');
   });
+
+  it('gives each bar its own height inside a fixed track', async () => {
+    await saveSession({ result: result(10000000, 4000000) });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    const bars = [...container.querySelectorAll('[data-bar]')] as HTMLElement[];
+    expect(bars.map((bar) => bar.style.height)).toEqual(['100%', '40%']);
+    expect(container.querySelectorAll('.regime__track')).toHaveLength(2);
+  });
 });
 
 describe('regimeCompare — the advice', () => {

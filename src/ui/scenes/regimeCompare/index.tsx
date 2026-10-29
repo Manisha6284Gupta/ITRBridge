@@ -32,6 +32,7 @@ export function RegimeCompare({ onNext }: RegimeCompareProps) {
       {vm.cards.map((card) => {
         const recommended = vm.recommended.regime === card.regime;
         const key = reasonKey(vm.recommended.reasonCode);
+        const height = barHeight(card.taxPaise, vm);
         return (
           <section
             key={card.regime}
@@ -48,11 +49,14 @@ export function RegimeCompare({ onNext }: RegimeCompareProps) {
             <p className="regime__income">
               {copy('regime.income')} <MoneyFig paise={card.totalIncomePaise} />
             </p>
-            <div
-              className="regime__bar"
-              data-bar={card.regime}
-              data-height={barHeight(card.taxPaise, vm)}
-            />
+            <div className="regime__track">
+              <div
+                className="regime__bar"
+                data-bar={card.regime}
+                data-height={height}
+                style={{ height: `${height}%` }}
+              />
+            </div>
             {recommended ? (
               <p className="regime__reason" data-reason={vm.recommended.reasonCode}>
                 {copy('regime.recommended')}{' '}

@@ -59,4 +59,14 @@ describe('the app stylesheet covers what the app renders', () => {
     );
     expect(missingClasses(dirs.flatMap((dir) => walk(dir)))).toEqual([]);
   });
+
+  it('styles the questions, regime, download and review screens', () => {
+    const scenes = ['questions', 'regimeCompare', 'downloadGuide', 'review'].map((name) =>
+      join(ROOT, 'src/ui/scenes', name),
+    );
+    const components = ['LedgerRow', 'SealButton'].map((name) =>
+      join(ROOT, 'src/ui/components', name),
+    );
+    expect(missingClasses([...scenes, ...components].flatMap((dir) => walk(dir)))).toEqual([]);
+  });
 });
