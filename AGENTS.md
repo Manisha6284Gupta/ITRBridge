@@ -94,15 +94,14 @@ and unpushed; at the time of writing `HEAD` is `6dc9cd3`, `npx vitest run` is 10
   `src/ui/session/`); no auth, no server, no portal credentials, no compiled JSON on a server.
 - **UI visual layer (2026-10-29) — landed, static only.** `src/ui/theme/app.css` styles every class the scenes
   and components render (gated by `test/ui/theme/app-css.test.ts`); the dynamic island, theme toggle and
-  why-receipts are mounted; Playwright baselines cover the drop, questions and a 390 px dark view. Still not
-  built: the landing cinematic trailer (§5), the §4 motion charter on `/app`, the final §3.3 validation stamp,
-  the salary/deductions ledger chapters, an interest-inclusive why for the tax-and-interest row, why refs for
-  the TCS/advance/self-assessment rows (core emits none), why-drawer escalation (no attached ref exceeds four
-  inputs), per-source TDS precision, and the landing's theme toggle (§3.1 says every screen).
-- **Phase B motion plan (2026-10-29) — executing.** `Docs/superpowers/plans/2026-10-29-itrbridge-motion-and-trailer.md`
-  builds the §5 pinned trailer and the §4 motion charter on `/app` against spec amendments 14–20. The final §3.3
-  validation stamp and the salary/deductions ledger chapters stay absent; this plan does not touch
-  `src/{modules,sections,forms,core}`.
+  why-receipts are mounted; Playwright baselines cover the drop, questions and a 390 px dark view.
+- **Phase B motion (2026-10-29) — landed.** `Docs/superpowers/plans/2026-10-29-itrbridge-motion-and-trailer.md`
+  executed Tasks 0–6 against spec amendments 14–20: `/` pins six scenes with `position: sticky` driven by
+  `useScroll`, each scene owns one `aria-hidden` beat, the theme toggle is on `/`, and `/app` gains an island
+  breath, a journey gleam, a CSS-free stage entry (`chapterTransition`), the seal press ring, keyed figure
+  rewrites and a gold shiver on a failed layer. Reduced motion renders the static page and is gated by four
+  baselines; `test/ui/motion/motion.test.ts` now scans CSS `@keyframes` too. No `src/{modules,sections,forms,core}`
+  file changed. Still absent: the final §3.3 validation stamp and the salary/deductions ledger chapters.
 - **What keeps the pilot gate closed:** D46 (AY-2026 key-trees; L3 renders no verdict) and the D1 citation (no
   screen may present a final payable/refund figure while D1 is PARTIAL). Also open on the UI surface: D8's manual
   browser check (a real PDF must parse through the worker), D47 (`/app`'s own weight is ungated; the deferred

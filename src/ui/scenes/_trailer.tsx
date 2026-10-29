@@ -118,7 +118,6 @@ function beatSpan(start: number, end: number, offset: number, count: number): nu
   const step = (end - start) / count;
   return [start + step * offset, Math.min(end, start + step * offset + step * 1.6)];
 }
-
 interface BeatProps {
   progress: MotionValue<number>;
   start: number;
@@ -156,6 +155,10 @@ function Figure({ id, progress, start, end, reduced }: BeatProps & { id: string 
   const beat = sceneFigure(id);
   if (beat === null) return null;
 
+  // The scene is stuck only while its hold scrolls past: half of a 200svh hold for a 100svh
+  // scene. A beat that finishes after that plays while the scene is already being pushed away.
+  const settled = start + (end - start) * 0.5;
+
   return (
     <div className="trailer__figure" data-figure={beat} aria-hidden="true">
       {beat === 'zone' ? (
@@ -165,7 +168,7 @@ function Figure({ id, progress, start, end, reduced }: BeatProps & { id: string 
               key={offset}
               progress={progress}
               start={start}
-              end={end}
+              end={settled}
               offset={offset}
               reduced={reduced}
             />
@@ -180,7 +183,7 @@ function Figure({ id, progress, start, end, reduced }: BeatProps & { id: string 
               key={offset}
               progress={progress}
               start={start}
-              end={end}
+              end={settled}
               offset={offset}
               reduced={reduced}
             />
@@ -190,8 +193,8 @@ function Figure({ id, progress, start, end, reduced }: BeatProps & { id: string 
 
       {beat === 'bars' ? (
         <div className="trailer__bars">
-          <Bar progress={progress} start={start} end={end} side="old" reduced={reduced} />
-          <Bar progress={progress} start={start} end={end} side="new" reduced={reduced} />
+          <Bar progress={progress} start={start} end={settled} side="old" reduced={reduced} />
+          <Bar progress={progress} start={start} end={settled} side="new" reduced={reduced} />
         </div>
       ) : null}
 

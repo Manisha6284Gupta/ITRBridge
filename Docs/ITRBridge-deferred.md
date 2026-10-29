@@ -73,8 +73,12 @@ because it has no owner decision yet:
 - **`/app` visual layer — landed 2026-10-29 (static only).** `src/ui/theme/app.css` covers every rendered class;
   the dynamic island, theme toggle and why-receipts are mounted; Playwright baselines gate drop, questions and a
   390 px dark view. The landing trailer, the landing's theme toggle (§3.1 says every screen) and the §4 app
-  motion charter are built in the phase B plan (`Docs/superpowers/plans/2026-10-29-itrbridge-motion-and-trailer.md`).
-  Still open: the final §3.3 validation stamp, the salary/deductions ledger chapters, the
+  motion charter landed in the phase B plan (`Docs/superpowers/plans/2026-10-29-itrbridge-motion-and-trailer.md`,
+  commits `d86c1dc`..`2237708`): six scenes pinned with `position: sticky` and driven by `useScroll`, one
+  decorative beat per scene, the toggle on `/`, an island breath and journey gleam on `/app`, the seal press
+  ring, figures that rewrite on change, and a gold shiver on a failed layer. A reduced-motion visitor still gets
+  the static page, gated by `landing-hero` plus the three `/app` baselines. Still open: the final §3.3 validation
+  stamp, the salary/deductions ledger chapters, the
   tax-and-interest why (needs a core interest-inclusive ref), why refs for the TCS/advance/self-assessment rows
   (core emits none), the why-drawer escalation (no attached ref has more than four inputs), and the
   aggregate-TDS source precision (`tdsCredit` labels `salaryTds + otherTds` with the salary source).

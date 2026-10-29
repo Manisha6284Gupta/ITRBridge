@@ -47,3 +47,17 @@ test('dark mode and a phone keep the questions usable', async ({ page }) => {
     maxDiffPixelRatio: 0.02,
   });
 });
+
+test('the reduced landing is the static page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  // `/` is server-rendered, so the first paint is the full-motion DOM. Wait for hydration to
+  // hand over to the reduced path before the screenshot, or which DOM is captured varies run to run.
+  await expect(page.locator('[data-hold]')).toHaveCount(6);
+  await expect(page.locator('[data-trailer-scene="drop"]')).toHaveCSS('position', 'static');
+  await expect(page).toHaveScreenshot('landing-hero.png', {
+    animations: 'disabled',
+    maxDiffPixelRatio: 0.02,
+  });
+});
