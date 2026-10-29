@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import pricing from '../../../../data/ui/pricing.en.json';
 import { LandingRoot } from '../../../../src/ui/scenes/_landingPage';
 import { STEPS } from '../../../../src/ui/scenes/_landingPage/data';
+import { LANDING } from '../../../../src/ui/scenes/_landingPage/contract';
 import { copy } from '../../../../src/ui/session/copy';
 
 afterEach(cleanup);
@@ -13,22 +14,21 @@ const renders = () => render(<LandingRoot />);
 describe('the landing page', () => {
   it('renders the bands in the order the config lists', () => {
     const { container } = renders();
-    expect([...container.querySelectorAll('[data-block]')].map((node) => node.getAttribute('data-block'))).toEqual([
-      'notice',
-      'header',
-      'hero',
-      'sources',
-      'stage',
-      'formPicker',
-      'schedules',
-      'calculator',
-      'income',
-      'mistakes',
-      'pricing',
-      'faq',
-      'closing',
-      'footer',
-    ]);
+    expect([...container.querySelectorAll('[data-block]')].map((node) => node.getAttribute('data-block'))).toEqual(
+      LANDING.blocks,
+    );
+  });
+
+  it('puts the old page statement after the source strip', () => {
+    const { container } = renders();
+    const blocks = [...container.querySelectorAll('[data-block]')].map((node) =>
+      node.getAttribute('data-block'),
+    );
+
+    expect(blocks.indexOf('statement')).toBe(blocks.indexOf('sources') + 1);
+    expect(container.querySelector('.land-statement')?.textContent).toContain(
+      copy('land.statement.lead'),
+    );
   });
 
   it('opens with the headline and one clear way into the app', () => {

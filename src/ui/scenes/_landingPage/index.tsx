@@ -8,6 +8,7 @@ import { Calculator } from './Calculator';
 import { FormPicker } from './FormPicker';
 import { IncomeTabs } from './IncomeTabs';
 import { ScrollStage } from './ScrollStage';
+import { Statement } from './Statement';
 import {
   DEMO_READY,
   DEMO_REFUND_PAISE,
@@ -235,6 +236,15 @@ function DemoCard() {
 function Hero() {
   return (
     <section className="land-hero" id="land-top">
+      <div className="land-sketch" aria-hidden="true">
+        <span className="land-sketch__rule" />
+        <span className="land-sketch__box" />
+        <span className="land-sketch__line" />
+        <span className="land-sketch__line" />
+        <span className="land-sketch__tick" />
+        <span className="land-sketch__margin" />
+      </div>
+
       <div className="land-wrap">
         <div className="land-hero__copy">
           <p className="land-pill">
@@ -544,6 +554,7 @@ const BLOCKS: Record<BlockId, (pinned: boolean) => JSX.Element> = {
   header: () => <Header />,
   hero: () => <Hero />,
   sources: () => <Sources />,
+  statement: (pinned) => <Statement animated={pinned} />,
   stage: (pinned) => (
     <section className="land-section" id="land-steps">
       <div className="land-wrap">

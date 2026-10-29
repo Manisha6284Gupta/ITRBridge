@@ -48,7 +48,7 @@
   text-wrap: balance;
 }
 
-.land p {
+.land :where(p) {
   margin: 0;
 }
 
@@ -384,6 +384,82 @@
   padding-block: clamp(48px, 7vw, 84px) clamp(56px, 8vw, 96px);
 }
 
+/*
+ * The faint pencil sketch behind the headline: ruled lines, a box for the PAN, a tick and the
+ * margin rule of a form page. Drawn in CSS so it takes the theme colour and stays sharp, and
+ * kept well under the headline's contrast so the words always win.
+ */
+.land-sketch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.5;
+}
+
+.land-sketch__rule,
+.land-sketch__box,
+.land-sketch__line,
+.land-sketch__tick,
+.land-sketch__margin {
+  position: absolute;
+  border-color: var(--land-line-strong);
+  border-style: solid;
+}
+
+.land-sketch__rule {
+  top: 16%;
+  left: 8%;
+  width: 26%;
+  border-width: 1px 0 0 0;
+  transform: rotate(-1.2deg);
+}
+
+.land-sketch__box {
+  top: 26%;
+  left: 11%;
+  width: 15rem;
+  height: 5.5rem;
+  border-width: 1px;
+  border-radius: 2px;
+  transform: rotate(-1.6deg);
+}
+
+.land-sketch__line {
+  left: 12%;
+  width: 20rem;
+  border-width: 1px 0 0 0;
+  transform: rotate(-1.4deg);
+}
+
+.land-sketch__line:nth-of-type(3) {
+  top: 42%;
+}
+
+.land-sketch__line:nth-of-type(4) {
+  top: 46%;
+  width: 15rem;
+}
+
+.land-sketch__tick {
+  top: 30%;
+  right: 14%;
+  width: 2.4rem;
+  height: 1.3rem;
+  border-width: 0 0 2px 2px;
+  border-color: var(--land-accent);
+  transform: rotate(-42deg);
+  opacity: 0.4;
+}
+
+.land-sketch__margin {
+  top: 10%;
+  bottom: 12%;
+  right: 24%;
+  border-width: 0 0 0 1px;
+  transform: rotate(0.6deg);
+}
+
 .land-hero::before {
   content: '';
   position: absolute;
@@ -452,7 +528,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 20px;
-  margin-top: 18px;
+  margin-top: 32px;
   font-size: 0.82rem;
   color: var(--land-muted);
 }
@@ -1937,6 +2013,63 @@
   font-size: 0.82rem;
   font-weight: 500;
   color: var(--land-accent-deep);
+}
+
+.land-statement {
+  padding-block: clamp(64px, 10vw, 140px);
+  border-block: 1px solid var(--land-line);
+  background: var(--land-card);
+}
+
+.land-statement__line {
+  max-width: 22ch;
+  margin-inline: auto;
+  text-align: center;
+  font-family: var(--land-font-display);
+  font-size: clamp(1.55rem, 3.6vw, 2.9rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  color: var(--land-ink);
+  text-wrap: balance;
+}
+
+.land-statement__word {
+  display: inline;
+}
+
+.land-statement__word[data-accent='yes'] {
+  color: var(--land-accent);
+  font-style: italic;
+}
+
+.land-statement__slot {
+  display: inline;
+}
+
+.land-statement__text {
+  display: inline-block;
+  will-change: opacity;
+}
+
+.land-statement[data-animated='no'] .land-statement__text {
+  opacity: 1;
+  transform: none;
+}
+
+.land-statement__note {
+  max-width: 46ch;
+  margin: 28px auto 0;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--land-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-statement__text {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* --- the price ---------------------------------------------------------- */

@@ -34,6 +34,7 @@ export type BlockId =
   | 'header'
   | 'hero'
   | 'sources'
+  | 'statement'
   | 'stage'
   | 'formPicker'
   | 'schedules'
