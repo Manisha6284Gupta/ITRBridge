@@ -46,6 +46,28 @@ const ALLOWED_KEYS = new Set([
 /** CSS keyframes are written in CSS properties, not framer's shorthand — same two properties. */
 const ALLOWED_CSS = new Set(['transform', 'opacity']);
 
+/**
+ * Keyframe blocks, read by brace depth rather than by newline. A newline-anchored pattern misses
+ * a block written on one line or indented inside an at-rule, which would let a stray property in.
+ */
+function keyframeBlocks(css: string): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  const heads = [...css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)];
+
+  for (const head of heads) {
+    const start = head.index + head[0].length;
+    let depth = 1;
+    let cursor = start;
+    while (cursor < css.length && depth > 0) {
+      if (css[cursor] === '{') depth += 1;
+      else if (css[cursor] === '}') depth -= 1;
+      cursor += 1;
+    }
+    out.push([head[1], css.slice(start, cursor - 1)]);
+  }
+  return out;
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.motion;
@@ -81,11 +103,31 @@ describe('motion law — transform and opacity only', () => {
     );
 
     for (const css of sheets) {
-      for (const block of css.matchAll(/@keyframes\s+([\w-]+)\s*\{([\s\S]*?)\n\}/g)) {
-        for (const property of block[2].matchAll(/([a-z-]+)\s*:/g)) {
-          expect(ALLOWED_CSS.has(property[1]), `${block[1]} animates ${property[1]}`).toBe(true);
+      const blocks = keyframeBlocks(css);
+      // Nothing may be skipped: every `@keyframes` in the sheet must yield a block to inspect.
+      expect(blocks.length, 'a @keyframes block was not read').toBe(
+        [...css.matchAll(/@keyframes\s+/g)].length,
+      );
+
+      for (const [name, body] of blocks) {
+        for (const property of body.matchAll(/([a-z-]+)\s*:/g)) {
+          expect(ALLOWED_CSS.has(property[1]), `${name} animates ${property[1]}`).toBe(true);
         }
       }
+    }
+  });
+
+  it('reads a keyframe however it is written, so the gate cannot be dodged', () => {
+    const shapes = [
+      '@keyframes oneLine { to { filter: blur(2px); } }',
+      '@keyframes indented {\n            to { box-shadow: 0 0 red; }\n        }',
+      '@media (min-width: 40rem) {\n  @keyframes nested { from { background: red; } }\n}',
+    ];
+
+    for (const css of shapes) {
+      const blocks = keyframeBlocks(css);
+      expect(blocks, css).toHaveLength(1);
+      expect(blocks[0][1], css).toMatch(/filter|box-shadow|background/);
     }
   });
 });

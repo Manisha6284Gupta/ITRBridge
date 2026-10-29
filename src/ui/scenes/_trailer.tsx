@@ -1,8 +1,7 @@
-﻿import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import type { MotionValue } from 'framer-motion';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
-import { headlineLine, headlineLines } from '../motion/variants';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 
@@ -29,6 +28,9 @@ export function sceneDrift(
   total: number,
   px: number,
 ): { input: number[]; output: number[] } {
+  // Even slices (i/total), while the holds actually occupy i·2/11 of the scroll range. The
+  // difference is at most a few percent and the drift is ±24px. Beats must finish inside the
+  // window the scene is actually stuck for; see `Figure`.
   return { input: [index / total, (index + 1) / total], output: [px, -px] };
 }
 
@@ -214,19 +216,12 @@ function Figure({ id, progress, start, end, reduced }: BeatProps & { id: string 
 export function Hero({ reduced }: { reduced: boolean }) {
   return (
     <>
-      <motion.h1
-        className="landing__headline"
-        variants={headlineLines}
-        initial={reduced ? false : 'hidden'}
-        animate="visible"
-      >
-        <motion.span className="landing__headline-lead" variants={headlineLine}>
-          {copy('landing.headline.lead')}
-        </motion.span>
-        <motion.span className="landing__headline-accent" variants={headlineLine}>
-          {copy('landing.headline.accent')}
-        </motion.span>
-      </motion.h1>
+      {/* CSS animates this, not JavaScript: with scripts off a framer `initial` renders
+          `opacity: 0` into the markup and nothing ever clears it, leaving a blank hero. */}
+      <h1 className="landing__headline" data-hero-headline={reduced ? 'static' : 'in'}>
+        <span className="landing__headline-lead">{copy('landing.headline.lead')}</span>
+        <span className="landing__headline-accent">{copy('landing.headline.accent')}</span>
+      </h1>
 
       <p className="landing__oneliner">{copy('landing.oneliner')}</p>
       <a className="landing__price-jump" href="#price">

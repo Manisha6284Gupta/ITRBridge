@@ -1,4 +1,4 @@
-﻿import { motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DynamicIsland } from '../components/DynamicIsland';
 import { JourneyLine } from '../components/JourneyLine';
@@ -53,7 +53,7 @@ export interface RunFiling {
 
 /**
  * The real runner drags xlsx and pdf.js in with it, and neither is needed to paint the first
- * screen â€” so it is fetched the moment a door is actually used, not on load.
+ * screen — so it is fetched the moment a door is actually used, not on load.
  */
 async function lazyRun(...args: Parameters<RunFiling>): ReturnType<RunFiling> {
   const { runFiling } = await import('../session/runFiling');

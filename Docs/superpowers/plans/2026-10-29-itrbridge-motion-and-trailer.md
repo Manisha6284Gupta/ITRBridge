@@ -41,7 +41,9 @@ Measured in the browser at `b99b76c`:
 - **Motion law (§4).** `transform` and `opacity` only. No `filter: blur()`: §5 of the spec mentions a blur
   cross-fade, §4's hard rule forbids animating anything outside transform/opacity, and the red-line wins.
   `test/ui/motion/motion.test.ts` keeps its `ALLOWED_KEYS` set unchanged, and Task 4 extends its scan to the
-  CSS `@keyframes` blocks so a stylesheet cannot smuggle in a forbidden property either.
+  CSS `@keyframes` blocks so a stylesheet cannot smuggle a forbidden property into an animation. The scan
+  covers `@keyframes` only — the two older `transition:` rules in `landing.css` and `app.css` (border colour,
+  box shadow) predate this plan and are not gated by it.
 - **Reduced motion is the existing page.** With `prefers-reduced-motion: reduce`, `/` renders the six scenes
   stacked and static and `/app` renders exactly what it renders today — which is why the three Playwright
   baselines in `test/e2e-ui/visual.spec.ts` (all captured with `reducedMotion: 'reduce'`) must still pass

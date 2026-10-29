@@ -48,7 +48,9 @@ export function DownloadGuide() {
       <section className="guide__layers">
         {(['L1', 'L2'] as const).map((layer) => {
           const run = layer === 'L1' ? vm.l1 : vm.l2;
-          const shiver = !run.pass && !reduced;
+          // Reduced motion removes the shiver, never the state: a failed layer keeps its gold edge.
+          const failed = !run.pass;
+          const shiver = failed && !reduced;
           const body = (
             <>
               <h3 className="guide__layer-title">
@@ -78,7 +80,12 @@ export function DownloadGuide() {
               {body}
             </motion.section>
           ) : (
-            <section key={layer} className="guide__layer" data-layer={layer}>
+            <section
+              key={layer}
+              className="guide__layer"
+              data-layer={layer}
+              data-shiver={failed ? 'yes' : 'no'}
+            >
               {body}
             </section>
           );

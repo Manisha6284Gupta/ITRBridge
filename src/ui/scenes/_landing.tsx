@@ -1,4 +1,4 @@
-﻿import { MoneyFig } from '../components/MoneyFig';
+import { MoneyFig } from '../components/MoneyFig';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useMotionPrefs } from '../motion/reduced';
 import { copy } from '../session/copy';

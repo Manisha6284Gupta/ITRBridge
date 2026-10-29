@@ -150,6 +150,42 @@ test('the app carries no ambient motion when the device asks for less', async ({
   expect(breath).toBe('none');
 });
 
+test('the reduced landing is the static page, with no script at all', async ({ browser }) => {
+  // The unpin must not depend on JavaScript: a blocked or crashed script used to leave a reduced
+  // visitor with six pinned 200svh scenes (11084 px instead of 5708 px).
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    reducedMotion: 'reduce',
+    viewport: { width: 1280, height: 800 },
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+
+  await expect(page.locator('[data-trailer-scene="drop"]')).toHaveCSS('position', 'static');
+  const height = await page
+    .locator('[data-hold="drop"]')
+    .evaluate((el) => (el as HTMLElement).offsetHeight);
+  expect(height).toBeLessThan(800 * 1.5);
+
+  // The headline must be readable without JavaScript: an entrance animation that only
+  // JavaScript can finish leaves it at opacity 0, and the page opens blank.
+  const lead = page.locator('.landing__headline-lead');
+  await expect(lead).toBeVisible();
+  const opacity = await lead.evaluate((el) => getComputedStyle(el).opacity);
+  expect(Number(opacity)).toBeGreaterThan(0.9);
+
+  await context.close();
+});
+
+test('a short screen keeps the way into the app visible', async ({ page }) => {
+  // A phone held sideways: the hero's centring pushed both links past the bottom edge.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/');
+
+  await expect(page.locator('a.landing__door').first()).toBeInViewport();
+  await expect(page.locator('a.landing__price-jump').first()).toBeInViewport();
+});
+
 test('the landing stays inside its byte budget', () => {
   // The gate itself: brotli bytes for `/` (HTML + CSS + JS + fonts), measured from the build.
   expect(() => execFileSync('node', ['scripts/check-budget.mjs'], { stdio: 'pipe' })).not.toThrow();

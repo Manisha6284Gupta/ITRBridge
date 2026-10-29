@@ -130,14 +130,10 @@
   position: relative;
 }
 
-.landing__trailer[data-pinned='yes'] .trailer__hold {
-  height: 200svh;
-}
-
-.trailer__hold + .trailer__hold {
-  border-top: 1px solid var(--ledger-hairline);
-}
-
+/*
+ * Only the scene carries the divider. A `+` sibling rule would stack a second 1px line between
+ * holds, so the plain page showed 2px seams where the page before phase B showed 1px.
+ */
 .trailer__scene {
   min-height: min(88vh, 46rem);
   display: flex;
@@ -149,11 +145,22 @@
   border-bottom: 1px solid var(--ledger-hairline);
 }
 
-.landing__trailer[data-pinned='yes'] .trailer__scene {
-  position: sticky;
-  top: 0;
-  min-height: 100svh;
+/*
+ * Pinning needs a viewport tall enough to hold the content. On a phone held sideways the
+ * centring pushed both hero links past the bottom edge, so short screens simply scroll.
+ */
+@media (min-height: 40rem) {
+  .landing__trailer[data-pinned='yes'] .trailer__hold {
+    height: 200svh;
+  }
+
+  .landing__trailer[data-pinned='yes'] .trailer__scene {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+  }
 }
+
 
 .landing[data-motion='reduced'] .trailer__hold {
   height: auto;
@@ -326,6 +333,34 @@
   color: var(--landing-seal-text);
 }
 
+/* A CSS entrance, so the headline is readable with scripts off. Transform and opacity only. */
+@keyframes landing-headline-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * Animating only when the device allows motion is the whole guard: the server does not know
+ * the preference, so `data-hero-headline` alone would start a fade a reduced visitor must
+ * never see.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .landing__headline[data-hero-headline='in'] .landing__headline-lead,
+  .landing__headline[data-hero-headline='in'] .landing__headline-accent {
+    animation: landing-headline-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .landing__headline[data-hero-headline='in'] .landing__headline-accent {
+    animation-delay: 0.1s;
+  }
+}
+
 .landing__oneliner {
   margin: 0;
   max-width: 34ch;
@@ -469,6 +504,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /*
+   * These must carry the same weight as the pinning rules above, or the pin wins: a media
+   * query adds no weight in CSS. Without this, a visitor with scripts blocked keeps six pinned
+   * 200svh scenes instead of the plain page.
+   */
+  .landing__trailer[data-pinned='yes'] .trailer__hold {
+    height: auto;
+  }
+
+  .landing__trailer[data-pinned='yes'] .trailer__scene {
+    position: static;
+    min-height: min(88vh, 46rem);
+  }
+
   .landing__sweep,
   .landing__grain {
     animation: none;
@@ -478,16 +527,16 @@
     transition: none;
   }
 
-  .trailer__hold {
-    height: auto;
-  }
-
-  .trailer__scene {
-    position: static;
-  }
-
   .trailer__chevron {
     animation: none;
+  }
+
+  /* Reduced motion is the plain page: no entrance animation, no mid-fade opacity. */
+  .landing__headline-lead,
+  .landing__headline-accent {
+    animation: none;
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -498,5 +547,28 @@
 
   .landing__price-why {
     grid-column: 1 / -1;
+  }
+}
+
+/* A short screen must still show the way in: the headline steps down so both links fit. */
+@media (max-height: 40rem) {
+  .landing__headline {
+    font-size: clamp(1.5rem, 5vw, 2.2rem);
+  }
+
+  .landing__oneliner {
+    font-size: 0.9rem;
+  }
+
+  .landing__scene,
+  .trailer__scene {
+    gap: 0.5rem;
+    justify-content: flex-start;
+    padding-block: 1rem;
+  }
+
+  .landing__door {
+    margin-top: 0.25rem;
+    padding: 0.6rem 1.2rem;
   }
 }

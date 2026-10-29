@@ -111,7 +111,7 @@ describe('downloadGuide — the checks', () => {
     expect(screen.getByText('Only one employer certificate was read.')).toBeTruthy();
   });
 
-  it('shivers the gold edge on a failed layer, never a red box', async () => {
+  it('gives the failed layer its gold edge whether or not motion is allowed', async () => {
     await saveSession({
       chosenRegime: 'new',
       result: result({
@@ -127,11 +127,24 @@ describe('downloadGuide — the checks', () => {
         },
       }),
     });
-    const { container } = render(<DownloadGuide />);
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
 
-    const failed = container.querySelector('[data-verdict="fail"]');
-    expect(failed).toBeTruthy();
-    expect(failed?.closest('.guide__layer')?.getAttribute('data-shiver')).toBe('yes');
+    try {
+      const { container } = render(<DownloadGuide />);
+
+      // Reduced motion removes the shiver, never the state: a failed layer still looks failed.
+      const failed = container.querySelector('[data-verdict="fail"]');
+      const layer = failed?.closest('.guide__layer');
+      expect(layer?.getAttribute('data-shiver')).toBe('yes');
+      expect(layer?.hasAttribute('style')).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

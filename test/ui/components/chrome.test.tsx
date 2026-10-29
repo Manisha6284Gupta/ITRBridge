@@ -284,4 +284,13 @@ describe('ThemeToggle', () => {
     const { renderToString } = await import('react-dom/server');
     expect(() => renderToString(<ThemeToggle />)).not.toThrow();
   });
+
+  it('reads the page theme during its first render, not after an effect', async () => {
+    // A dark page whose button says "switch to dark" is a lie for one or more frames, and a
+    // click in that window appears to do nothing. Server markup must already name the opposite.
+    document.documentElement.dataset.theme = 'dark';
+    const { renderToString } = await import('react-dom/server');
+
+    expect(renderToString(<ThemeToggle />)).toMatch(/switch to light/i);
+  });
 });
