@@ -11,7 +11,21 @@ the red-line wins and the doc gets fixed — never the other way around.
 3. `Docs/ITRBridge-wedge-and-pricing.md` — product/brand decisions
 4. `docs/superpowers/plans/2026-10-22-itrbridge-core-pipeline.md` — execution order (24 tasks, TDD steps)
 5. `Research/*` — evidence, never law
-Plan/amendments only after a dispatched reviewer has opined AND the points were verified against sources.
+Plan/amendments only after a reviewer has opined AND the points were verified against sources. **Dispatching a
+reviewer (or any subagent) needs the founder's approval in that session first** — see Execution discipline.
+
+## Conversation with the founder (plain English, always)
+
+Every chat reply, report, summary, question and next-step box is for a human reader: write simple, plain English
+that a non-native reader understands at first read. Never use AI-agent or engineering slang. Examples of banned
+words, with what to say instead: "load-bearing" (important, needed), "crossover" (switch, move), "surface" as a
+verb (show, raise), "land"/"ship" (merge, release), "gate"/"gated" (check, needs approval first), "park" (pause,
+stop), "plumbing" (connecting code), "wire up" (connect), "blast radius" (what it affects), "footgun" (easy
+mistake), "nit" (small point), "punt" (postpone), "de-risk" (make safer), "sanity check" (quick check), "spin up"
+(start), "fan out" (send to several), "happy path" (normal case), "thread through" (pass along), "first-class"
+(fully supported), "orthogonal" (unrelated), "bespoke" (custom), "net-new" (new), "TL;DR" (summary). If a
+technical term is truly needed, explain it in plain words the first time. Before sending, reread the reply and
+replace any such word. Messages between agents (prompts, briefs, agent-to-agent notes) are exempt.
 
 ## Red-lines (never violated, no exceptions)
 
@@ -38,6 +52,10 @@ Plan/amendments only after a dispatched reviewer has opined AND the points were 
 - Grep/glob before creating; reuse house helpers before adding imports; no new dependency without the plan
   naming it (current allowed: ajv@6, pdfjs-dist, xlsx, js-yaml).
 - Verify claimed facts against the actual sources before writing them into the plan/docs.
+- **No reviewer or subagent delegation without the founder's approval in-session, every time.** Ask first, state
+  what it would cost, and wait for a yes. This covers review passes, plan reviewers, research helpers and any
+  other dispatched agent.
+- **Talk to the founder in plain English** — see "Conversation with the founder" above for the words to avoid.
 
 ## Ponytail addendum (anti-bloat — active, full level)
 
