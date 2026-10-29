@@ -213,3 +213,333 @@
   font-size: var(--ledger-text-xs);
   color: var(--ledger-ink-2);
 }
+
+/* Drop, guides, receipt, refusal */
+
+.drop-hero {
+  max-width: 60rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 2rem;
+}
+
+.drop-hero__doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.drop-hero__door {
+  background: var(--ledger-card);
+  color: var(--ledger-ink);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  box-shadow: var(--ledger-shadow-paper);
+  padding: 1.25rem;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.drop-hero__door:hover,
+.drop-hero__door:focus-visible {
+  border-color: var(--app-seal-text);
+}
+
+.drop-hero__door:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.drop-hero__zone {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: clamp(2rem, 6vw, 4rem) 1.5rem;
+  border: 1px dashed var(--ledger-gold);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop-hero__zone:focus-within {
+  outline: 2px solid var(--ledger-gold);
+  outline-offset: 2px;
+}
+
+.drop-hero__zone[data-busy='yes'] {
+  opacity: 0.6;
+}
+
+.drop-hero__title {
+  margin: 0;
+  font-family: var(--ledger-font-display);
+  font-size: var(--ledger-text-lg);
+  font-weight: 600;
+}
+
+.drop-hero__hint {
+  margin: 0;
+  max-width: 46ch;
+  font-size: var(--ledger-text-sm);
+  color: var(--ledger-ink-2);
+}
+
+.drop-hero__browse {
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  border-radius: var(--ledger-radius);
+  padding: 0.6rem 1.2rem;
+}
+
+.drop-hero__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.drop-hero__busy {
+  margin: 0;
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-sm);
+  color: var(--ledger-gold);
+}
+
+.drop-hero__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.drop-hero__row {
+  border-left: 2px solid var(--ledger-gold);
+  padding-left: 0.75rem;
+  font-size: var(--ledger-text-sm);
+  color: var(--ledger-ink-2);
+}
+
+.doc-guides {
+  max-width: 65ch;
+  margin-inline: auto;
+  display: grid;
+  gap: 1rem;
+}
+
+.doc-guides__title {
+  font-size: var(--ledger-text-xl);
+}
+
+.doc-guides__intro {
+  margin: 0;
+  color: var(--ledger-ink-2);
+}
+
+.doc-guides__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+  counter-reset: step;
+}
+
+.doc-guides__step {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr;
+  gap: 0.75rem;
+  counter-increment: step;
+}
+
+.doc-guides__step::before {
+  content: counter(step, decimal-leading-zero);
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-xs);
+  color: var(--app-seal-text);
+  padding-top: 0.2rem;
+}
+
+.doc-guides__back {
+  justify-self: start;
+  background: transparent;
+  color: var(--ledger-ink);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  padding: 0.55rem 1rem;
+  font: inherit;
+  font-size: var(--ledger-text-sm);
+  cursor: pointer;
+}
+
+.doc-guides__back:hover {
+  border-color: var(--ledger-ink-2);
+}
+
+.receipt {
+  max-width: 60rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.receipt--empty {
+  border: 1px dashed var(--ledger-gold);
+  padding: 2rem;
+}
+
+.receipt__title {
+  font-size: var(--ledger-text-xl);
+}
+
+.receipt__body {
+  margin: 0;
+  color: var(--ledger-ink-2);
+}
+
+.receipt__guides {
+  justify-self: start;
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  border: 0;
+  border-radius: var(--ledger-radius);
+  padding: 0.6rem 1.1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.receipt__clean {
+  margin: 0;
+  border-left: 2px solid var(--app-seal-text);
+  padding-left: 0.75rem;
+  color: var(--ledger-ink-2);
+}
+
+.receipt__group {
+  background: var(--ledger-card);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  box-shadow: var(--ledger-shadow-paper);
+  padding: 1.25rem;
+}
+
+.receipt__group-title {
+  margin: 0 0 0.75rem;
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ledger-ink-2);
+}
+
+.receipt__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.receipt__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+  padding-block: 0.6rem;
+  border-top: 1px solid var(--ledger-hairline);
+}
+
+.receipt__label {
+  margin: 0;
+  flex: 1;
+  font-size: var(--ledger-text-sm);
+}
+
+.receipt__tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  padding: 0.15rem 0.5rem;
+  font-family: var(--ledger-font-mono);
+  font-size: var(--ledger-text-xs);
+}
+
+.receipt__tag-label {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ledger-ink-2);
+}
+
+.receipt__tag-value {
+  color: var(--ledger-ink);
+}
+
+.stuck {
+  max-width: 60rem;
+  margin-inline: auto;
+  background: var(--ledger-card);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  box-shadow: var(--ledger-shadow-paper);
+  padding: 2rem;
+}
+
+.stuck__title {
+  font-size: var(--ledger-text-xl);
+}
+
+.stuck__body {
+  margin: 0;
+  color: var(--ledger-ink-2);
+}
+
+.stuck__reasons {
+  list-style: none;
+  margin: 1.5rem 0;
+  padding: 0 0 0 0.75rem;
+  border-left: 2px solid var(--ledger-gold);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.stuck__export {
+  color: var(--app-seal-text);
+  text-underline-offset: 0.25em;
+}
+
+.stuck__ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.stuck__back {
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  border: 0;
+  border-radius: var(--ledger-radius);
+  padding: 0.6rem 1.1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.stuck__restart {
+  background: transparent;
+  color: var(--ledger-ink);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  padding: 0.6rem 1.1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.stuck__restart:hover {
+  border-color: var(--ledger-ink-2);
+}

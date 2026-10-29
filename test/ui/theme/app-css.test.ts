@@ -52,4 +52,11 @@ describe('the app stylesheet covers what the app renders', () => {
 
     expect(offenders).toEqual([]);
   });
+
+  it('styles the drop, guide, receipt and refusal scenes', () => {
+    const dirs = ['dropHero', 'docGuides', 'extraction', 'manualReview'].map((name) =>
+      join(ROOT, 'src/ui/scenes', name),
+    );
+    expect(missingClasses(dirs.flatMap((dir) => walk(dir)))).toEqual([]);
+  });
 });
