@@ -67,8 +67,8 @@ export function ScrollStage({ pinned }: StageProps) {
     steps.style.setProperty('--land-stage-shift', `${Math.round(value * travel)}px`);
   });
 
-  // The room under the heading, so the window clips exactly there. Measured after layout, and
-  // again whenever the panel resizes, because the heading height depends on the font and width.
+  // The room under the heading, so the window clips exactly there. `ResizeObserver` is not in
+  // every environment the page is rendered in, so the measure also runs on a plain resize.
   useEffect(() => {
     const steps = list.current;
     const windowEl = steps?.parentElement;
@@ -81,9 +81,8 @@ export function ScrollStage({ pinned }: StageProps) {
     };
 
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(panel);
-    return () => observer.disconnect();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
   }, []);
 
   const steps = (
