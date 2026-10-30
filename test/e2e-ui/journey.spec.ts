@@ -156,13 +156,55 @@ test('the header stays see-through, but blurs what passes behind it', async ({ p
   expect(bar.blur).toContain('blur');
 });
 
-test('the hero scribble stays a faint texture behind the words', async ({ page }) => {
+test('the hero sits in its own box, with a faint grid and all three facts', async ({ page }) => {
   await page.goto('/');
 
-  const light = await page.locator('.land-sketch svg').evaluate((el) => Number(getComputedStyle(el).opacity));
-  // The founder asked for "very light": a scribble you notice, not a drawing you read.
-  expect(light).toBeLessThanOrEqual(0.15);
-  expect(light).toBeGreaterThan(0);
+  const box = await page.locator('.land-box').evaluate((el) => {
+    const style = getComputedStyle(el);
+    const grid = getComputedStyle(el, '::before');
+    const rect = el.getBoundingClientRect();
+    return {
+      bg: style.backgroundColor,
+      radius: style.borderRadius,
+      left: Math.round(rect.left),
+      gridImage: grid.backgroundImage,
+      gridOpacity: Number(grid.opacity),
+    };
+  });
+
+  // A panel, inset from the screen edge, with real corners, filled by the theme.
+  expect(box.bg).not.toBe('rgba(0, 0, 0, 0)');
+  expect(Number.parseFloat(box.radius)).toBeGreaterThan(8);
+  expect(box.left).toBeGreaterThan(0);
+  expect(box.left).toBeLessThan(40);
+  // The founder asked for a wash with a faint grid, so the grid must be drawn and stay faint.
+  expect(box.gridImage).toContain('radial-gradient');
+  expect(box.gridOpacity).toBeGreaterThan(0);
+  expect(box.gridOpacity).toBeLessThanOrEqual(0.6);
+
+  // The three promises are the reason the hero was allowed to keep its extra row.
+  for (const claim of [
+    'Nothing leaves this laptop',
+    'No login, no account',
+    'Saved as you type',
+  ]) {
+    await expect(page.locator('.land-hero__meta')).toContainText(claim);
+  }
+});
+
+test('the hero box takes the dark paper shade', async ({ page }) => {
+  await page.goto('/');
+  const light = await page
+    .locator('.land-box')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+
+  await page.locator('.theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  const dark = await page
+    .locator('.land-box')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(dark).not.toBe(light);
 });
 
 test('the statement fills in letter by letter as the page scrolls', async ({ page }) => {

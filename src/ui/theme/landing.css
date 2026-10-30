@@ -13,7 +13,7 @@
   --land-wrap: 1180px;
   --land-gutter: clamp(20px, 4vw, 32px);
   --land-section-y: clamp(64px, 8.5vw, 112px);
-  --land-header-h: 84px;
+  --land-header-h: 66px;
   --land-display: clamp(2.65rem, 6.2vw, 4.6rem);
   --land-h2: clamp(2rem, 4vw, 3.1rem);
   --land-h3: clamp(1.6rem, 2.8vw, 2.15rem);
@@ -219,7 +219,7 @@
 }
 
 .land-btn--sm {
-  padding: 9px 14px;
+  padding: 8px 14px;
   border-radius: 9px;
   font-size: 0.875rem;
 }
@@ -236,7 +236,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px 12px;
-  padding: 9px var(--land-gutter);
+  padding: 7px var(--land-gutter);
   background: var(--land-dark-bg);
   color: var(--land-dark-body);
   text-align: center;
@@ -315,9 +315,9 @@
 }
 
 .land-brand__mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
   background: var(--land-accent);
 }
 
@@ -333,7 +333,7 @@
 }
 
 .land-nav__link {
-  padding: 9px 12px;
+  padding: 7px 12px;
   border-radius: 8px;
   color: var(--land-body);
   font-size: 0.9rem;
@@ -397,79 +397,50 @@
 
 /* --- the hero ------------------------------------------------------------- */
 
+/*
+ * The hero sits in one rounded panel, as the reference site does it: inset from the screen edges
+ * so a strip of the page shows around it, large corners, starting just under the bar. The panel
+ * carries its own shade from the theme, so switching preset changes it without touching this
+ * sheet.
+ */
 .land-hero {
   position: relative;
+  padding: 16px 8px clamp(20px, 3vw, 32px);
+}
+
+.land-box {
+  position: relative;
   overflow: hidden;
-  padding-block: clamp(48px, 7vw, 84px) clamp(56px, 8vw, 96px);
+  padding-block: clamp(24px, 3vw, 34px) clamp(24px, 3.4vw, 36px);
+  background: var(--land-hero-box);
+  border: 1px solid var(--land-line);
+  border-radius: 24px;
 }
 
 /*
- * The pencil scribble behind the hero: a page of hand-drawn loops, as on the reference. Drawn
- * once from a fixed seed, so it is the same picture on the server and in the browser. It is a
- * texture behind the words, not a drawing to look at: on paper it is barely there.
+ * The faint grid, faded outwards so the panel has no hard texture edge. It is the same dot grid
+ * the page already uses, at a low strength, drawn in the panel's own ink.
  */
-.land-sketch {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  color: var(--land-ink-2);
-}
-
-/*
- * No clearing layer: a gradient big enough to clear the copy also washes out the dashboard under
- * it, and its position moves with the hero's height. The drawing is simply light enough to sit
- * under text — the reference page has no copy over it, this page does.
- */
-.land-sketch__svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0.12;
-}
-
-/* On the dark paper the same line reads stronger, so it gives up more opacity there. */
-.land-sketch[data-dark='yes'] .land-sketch__svg {
-  opacity: 0.07;
-}
-
-.land-sketch__loops,
-.land-sketch__strokes {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.land-sketch__loops {
-  stroke-width: 0.85;
-}
-
-.land-sketch__strokes {
-  stroke-width: 0.7;
-  opacity: 0.75;
-}
-
-.land-hero::before {
+.land-box::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   background-image: radial-gradient(circle at 1px 1px, var(--land-line-strong) 1px, transparent 0);
-  background-size: 24px 24px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 62% at 50% 0%, rgb(0 0 0) 24%, transparent 74%);
-  mask-image: radial-gradient(ellipse 75% 62% at 50% 0%, rgb(0 0 0) 24%, transparent 74%);
-  opacity: 0.55;
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 20%, rgb(0 0 0) 30%, transparent 76%);
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 20%, rgb(0 0 0) 30%, transparent 76%);
+  opacity: 0.5;
 }
 
-.land-hero > .land-wrap {
+.land-box > * {
   position: relative;
 }
 
 .land-hero__copy {
-  max-width: 880px;
+  max-width: 944px;
   margin-inline: auto;
+  padding-inline: var(--land-gutter);
   text-align: center;
 }
 
@@ -540,7 +511,9 @@
 
 .land-hero__stage {
   position: relative;
-  margin-top: clamp(40px, 6vw, 64px);
+  max-width: 1180px;
+  margin: clamp(40px, 6vw, 64px) auto 0;
+  padding-inline: var(--land-gutter);
 }
 
 .land-float {
@@ -981,10 +954,14 @@
     min-height: 0;
   }
 
-  /* The hero must still show its two ways in on a short screen. Notice (40) + header (85) leave
+  /* The hero must still show its two ways in on a short screen. Notice (34) + header (66) leave
      little room, so the type and the spacing give way before the buttons do. */
   .land-hero {
-    padding-block: 14px 22px;
+    padding: 8px 6px 0;
+  }
+
+  .land-box {
+    padding-block: 14px 16px;
   }
 
   .land-hero__stage {

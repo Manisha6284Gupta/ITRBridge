@@ -351,6 +351,7 @@ real React in this repository, with the old page kept beside it for comparison.
 | `846b824` | The sketch became a real page of pencil scribble (about 1,500 loops and 240 strokes from a fixed seed) instead of three stray lines. The browser tour was added. |
 | 2026-10-30 | L1, L2, L5, L6 and L8 closed. The bar stays see-through and gains a blur. Six untrue claims removed, two of them found while fixing the first four. The price footnote has its own copy key. Two new browser gates: the bar must stay see-through *and* blur, and no untrue price or form claim may appear. |
 | 2026-10-30 (second pass) | The founder asked for a very light scribble and for the reference site's letter-fill effect on the statement. The scribble is 0.12 opacity on paper and 0.07 on dark, down from 0.3. The statement now holds still while the reader scrolls and fills in letter by letter, copied from open-design.ai after driving that site in a real browser. Two new browser checks cover both, and both were proven to fail when broken. |
+| 2026-10-30 (third pass) | The founder asked for the reference site's hero box, then chose a soft wash with a faint grid and a thinner header. The hero now sits in a rounded panel inset 8 px from the screen edges, filled by a new `heroBox` colour in each theme preset and the page's own dot grid at half strength. The pencil scribble is deleted with its styles. The header bar is 66 px instead of 84 and the notice strip 34 instead of 40, with the brand mark, menu links and Start button shrunk to match. The three hero facts stay. Two browser checks replaced the scribble one: the box must be drawn with a faint grid and the three facts present, and the box must take the dark paper's own shade. Both were proven to fail when broken. The two hero screenshots were re-saved. |
 
 **Kept beside the old page:** `/classic` is the current page; `/compare` shows both in frames.
 
@@ -376,6 +377,7 @@ interactive parts, and writes screenshots to `test-results/tour/`. It is a readi
 | Pricing | Configurable data, updated by the founder. |
 | AIS | Stays on the page; the code gets connected later (see L11). |
 | Prefill steps | Generic wording now; the exact portal menu path to be verified once. |
+| Hero background (2026-10-30) | A rounded box inset from the screen edges, filled with a soft wash and a faint grid. The pencil scribble is gone. The header is thinner to give the hero more room. The three hero facts stay. |
 
 ### 10.3 Pending items on the landing page
 
@@ -401,12 +403,12 @@ experience, in the order a visitor would hit it.
 | **L12** | **The dark switch glyph is clipped**: the moon is cut off at the right edge of the pill. | `tour-18`, top right | Low |
 | **L13** | **The calculator fields still look like buttons.** Needs the template's field: normal-weight number, visible caret, `₹` in its own cell, clear focus ring, Indian grouping as you type. No stepper arrows. | `tour-09` | Medium |
 | **L14** | **The detail pop-up is text only.** No images, and its four groups lay out as three plus one orphan. | `tour-07` | Medium |
-| **L15** | **The hero dashboard is cut by the fold**, with the floating "Form 16 read" card half off-screen. The scribble part of this row is fixed: it is now very light (0.12 on paper, 0.07 on dark), as the founder asked. | `tour-01` | Low |
+| **L15** | **The hero dashboard is cut by the fold.** The hero now sits in a box and the bar is thinner, so 249 px of the card shows instead of 194 px; the card still runs past the fold on purpose, with its own foot note reachable by scrolling. The pencil scribble is gone entirely: replaced by the box's soft wash and faint grid, as the founder asked on 2026-10-30. | `journey.spec.ts` "the hero sits in its own box" | Low |
 | **L16** | **The six full screens do not exist yet.** The page has one pinned stage of four steps. The approved design is six stacked screens: bring papers, map, compare, file, in the utility, nothing leaves the laptop. | plan in §10.4 | High |
 | **L17** | **The "where each paper comes from" band does not exist.** The four guides already exist in `data/ui/guides/` and are shown nowhere. | absent | Medium |
 | **L18** | **The papers table under the statement band does not exist**, though the copy for it does (`land.papers.*`). | absent | Medium |
 | **L19** | **The prefill path is generic.** `data/ui/guides/prefill.en.json` says the portal offers a prefill download once a return is open, but the real menu names were never verified. | not verified | Low |
-| ~~**L20**~~ | **Closed.** The sketch was checked in dark mode and reads much heavier there, so it gives up more opacity on the dark paper (0.07 versus 0.12 on light). Both are measured by a browser check. | `data-dark="yes"`, `journey.spec.ts` "the hero scribble stays a faint texture" | Closed |
+| ~~**L20**~~ | **Closed, then overtaken.** Dark mode was checked and the sketch given its own lighter opacity. The founder then asked for the pencil to go altogether, so the hero is now a themed box with a faint grid, and the check measures the box's dark shade instead. | `journey.spec.ts` "the hero box takes the dark paper shade" | Closed |
 | **L21** | **Withdrawn.** The 400 KB page weight rule was removed by the founder on 2026-10-30, so this item no longer exists. The page measures 392.4 KB; `scripts/check-budget.mjs` is no longer run by any check. | `392.4 KB`, no limit | Withdrawn |
 
 ### 10.4 The approved band order, once L16 to L18 land
@@ -415,7 +417,7 @@ experience, in the order a visitor would hit it.
 |---|---|---|
 | 1 | Notice bar | built |
 | 2 | Header | built (L1, L2 open) |
-| 3 | Hero: line, sketch, dashboard | built (L15 open) |
+| 3 | Hero: line, box, dashboard | built (L15 open) |
 | 4 | Source strip | built |
 | 5 | Statement band plus papers table | statement built, table missing (L18) |
 | 6 | Where each paper comes from (four guides) | missing (L17) |

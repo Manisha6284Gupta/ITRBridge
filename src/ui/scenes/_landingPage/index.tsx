@@ -8,7 +8,6 @@ import { Calculator } from './Calculator';
 import { FormPicker } from './FormPicker';
 import { IncomeTabs } from './IncomeTabs';
 import { ScrollStage } from './ScrollStage';
-import { Sketch } from './Sketch';
 import { Statement } from './Statement';
 import { useDarkTheme } from './darkTheme';
 import {
@@ -238,9 +237,7 @@ function DemoCard() {
 function Hero() {
   return (
     <section className="land-hero" id="land-top">
-      <Sketch />
-
-      <div className="land-wrap">
+      <div className="land-box">
         <div className="land-hero__copy">
           <p className="land-pill">
             <span className="land-pill__tag">{copy('land.hero.pillTag')}</span>

@@ -6,6 +6,7 @@ export interface LandingTheme {
   fontBody: string;
   bg: string;
   bgAlt: string;
+  heroBox: string;
   card: string;
   ink: string;
   inkSoft: string;
@@ -80,6 +81,7 @@ const PREFIX: Record<keyof LandingTheme, string> = {
   fontBody: '--land-font-body',
   bg: '--land-bg',
   bgAlt: '--land-bg-alt',
+  heroBox: '--land-hero-box',
   card: '--land-card',
   ink: '--land-ink',
   inkSoft: '--land-ink-soft',
