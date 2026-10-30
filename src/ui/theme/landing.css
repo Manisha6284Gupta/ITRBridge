@@ -1699,35 +1699,104 @@
   color: var(--land-ink);
 }
 
+/*
+ * The field reads as a place to type, not a slab. `₹` sits in its own cell divided off from the
+ * number, the number is normal weight at a size you would read on paper, and the focus ring is
+ * unmistakable. The border lives on the wrapper so the `₹` cell and the input share one edge.
+ */
 .land-field__wrap {
-  position: relative;
   display: flex;
-  align-items: center;
+  align-items: stretch;
+  border: 1px solid var(--land-line-strong);
+  border-radius: 10px;
+  background: var(--land-card);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.land-field__wrap:focus-within {
+  border-color: var(--land-accent);
+  box-shadow: 0 0 0 3px var(--land-accent-soft);
 }
 
 .land-field__prefix {
-  position: absolute;
-  left: 14px;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  padding-inline: 14px;
+  border-right: 1px solid var(--land-line);
+  background: var(--land-bg-alt);
   color: var(--land-muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+  user-select: none;
   pointer-events: none;
+}
+
+/*
+ * The pair of step buttons sits at the field's right edge, divided from the number by the same
+ * hairline the `₹` cell uses. Each is a full 40px square so it can be hit with a thumb, and the
+ * pair stacks so it never steals width from the number.
+ */
+.land-field__steps {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  border-left: 1px solid var(--land-line);
+  background: var(--land-bg-alt);
+}
+
+.land-field__step {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--land-ink-soft);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.land-field__step + .land-field__step {
+  border-top: 1px solid var(--land-line);
+}
+
+.land-field__step:hover {
+  background: var(--land-accent-soft);
+  color: var(--land-accent-deep);
+}
+
+.land-field__step:active {
+  background: var(--land-accent);
+  color: var(--land-dark-ink);
 }
 
 .land-field__input {
   width: 100%;
-  padding: 13px 14px 13px 34px;
-  border: 1px solid var(--land-line-strong);
-  border-radius: 10px;
-  background: var(--land-card);
+  min-width: 0;
+  padding: 13px 14px;
+  border: 0;
+  background: transparent;
   color: var(--land-ink);
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: var(--land-font-body);
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  caret-color: var(--land-accent);
 }
 
-.land-field__input:focus {
+/* The input has no box of its own, so the wrapper's ring is the only focus mark. */
+.land-field__input:focus,
+.land-field__input:focus-visible {
   outline: none;
-  border-color: var(--land-accent);
-  box-shadow: 0 0 0 3px var(--land-accent-soft);
+}
+
+/* No stepper arrows, and no spinner slot even in a browser that would add one. */
+.land-field__input::-webkit-outer-spin-button,
+.land-field__input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 .land-field__help {
@@ -1995,11 +2064,213 @@
   color: var(--land-ink);
 }
 
+/* --- where each paper comes from ----------------------------------------- */
+
+/*
+ * A table of papers, one row each, on hairlines. The row is the button, so opening it needs no
+ * separate control and the whole line is a target. The column headings are for sighted readers
+ * only: each row already reads as a sentence without them.
+ */
+.land-papers {
+  border-top: 1px solid var(--land-line-strong);
+}
+
+.land-papers__head {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 1.4fr) auto;
+  gap: 20px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--land-line-strong);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--land-muted);
+}
+
+.land-papers__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.land-paper + .land-paper {
+  border-top: 1px solid var(--land-line);
+}
+
+.land-paper__row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) minmax(0, 1.4fr) auto;
+  gap: 20px;
+  align-items: baseline;
+  width: 100%;
+  padding: 18px 16px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.land-paper__row:hover {
+  background: var(--land-accent-tint);
+}
+
+.land-paper[data-open='yes'] .land-paper__row {
+  background: var(--land-accent-tint);
+}
+
+.land-paper__name {
+  font-family: var(--land-font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--land-ink);
+}
+
+.land-paper__what,
+.land-paper__gives {
+  font-size: 0.86rem;
+  color: var(--land-body);
+}
+
+.land-paper__open {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--land-accent-deep);
+  white-space: nowrap;
+}
+
+/* Plus to minus, so the row says whether it is open without words. */
+.land-paper__open::after {
+  content: ' +';
+}
+
+.land-paper[data-open='yes'] .land-paper__open::after {
+  content: ' −';
+}
+
+.land-paper__guide {
+  max-width: 74ch;
+  padding: 0 16px 22px;
+}
+
+.land-paper__intro {
+  margin-bottom: 10px;
+  font-size: 0.86rem;
+  color: var(--land-body);
+}
+
+.land-paper__steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.86rem;
+  color: var(--land-body);
+}
+
+.land-paper__steps li::marker {
+  color: var(--land-accent);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .land-papers__head {
+    display: none;
+  }
+
+  .land-paper__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 16px;
+  }
+
+  .land-paper__what,
+  .land-paper__gives {
+    grid-column: 1;
+  }
+
+  .land-paper__open {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
 /* --- the dark band ------------------------------------------------------- */
 
+/*
+ * A slow field of drifting dots behind the dark bands. It is drawn by the browser, not by script:
+ * two stacked dot patterns, each on its own layer, travelling in opposite directions at different
+ * speeds, so the field never visibly repeats.
+ *
+ * Motion law: only `transform` changes, the layers never leave the band, and reduced motion stops
+ * them dead. The dots are a texture, so they sit at low opacity and never compete with the words.
+ */
 .land-dark {
+  position: relative;
+  overflow: hidden;
   background: var(--land-dark-bg);
   color: var(--land-dark-body);
+}
+
+.land-dark > * {
+  position: relative;
+  z-index: 1;
+}
+
+.land-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.land-dots__layer {
+  position: absolute;
+  /* One full tile larger than the band on every side, so the drift never shows an edge. */
+  inset: -160px;
+  background-image: radial-gradient(circle, var(--land-accent-light) 1.5px, transparent 1.6px);
+  opacity: 0.1;
+  will-change: transform;
+}
+
+.land-dots__layer--near {
+  background-size: 44px 44px;
+  opacity: 0.16;
+  animation: land-dot-drift 52s linear infinite;
+}
+
+.land-dots__layer--far {
+  background-size: 92px 92px;
+  opacity: 0.1;
+  animation: land-dot-drift-back 78s linear infinite;
+}
+
+/* Drifting by exactly one tile means the pattern lands back on itself, so there is no jump. */
+@keyframes land-dot-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(44px, 44px, 0);
+  }
+}
+
+@keyframes land-dot-drift-back {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-92px, 46px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-dots__layer {
+    animation: none;
+  }
 }
 
 .land-dark h2,
@@ -2077,10 +2348,21 @@
 
 /* --- the mistakes ------------------------------------------------------- */
 
+/*
+ * Four boxes in a two-by-two grid. `auto-fit` with a 280px floor made three across at common
+ * widths, which left the fourth alone beside empty space; two fixed columns keep the square shape
+ * the founder asked for, and it folds to one column on a narrow screen.
+ */
 .land-mistakes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .land-mistakes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .land-mistake {
@@ -2091,11 +2373,32 @@
   background: var(--land-card);
   border: 1px solid var(--land-line);
   border-radius: var(--land-radius);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease;
 }
 
+/* The box lifts a little and its number turns solid, so the grid answers the pointer. */
 .land-mistake:hover {
-  border-color: var(--land-line-strong);
-  box-shadow: var(--land-shadow-sm);
+  transform: translate3d(0, -4px, 0);
+  border-color: var(--land-accent);
+  box-shadow: var(--land-shadow-md);
+}
+
+.land-mistake:hover .land-mistake__num {
+  background: var(--land-accent);
+  color: var(--land-dark-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-mistake {
+    transition: none;
+  }
+
+  .land-mistake:hover {
+    transform: none;
+  }
 }
 
 .land-mistake__top {
@@ -2271,65 +2574,103 @@
 
 /* --- the price ---------------------------------------------------------- */
 
+/*
+ * The price is one strip of four columns divided by hairlines, not four bordered boxes with a
+ * button each. The number is the thing the reader came for, so it is the largest thing here, and
+ * the way in is a quiet underlined link rather than a button repeated four times.
+ */
 .land-prices {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
+  border-top: 1px solid var(--land-line-strong);
+  border-bottom: 1px solid var(--land-line-strong);
 }
 
 .land-price {
   display: flex;
   flex-direction: column;
-  padding: 26px;
-  background: var(--land-card);
-  border: 1px solid var(--land-line);
-  border-radius: var(--land-radius-lg);
+  gap: 8px;
+  padding: 26px 24px 24px;
+  border-left: 1px solid var(--land-line);
 }
 
-.land-price__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+.land-price:first-child {
+  border-left: 0;
+}
+
+.land-price:hover {
+  background: var(--land-accent-tint);
 }
 
 .land-price__form {
   font-family: var(--land-font-display);
-  font-size: 1.08rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--land-ink);
 }
 
 .land-price__amount {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 16px;
-}
-
-.land-price__amount b {
   font-family: var(--land-font-display);
-  font-size: 2.2rem;
+  font-size: clamp(2.1rem, 3vw, 2.8rem);
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
   line-height: 1;
   color: var(--land-ink);
 }
 
-.land-price__amount span {
-  font-size: 0.8rem;
+.land-price__each {
+  margin-top: -4px;
+  font-size: 0.76rem;
   color: var(--land-muted);
 }
 
 .land-price__why {
-  margin-top: 10px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--land-body);
 }
 
-.land-price .land-btn {
+.land-price__link {
   margin-top: auto;
+  padding-top: 12px;
+  align-self: flex-start;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--land-accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.land-price__link:hover {
+  color: var(--land-accent);
+}
+
+@media (max-width: 900px) {
+  .land-prices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .land-price:nth-child(3) {
+    border-left: 0;
+  }
+
+  .land-price:nth-child(n + 3) {
+    border-top: 1px solid var(--land-line);
+  }
+}
+
+@media (max-width: 560px) {
+  .land-prices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .land-price {
+    border-left: 0;
+  }
+
+  .land-price + .land-price {
+    border-top: 1px solid var(--land-line);
+  }
 }
 
 .land-rules {
