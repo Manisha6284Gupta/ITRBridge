@@ -28,6 +28,8 @@ import {
   type BlockId,
   type LandingConfig,
 } from './contract';
+import { FactIcon, type FactShape } from './FactIcon';
+import { useGrowPanel } from './useGrowPanel';
 
 interface PriceRow {
   form: string;
@@ -234,9 +236,11 @@ function DemoCard() {
   );
 }
 
-function Hero() {
+function Hero({ grown }: { grown: boolean }) {
+  const hero = useGrowPanel(grown);
+
   return (
-    <section className="land-hero" id="land-top">
+    <section className="land-hero" id="land-top" ref={hero}>
       <div className="land-box">
         <div className="land-hero__copy">
           <p className="land-pill">
@@ -261,9 +265,12 @@ function Hero() {
           </div>
 
           <p className="land-hero__meta">
-            <span className="land-hero__meta-item">{copy('land.hero.meta.local')}</span>
-            <span className="land-hero__meta-item">{copy('land.hero.meta.login')}</span>
-            <span className="land-hero__meta-item">{copy('land.hero.meta.saved')}</span>
+            {LANDING.heroFacts.map((fact) => (
+              <span className="land-fact" key={fact.copy}>
+                <FactIcon shape={fact.shape as FactShape} />
+                {copy(fact.copy as CopyKey)}
+              </span>
+            ))}
           </p>
         </div>
 
@@ -544,7 +551,7 @@ function Footer() {
 const BLOCKS: Record<BlockId, (pinned: boolean) => JSX.Element> = {
   notice: () => <Notice />,
   header: () => <Header />,
-  hero: () => <Hero />,
+  hero: (pinned) => <Hero grown={pinned} />,
   sources: () => <Sources />,
   statement: (pinned) => <Statement animated={pinned} />,
   stage: (pinned) => (

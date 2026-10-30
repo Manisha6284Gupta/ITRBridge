@@ -2,6 +2,11 @@
   "$comment": "Landing page configuration. Change a value here, not in the components.",
   "preset": "ledger",
   "darkPreset": "ledger-dark",
+  "heroFacts": [
+    { "copy": "land.hero.meta.local", "shape": "laptop" },
+    { "copy": "land.hero.meta.login", "shape": "key" },
+    { "copy": "land.hero.meta.saved", "shape": "check" }
+  ],
   "presets": {
     "paper": {
       "fontDisplay": "'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif",

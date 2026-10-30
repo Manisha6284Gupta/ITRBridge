@@ -52,6 +52,11 @@ export interface LandingConfig {
   /** Used instead of `preset` when the document says `data-theme="dark"`. */
   darkPreset?: string;
   presets: Record<string, LandingTheme>;
+  /**
+   * The three facts under the hero buttons, in order. Each names a copy key and a drawing, so
+   * both the words and the symbols are a data edit.
+   */
+  heroFacts: Array<{ copy: string; shape: string }>;
   motion: Record<MotionBlock, boolean>;
   blocks: BlockId[];
 }

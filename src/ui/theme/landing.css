@@ -429,27 +429,55 @@
   border-radius: 24px;
 }
 
+/* Now the strip that follows the hero is what the grown panel covers. */
+.land-strip {
+  position: relative;
+  z-index: 0;
+}
+
 /*
  * The founder asked for the panel to end on the same screen, the way the reference site's does:
  * both its bottom corners are visible without scrolling. 120px is the notice strip (34), the bar
  * (67) and the gap above the panel (16), plus a few pixels so the bottom edge is not flush with
- * the screen. The example dashboard is faded out at the cut so the edge reads as deliberate; it
- * is a picture of the app, not something to read here, and its own foot note is not relied on.
- * On a phone the strip wraps to two lines and the hero copy is much taller, so the panel simply
- * grows and the page scrolls, which is how the reference behaves there too.
+ * the screen.
+ *
+ * The panel itself never changes size. What moves is the example inside it: scrolling slides the
+ * table up through the panel's window, so the whole of it is seen a row at a time, and scrolling
+ * back up returns it. The compact panel the reader first saw is always the same panel.
  */
 @media (min-width: 700px) and (min-height: 700px) {
+  .land-hero {
+    /* Exactly as much extra page as the panel's inside needs to travel, and no more. */
+    min-height: calc(100svh - 120px + var(--land-travel, 0px));
+  }
+
   .land-box {
+    position: sticky;
+    top: calc(var(--land-header-h) + 16px);
     max-height: calc(100svh - 120px);
   }
 
-  .land-box::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    height: 120px;
-    pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--land-hero-box) 78%);
+  /* The panel holds still; its inside scrolls within it, like a window. */
+  .land-box > .land-hero__copy,
+  .land-box > .land-hero__stage {
+    transform: translate3d(0, calc(-1 * var(--land-shift, 0px)), 0);
+    will-change: transform;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-hero {
+    min-height: 0;
+  }
+
+  .land-box {
+    position: static;
+    max-height: calc(100svh - 120px);
+  }
+
+  .land-box > .land-hero__copy,
+  .land-box > .land-hero__stage {
+    transform: none;
   }
 }
 
@@ -538,24 +566,24 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px 20px;
+  gap: 8px 22px;
   margin-top: 32px;
   font-size: 0.82rem;
   color: var(--land-muted);
 }
 
-.land-hero__meta-item {
+.land-fact {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 
-.land-hero__meta-item::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--land-accent);
+/* The symbol is drawn in the theme's own ink and sized to the words, not louder than them. */
+.land-fact__icon {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  color: var(--land-accent);
 }
 
 .land-hero__stage {

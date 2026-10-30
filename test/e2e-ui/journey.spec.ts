@@ -184,12 +184,69 @@ test('the hero sits in its own box, with a faint grid and all three facts', asyn
 
   // The three promises are the reason the hero was allowed to keep its extra row.
   for (const claim of [
-    'Nothing leaves this laptop',
+    'Nothing leaves this device',
     'No login, no account',
     'Saved as you type',
   ]) {
     await expect(page.locator('.land-hero__meta')).toContainText(claim);
   }
+
+  // The founder asked for a symbol per fact instead of a plain dot. Each must really be drawn,
+  // not merely present in the markup: a hidden SVG passes a count and tells the reader nothing.
+  await expect(page.locator('.land-fact')).toHaveCount(3);
+  const drawn = await page.locator('.land-fact svg').evaluateAll((icons) =>
+    icons.map((icon) => {
+      const style = getComputedStyle(icon);
+      return {
+        display: style.display,
+        width: Math.round(icon.getBoundingClientRect().width),
+        paths: icon.querySelectorAll('rect, path, circle').length,
+      };
+    }),
+  );
+  expect(drawn).toHaveLength(3);
+  for (const icon of drawn) {
+    expect(icon.display).not.toBe('none');
+    expect(icon.width).toBeGreaterThan(4);
+    expect(icon.paths).toBeGreaterThan(0);
+  }
+});
+
+test('the hero panel stays compact while its inside scrolls through it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const read = () =>
+    page.evaluate(() => {
+      const box = document.querySelector('.land-box') as HTMLElement;
+      const foot = document.querySelector('.land-demo__foot') as HTMLElement;
+      const rect = box.getBoundingClientRect();
+      const footRect = foot.getBoundingClientRect();
+      return {
+        height: Math.round(rect.height),
+        shift: Number.parseFloat(getComputedStyle(box.parentElement as HTMLElement).getPropertyValue('--land-shift')) || 0,
+        footInPanel: footRect.top >= rect.top && footRect.bottom <= rect.bottom,
+      };
+    });
+
+  const start = await read();
+  expect(start.footInPanel).toBe(false);
+
+  // Scrolling moves the panel's inside, not the panel.
+  await page.evaluate(() => window.scrollTo(0, 298));
+  await page.waitForTimeout(600);
+  const end = await read();
+
+  expect(end.height).toBe(start.height);
+  expect(end.shift).toBeGreaterThan(200);
+  // The whole example, including its own foot note, is now inside the same panel.
+  expect(end.footInPanel).toBe(true);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(600);
+  const back = await read();
+  expect(back.shift).toBe(0);
+  expect(back.height).toBe(start.height);
 });
 
 test('the hero headline and its sentence each hold one line on a laptop', async ({ page }) => {
