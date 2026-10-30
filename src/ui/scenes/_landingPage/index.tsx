@@ -561,15 +561,17 @@ const BLOCKS: Record<BlockId, (pinned: boolean) => JSX.Element> = {
       </div>
     </section>
   ),
-  formPicker: () => (
+  formPicker: (pinned) => (
     <section className="land-section" id="land-form">
-      <div className="land-wrap">
-        <div className="land-head">
-          <p className="land-eyebrow">{copy('land.form.eyebrow')}</p>
-          <h2 className="land-h2">{copy('land.form.title')}</h2>
-          <p className="land-lead">{copy('land.form.sub')}</p>
+      <div className="land-wrap land-formstage" data-pinned={pinned ? 'yes' : 'no'}>
+        <div className="land-formstage__hold">
+          <div className="land-head land-head--wide">
+            <p className="land-eyebrow">{copy('land.form.eyebrow')}</p>
+            <h2 className="land-h2">{copy('land.form.title')}</h2>
+            <p className="land-lead">{copy('land.form.sub')}</p>
+          </div>
+          <FormPicker />
         </div>
-        <FormPicker />
       </div>
     </section>
   ),

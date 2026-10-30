@@ -92,12 +92,21 @@
 
 .land-head {
   max-width: 720px;
-  margin-bottom: clamp(32px, 4.5vw, 52px);
+  margin-bottom: clamp(20px, 2.4vw, 28px);
 }
 
 .land-head--center {
   margin-inline: auto;
   text-align: center;
+}
+
+/* A heading that must hold one line keeps the page's full column instead of 720px. */
+.land-head--wide {
+  max-width: none;
+}
+
+.land-head--wide .land-h2 {
+  text-wrap: nowrap;
 }
 
 .land-head--center .land-lead {
@@ -1019,6 +1028,40 @@
   min-height: min(78svh, 46rem);
 }
 
+/*
+ * The panel is pinned, so it must never be taller than the screen. The heading stays where it is,
+ * and the four steps slide up through the window below it. Clipping happens on the window, not on
+ * the panel, so the steps can never ride up over the fixed heading.
+ */
+.land-stage[data-pinned='yes'] .land-stage__panel {
+  max-height: calc(100svh - var(--land-header-h) - 48px);
+  overflow: hidden;
+}
+
+.land-stage[data-pinned='yes'] .land-stage__window {
+  /* The real room left under the heading, measured as a custom property by the component. */
+  max-height: var(--land-stage-room, calc(100svh - var(--land-header-h) - 48px - 12rem));
+  overflow: hidden;
+}
+
+.land-stage[data-pinned='yes'] .land-stage__steps {
+  --land-stage-shift: 0px;
+  transform: translate3d(0, calc(-1 * var(--land-stage-shift)), 0);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-stage[data-pinned='yes'] .land-stage__panel,
+  .land-stage[data-pinned='yes'] .land-stage__window {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .land-stage[data-pinned='yes'] .land-stage__steps {
+    transform: none;
+  }
+}
+
 /* A short viewport (a phone held sideways) has no room for a stuck panel and the four steps at
    once, so the stage becomes the plain stack there. */
 @media (max-height: 520px) {
@@ -1372,6 +1415,40 @@
   align-items: start;
 }
 
+/*
+ * The form picker holds on screen while the reader scrolls through it, then gives way to the next
+ * section only once the whole of it has been passed. The stage carries one extra screen of length
+ * beyond the hold itself, and that is exactly the scroll the reader spends while it is pinned, so
+ * nothing is skipped and the next section arrives only after the picker is fully passed.
+ */
+.land-formstage[data-pinned='yes'] {
+  height: calc(100svh + 40vh);
+}
+
+.land-formstage[data-pinned='yes'] .land-formstage__hold {
+  position: sticky;
+  top: calc(var(--land-header-h) + 24px);
+}
+
+/* While it holds, the picker's own padding is trimmed so the whole thing fits under the bar. */
+.land-formstage[data-pinned='yes'] .land-picker__panel {
+  padding: 20px;
+}
+
+.land-formstage[data-pinned='yes'] .land-opt {
+  padding: 8px 10px;
+}
+
+@media (max-height: 620px) {
+  .land-formstage[data-pinned='yes'] {
+    min-height: 0;
+  }
+
+  .land-formstage[data-pinned='yes'] .land-formstage__hold {
+    position: static;
+  }
+}
+
 .land-picker__panel {
   padding: clamp(20px, 3vw, 30px);
   background: var(--land-card);
@@ -1399,9 +1476,9 @@
 
 .land-picker__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
   gap: 8px;
-  margin-top: 18px;
+  margin-top: 12px;
 }
 
 .land-opt {
@@ -1410,7 +1487,7 @@
   grid-template-columns: 20px minmax(0, 1fr);
   gap: 10px;
   align-items: start;
-  padding: 12px;
+  padding: 10px;
   border: 1px solid var(--land-line);
   border-radius: 10px;
   background: var(--land-card);
