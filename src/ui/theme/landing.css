@@ -105,13 +105,25 @@
 }
 
 .land-h1 {
+  /*
+   * One line at desktop widths, as on the reference site. `balance` is inherited from the heading
+   * rule and would split a line that already fits, so it is turned off where the sentence fits.
+   */
+  --land-display: clamp(1.9rem, 4.4vw, 3.9rem);
   font-size: var(--land-display);
-  letter-spacing: -0.04em;
-  line-height: 0.98;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+/* Above this width the whole sentence fits the box on one line; below it, it must wrap. */
+@media (min-width: 1000px) {
+  .land-h1 {
+    text-wrap: nowrap;
+  }
 }
 
 .land-h1__lead {
-  display: block;
   color: var(--land-ink);
 }
 
@@ -418,6 +430,30 @@
 }
 
 /*
+ * The founder asked for the panel to end on the same screen, the way the reference site's does:
+ * both its bottom corners are visible without scrolling. 120px is the notice strip (34), the bar
+ * (67) and the gap above the panel (16), plus a few pixels so the bottom edge is not flush with
+ * the screen. The example dashboard is faded out at the cut so the edge reads as deliberate; it
+ * is a picture of the app, not something to read here, and its own foot note is not relied on.
+ * On a phone the strip wraps to two lines and the hero copy is much taller, so the panel simply
+ * grows and the page scrolls, which is how the reference behaves there too.
+ */
+@media (min-width: 700px) and (min-height: 700px) {
+  .land-box {
+    max-height: calc(100svh - 120px);
+  }
+
+  .land-box::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 120px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--land-hero-box) 78%);
+  }
+}
+
+/*
  * The faint grid, faded outwards so the panel has no hard texture edge. It is the same dot grid
  * the page already uses, at a low strength, drawn in the panel's own ink.
  */
@@ -438,7 +474,7 @@
 }
 
 .land-hero__copy {
-  max-width: 944px;
+  max-width: 100%;
   margin-inline: auto;
   padding-inline: var(--land-gutter);
   text-align: center;
@@ -471,10 +507,23 @@
 }
 
 .land-hero__sub {
-  max-width: 62ch;
-  margin: 22px auto 0;
-  font-size: clamp(1.02rem, 1.5vw, 1.2rem);
+  max-width: 100%;
+  margin: 18px auto 0;
+  font-size: clamp(0.9rem, 1.06vw, 1rem);
+  line-height: 1.5;
   color: var(--land-body);
+  text-wrap: balance;
+}
+
+/*
+ * One line, as on the reference site, wherever the sentence fits at a readable size. Below about
+ * 1260px it would have to drop under 13px to stay on one line, so it wraps instead of shrinking
+ * into something hard to read.
+ */
+@media (min-width: 1260px) {
+  .land-hero__sub {
+    text-wrap: nowrap;
+  }
 }
 
 .land-hero__actions {

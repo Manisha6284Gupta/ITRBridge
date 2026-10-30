@@ -192,6 +192,44 @@ test('the hero sits in its own box, with a faint grid and all three facts', asyn
   }
 });
 
+test('the hero headline and its sentence each hold one line on a laptop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+
+  const lines = await page.evaluate(() => {
+    const count = (el: HTMLElement) =>
+      Math.round(el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight));
+    const h1 = document.querySelector('.land-h1') as HTMLElement;
+    const sub = document.querySelector('.land-hero__sub') as HTMLElement;
+    const copy = document.querySelector('.land-hero__copy') as HTMLElement;
+    const style = getComputedStyle(copy);
+    const room = copy.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight);
+    return { h1Lines: count(h1), subLines: count(sub), h1Overflow: h1.scrollWidth - room };
+  });
+
+  // The founder asked for both on one line, like the reference site.
+  expect(lines.h1Lines).toBe(1);
+  expect(lines.subLines).toBe(1);
+  // One line must not be bought by pushing the words out of the box.
+  expect(lines.h1Overflow).toBeLessThanOrEqual(0);
+});
+
+test('the hero box ends on the same screen, so all four corners are seen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  const box = await page.locator('.land-box').evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return { top: Math.round(rect.top), bottom: Math.round(rect.bottom) };
+  });
+
+  // The founder asked for the reference site's panel: seen whole, not cut by the fold.
+  expect(box.top).toBeGreaterThan(0);
+  expect(box.bottom).toBeLessThanOrEqual(900);
+  expect(box.bottom).toBeGreaterThan(700);
+});
+
 test('the hero box takes the dark paper shade', async ({ page }) => {
   await page.goto('/');
   const light = await page
