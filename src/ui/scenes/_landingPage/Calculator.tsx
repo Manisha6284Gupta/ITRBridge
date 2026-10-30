@@ -1,10 +1,74 @@
 import { useState } from 'react';
 import { formatRupees } from '../../components/MoneyFig/format';
 import { copy } from '../../session/copy';
-import { barPercent, estimate, readAmount } from './calc';
+import { barPercent, estimate, formatTyping, readAmount, stepAmount } from './calc';
 
-const START_INCOME = '1200000';
-const START_SAVINGS = '150000';
+const START_INCOME = '12,00,000';
+const START_SAVINGS = '1,50,000';
+
+/** The amount a single press adds or takes away, in rupees. */
+const STEP_RUPEES = 10_000;
+
+interface AmountFieldProps {
+  id: string;
+  label: string;
+  help: string;
+  value: string;
+  onChange: (next: string) => void;
+}
+
+/**
+ * One rupee amount: the `₹` cell, the number, and a pair of step buttons. The buttons are there
+ * because the reference did it that way and because nudging a figure is more useful here than
+ * retyping it; typing still works exactly as before.
+ */
+function AmountField({ id, label, help, value, onChange }: AmountFieldProps) {
+  const step = (direction: 1 | -1) =>
+    onChange(formatTyping(stepAmount(value, direction * STEP_RUPEES)));
+
+  return (
+    <div className="land-field">
+      <label className="land-field__label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="land-field__wrap">
+        <span className="land-field__prefix" aria-hidden="true">
+          ₹
+        </span>
+        <input
+          id={id}
+          className="land-field__input"
+          type="text"
+          inputMode="numeric"
+          value={value}
+          aria-describedby={`${id}-help`}
+          onChange={(event) => onChange(formatTyping(event.target.value))}
+        />
+        <div className="land-field__steps">
+          <button
+            type="button"
+            className="land-field__step"
+            onClick={() => step(1)}
+            aria-label={copy('land.calc.more', { label })}
+          >
+            <span aria-hidden="true">+</span>
+          </button>
+          <button
+            type="button"
+            className="land-field__step"
+            onClick={() => step(-1)}
+            aria-label={copy('land.calc.less', { label })}
+          >
+            <span aria-hidden="true">−</span>
+          </button>
+        </div>
+      </div>
+      <p className="land-field__help" id={`${id}-help`}>
+        {help}
+      </p>
+    </div>
+  );
+}
 
 /**
  * Both rules, settled by the same engine that writes a real return. The figures are paise from
@@ -36,51 +100,21 @@ export function Calculator() {
   return (
     <div className="land-calc">
       <div className="land-panel">
-        <div className="land-field">
-          <label className="land-field__label" htmlFor="land-income">
-            {copy('land.calc.income')}
-          </label>
-          <div className="land-field__wrap">
-            <span className="land-field__prefix" aria-hidden="true">
-              ₹
-            </span>
-            <input
-              id="land-income"
-              className="land-field__input"
-              type="text"
-              inputMode="numeric"
-              value={income}
-              aria-describedby="land-income-help"
-              onChange={(event) => setIncome(event.target.value)}
-            />
-          </div>
-          <p className="land-field__help" id="land-income-help">
-            {copy('land.calc.incomeHelp')}
-          </p>
-        </div>
+        <AmountField
+          id="land-income"
+          label={copy('land.calc.income')}
+          help={copy('land.calc.incomeHelp')}
+          value={income}
+          onChange={setIncome}
+        />
 
-        <div className="land-field">
-          <label className="land-field__label" htmlFor="land-savings">
-            {copy('land.calc.savings')}
-          </label>
-          <div className="land-field__wrap">
-            <span className="land-field__prefix" aria-hidden="true">
-              ₹
-            </span>
-            <input
-              id="land-savings"
-              className="land-field__input"
-              type="text"
-              inputMode="numeric"
-              value={savings}
-              aria-describedby="land-savings-help"
-              onChange={(event) => setSavings(event.target.value)}
-            />
-          </div>
-          <p className="land-field__help" id="land-savings-help">
-            {copy('land.calc.savingsHelp')}
-          </p>
-        </div>
+        <AmountField
+          id="land-savings"
+          label={copy('land.calc.savings')}
+          help={copy('land.calc.savingsHelp')}
+          value={savings}
+          onChange={setSavings}
+        />
 
         {usable ? null : (
           <p className="land-field__error" role="alert">

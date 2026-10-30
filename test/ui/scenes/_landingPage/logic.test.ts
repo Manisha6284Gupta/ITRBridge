@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { barPercent, estimate, readAmount } from '../../../../src/ui/scenes/_landingPage/calc';
+import { barPercent, estimate, formatTyping, groupIndian, readAmount } from '../../../../src/ui/scenes/_landingPage/calc';
 import { STEPS, pickForm, stepAt } from '../../../../src/ui/scenes/_landingPage/data';
 
 describe('the landing calculator', () => {
+  it('groups rupees the Indian way as the reader types', () => {
+    expect(groupIndian('')).toBe('');
+    expect(groupIndian('12')).toBe('12');
+    expect(groupIndian('1234')).toBe('1,234');
+    expect(groupIndian('120000')).toBe('1,20,000');
+    expect(groupIndian('1200000')).toBe('12,00,000');
+    expect(groupIndian('10000000')).toBe('1,00,00,000');
+  });
+
+  it('keeps only digits, so a stray letter never lands in the box', () => {
+    expect(formatTyping('12k000')).toBe('12,000');
+    expect(formatTyping('12,00,000')).toBe('12,00,000');
+    // What is shown must still be readable by the engine, or typing would break the figures.
+    expect(readAmount(formatTyping('1200000'))).toEqual({ paise: 120000000 });
+  });
+
   it('reads rupees into integer paise, and tolerates commas', () => {
     expect(readAmount('1200000')).toEqual({ paise: 120000000 });
     expect(readAmount('12,00,000')).toEqual({ paise: 120000000 });

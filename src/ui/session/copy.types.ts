@@ -69,6 +69,8 @@ export type CopyKey =
   | "land.calc.eyebrow"
   | "land.calc.income"
   | "land.calc.incomeHelp"
+  | "land.calc.less"
+  | "land.calc.more"
   | "land.calc.new"
   | "land.calc.newLower"
   | "land.calc.none"
@@ -282,6 +284,8 @@ export type CopyKey =
   | "land.nav.start"
   | "land.notice.link"
   | "land.notice.text"
+  | "land.papers.26as.gives"
+  | "land.papers.26as.what"
   | "land.papers.ais.gives"
   | "land.papers.ais.note"
   | "land.papers.ais.what"
@@ -290,6 +294,8 @@ export type CopyKey =
   | "land.papers.col.gives"
   | "land.papers.col.paper"
   | "land.papers.col.what"
+  | "land.papers.deductions.gives"
+  | "land.papers.deductions.what"
   | "land.papers.eyebrow"
   | "land.papers.form16.gives"
   | "land.papers.form16.what"
@@ -516,9 +522,11 @@ export type CopyKey =
   | "scene.questions"
   | "scene.regimeCompare"
   | "scene.review"
+  | "source.26as"
   | "source.ais"
   | "source.bank"
   | "source.broker"
+  | "source.deductions"
   | "source.engine"
   | "source.form16"
   | "source.manual"
@@ -611,6 +619,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.calc.eyebrow",
   "land.calc.income",
   "land.calc.incomeHelp",
+  "land.calc.less",
+  "land.calc.more",
   "land.calc.new",
   "land.calc.newLower",
   "land.calc.none",
@@ -824,6 +834,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.nav.start",
   "land.notice.link",
   "land.notice.text",
+  "land.papers.26as.gives",
+  "land.papers.26as.what",
   "land.papers.ais.gives",
   "land.papers.ais.note",
   "land.papers.ais.what",
@@ -832,6 +844,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.papers.col.gives",
   "land.papers.col.paper",
   "land.papers.col.what",
+  "land.papers.deductions.gives",
+  "land.papers.deductions.what",
   "land.papers.eyebrow",
   "land.papers.form16.gives",
   "land.papers.form16.what",
@@ -1058,9 +1072,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "scene.questions",
   "scene.regimeCompare",
   "scene.review",
+  "source.26as",
   "source.ais",
   "source.bank",
   "source.broker",
+  "source.deductions",
   "source.engine",
   "source.form16",
   "source.manual",

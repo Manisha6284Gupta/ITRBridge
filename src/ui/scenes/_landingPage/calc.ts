@@ -44,6 +44,34 @@ export function estimate(incomePaise: number, savingsPaise: number): Estimate {
 
 export type AmountError = 'empty' | 'notANumber' | 'tooLarge';
 
+/** Indian digit grouping: 12,00,000. Last three digits together, then pairs. */
+export function groupIndian(digits: string): string {
+  const clean = digits.replace(/\D/g, '');
+  if (clean.length <= 3) return clean;
+  const head = clean.slice(0, -3);
+  const tail = clean.slice(-3);
+  return `${head.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${tail}`;
+}
+
+/**
+ * What the field should show while the reader types. Only digits and separators are kept, so a
+ * stray letter never lands in the box; the grouping is applied to the digits alone.
+ */
+export function formatTyping(text: string): string {
+  return groupIndian(text);
+}
+
+/**
+ * One step up or down, in whole rupees. Never below zero, and never past the page's own ceiling,
+ * so a minus press on an empty box cannot produce a negative income.
+ */
+export function stepAmount(text: string, deltaRupees: number): string {
+  const read = readAmount(text);
+  const current = 'paise' in read ? read.paise : 0;
+  const next = Math.min(MAX_INCOME_PAISE, Math.max(0, current + deltaRupees * 100));
+  return String(Math.round(next / 100));
+}
+
 /** Rupees as typed -> integer paise, or a reason the field cannot be used. */
 export function readAmount(text: string): { paise: number } | { error: AmountError } {
   const cleaned = text.replace(/[,\s]/g, '');
