@@ -1,7 +1,8 @@
 import * as XLSX from 'xlsx';
-import { compilePipeline, PipelineError } from '../../core/orchestrator';
+import { brokerRowsFromWorkbook, compilePipeline, PipelineError } from '../../core/orchestrator';
 import { ALL_PLUGINS } from '../../forms/plugins';
 import type { PipelineInputs, PipelineResult } from '../../core/orchestrator';
+import type { BrokerRow } from '../../modules/types';
 import type { WorkBook } from 'xlsx';
 
 export interface FilingFile {
@@ -45,7 +46,8 @@ export function classifyFiles(files: FilingFile[], readWorkbook: ReadWorkbook): 
   const inputs: Partial<PipelineInputs> = {};
   const warnings: string[] = [];
   const skipped: string[] = [];
-  let workbookName: string | null = null;
+  const brokerRows: BrokerRow[] = [];
+  const workbookNames: string[] = [];
 
   for (const file of files) {
     const name = baseName(file.name);
@@ -77,22 +79,18 @@ export function classifyFiles(files: FilingFile[], readWorkbook: ReadWorkbook): 
       continue;
     }
     if (WORKBOOK.test(name)) {
-      if (workbookName === null) {
-        try {
-          inputs.broker = readWorkbook(file.bytes);
-          workbookName = name;
-        } catch (error) {
-          return {
-            inputs,
-            warnings,
-            refusal: {
-              code: 'unreadable_file',
-              reasons: [`${name}: workbook could not be read (${(error as Error).message}).`],
-            },
-          };
-        }
-      } else {
-        warnings.push(`${name}: ${workbookName} was already read — one workbook per filing.`);
+      try {
+        brokerRows.push(...brokerRowsFromWorkbook(readWorkbook(file.bytes)));
+        workbookNames.push(name);
+      } catch (error) {
+        return {
+          inputs,
+          warnings,
+          refusal: {
+            code: 'unreadable_file',
+            reasons: [`${name}: workbook could not be read (${(error as Error).message}).`],
+          },
+        };
       }
       continue;
     }
@@ -103,8 +101,13 @@ export function classifyFiles(files: FilingFile[], readWorkbook: ReadWorkbook): 
     warnings.push(`${skipped.join(', ')}: not a PDF, JSON or broker workbook — skipped.`);
   }
 
+  // Every broker's rows go to the pipeline together, so several accounts become one return.
+  if (brokerRows.length > 0) inputs.brokerRows = brokerRows;
+
   const usable =
-    inputs.form16 !== undefined || inputs.prefill !== undefined || inputs.broker !== undefined;
+    inputs.form16 !== undefined ||
+    inputs.prefill !== undefined ||
+    (inputs.brokerRows !== undefined && inputs.brokerRows.length > 0);
   if (!usable) {
     return {
       inputs,

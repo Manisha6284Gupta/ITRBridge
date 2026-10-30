@@ -365,7 +365,11 @@ function capitalGainsFromRows(rows: BrokerRow[]): { specialPlus: NormalizedIncom
   return { specialPlus, cgRows };
 }
 
-function brokerRowsFromWorkbook(workbook: WorkBook): BrokerRow[] {
+/**
+ * Read one broker workbook into rows. Exported so the drop box can accept a workbook per broker:
+ * each file is parsed on its own, and the rows are handed to the pipeline together.
+ */
+export function brokerRowsFromWorkbook(workbook: WorkBook): BrokerRow[] {
   const tables = tableFromWorkbook(workbook);
   const detected = detectFormat(tables.table);
   if (detected.bridge !== 'broker') {

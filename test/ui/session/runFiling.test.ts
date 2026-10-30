@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import * as orchestrator from '../../../src/core/orchestrator';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import type { WorkBook } from 'xlsx';
 import { buildManualInputs } from '../../../src/ui/session/answers';
@@ -49,19 +50,28 @@ describe('classifyFiles', () => {
     expect(classified.warnings.join(' ')).toContain('notes.txt');
   });
 
-  it('reads only the first workbook and names the one it dropped', () => {
-    const read = vi.fn(() => sheet('first'));
-    const classified = classifyFiles(
-      [
-        { name: 'zerodha.xlsx', bytes: bytes('first') },
-        { name: 'upstox.xlsx', bytes: bytes('second') },
-      ],
-      read,
-    );
+  it('reads every broker workbook, so several accounts become one return', () => {
+    // The workbook parser has its own tests; here the question is only whether the loop reads
+    // every file or stops at the first.
+    const rows = vi.spyOn(orchestrator, 'brokerRowsFromWorkbook').mockReturnValue([]);
+    const read = vi.fn(() => sheet('rows'));
 
-    expect(classified.inputs.broker).toEqual(sheet('first'));
-    expect(read).toHaveBeenCalledTimes(1);
-    expect(classified.warnings.join(' ')).toContain('upstox.xlsx');
+    try {
+      const classified = classifyFiles(
+        [
+          { name: 'zerodha.xlsx', bytes: bytes('first') },
+          { name: 'upstox.xlsx', bytes: bytes('second') },
+        ],
+        read,
+      );
+
+      // Both files are read; the rows are pooled rather than one file winning.
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(rows).toHaveBeenCalledTimes(2);
+      expect(classified.warnings.join(' ')).not.toContain('already read');
+    } finally {
+      rows.mockRestore();
+    }
   });
 
   it('refuses a set with nothing usable instead of compiling a zero return', () => {

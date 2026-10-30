@@ -6,6 +6,6 @@
     "Open your broker's reports or statements section.",
     "Choose the capital gains or profit-and-loss report for this financial year.",
     "Export it as a spreadsheet.",
-    "Drop that file here. One workbook per filing; prices and dates come straight from its rows."
+    "Drop that file here. If you hold accounts with more than one broker, drop each broker's export: prices and dates come straight from the rows of every file."
   ]
 }
