@@ -349,11 +349,16 @@ real React in this repository, with the old page kept beside it for comparison.
 | `8e80c23` | Paper palette back (Fraunces on bone paper, seal green) plus a dark side of the same palette. The theme control became a switch with `role="switch"`. The header sticks. Every sentence that claimed we file, verify or submit was rewritten. |
 | `4da0376` | Pencil sketch behind the hero; the statement band (the old page's own sentence) centred with a word-by-word fade; two layout bugs fixed: a broad `p` rule left the hero paragraph off-centre, and the small print sat 18 px under the buttons. |
 | `846b824` | The sketch became a real page of pencil scribble (about 1,500 loops and 240 strokes from a fixed seed) instead of three stray lines. The browser tour was added. |
+| 2026-10-30 | L1, L2, L5, L6 and L8 closed. The bar stays see-through and gains a blur. Six untrue claims removed, two of them found while fixing the first four. The price footnote has its own copy key. Two new browser gates: the bar must stay see-through *and* blur, and no untrue price or form claim may appear. |
 
 **Kept beside the old page:** `/classic` is the current page; `/compare` shows both in frames.
 
-**Gates at `846b824`:** 1118 unit tests, 32 browser tests plus 1 founder-gated skip, `tsc` clean,
-`/` is 275.7 KB brotli against the 400 KB cap.
+**Gates at `846b824`:** 1118 unit tests, 32 browser tests plus 1 founder-gated skip, `tsc` clean.
+
+**`/` measures 392.4 KB brotli** against the 400 KB cap, not the 275.7 KB written here earlier. The
+font switch in `4da0376` moved the page from the paper faces to Fraunces, Space Grotesk and JetBrains
+Mono, which together carry about 200 KB. The cap still passes, but with 7.6 KB to spare; L21 tracks
+the largest avoidable item.
 
 **The browser tour** (`test/e2e-ui/tour.spec.ts`, `tour2.spec.ts`) walks the page, opens its
 interactive parts, and writes screenshots to `test-results/tour/`. It is a reading aid, not a gate.
@@ -375,19 +380,22 @@ interactive parts, and writes screenshots to `test-results/tour/`. It is a readi
 
 ### 10.3 Pending items on the landing page
 
+**Closed in `Docs` on 2026-10-30: L1, L2, L5, L6.** They are kept in the table with what actually
+happened, because the founder's rule is that the bar stays see-through, and that changes the fix.
+
 Each was found by driving the real browser, not by reading the code. Severity is the founder's
 experience, in the order a visitor would hit it.
 
 | # | Item | Evidence | Severity |
 |---|---|---|---|
-| **L1** | **The header is 6% transparent**, so text behind it shows through. In the FAQ screenshot the heading is legible *through* the bar. | `background: color-mix(in srgb, var(--land-bg) 94%, transparent)` | High |
-| **L2** | **Band headings slide under the header.** "One price per form", "Questions filers actually ask" and "Made for how you actually earn" are partly hidden behind the 85 px bar when scrolled to. | `tour-11`, `tour-15`, `tour-16` | High |
+| ~~**L1**~~ | **Closed: the bar stays see-through, as the founder asked.** What changed: it now blurs what passes behind it (`backdrop-filter: blur(20px)`, a 76-88% tint), so a heading under it turns into soft colour instead of half-readable text. A browser without blur support falls back to the 88% tint. | probe: `background … / 0.88`, `blur(20px) saturate(1.6)`; gate `journey.spec.ts` "the header stays see-through, but blurs what passes behind it" | Closed |
+| ~~**L2**~~ | **Closed, and it was never a spacing bug.** Measured with the real menu: the headings already land 106 px below the bar. The only band that reached it was `#land-steps` (gap -3 px), and that was the section box, not its heading. What the screenshots showed was text being *readable through* the transparent bar, which is L1. No `scroll-margin` or padding was changed, because none was needed. | probe: `CLICK #land-form gap=106`, `#land-calc gap=106`, `#land-price gap=106` | Closed |
 | **L3** | **The pinned stage is taller than the window.** The panel is 1022 px in an 800 px viewport, so steps 3 and 4 can never be read while stuck. | measured `panelTallerThanViewport: true` | High |
 | **L4** | **The stage lights the wrong step.** At one position nothing is lit; scrolling on, "Compare both rules" lights while "Bring your papers" stays darkest. | `tour-04`, `tour-06` | High |
-| **L5** | **Three claims on the price section are false.** "The account and its type are asked for, and written into the refund block" (we never ask, F3); "If the government utility refuses the file, 100% comes back by email within 48 hours" (no checkout exists); "A human answers by email within 48 hours" (no such service). | measured on the live page | **Critical: truth** |
-| **L6** | **"Bank details" is listed** in the form picker's "you'll need". The app never collects one. | measured | **Critical: truth** |
+| ~~**L5**~~ | **Closed on the price section, and three more of the same kind were found and closed.** The three named claims are gone. Replacement rules state only what the app does: no account needed, and the price shown is the price charged once it is on sale. Beyond the three listed here, the same untrue claim was also in the FAQ ("a bank account" in the documents list) and in the "your file" step ("your bank account, so a refund has somewhere to go"); both are fixed. The mistake card that promised a written refund block and the one that promised a repeated 80C claim would be caught were also rewritten to what the engine does: it reduces a claim to its statutory cap and warns. | `price.rule.human`, `price.rule.moneyBack`, `land.mistakes.fix.3`, `land.mistakes.fix.4`, `land.faq.a2`, `land.popup.4.give.1`; gate "no price or form claim names something the app does not do" | Closed |
+| ~~**L6**~~ | **Closed.** "Bank details" is gone from both form cards. ITR-1 now says "Aadhaar linked to PAN" and ITR-4 says the same, both of which the app really requires. | `land.form.needs.itr1.2`, `land.form.needs.itr4.2` | Closed |
 | **L7** | **Mistakes are three across, not 2x2**, so the fourth box sits alone beside empty space. No hover movement either. | measured `mistakeColumns: 3`; `tour-10` | Medium |
-| **L8** | **The price paragraph prints twice**: the same copy key is used as the intro and as the footnote. | `land.price.sub` used at two places | Medium |
+| **L8** | **Closed.** The price footnote reused the section intro's copy key, so the paragraph printed twice. The footnote now has its own key and says the tax year and that nothing is charged yet. | `land.price.note`; measured `priceNoteCount: 1` | Closed |
 | **L9** | **The price cards are still bordered boxes with a button each**, which the founder called "dumb box, no great aesthetics". Proposal: one strip of four columns on hairlines, price large, a quiet underlined link. | `tour-11` | Medium |
 | **L10** | **No dot canvas on the dark bands.** The dark band is flat black; there is no dot layer and no movement. | `tour-14`, `tour-18` | Medium |
 | **L11** | **AIS is listed as a paper the app reads, but the drop box skips it.** `classifyFiles` accepts only PDF, JSON and workbook; the AIS reader exists in `src/modules/parsers/ais.ts` and no route reaches it. | `src/ui/session/runFiling.ts` | Medium |
@@ -400,6 +408,7 @@ experience, in the order a visitor would hit it.
 | **L18** | **The papers table under the statement band does not exist**, though the copy for it does (`land.papers.*`). | absent | Medium |
 | **L19** | **The prefill path is generic.** `data/ui/guides/prefill.en.json` says the portal offers a prefill download once a return is open, but the real menu names were never verified. | not verified | Low |
 | **L20** | **The sketch has not been checked in dark mode.** On the dark paper it may read heavier than on light. | not measured | Low |
+| **L21** | **The page is 7.6 KB from its budget.** JetBrains Mono is 30.7 KB and is used by one counter (`.land-stage__progress-count`). Dropping the face, or the counter, would recover about 8% of the cap. Found by running `scripts/check-budget.mjs` on 2026-10-30; the document had been quoting 275.7 KB. | `392.4 KB / 400 KB` | Medium |
 
 ### 10.4 The approved band order, once L16 to L18 land
 
@@ -441,11 +450,11 @@ Until L5 and L6 are closed, `/classic` is the only honest landing page on this s
 
 | Step | Items | Why |
 |---|---|---|
-| 1 | L1, L2, L5, L6 | Felt in the first fifteen seconds, and two of them are untrue |
+| ~~1~~ | ~~L1, L2, L5, L6~~ | **Done 2026-10-30.** L1 kept see-through by founder decision, L2 was a misreading that needed no change, L5 and L6 removed untrue claims |
 | 2 | L3, L4 | The stage is the page's main idea and it does not work |
 | 3 | L16, L17, L18 | The six screens and the papers band are the approved structure |
-| 4 | L10, L7, L9, L8 | The look of the bands the founder called dumb |
-| 5 | L13, L14, L11, L12, L15, L19, L20 | The remaining details |
+| 4 | L10, L7, L9 | The look of the bands the founder called dumb (L8 is done) |
+| 5 | L13, L14, L11, L12, L15, L19, L20, L21 | The remaining details, plus the budget headroom |
 
 ---
 

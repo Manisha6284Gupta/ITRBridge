@@ -137,6 +137,41 @@ test('the header stays on top of the page while it scrolls', async ({ page }) =>
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(2000);
 });
 
+test('the header stays see-through, but blurs what passes behind it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => window.scrollTo(0, 2400));
+  await page.waitForTimeout(150);
+
+  const bar = await page.locator('.land-header').evaluate((el) => {
+    const style = getComputedStyle(el);
+    const alpha = /\/\s*([\d.]+)\)/.exec(style.backgroundColor)?.[1];
+    return {
+      seeThrough: alpha === undefined ? style.backgroundColor : Number(alpha) < 1,
+      blur: style.backdropFilter || '',
+    };
+  });
+
+  // The founder asked for a see-through bar; the fix for text showing through it is the blur.
+  expect(bar.seeThrough).toBe(true);
+  expect(bar.blur).toContain('blur');
+});
+
+test('no price or form claim names something the app does not do', async ({ page }) => {
+  await page.goto('/');
+
+  // Every one of these was on the live page and untrue: the app never asks for a bank account,
+  // has no checkout to refund, and offers no email help.
+  for (const falseClaim of [
+    'Bank details',
+    '100% comes back by email',
+    'A human answers by email',
+    'refund block',
+  ]) {
+    await expect(page.locator('body')).not.toContainText(falseClaim);
+  }
+});
+
 test('the theme control is a switch that changes the page', async ({ page }) => {
   await page.goto('/');
 

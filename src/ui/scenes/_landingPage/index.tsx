@@ -402,7 +402,7 @@ function Pricing() {
           ))}
         </ul>
 
-        {CARD.unlocked ? null : <p className="land-price__note">{copy('land.price.sub')}</p>}
+        {CARD.unlocked ? null : <p className="land-price__note">{copy('land.price.note')}</p>}
       </div>
     </section>
   );

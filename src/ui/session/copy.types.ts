@@ -341,6 +341,7 @@ export type CopyKey =
   | "land.popup.write"
   | "land.price.each"
   | "land.price.eyebrow"
+  | "land.price.note"
   | "land.price.sub"
   | "land.price.title"
   | "land.screen.1.line"
@@ -882,6 +883,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.popup.write",
   "land.price.each",
   "land.price.eyebrow",
+  "land.price.note",
   "land.price.sub",
   "land.price.title",
   "land.screen.1.line",

@@ -254,18 +254,37 @@
   border-bottom: 1px solid var(--land-accent-light);
 }
 
+/*
+ * The bar stays see-through, as the founder asked. It cannot be made opaque, so the protection
+ * for a heading that scrolls under it is a fade: each band's top edge dissolves into the page
+ * colour, and the bar's blur turns what is left into soft colour. Nothing is hidden from a
+ * keyboard or a screen reader; this is paint only.
+ */
 .land-header {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: color-mix(in srgb, var(--land-bg) 94%, transparent);
+  background: color-mix(in srgb, var(--land-bg) 88%, transparent);
   border-bottom: 1px solid transparent;
-  transition: border-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .land-header[data-scrolled='yes'] {
   border-bottom-color: var(--land-line);
-  background: color-mix(in srgb, var(--land-card) 96%, transparent);
+  background: color-mix(in srgb, var(--land-card) 88%, transparent);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .land-header {
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+
+  .land-header[data-scrolled='yes'] {
+    background: color-mix(in srgb, var(--land-card) 76%, transparent);
+  }
 }
 
 /*
