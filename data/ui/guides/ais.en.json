@@ -1,0 +1,12 @@
+{
+  "id": "ais",
+  "title": "Your AIS",
+  "intro": "The Annual Information Statement is the department's own record of what was reported about you that year: interest, dividend, share sales and the tax already deducted. It is not a bill and it is not your return; it is the list you check your own figures against before you confirm anything.",
+  "steps": [
+    "Sign in to the income-tax portal and open the AIS under e-file services.",
+    "Download the statement for the year you are filing. The portal offers PDF, JSON and CSV.",
+    "Read the reported interest, dividend and share sales against your own records.",
+    "If a figure on the statement is wrong, raise feedback on that entry in the portal itself; the app cannot correct it for you.",
+    "Confirm the figures you agree with in the app. Anything you do not confirm stays unconfirmed and is not used."
+  ]
+}

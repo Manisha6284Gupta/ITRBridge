@@ -1,0 +1,12 @@
+{
+  "id": "deductions",
+  "title": "Your 80C and 80D proofs",
+  "intro": "These are the papers behind the deductions you claim: what you put into provident fund, insurance or a fixed deposit for 80C, and what you paid for health insurance for 80D. The app reads the amounts and applies the statutory cap itself, so a figure written larger than the cap comes out at the cap.",
+  "steps": [
+    "Gather what you paid this year under 80C: employee provident fund, life insurance premium, principal on a home loan, equity-linked savings, tuition fees.",
+    "Gather what you paid under 80D: health insurance premium for yourself and for your parents, and preventive health checks.",
+    "Collect the statements that show those amounts: a policy receipt, a statement from the fund, or your employer's investment declaration.",
+    "Drop them here. If any amount cannot be read from the paper, enter it by hand instead; the app takes the figure either way.",
+    "Check the totals it shows against your own papers before you confirm them."
+  ]
+}

@@ -29,6 +29,7 @@ import {
   type LandingConfig,
 } from './contract';
 import { FactIcon, type FactShape } from './FactIcon';
+import { PapersTable } from './PapersTable';
 import { useGrowPanel } from './useGrowPanel';
 
 interface PriceRow {
@@ -292,6 +293,19 @@ function Hero({ grown }: { grown: boolean }) {
 
 // --- the static bands -------------------------------------------------------
 
+/**
+ * The drifting dot field behind a dark band. Pure decoration: hidden from screen readers and
+ * drawn in CSS, so it never delays the words and never animates anything but its own transform.
+ */
+function Dots() {
+  return (
+    <div className="land-dots" aria-hidden="true">
+      <div className="land-dots__layer land-dots__layer--far" />
+      <div className="land-dots__layer land-dots__layer--near" />
+    </div>
+  );
+}
+
 function Sources() {
   return (
     <section className="land-strip" aria-label={copy('land.a11y.marquee')}>
@@ -316,6 +330,7 @@ function Sources() {
 function Schedules() {
   return (
     <section className="land-dark land-band">
+      <Dots />
       <div className="land-wrap">
         <div className="land-head">
           <p className="land-eyebrow">{copy('land.band.eyebrow')}</p>
@@ -384,15 +399,11 @@ function Pricing() {
         <div className="land-prices">
           {CARD.rows.map((row) => (
             <div className="land-price" key={row.form}>
-              <div className="land-price__top">
-                <span className="land-price__form">{row.form}</span>
-              </div>
-              <div className="land-price__amount">
-                <b>₹{rupees(row.pricePaise)}</b>
-                <span>{copy('land.price.each')}</span>
-              </div>
+              <span className="land-price__form">{row.form}</span>
+              <b className="land-price__amount">₹{rupees(row.pricePaise)}</b>
+              <span className="land-price__each">{copy('land.price.each')}</span>
               <p className="land-price__why">{copy(row.whyKey)}</p>
-              <a className="land-btn land-btn--ghost land-btn--block" href="/app">
+              <a className="land-price__link" href="/app">
                 {copy('land.form.start', { form: row.form })}
               </a>
             </div>
@@ -455,6 +466,7 @@ function Faq() {
 function Closing() {
   return (
     <section className="land-dark land-close">
+      <Dots />
       <div className="land-wrap land-close__inner">
         <p className="land-eyebrow">{copy('land.cta.eyebrow')}</p>
         <h2 className="land-h2">{copy('land.cta.title')}</h2>
@@ -572,6 +584,18 @@ const BLOCKS: Record<BlockId, (pinned: boolean) => JSX.Element> = {
           </div>
           <FormPicker />
         </div>
+      </div>
+    </section>
+  ),
+  papers: () => (
+    <section className="land-section land-section--tight" id="land-papers">
+      <div className="land-wrap">
+        <div className="land-head">
+          <p className="land-eyebrow">{copy('land.papers.eyebrow')}</p>
+          <h2 className="land-h2">{copy('land.papers.title')}</h2>
+          <p className="land-lead">{copy('land.papers.sub')}</p>
+        </div>
+        <PapersTable />
       </div>
     </section>
   ),

@@ -38,6 +38,7 @@ export type BlockId =
   | 'statement'
   | 'stage'
   | 'formPicker'
+  | 'papers'
   | 'schedules'
   | 'calculator'
   | 'income'

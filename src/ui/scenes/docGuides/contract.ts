@@ -1,9 +1,19 @@
+import aisJson from '../../../../data/ui/guides/ais.en.json';
 import brokerJson from '../../../../data/ui/guides/broker.en.json';
+import deductionsJson from '../../../../data/ui/guides/deductions.en.json';
 import form16Json from '../../../../data/ui/guides/form16.en.json';
 import prefillJson from '../../../../data/ui/guides/prefill.en.json';
+import statementJson from '../../../../data/ui/guides/26as.en.json';
 import utilityJson from '../../../../data/ui/guides/utility-import.en.json';
 
-export type GuideId = 'prefill' | 'form16' | 'broker' | 'utility';
+export type GuideId =
+  | 'prefill'
+  | 'form16'
+  | 'broker'
+  | 'utility'
+  | 'ais'
+  | '26as'
+  | 'deductions';
 
 export interface Guide {
   id: GuideId;
@@ -51,6 +61,9 @@ const GUIDES: Record<GuideId, Guide> = {
   form16: parseGuide(form16Json, 'form16'),
   broker: parseGuide(brokerJson, 'broker'),
   utility: parseGuide(utilityJson, 'utility'),
+  ais: parseGuide(aisJson, 'ais'),
+  '26as': parseGuide(statementJson, '26as'),
+  deductions: parseGuide(deductionsJson, 'deductions'),
 };
 
 export function guideFor(id: GuideId): Guide {

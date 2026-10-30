@@ -1,0 +1,12 @@
+{
+  "id": "26as",
+  "title": "Your Form 26AS",
+  "intro": "Form 26AS is the department's running statement of the tax already paid against your PAN: what your employer deducted, what the bank deducted on interest, and any advance or self-assessment tax you paid. It is a receipt of tax already paid, not a bill.",
+  "steps": [
+    "Sign in to the income-tax portal with your PAN.",
+    "Open View Form 26AS under the e-file menu; the portal sends you to the statement for the year.",
+    "Pick the year you are filing and download it as a PDF.",
+    "Check that every employer, bank and deductor you expect appears with the tax they deducted.",
+    "Drop the PDF here. If a line cannot be read, the app asks you for that figure instead of guessing it."
+  ]
+}
