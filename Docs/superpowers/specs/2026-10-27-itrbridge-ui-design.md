@@ -92,9 +92,11 @@ Three layers, all mandatory in their class:
    island ticker rolls, dependent ledger rows glow then settle.
 
 **Motion law:** transform/opacity only (60fps on a ₹8,000 phone) · `prefers-reduced-motion` kills all
-ambient and swaps transitions to instant (non-negotiable) · landing page total budget **< 400 KB**, no
-video files, canvas/CSS/SVG only · springs via Framer Motion; choreography tokens centralized in
-`src/ui/motion/`.
+ambient and swaps transitions to instant (non-negotiable) · no video files, canvas/CSS/SVG only · springs via
+Framer Motion; choreography tokens centralized in `src/ui/motion/`.
+
+**Page weight:** the 400 KB landing budget is **withdrawn** (founder decision, 2026-10-30). There is no page
+weight limit and no weight check in the gate list. Keep the page sensible, but do not refuse work over bytes.
 
 ## 5. Information architecture & journey
 
@@ -225,8 +227,8 @@ data/ui/
 
 - `prefers-reduced-motion` respected everywhere (§4). Focus rings, keyboard-complete journey, ARIA on
   seal/validation states, contrast AA in both themes. Journey line has a text equivalent (chapter x of y).
-- Worker-based parsing; transform/opacity motion; **landing budget < 400 KB brotli-compressed transferred bytes
-  for `/` (HTML+CSS+JS+fonts)**; self-hosted fonts; static on Cloudflare Pages.
+- Worker-based parsing; transform/opacity motion; self-hosted fonts; static on Cloudflare Pages. **No page
+  weight limit** — the 400 KB landing budget was withdrawn by the founder on 2026-10-30.
 
 ## 11. Testing strategy
 
@@ -238,8 +240,8 @@ data/ui/
   test (fixed pipeline input → fixed `ExplanationRef` set).
 - Smoke: Playwright drop → review → regime → download happy path (`@playwright/test` is a **new** dev
   dependency and needs `npx playwright install`; the repo has no Playwright tooling today); reduced-motion
-  assertion (ambient off, via the `data-motion` DOM signal); zero-cross-origin-request assertion;
-  landing budget check. The PDF-drop leg needs a founder-supplied AY 2025-26 certificate — the two fixtures
+  assertion (ambient off, via the `data-motion` DOM signal); zero-cross-origin-request assertion. The
+  PDF-drop leg needs a founder-supplied AY 2025-26 certificate — the two fixtures
   in the repo are FY 2018-19 and 2021-22, which the pipeline refuses.
 - The visual layer is gated by a class-coverage unit test (every class used in `src/ui/scenes|components`
   has a selector in `src/ui/theme/*.css`) and Playwright baseline screenshots for `/app` (drop, questions
@@ -268,7 +270,7 @@ packages. **Playwright tooling is not already in the repo** — it needs install
 8. §5's "VMs are data-driven from the pipeline's actual gaps" is narrowed: heads/forms are data-driven; the
    question set is authored data.
 9. §7/§9: L3 is not a user-facing verdict while D46 is open; the badge is enforced by a request test.
-10. §10: the landing budget is defined as brotli-compressed transferred bytes for `/`.
+10. §10: the 400 KB landing budget was withdrawn on 2026-10-30; no page weight limit and no weight check.
 11. §11/§12: Playwright is a new dependency needing an install step; the PDF-drop leg is founder-gated.
 12. §3.1: the theme choice lives in `localStorage`, not IndexedDB (pre-paint reads must be synchronous).
 

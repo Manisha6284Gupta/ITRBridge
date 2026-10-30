@@ -355,10 +355,8 @@ real React in this repository, with the old page kept beside it for comparison.
 
 **Gates at `846b824`:** 1118 unit tests, 32 browser tests plus 1 founder-gated skip, `tsc` clean.
 
-**`/` measures 392.4 KB brotli** against the 400 KB cap, not the 275.7 KB written here earlier. The
-font switch in `4da0376` moved the page from the paper faces to Fraunces, Space Grotesk and JetBrains
-Mono, which together carry about 200 KB. The cap still passes, but with 7.6 KB to spare; L21 tracks
-the largest avoidable item.
+**Page weight:** `/` measures 392.4 KB brotli. **There is no limit.** The founder withdrew the 400 KB rule on
+2026-10-30, so no check enforces it any more.
 
 **The browser tour** (`test/e2e-ui/tour.spec.ts`, `tour2.spec.ts`) walks the page, opens its
 interactive parts, and writes screenshots to `test-results/tour/`. It is a reading aid, not a gate.
@@ -408,7 +406,7 @@ experience, in the order a visitor would hit it.
 | **L18** | **The papers table under the statement band does not exist**, though the copy for it does (`land.papers.*`). | absent | Medium |
 | **L19** | **The prefill path is generic.** `data/ui/guides/prefill.en.json` says the portal offers a prefill download once a return is open, but the real menu names were never verified. | not verified | Low |
 | **L20** | **The sketch has not been checked in dark mode.** On the dark paper it may read heavier than on light. | not measured | Low |
-| **L21** | **The page is 7.6 KB from its budget.** JetBrains Mono is 30.7 KB and is used by one counter (`.land-stage__progress-count`). Dropping the face, or the counter, would recover about 8% of the cap. Found by running `scripts/check-budget.mjs` on 2026-10-30; the document had been quoting 275.7 KB. | `392.4 KB / 400 KB` | Medium |
+| **L21** | **Withdrawn.** The 400 KB page weight rule was removed by the founder on 2026-10-30, so this item no longer exists. The page measures 392.4 KB; `scripts/check-budget.mjs` is no longer run by any check. | `392.4 KB`, no limit | Withdrawn |
 
 ### 10.4 The approved band order, once L16 to L18 land
 
@@ -454,7 +452,7 @@ Until L5 and L6 are closed, `/classic` is the only honest landing page on this s
 | 2 | L3, L4 | The stage is the page's main idea and it does not work |
 | 3 | L16, L17, L18 | The six screens and the papers band are the approved structure |
 | 4 | L10, L7, L9 | The look of the bands the founder called dumb (L8 is done) |
-| 5 | L13, L14, L11, L12, L15, L19, L20, L21 | The remaining details, plus the budget headroom |
+| 5 | L13, L14, L11, L12, L15, L19, L20 | The remaining details (L21 is withdrawn with the weight rule) |
 
 ---
 

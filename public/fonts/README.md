@@ -26,5 +26,6 @@ Bricolage Grotesque — Mathieu Triay · Public Sans — US Web Design System.
 The last four are the landing page's `paper` preset; Fraunces and Space Grotesk remain for the
 `ledger` preset and for `/app`, so switching `preset` in `data/ui/landing.en.json` needs no download.
 
-Measured `/` payload at Task 2: **206.9 KB brotli** (six fonts + inline CSS + HTML), leaving ~193 KB of the
-400 KB budget for the React island, Framer Motion and copy data. `npm run budget` prints the breakdown.
+Measured `/` payload at Task 2: **206.9 KB brotli** (six fonts + inline CSS + HTML). There is no page weight
+limit: the 400 KB landing budget was withdrawn by the founder on 2026-10-30. Keep the fonts sensible anyway —
+every face in this folder is a file the browser has to fetch.

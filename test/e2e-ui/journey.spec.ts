@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -281,10 +280,6 @@ test('a short screen keeps the ways into the app and the form picker visible', a
 
   await expect(page.locator('a.land-btn--primary').first()).toBeInViewport();
   await expect(page.locator('a.land-btn--ghost').first()).toBeInViewport();
-});
-
-test('the landing stays inside its byte budget', () => {
-  expect(() => execFileSync('node', ['scripts/check-budget.mjs'], { stdio: 'pipe' })).not.toThrow();
 });
 
 test('the current page is still reachable beside the new one', async ({ page }) => {

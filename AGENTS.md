@@ -42,9 +42,22 @@ replace any such word. Messages between agents (prompts, briefs, agent-to-agent 
 - **No silent anything:** unmapped/unfillable input → loud `leftovers[]` / warnings / `manual_review_needed`,
   never silence or guessing. Input paths that can't parse throw typed errors.
 - **Tests mirror src 1:1 (`test/<area>/<name>.test.ts`); every commit lands green (`npx vitest run`).
+- **Never run a destructive command.** Nothing that deletes or rewrites history or work, including all git
+  destructive commands: `reset --hard`, `checkout -- .`, `restore`, `clean -fd`, `branch -D`, `push --force`,
+  `rebase`, `stash drop`, `filter-branch`, `update-ref -d`, amending or rewording a commit. Also no
+  `Remove-Item`/`rm`/`del`/`rmdir` outside throwaway scratch files the session itself created, no `git rm`, no
+  overwriting a file you have not read. A destructive command is never the fix: ask the founder, name the exact
+  command, and wait for a yes in that message. Reading commands (`git status`, `git log`, `git diff`) are fine.
 
 ## Execution discipline
 
+- **No work without approval, every single time.** Editing files, running a build, changing a test, deleting a
+  file, reverting something, or touching a config all count as work. The founder's approval covers exactly the
+  item named in their last message and nothing more. A general instruction ("write the pending items down",
+  "check the page") is not approval to change code. When unsure, stop and ask.
+- **One item, one approval.** Finish the approved item, report, then wait. Do not continue into the next item on
+  a list because it is written down or "obviously next".
+- **A question is not a task.** If the founder asks what something is, answer it. Do not begin fixing it.
 - Task order = the plan's task numbers; each task: write failing tests first → implement → green → single
   purpose commit → run full suite before claiming done.
 - Before editing shared logic, grep every caller. Bug fixes land at the root cause in shared code.
@@ -76,7 +89,8 @@ replace any such word. Messages between agents (prompts, briefs, agent-to-agent 
 **Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
 register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
 and unpushed; at the time of writing `HEAD` is `6dc9cd3`, `npx vitest run` is 1030/1030, `npx playwright test` is
-5 passed + 1 founder-gated skip, `tsc --noEmit` is clean and `/` measures 295.9 KB brotli against the 400 KB cap.
+5 passed + 1 founder-gated skip, `tsc --noEmit` is clean. There is no page weight limit: the 400 KB landing
+budget was withdrawn by the founder on 2026-10-30, along with the check that enforced it.
 
 - **Execution plans:** the 2026-10-22 core-pipeline plan (24 tasks) is complete. The reviewer-verified
   `Docs/superpowers/plans/2026-10-27-itrbridge-pending-fixes.md` is the follow-up; it is subordinate to this file
@@ -107,9 +121,8 @@ and unpushed; at the time of writing `HEAD` is `6dc9cd3`, `npx vitest run` is 10
   a lazy `_runner` with a manifest-filtered journey line, a 300 ms re-run gated on `readyToCompile`, and a
   `toReviewLedger` mapper that reads figures back from the written form. Gates that exist: `npx vitest run`
   (including the class-coverage gate in `test/ui/theme/app-css.test.ts`), `npx playwright test` (journey,
-  reduced motion, zero cross-origin requests, landing budget, visual baselines for `/app`),
-  `scripts/check-budget.mjs` (brotli, `/` only — see D47), `tsc --noEmit`. UI imports `core` only (via
-  `src/ui/session/`); no auth, no server, no portal credentials, no compiled JSON on a server.
+  reduced motion, zero cross-origin requests, visual baselines for `/app`), `tsc --noEmit`. UI imports `core`
+  only (via `src/ui/session/`); no auth, no server, no portal credentials, no compiled JSON on a server.
 - **UI visual layer (2026-10-29) — landed, static only.** `src/ui/theme/app.css` styles every class the scenes
   and components render (gated by `test/ui/theme/app-css.test.ts`); the dynamic island, theme toggle and
   why-receipts are mounted; Playwright baselines cover the drop, questions and a 390 px dark view.
