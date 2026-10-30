@@ -10,6 +10,7 @@ import { IncomeTabs } from './IncomeTabs';
 import { ScrollStage } from './ScrollStage';
 import { Sketch } from './Sketch';
 import { Statement } from './Statement';
+import { useDarkTheme } from './darkTheme';
 import {
   DEMO_READY,
   DEMO_REFUND_PAISE,
@@ -645,25 +646,6 @@ function useReveal(active: boolean): boolean {
   }, [active]);
 
   return armed;
-}
-
-/**
- * Follows the document's `data-theme`, which `bootstrap` and the toggle own. Reading it rather than
- * keeping a second copy means the page cannot disagree with the button.
- */
-function useDarkTheme(): boolean {
-  const read = (): boolean =>
-    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark';
-  const [dark, setDark] = useState(read);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const observer = new MutationObserver(() => setDark(read()));
-    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    return () => observer.disconnect();
-  }, []);
-
-  return dark;
 }
 
 /**

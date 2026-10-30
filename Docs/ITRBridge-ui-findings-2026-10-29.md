@@ -350,6 +350,7 @@ real React in this repository, with the old page kept beside it for comparison.
 | `4da0376` | Pencil sketch behind the hero; the statement band (the old page's own sentence) centred with a word-by-word fade; two layout bugs fixed: a broad `p` rule left the hero paragraph off-centre, and the small print sat 18 px under the buttons. |
 | `846b824` | The sketch became a real page of pencil scribble (about 1,500 loops and 240 strokes from a fixed seed) instead of three stray lines. The browser tour was added. |
 | 2026-10-30 | L1, L2, L5, L6 and L8 closed. The bar stays see-through and gains a blur. Six untrue claims removed, two of them found while fixing the first four. The price footnote has its own copy key. Two new browser gates: the bar must stay see-through *and* blur, and no untrue price or form claim may appear. |
+| 2026-10-30 (second pass) | The founder asked for a very light scribble and for the reference site's letter-fill effect on the statement. The scribble is 0.12 opacity on paper and 0.07 on dark, down from 0.3. The statement now holds still while the reader scrolls and fills in letter by letter, copied from open-design.ai after driving that site in a real browser. Two new browser checks cover both, and both were proven to fail when broken. |
 
 **Kept beside the old page:** `/classic` is the current page; `/compare` shows both in frames.
 
@@ -400,12 +401,12 @@ experience, in the order a visitor would hit it.
 | **L12** | **The dark switch glyph is clipped**: the moon is cut off at the right edge of the pill. | `tour-18`, top right | Low |
 | **L13** | **The calculator fields still look like buttons.** Needs the template's field: normal-weight number, visible caret, `₹` in its own cell, clear focus ring, Indian grouping as you type. No stepper arrows. | `tour-09` | Medium |
 | **L14** | **The detail pop-up is text only.** No images, and its four groups lay out as three plus one orphan. | `tour-07` | Medium |
-| **L15** | **The hero dashboard is cut by the fold**, with the floating "Form 16 read" card half off-screen. | `tour-01` | Low |
+| **L15** | **The hero dashboard is cut by the fold**, with the floating "Form 16 read" card half off-screen. The scribble part of this row is fixed: it is now very light (0.12 on paper, 0.07 on dark), as the founder asked. | `tour-01` | Low |
 | **L16** | **The six full screens do not exist yet.** The page has one pinned stage of four steps. The approved design is six stacked screens: bring papers, map, compare, file, in the utility, nothing leaves the laptop. | plan in §10.4 | High |
 | **L17** | **The "where each paper comes from" band does not exist.** The four guides already exist in `data/ui/guides/` and are shown nowhere. | absent | Medium |
 | **L18** | **The papers table under the statement band does not exist**, though the copy for it does (`land.papers.*`). | absent | Medium |
 | **L19** | **The prefill path is generic.** `data/ui/guides/prefill.en.json` says the portal offers a prefill download once a return is open, but the real menu names were never verified. | not verified | Low |
-| **L20** | **The sketch has not been checked in dark mode.** On the dark paper it may read heavier than on light. | not measured | Low |
+| ~~**L20**~~ | **Closed.** The sketch was checked in dark mode and reads much heavier there, so it gives up more opacity on the dark paper (0.07 versus 0.12 on light). Both are measured by a browser check. | `data-dark="yes"`, `journey.spec.ts` "the hero scribble stays a faint texture" | Closed |
 | **L21** | **Withdrawn.** The 400 KB page weight rule was removed by the founder on 2026-10-30, so this item no longer exists. The page measures 392.4 KB; `scripts/check-budget.mjs` is no longer run by any check. | `392.4 KB`, no limit | Withdrawn |
 
 ### 10.4 The approved band order, once L16 to L18 land

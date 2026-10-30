@@ -156,6 +156,50 @@ test('the header stays see-through, but blurs what passes behind it', async ({ p
   expect(bar.blur).toContain('blur');
 });
 
+test('the hero scribble stays a faint texture behind the words', async ({ page }) => {
+  await page.goto('/');
+
+  const light = await page.locator('.land-sketch svg').evaluate((el) => Number(getComputedStyle(el).opacity));
+  // The founder asked for "very light": a scribble you notice, not a drawing you read.
+  expect(light).toBeLessThanOrEqual(0.15);
+  expect(light).toBeGreaterThan(0);
+});
+
+test('the statement fills in letter by letter as the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+
+  const band = page.locator('.land-statement');
+  const top = await band.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const shown = () =>
+    page.evaluate(
+      () => document.querySelectorAll('.land-statement__char[data-shown="yes"]').length,
+    );
+
+  // It holds still while the reader scrolls through it, and letters fill as they go.
+  await page.evaluate((y) => window.scrollTo(0, y), top - 150);
+  await page.waitForTimeout(200);
+  const atStart = await shown();
+  await page.evaluate((y) => window.scrollTo(0, y), top + 400);
+  await page.waitForTimeout(250);
+  const midWay = await shown();
+  await page.evaluate((y) => window.scrollTo(0, y), top + 1600);
+  await page.waitForTimeout(250);
+  const atEnd = await shown();
+
+  expect(atStart).toBeLessThan(midWay);
+  expect(midWay).toBeLessThan(atEnd);
+  expect(await page.locator('.land-statement__char').count()).toBe(atEnd);
+
+  // Marking a letter is not enough: a reached letter must actually be solid on screen, or the
+  // sentence would stay faded while the attribute says it was filled.
+  const solid = await page.evaluate(() => {
+    const chars = [...document.querySelectorAll('.land-statement__char[data-shown="yes"]')];
+    return getComputedStyle(chars[0]).opacity;
+  });
+  expect(Number(solid)).toBeGreaterThan(0.9);
+});
+
 test('no price or form claim names something the app does not do', async ({ page }) => {
   await page.goto('/');
 

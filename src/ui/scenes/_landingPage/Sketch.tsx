@@ -5,6 +5,8 @@
  * them and this file holds no colour of its own.
  */
 
+import { useDarkTheme } from './darkTheme';
+
 const WIDTH = 1200;
 const HEIGHT = 700;
 const LOOPS = 1500;
@@ -75,8 +77,9 @@ const LOOPS_PATH = Array.from({ length: LOOPS }, () => loop(rng)).join('');
 const STROKES_PATH = Array.from({ length: STROKES }, () => stroke(rng)).join('');
 
 export function Sketch() {
+  const dark = useDarkTheme();
   return (
-    <div className="land-sketch" aria-hidden="true">
+    <div className="land-sketch" data-dark={dark ? 'yes' : 'no'} aria-hidden="true">
       <svg
         className="land-sketch__svg"
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
