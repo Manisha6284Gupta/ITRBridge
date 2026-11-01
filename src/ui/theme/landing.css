@@ -2195,6 +2195,160 @@
   }
 }
 
+/* --- screens 5 and 6: the hand-over, then the promise -------------------- */
+
+/*
+ * Both screens are one idea each, so they are given the whole width and a lot of air rather than a
+ * box. Screen 5 is on the light paper; screen 6 is the dark band, so the promise lands as the last
+ * thing the reader sees before the questions.
+ *
+ * The heading, lead and label match the other sections exactly, so these two read as part of the
+ * page rather than as a different page dropped into it.
+ */
+.land-screenband {
+  position: relative;
+  padding-block: var(--land-section-y);
+  border-top: 1px solid var(--land-line);
+}
+
+.land-screenband .land-h2 {
+  max-width: 18ch;
+}
+
+/* The rows sit in the centred column, like the price section's heading above them. */
+.land-srows {
+  max-width: 860px;
+  margin: clamp(28px, 4vw, 44px) auto 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--land-line);
+}
+
+.land-srow {
+  border-bottom: 1px solid var(--land-line);
+}
+
+.land-srow__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 0.98rem;
+  color: var(--land-body);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.land-srow__head:hover {
+  color: var(--land-ink);
+}
+
+.land-srow__point {
+  flex: 1 1 auto;
+}
+
+/* Plus to minus, built from two bars so it is one glyph and not a character. */
+.land-srow__sign {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+}
+
+.land-srow__sign::before,
+.land-srow__sign::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 12px;
+  height: 1.5px;
+  background: var(--land-accent);
+}
+
+.land-srow__sign::after {
+  transform: rotate(90deg);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.land-srow[data-open='yes'] .land-srow__sign::after {
+  transform: rotate(0deg);
+  opacity: 0;
+}
+
+.land-srow__body {
+  max-width: 68ch;
+  padding: 0 0 20px;
+}
+
+.land-srow__detail {
+  font-size: 0.88rem;
+  color: var(--land-body);
+}
+
+.land-srow__steps {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-left: 20px;
+  font-size: 0.86rem;
+  color: var(--land-body);
+}
+
+.land-srow__steps li::marker {
+  color: var(--land-accent);
+  font-weight: 600;
+}
+
+/* On the dark paper the hairlines and the plus follow the dark ink. */
+.land-screenband--dark .land-srows,
+.land-screenband--dark .land-srow {
+  border-color: color-mix(in srgb, var(--land-dark-ink) 12%, transparent);
+}
+
+.land-screenband--dark .land-srow__head,
+.land-screenband--dark .land-srow__detail,
+.land-screenband--dark .land-srow__steps {
+  color: var(--land-dark-body);
+}
+
+.land-screenband--dark .land-srow__head:hover {
+  color: var(--land-dark-ink);
+}
+
+.land-screenband--dark .land-srow__sign::before,
+.land-screenband--dark .land-srow__sign::after {
+  background: var(--land-accent-light);
+}
+
+.land-screenband--dark .land-srow__steps li::marker {
+  color: var(--land-accent-light);
+}
+
+.land-screenband .land-h2 {
+  max-width: 18ch;
+}
+
+/* The rows sit in the centred column, like the price section's heading above them. */
+.land-srows {
+  max-width: 860px;
+  margin: clamp(28px, 4vw, 44px) auto 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--land-line);
+}
+
+.land-screenband .land-lead {
+  max-width: 54ch;
+  margin-top: 16px;
+}
+
 /* --- the dark band ------------------------------------------------------- */
 
 /*

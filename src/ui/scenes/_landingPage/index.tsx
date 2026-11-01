@@ -30,6 +30,8 @@ import {
 } from './contract';
 import { FactIcon, type FactShape } from './FactIcon';
 import { PapersTable } from './PapersTable';
+import { ScreenSection } from './ScreenSection';
+import { Dots } from './Dots';
 import { useGrowPanel } from './useGrowPanel';
 
 interface PriceRow {
@@ -292,19 +294,6 @@ function Hero({ grown }: { grown: boolean }) {
 }
 
 // --- the static bands -------------------------------------------------------
-
-/**
- * The drifting dot field behind a dark band. Pure decoration: hidden from screen readers and
- * drawn in CSS, so it never delays the words and never animates anything but its own transform.
- */
-function Dots() {
-  return (
-    <div className="land-dots" aria-hidden="true">
-      <div className="land-dots__layer land-dots__layer--far" />
-      <div className="land-dots__layer land-dots__layer--near" />
-    </div>
-  );
-}
 
 function Sources() {
   return (
@@ -631,6 +620,8 @@ const BLOCKS: Record<BlockId, (pinned: boolean) => JSX.Element> = {
       <Limits />
     </>
   ),
+  utility: () => <ScreenSection id="5" />,
+  privacy: () => <ScreenSection id="6" />,
   faq: () => <Faq />,
   closing: () => <Closing />,
   footer: () => <Footer />,

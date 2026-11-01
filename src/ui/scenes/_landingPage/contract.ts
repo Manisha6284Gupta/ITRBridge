@@ -44,6 +44,8 @@ export type BlockId =
   | 'income'
   | 'mistakes'
   | 'pricing'
+  | 'utility'
+  | 'privacy'
   | 'faq'
   | 'closing'
   | 'footer';

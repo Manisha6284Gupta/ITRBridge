@@ -538,12 +538,19 @@
   "land.screen.5.line": "You import the file, the utility validates it, and you submit it there. We are not part of that step.",
   "land.screen.5.point.1": "Download the offline utility for this form and year",
   "land.screen.5.point.2": "Import the file, let it validate, generate the upload file",
+  "land.screen.5.eyebrow": "After your file",
+  "land.screen.6.eyebrow": "Privacy",
   "land.screen.5.point.3": "Submit on the portal and keep the acknowledgement",
-  "land.screen.6.title": "Nothing leaves this laptop",
-  "land.screen.6.line": "No account, no server, no password. Close the tab and the papers are gone.",
+  "land.screen.5.detail.1": "The offline utility is the department's own program, free to download, and it is the only thing that can produce an upload file. Take the version for your form and the year you are filing: an ITR-1 file will not open in the ITR-4 utility, and last year's utility will reject this year's file.",
+  "land.screen.5.detail.2": "In the utility, choose to import an existing return rather than starting a new one, and pick the JSON you downloaded here. It reads the file, checks every line against the department's schema, and lists anything it wants corrected. That list comes from the government's own rules, not from this app.",
+  "land.screen.5.detail.3": "Once the utility accepts the file it generates the upload file, which you submit on the portal with your own login. The portal then issues an acknowledgement with an acknowledgement number; keep it, because it is the proof the return was filed, and this app never sees it.",
+  "land.screen.6.title": "Nothing leaves this device",
+  "land.screen.6.line": "No account, no server, no password. Your work is kept in this browser, so a closed tab picks up where you left off, and one button deletes all of it.",
   "land.screen.6.point.1": "No login and no sign-up",
   "land.screen.6.point.2": "No request leaves this page",
   "land.screen.6.point.3": "A delete button that removes everything stored",
-  "land.screen.more": "See the detail",
-  "land.screen.step": "Step"
+  "land.screen.6.detail.1": "There is no account to make and no password to remember, so there is nothing about you held anywhere but this browser. The app has no database behind it, which is why it can offer this at all.",
+  "land.screen.6.detail.2": "The page makes no request to any other server while you work. Every figure is computed on this machine, and the file you download is written here too, so no copy of your papers exists anywhere you cannot see.",
+  "land.screen.6.detail.3": "Your work is saved in this browser as you go, so closing the tab loses nothing and reopening the page picks up where you stopped. When you are done, the delete button clears everything the app stored on this device, and it cannot be undone.",
+  "land.screen.more": "See the detail"
 }

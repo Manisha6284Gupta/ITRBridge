@@ -370,18 +370,25 @@ export type CopyKey =
   | "land.screen.4.point.2"
   | "land.screen.4.point.3"
   | "land.screen.4.title"
+  | "land.screen.5.detail.1"
+  | "land.screen.5.detail.2"
+  | "land.screen.5.detail.3"
+  | "land.screen.5.eyebrow"
   | "land.screen.5.line"
   | "land.screen.5.point.1"
   | "land.screen.5.point.2"
   | "land.screen.5.point.3"
   | "land.screen.5.title"
+  | "land.screen.6.detail.1"
+  | "land.screen.6.detail.2"
+  | "land.screen.6.detail.3"
+  | "land.screen.6.eyebrow"
   | "land.screen.6.line"
   | "land.screen.6.point.1"
   | "land.screen.6.point.2"
   | "land.screen.6.point.3"
   | "land.screen.6.title"
   | "land.screen.more"
-  | "land.screen.step"
   | "land.stage.hint"
   | "land.stage.more"
   | "land.stage.step"
@@ -920,18 +927,25 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.screen.4.point.2",
   "land.screen.4.point.3",
   "land.screen.4.title",
+  "land.screen.5.detail.1",
+  "land.screen.5.detail.2",
+  "land.screen.5.detail.3",
+  "land.screen.5.eyebrow",
   "land.screen.5.line",
   "land.screen.5.point.1",
   "land.screen.5.point.2",
   "land.screen.5.point.3",
   "land.screen.5.title",
+  "land.screen.6.detail.1",
+  "land.screen.6.detail.2",
+  "land.screen.6.detail.3",
+  "land.screen.6.eyebrow",
   "land.screen.6.line",
   "land.screen.6.point.1",
   "land.screen.6.point.2",
   "land.screen.6.point.3",
   "land.screen.6.title",
   "land.screen.more",
-  "land.screen.step",
   "land.stage.hint",
   "land.stage.more",
   "land.stage.step",
