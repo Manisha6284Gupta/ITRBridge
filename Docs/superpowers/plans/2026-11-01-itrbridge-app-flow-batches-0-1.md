@@ -95,6 +95,20 @@ not a bug to patch quietly: Task 7 records it and stops rather than inventing be
 - **Copy never lives in code.** Every new string is a key in `data/ui/copy.en.json`; run
   `npm run copy:types` after editing it. `test/ui/copy/gate.test.ts` rejects bare text in
   `src/ui/{scenes,components}` and a stale generated types file.
+
+- **Screen content that is a list lives in data, not in the component.** The document flow is the
+  strict case (below). The same rule applies where a screen renders a fixed set of rows: the facts
+  screen's four questions and its seven refusal boxes are `data/ui/facts.en.json`, not four `if`s and
+  seven literals inside a component, for the same reason the landing page is a list of blocks.
+  Task 6 reads them from that file.
+
+- **Which documents exist is data, and code only reads it.** The house rule is that a manifest is
+  composition data with zero logic (`src/forms/itr1.manifest.ts` is the model: a bare array of ids).
+  The document flow follows it exactly. `data/ui/documents.en.json` holds the list, the order, the
+  accepted file extensions and the copy keys for each document. Code supplies one reader per
+  document kind, keyed by name, and nothing else. **No `if (kind === 'broker')` in a screen, no
+  document list in `src/`, no per-document title or help map in `src/`.** Adding the 26AS in batch 4
+  is then one JSON entry plus one reader — not an edit to a screen.
 - **Every rendered class is styled.** `test/ui/theme/app-css.test.ts` fails on an unstyled class, and on a
   `className={...}` that is not a template literal. Every new class arrives with its rule in `app.css`.
 - **Tests mirror `src/` 1:1.** A new `src/ui/scenes/<name>/index.tsx` gets `test/ui/scenes/<name>/index.test.tsx`.
@@ -762,16 +776,22 @@ Continue must open the form with the PAN still filled in. This is the first of �
 ### Task 4: The record holds what the flow needs
 
 **Files:**
+- Create: `data/ui/documents.en.json` (the list, the order, the file filters, the copy keys)
 - Create: `src/ui/session/record.ts`
 - Create: `test/ui/session/record.test.ts`
 - Modify: `src/ui/session/store.ts` (three fields)
 - Modify: `test/ui/session/db.test.ts` (add cases)
 
 **Interfaces:**
-- Produces: `export type DocumentKind = 'form16' | 'prefill' | 'broker'`
+- Produces: `export type DocumentKind = 'form16' | 'prefill' | 'broker'` — the kinds that have a reader today.
+  Batch 4 adds `'26as'` and batch 5 adds `'deductions'`; the union grows with the registry, never with the data
+  file, so data cannot name a reader that does not exist
+- Produces: `export interface DocumentSpec { id: DocumentKind; titleKey: CopyKey; helpKey: CopyKey; accept: string[] }`
 - Produces: `export interface FilingFacts { business: boolean | 'unsure'; house: number; shares: boolean | 'unsure'; carriedLoss: boolean | 'unsure'; stops: string[] }`
 - Produces: `export interface DocumentSlots { form16?: Form16Slot[]; prefill?: PrefillSlot; broker?: BrokerSlot[] }`
-- Produces: `export const DOCUMENTS: readonly DocumentKind[]` — the order of §2.3, filtered by what has a reader
+- Produces: `export const DOCUMENTS: readonly DocumentSpec[]` — read from `data/ui/documents.en.json`, filtered
+  to the kinds that have a reader. Schema-checked at load, so a bad data file is a build error, not a blank
+  screen
 - Produces: `markSkipped(state, kind)` and `isSkipped(state, kind)` — §1 principle 2's two states
 - Consumes: `SessionState`.
 
@@ -788,12 +808,28 @@ import { DOCUMENTS, isSkipped, markSkipped } from '../../src/ui/session/record';
 import { emptySession } from '../../src/ui/session/store';
 
 describe('the document list', () => {
-  it('offers only the documents the app can actually read today', () => {
-    expect(DOCUMENTS).toEqual(['form16', 'prefill', 'broker']);
+  it('is read from the data file, in the order the data gives', () => {
+    expect(DOCUMENTS.map((doc) => doc.id)).toEqual(['form16', 'prefill', 'broker']);
   });
 
-  it('is frozen, so a later batch cannot reorder it by accident', () => {
-    expect(Object.isFrozen(DOCUMENTS) || DOCUMENTS.length === 3).toBe(true);
+  it('carries its own labels, so no screen needs a title map', () => {
+    for (const doc of DOCUMENTS) {
+      expect(doc.titleKey).toMatch(/^documents\./);
+      expect(doc.helpKey).toMatch(/^documents\./);
+      expect(doc.accept.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('offers only a document that has a reader', () => {
+    // Batch 4 adds 26as to the data file, and it must not appear until then.
+    for (const doc of DOCUMENTS) expect(READERS[doc.id]).toBeTypeOf('function');
+    expect(DOCUMENTS.map((doc) => doc.id)).not.toContain('26as');
+  });
+
+  it('refuses a data file whose ids and readers disagree', () => {
+    expect(() => parseDocuments([{ id: 'nope', titleKey: 'a.b', helpKey: 'a.b', accept: ['.pdf'] }])).toThrow(
+      /no reader/i,
+    );
   });
 });
 
@@ -820,7 +856,38 @@ describe('skipped is not the same as unopened', () => {
 Run: `npx vitest run test/ui/session/record.test.ts`
 Expected: FAIL — cannot find `src/ui/session/record`.
 
-- [ ] **Step 3: Add the fields**
+- [ ] **Step 3: Add the data file**
+
+`data/ui/documents.en.json` — the whole of the flow's document knowledge, in the order §2.3 gives:
+
+```json
+[
+  {
+    "id": "form16",
+    "titleKey": "documents.form16.title",
+    "helpKey": "documents.form16.help",
+    "accept": [".pdf"]
+  },
+  {
+    "id": "prefill",
+    "titleKey": "documents.prefill.title",
+    "helpKey": "documents.prefill.help",
+    "accept": [".json"]
+  },
+  {
+    "id": "broker",
+    "titleKey": "documents.broker.title",
+    "helpKey": "documents.broker.help",
+    "accept": [".xls", ".xlsx"]
+  }
+]
+```
+
+The three `helpKey` values already exist as guides (`data/ui/guides/form16.en.json` and friends), so the help
+panel is built from `guideFor()` and the key only names which guide to show. When batch 2 adds AIS, this file
+gains one entry and `READERS` gains one function; nothing in `src/ui/scenes/` changes.
+
+- [ ] **Step 4: Add the fields**
 
 In `store.ts`, `SessionState` gains three fields and `emptySession()` their defaults:
 
@@ -911,15 +978,37 @@ export interface ConfirmedState {
 }
 ```
 
-- [ ] **Step 4: Implement the list and the two helpers**
+- [ ] **Step 5: Implement the list and the helpers**
 
 ```ts
 /**
- * The documents in the order §2.3 gives, restricted to the ones with a reader today. AIS, 26AS and the
- * 80C/80D proofs are named in the spec and are absent here on purpose: §2.3 says a document appears only
- * when its reader exists, and the AIS connection is batch 2 while the other two are batches 4 and 5.
+ * The order and the words live in `data/ui/documents.en.json`; this file only reads them and checks
+ * them. A document appears when the data names it **and** a reader exists for it — §2.3's rule, enforced
+ * in one place rather than remembered in a screen.
+ *
+ * The data file today names exactly the three kinds with readers. AIS is named in the spec and absent
+ * here on purpose: batch 2 adds it, and adding it is a data edit plus a reader, not a screen edit.
  */
-export const DOCUMENTS: readonly DocumentKind[] = ['form16', 'prefill', 'broker'];
+import documentsJson from '../../../data/ui/documents.en.json';
+
+export function parseDocuments(input: unknown): DocumentSpec[] {
+  if (!Array.isArray(input)) throw new Error('documents.en.json must be a list.');
+  return input.map((raw, index) => {
+    const entry = raw as Partial<DocumentSpec>;
+    if (typeof entry.id !== 'string' || !(entry.id in READERS)) {
+      throw new Error('documents.en.json entry ' + index + ': no reader for ' + String(entry.id));
+    }
+    if (typeof entry.titleKey !== 'string' || typeof entry.helpKey !== 'string') {
+      throw new Error('documents.en.json entry ' + index + ': titleKey and helpKey are required');
+    }
+    if (!Array.isArray(entry.accept) || entry.accept.length === 0) {
+      throw new Error('documents.en.json entry ' + index + ': accept is required');
+    }
+    return entry as DocumentSpec;
+  });
+}
+
+export const DOCUMENTS: readonly DocumentSpec[] = parseDocuments(documentsJson);
 
 export function isSkipped(state: SessionState, kind: DocumentKind): boolean {
   return state.confirmed.documentsSkipped.includes(kind);
@@ -952,7 +1041,7 @@ export function markDeferred(state: SessionState, kind: DocumentKind): SessionSt
 }
 ```
 
-- [ ] **Step 5: Teach the resume summary about documents**
+- [ ] **Step 6: Teach the resume summary about documents**
 
 Task 3 counted answers only, because this field did not exist. Now that it does, `summarise` counts both, and
 the resume screen says which:
@@ -989,16 +1078,16 @@ it('counts a stored document as work worth resuming', () => {
 `Form16Summary` objects and parsed JSON round-trip. A class instance would not. Nothing here stores one, and
 `db.test.ts` is run in this step precisely because it round-trips the whole record.
 
-- [ ] **Step 6: Run the tests**
+- [ ] **Step 7: Run the tests**
 
 Run: `npx vitest run test/ui/session/record.test.ts test/ui/session/db.test.ts test/ui/scenes/resume test/ui/copy/gate.test.ts`
 Expected: PASS. `db.test.ts` needs no change, but it is run because the record shape changed and it round-trips
 the whole state through IndexedDB — if a field breaks structured cloning, this is where it shows.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 8: Commit**
 
 ```
-git add src/ui/session/record.ts src/ui/session/store.ts test/ui/session/record.test.ts src/ui/scenes/resume data/ui/copy.en.json src/ui/session/copy.types.ts
+git add data/ui/documents.en.json src/ui/session/record.ts src/ui/session/store.ts test/ui/session/record.test.ts src/ui/scenes/resume data/ui/copy.en.json src/ui/session/copy.types.ts
 git commit -m "feat(session): the record holds the facts, the documents and what was skipped"
 ```
 
@@ -1182,16 +1271,20 @@ git commit -m "feat(app): the first screen asks which papers you have, and both 
 ### Task 6: The facts screen
 
 **Files:**
+- Create: `data/ui/facts.en.json` (the four questions, the seven refusal boxes, the house choices)
 - Create: `src/ui/scenes/facts/index.tsx`
 - Create: `src/ui/scenes/facts/contract.ts`
 - Create: `test/ui/scenes/facts/index.test.tsx`
 - Modify: `src/ui/scenes/_runner.tsx` (render it, and `STOP_KEYS` gains `facts`)
-- Modify: `data/ui/copy.en.json` (`scene.facts` plus the nineteen `facts.*` keys)
+- Modify: `data/ui/copy.en.json` (`scene.facts` plus the nineteen `facts.*` keys the data file names)
 - Modify: `src/ui/theme/app.css`
 - Modify: `test/ui/scenes/manifest.test.ts` (add `'facts'` to `NOT_A_STOP`)
 
 **Interfaces:**
 - Produces: `export interface FactsProps { facts: FilingFacts | null; onChange: (facts: FilingFacts) => void; onNext: () => void }`
+- Produces: `export const QUESTIONS: readonly FactQuestion[]` and `export const STOPS: readonly FactStop[]`,
+  both read from `data/ui/facts.en.json` and schema-checked at load. A question with no label key, or a stop
+  whose id is not one of the seven §2.2 names, is a build error
 - Produces: `export function formHints(facts: FilingFacts): CopyKey[]` — the refusals decided so far, in the
   order §6.1 lists them, as copy keys.
 
@@ -1268,10 +1361,42 @@ describe('formHints', () => {
 Run: `npx vitest run test/ui/scenes/facts/index.test.tsx`
 Expected: FAIL — cannot find the module.
 
-- [ ] **Step 3: Add the copy**
+- [ ] **Step 3: Add the data file and the copy**
 
-Nineteen keys. The refusal sentences are the ones already in §6.1 of the spec, so they are copied from there
-word for word rather than rewritten:
+`data/ui/facts.en.json` — the screen's content, so the component holds no question and no refusal of its own:
+
+```json
+{
+  "questions": [
+    { "field": "business", "kind": "yesNo", "labelKey": "facts.business" },
+    { "field": "house", "kind": "count", "labelKey": "facts.house" },
+    { "field": "shares", "kind": "yesNo", "labelKey": "facts.shares" },
+    { "field": "carriedLoss", "kind": "yesNo", "labelKey": "facts.loss" }
+  ],
+  "houseChoices": [
+    { "value": "0", "count": 0, "labelKey": "facts.house.none" },
+    { "value": "1", "count": 1, "labelKey": "facts.house.one" },
+    { "value": "2", "count": 2, "labelKey": "facts.house.two" },
+    { "value": "more", "count": 3, "labelKey": "facts.house.more" }
+  ],
+  "stops": [
+    { "id": "residence", "labelKey": "facts.residence" },
+    { "id": "crypto", "labelKey": "facts.crypto" },
+    { "id": "lottery", "labelKey": "facts.lottery" },
+    { "id": "farm", "labelKey": "facts.farm" },
+    { "id": "huf", "labelKey": "facts.huf" },
+    { "id": "foreign", "labelKey": "facts.foreign" },
+    { "id": "debtFund", "labelKey": "facts.debtFund" },
+    { "id": "notSure", "labelKey": "facts.notSure" }
+  ]
+}
+```
+
+Adding an eighth refusal in a later batch is then one JSON entry and one `facts.*` key, not a new `<label>`
+in a component — and the spec's own list of seven stays in one place instead of two.
+
+Nineteen copy keys. The refusal sentences are the ones already in §6.1 of the spec, so they are copied from
+there word for word rather than rewritten:
 
 ```json
   "facts.title": "A few facts no document has",
@@ -1340,14 +1465,12 @@ import { copy } from '../../session/copy';
 import type { FilingFacts } from '../../session/record';
 import { formHints, type FactsProps } from './contract';
 
-const HOUSE: Array<{ value: string; key: Parameters<typeof copy>[0]; count: number }> = [
-  { value: '0', key: 'facts.house.none', count: 0 },
-  { value: '1', key: 'facts.house.one', count: 1 },
-  { value: '2', key: 'facts.house.two', count: 2 },
-  { value: 'more', key: 'facts.house.more', count: 3 },
-];
+/** The screen's content lives in data; this file only renders it. */
+export const HOUSE = FACTS.houseChoices;
+export const QUESTIONS = FACTS.questions;
+export const STOPS = FACTS.stops;
 
-const BASE: FilingFacts = { business: false, house: 0, shares: false, carriedLoss: false };
+const BASE: FilingFacts = { business: false, house: 0, shares: false, carriedLoss: false, stops: [] };
 
 function truth(value: string): boolean | 'unsure' {
   if (value === 'unsure') return 'unsure';
@@ -1364,20 +1487,18 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
     <section className="facts">
       <h1 className="facts__title">{copy('facts.title')}</h1>
 
-      {(
-        [
-          ['facts.business', 'business'],
-          ['facts.shares', 'shares'],
-          ['facts.loss', 'carriedLoss'],
-        ] as const
-      ).map(([label, field]) => (
-        <label className="facts__row" key={field}>
-          <span className="facts__label">{copy(label)}</span>
+      {QUESTIONS.filter((question) => question.kind === 'yesNo').map((question) => (
+        <label className="facts__row" key={question.field}>
+          <span className="facts__label">{copy(question.labelKey)}</span>
           <select
             className="facts__select"
-            aria-label={copy(label)}
-            value={current[field] === 'unsure' ? 'unsure' : current[field] ? 'yes' : 'no'}
-            onChange={(event) => set({ [field]: truth(event.target.value) } as Partial<FilingFacts>)}
+            aria-label={copy(question.labelKey)}
+            value={
+              current[question.field] === 'unsure' ? 'unsure' : current[question.field] ? 'yes' : 'no'
+            }
+            onChange={(event) =>
+              set({ [question.field]: truth(event.target.value) } as Partial<FilingFacts>)
+            }
           >
             <option value="yes">{copy('facts.yes')}</option>
             <option value="no">{copy('facts.no')}</option>
@@ -1386,52 +1507,43 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
         </label>
       ))}
 
-      <label className="facts__row">
-        <span className="facts__label">{copy('facts.house')}</span>
-        <select
-          className="facts__select"
-          aria-label={copy('facts.house')}
-          value={HOUSE.find((row) => row.count === current.house)?.value ?? 'more'}
-          onChange={(event) => {
-            const chosen = HOUSE.find((row) => row.value === event.target.value);
-            set({ house: chosen?.count ?? 0 });
-          }}
-        >
-          {HOUSE.map((row) => (
-            <option key={row.value} value={row.value}>
-              {copy(row.key)}
-            </option>
-          ))}
-        </select>
-      </label>
+      {QUESTIONS.filter((question) => question.kind === 'count').map((question) => (
+        <label className="facts__row" key={question.field}>
+          <span className="facts__label">{copy(question.labelKey)}</span>
+          <select
+            className="facts__select"
+            aria-label={copy(question.labelKey)}
+            value={HOUSE.find((row) => row.count === current.house)?.value ?? 'more'}
+            onChange={(event) => {
+              const chosen = HOUSE.find((row) => row.value === event.target.value);
+              set({ house: chosen?.count ?? 0 });
+            }}
+          >
+            {HOUSE.map((row) => (
+              <option key={row.value} value={row.value}>
+                {copy(row.labelKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
 
       <fieldset className="facts__stops">
         <legend className="facts__label">{copy('facts.stops')}</legend>
-        {(
-          [
-            ['facts.residence', 'residence'],
-            ['facts.crypto', 'crypto'],
-            ['facts.lottery', 'lottery'],
-            ['facts.farm', 'farm'],
-            ['facts.huf', 'huf'],
-            ['facts.foreign', 'foreign'],
-            ['facts.debtFund', 'debtFund'],
-            ['facts.notSure', 'notSure'],
-          ] as const
-        ).map(([label, id]) => (
-          <label className="facts__stop" key={id}>
+        {STOPS.map((stop) => (
+          <label className="facts__stop" key={stop.id}>
             <input
               type="checkbox"
-              id={`fact-${id}`}
-              checked={current.stops.includes(id)}
+              id={`fact-${stop.id}`}
+              checked={current.stops.includes(stop.id)}
               onChange={(event) => {
                 const next = event.target.checked
-                  ? [...current.stops, id]
-                  : current.stops.filter((stop) => stop !== id);
+                  ? [...current.stops, stop.id]
+                  : current.stops.filter((id) => id !== stop.id);
                 set({ stops: next });
               }}
             />
-            <span>{copy(label)}</span>
+            <span>{copy(stop.labelKey)}</span>
           </label>
         ))}
       </fieldset>
@@ -1541,7 +1653,10 @@ git commit -m "feat(app): the four facts that decide the form, asked before the 
 - Modify: `test/ui/scenes/manifest.test.ts` (add `'documents'` to `NOT_A_STOP`)
 
 **Interfaces:**
+- Produces: `export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<DocumentRead>>` — one
+  reader per document, keyed by name. This is the only place a document kind becomes code
 - Produces: `export async function readDocument(kind: DocumentKind, file: FilingFile): Promise<DocumentRead>`
+  — a three-line lookup in `READERS`, with the same refusal shape for every kind
 - Produces: `export type DocumentRead = { ok: true; slot: Form16Slot | PrefillSlot | BrokerSlot; warnings: string[] } | { ok: false; code: string; reasons: string[] }`
 - Produces: `export function nextDocument(state: SessionState): DocumentKind | null` — the first kind that is
   neither filled nor skipped, in `DOCUMENTS` order.
@@ -1788,52 +1903,58 @@ export function nextDocument(state: SessionState, includeDeferred = false): Docu
   return null;
 }
 
-export async function readDocument(kind: DocumentKind, file: FilingFile): Promise<DocumentRead> {
-  try {
-    if (kind === 'broker') {
-      // Lazy, like the other two readers: xlsx is the reason runFiling is already behind a dynamic
-      // import, and a static import here would drag it back into the first paint of /app (D47).
-      const XLSX = await import('xlsx');
-      const workbook = XLSX.read(new Uint8Array(file.bytes), { type: 'array' });
-      const { brokerReadFromWorkbook } = await import('../../core/orchestrator');
-      const read = brokerReadFromWorkbook(workbook);
-      return {
-        ok: true,
-        slot: {
-          name: file.name,
-          rows: read.rows,
-          charges: read.charges,
-          warnings: [],
-        },
-        warnings: [],
-      };
-    }
-    if (kind === 'prefill') {
-      const raw = JSON.parse(new TextDecoder().decode(file.bytes));
-      const { mapPrefill } = await import('../../modules/parsers/prefill');
-      const mapped = mapPrefill(raw);
-      return {
-        ok: true,
-        slot: {
-          name: file.name,
-          raw,
-          mapped: mapped.mapped,
-          fragments: mapped.fragments,
-          warnings: mapped.errors,
-        },
-        warnings: mapped.errors,
-      };
-    }
+/**
+ * One reader per document, keyed by the same ids the data file uses. Each is loaded lazily: xlsx and
+ * pdf.js are the reason runFiling is already behind a dynamic import, and a static import here would
+ * drag them back into the first paint of /app (D47).
+ *
+ * Batch 2 adds `ais`, batch 4 adds `26as`, batch 5 adds `deductions` — one entry each, and the
+ * screen, the record and the data file need no change.
+ */
+export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<DocumentRead>> = {
+  form16: async (file) => {
     const { parseForm16 } = await import('../../modules/parsers/form16');
     const summary = await parseForm16(file.bytes);
     // Count the fields the certificate actually carries, not the shape's own keys: a blank PDF
     // would otherwise report the same number as a complete one (§6.2's "read 14 figures").
-    const present = Object.values(summary).filter((value) => value !== undefined && value !== null);
+    const present = Object.values(summary).filter((v) => v !== undefined && v !== null);
+    return { ok: true, slot: { name: file.name, figures: present.length, summary }, warnings: [] };
+  },
+
+  prefill: async (file) => {
+    const raw = JSON.parse(new TextDecoder().decode(file.bytes));
+    const { mapPrefill } = await import('../../modules/parsers/prefill');
+    const mapped = mapPrefill(raw);
     return {
       ok: true,
-      slot: { name: file.name, figures: present.length, summary },
+      slot: {
+        name: file.name,
+        raw,
+        mapped: mapped.mapped,
+        fragments: mapped.fragments,
+        warnings: mapped.errors,
+      },
+      warnings: mapped.errors,
+    };
+  },
+
+  broker: async (file) => {
+    const XLSX = await import('xlsx');
+    const workbook = XLSX.read(new Uint8Array(file.bytes), { type: 'array' });
+    const { brokerReadFromWorkbook } = await import('../../core/orchestrator');
+    const read = brokerReadFromWorkbook(workbook);
+    return {
+      ok: true,
+      slot: { name: file.name, rows: read.rows, charges: read.charges, warnings: [] },
       warnings: [],
     };
+  },
+};
+
+/** The one place a refusal is shaped, so every document fails the same way (§6.2). */
+export async function readDocument(kind: DocumentKind, file: FilingFile): Promise<DocumentRead> {
+  try {
+    return await READERS[kind](file);
   } catch (error) {
     return {
       ok: false,
@@ -1953,20 +2074,9 @@ export interface DocumentsProps {
 import { useState } from 'react';
 import { copy } from '../../session/copy';
 import type { DocumentRead } from '../../session/documents';
+import { DOCUMENTS } from '../../session/record';
 import type { FilingFile } from '../../session/runFiling';
 import type { DocumentsProps } from './contract';
-
-const TITLE = {
-  form16: 'documents.form16.title',
-  prefill: 'documents.prefill.title',
-  broker: 'documents.broker.title',
-} as const;
-
-const HELP = {
-  form16: 'documents.form16.help',
-  prefill: 'documents.prefill.help',
-  broker: 'documents.broker.help',
-} as const;
 
 async function readFiles(file: File): Promise<FilingFile> {
   return { name: file.name, bytes: await file.arrayBuffer() };
@@ -1975,6 +2085,10 @@ async function readFiles(file: File): Promise<FilingFile> {
 export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsProps) {
   const [receipt, setReceipt] = useState<DocumentRead | null>(null);
   const [busy, setBusy] = useState(false);
+  // The screen is told which document it is showing, and reads its words and its file filter from
+  // the data entry. It knows nothing about what a Form 16 or a broker file is.
+  const spec = DOCUMENTS.find((doc) => doc.id === kind);
+  if (spec === undefined) throw new Error('no document spec for ' + kind);
 
   async function take(file: File): Promise<void> {
     setBusy(true);
@@ -1986,15 +2100,15 @@ export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsPro
 
   return (
     <section className="document" data-document={kind}>
-      <h1 className="document__title">{copy(TITLE[kind])}</h1>
-      <p className="document__help">{copy(HELP[kind])}</p>
+      <h1 className="document__title">{copy(spec.titleKey)}</h1>
+      <p className="document__help">{copy(spec.helpKey)}</p>
 
       <label className="document__zone" data-busy={busy ? 'yes' : 'no'}>
         <span className="document__browse">{copy('action.chooseFile')}</span>
         <input
           type="file"
           className="document__input"
-          accept={kind === 'broker' ? '.xls,.xlsx' : kind === 'prefill' ? '.json' : '.pdf'}
+          accept={spec.accept.join(',')}
           onChange={(event) => {
             const file = event.target.files?.[0];
             if (file) void take(file);
