@@ -789,6 +789,10 @@ Continue must open the form with the PAN still filled in. This is the first of �
 - Produces: `export interface DocumentSpec { id: DocumentKind; titleKey: CopyKey; helpKey: CopyKey; accept: string[] }`
 - Produces: `export interface FilingFacts { business: boolean | 'unsure'; house: number; shares: boolean | 'unsure'; carriedLoss: boolean | 'unsure'; stops: string[] }`
 - Produces: `export interface DocumentSlots { form16?: Form16Slot[]; prefill?: PrefillSlot; broker?: BrokerSlot[] }`
+  — **a document that can arrive more than once is an array** (several employers, several brokers, several AIS
+  files); `prefill` is the one exception, because a person has exactly one portal export per year and a second
+  file replaces the first. Batches 2 to 5 add `ais?: AisSlot[]`, `statement26as?: Statement26asSlot[]` and
+  `deductions?: ProofSlot[]` **here and nowhere else**, because `DocumentRead`'s slot type is keyed off this map.
 - Produces: `export const DOCUMENTS: readonly DocumentSpec[]` — read from `data/ui/documents.en.json`, filtered
   to the kinds that have a reader. Schema-checked at load, so a bad data file is a build error, not a blank
   screen
@@ -1657,7 +1661,11 @@ git commit -m "feat(app): the four facts that decide the form, asked before the 
   reader per document, keyed by name. This is the only place a document kind becomes code
 - Produces: `export async function readDocument(kind: DocumentKind, file: FilingFile): Promise<DocumentRead>`
   — a three-line lookup in `READERS`, with the same refusal shape for every kind
-- Produces: `export type DocumentRead = { ok: true; slot: Form16Slot | PrefillSlot | BrokerSlot; warnings: string[] } | { ok: false; code: string; reasons: string[] }`
+- Produces: `export type DocumentRead = { ok: true; slot: DocumentSlots[keyof DocumentSlots]; warnings: string[] } | { ok: false; code: string; reasons: string[] }`
+  — **the slot is keyed off the record, not a hand-written union.** Batches 2 to 5 add `ais`, `26as` and
+  `deductions`; a union listing three types would need editing three times and would fail to compile the first
+  time somebody forgot. `DocumentSlots[keyof DocumentSlots]` picks up every new slot from the one place the
+  record declares them.
 - Produces: `export function nextDocument(state: SessionState): DocumentKind | null` — the first kind that is
   neither filled nor skipped, in `DOCUMENTS` order.
 - Consumes: `DOCUMENTS`, `isSkipped`, `markSkipped`, `markDeferred`, `getSession`, the store.
@@ -1884,7 +1892,7 @@ import type { FilingFile } from './runFiling';
 import type { SessionState } from './store';
 
 export type DocumentRead =
-  | { ok: true; slot: Form16Slot | PrefillSlot | BrokerSlot; warnings: string[] }
+  | { ok: true; slot: DocumentSlots[keyof DocumentSlots]; warnings: string[] }
   | { ok: false; code: string; reasons: string[] };
 
 /**

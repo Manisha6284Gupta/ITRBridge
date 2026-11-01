@@ -19,8 +19,23 @@ bank account type has to be asked somewhere, and §3.1 puts it on Your details.
 document loop, `READERS`, `data/ui/documents.en.json` and the record. This plan adds entries to all three
 and rebuilds none of them.
 
-**Evidence register:** `Docs/ITRBridge-gap-register-2026-10-31.md` — closes R1 (the AIS half), R2, R3, C3,
-C4, C7. **Does not close** R2's structural half (see Task 2's limit), C9, or D26.
+**Evidence register:** `Docs/ITRBridge-gap-register-2026-10-31.md` — **partly** closes R1 (it connects the AIS
+reader; it does not prove the read is right, which needs D26), R3 (the writer and mapping; the question is
+plan 3 Task 6), C3, C4. **Does not close** R2 (Task 2's scalar needs plan 3 Task 7's rows), C7 (nothing here
+confirms an AIS row with the person), C9, or D26.
+
+**One owner per register item, decided here so two plans cannot both claim it:**
+
+| Item | Owner |
+|---|---|
+| R1, the AIS reader | this plan, Task 1 |
+| R1, the 26AS reader | this plan, Task 4 |
+| R1, the 80C/80D reader | this plan, Task 5 |
+| R3, the writer and mapping | **this plan, Task 3** |
+| R3, the question on screen | **plan 3, Task 6** — not here |
+| R2 | **plan 3, Task 7** — not this plan |
+| C7 | **nobody yet.** Reading is not confirming; the row confirmation is a batch 3 screen item |
+| C3, C4 | the reader half here; the promise is true only after a real file is read |
 
 **Scope — out:**
 
@@ -75,7 +90,11 @@ refund block.
   does arithmetic on money.
 - **The uploaded file is never stored.** Bytes are read and dropped; only `AisResult.rows` and the parsed
   26AS figures are kept.
-- **Copy never lives in code.** `data/ui/copy.en.json`, then `npm run copy:types`.
+- **Screen copy never lives in code.** Every sentence a screen *displays* is a key in
+  `data/ui/copy.en.json`; run `npm run copy:types` after editing it. **Parser refusals are the exception, and
+  they follow the house precedent**: `src/modules/parsers/form16.ts` throws English sentences, and §6.2 shows
+  the reader's own words to the person. So a `NormalizeError('This does not look like a Form 26AS.')` is
+  correct and is not a copy-gate violation — that gate only reads `src/ui/`.
 - **Tests mirror `src/` 1:1.** A new parser gets `test/modules/parsers/<name>.test.ts`.
 - **No new dependency.** CSV is split by hand; PDF text comes from `readLines`, which already exists in
   `form16.ts`; there is no OCR and this plan does not add one.
@@ -117,6 +136,11 @@ refund block.
 
 **Interfaces:**
 - Produces: `AisSlot { name: string; rows: OtherSourcesRow[]; warnings: string[] }`
+- **Also widens `DocumentRead`'s slot union.** Plan 1 declares
+  `slot: Form16Slot | PrefillSlot | BrokerSlot` (lines 1660 and 1887); adding a fourth kind without adding
+  `AisSlot` to that union does not compile. The durable fix, and the one this plan takes: change plan 1's
+  union to `DocumentSlots[keyof DocumentSlots]`, so a new slot type is picked up from the record and the union
+  is never edited again. That one-line change is the first step of this task.
 - Produces: `READERS.ais` — tries CSV, then JSON, then PDF text, in that order, and reports which one worked.
 
 **Why the order is CSV, JSON, then PDF.** The AIS download page offers a CSV first; JSON is the API shape; the
@@ -169,7 +193,7 @@ it('reports a line it cannot read instead of dropping it', async () => {
 And to `test/ui/session/record.test.ts`:
 
 ```ts
-it('offers the AIS, fourth in the data order', () => {
+it('offers the AIS, third in the data order', () => {
   expect(DOCUMENTS.map((doc) => doc.id)).toContain('ais');
 });
 
@@ -186,6 +210,11 @@ Run: `npx vitest run test/ui/session/documents.test.ts test/ui/session/record.te
 Expected: FAIL — `readDocument('ais', …)` has no reader; `DOCUMENTS` does not contain `ais`.
 
 - [ ] **Step 3: Add the data entry and the kind**
+
+**One existing assertion must change, and it is plan 1's.** `test/ui/session/record.test.ts` pins the order to
+`['form16', 'prefill', 'broker']` (plan 1, line 812). §2.3 puts the AIS third, so the assertion becomes
+`['form16', 'prefill', 'ais', 'broker']`. Change it in this commit — a pinned order is there to be updated
+deliberately, not bypassed.
 
 `data/ui/documents.en.json`, between `prefill` and `broker` (§2.3's order):
 
@@ -225,16 +254,22 @@ In `src/ui/session/documents.ts`:
 
 ```ts
   ais: async (file) => {
-    // Cheapest shape first, and by content rather than by extension: a misnamed file still reads.
+    // A PDF is checked first: its bytes begin `%PDF-` and its body is full of commas, so a
+    // comma test would send every real AIS to the CSV reader and return zero rows with a warning —
+    // a silent empty. Then JSON, then CSV, then the PDF text.
+    const head = new Uint8Array(file.bytes, 0, 4);
+    const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
     const text = new TextDecoder().decode(file.bytes);
     const { aisFromCsv, aisFromJson, aisFromLines } = await import('../../modules/parsers/ais');
     const { readLines } = await import('../../modules/parsers/form16');
 
-    const result = text.trimStart().startsWith('{') || text.trimStart().startsWith('[')
-      ? aisFromJson(JSON.parse(text))
-      : text.includes(',')
-        ? aisFromCsv(text)
-        : aisFromLines(await readLines(file.bytes));
+    const result = isPdf
+      ? aisFromLines(await readLines(file.bytes))
+      : text.trimStart().startsWith('{') || text.trimStart().startsWith('[')
+        ? aisFromJson(JSON.parse(text))
+        : text.includes(',')
+          ? aisFromCsv(text)
+          : aisFromLines(await readLines(file.bytes));
 
     return {
       ok: true,
@@ -267,7 +302,9 @@ unconfirmed until one has, and Task 2 carries that sentence.
 ### Task 2: Prefill income is shown, confirmed, then used
 
 **Files:**
-- Create: `data/ui/income-confirm.en.json` (which prefill keys become which question)
+- Modify: `src/ui/theme/app.css` (`facts__confirm`, `facts__value`, `facts__quiet` — three classes this task
+  renders, and the coverage gate fails the commit without their rules)
+- Create: `data/ui/income-confirm.en.json` (which prefill key becomes which question, and its label key)
 - Create: `src/ui/session/confirmIncome.ts`
 - Create: `test/ui/session/confirmIncome.test.ts`
 - Modify: `src/ui/scenes/facts/index.tsx` or a new scene — see below
@@ -337,12 +374,35 @@ describe('confirmIncome', () => {
 Run: `npx vitest run test/ui/session/confirmIncome.test.ts`
 Expected: FAIL — cannot find the module.
 
-- [ ] **Step 3: Implement**
+- [ ] **Step 3: Add the binding data, then implement**
+
+`data/ui/income-confirm.en.json`:
+
+```json
+[
+  { "from": "dividend", "key": "dividend", "labelKey": "confirm.dividend" },
+  { "from": "otherIncome", "key": "otherIncome", "labelKey": "confirm.interest" }
+]
+```
+
+The screen renders one question per entry, so a third head in a later batch is one line here.
 
 ```ts
+import bindingsJson from '../../../data/ui/income-confirm.en.json';
 import type { ManualAnswers } from './answers';
 import type { CopyKey } from './copy.types';
 import type { PrefillSlot } from './record';
+
+/** `data/ui/income-confirm.en.json`: which prefill key becomes which confirmed answer. */
+interface IncomeBinding {
+  /** The key on `PrefillSlot.mapped` the figure arrives under. */
+  from: string;
+  /** The `ManualAnswers` field the confirmed figure is written to. */
+  key: 'dividend' | 'otherIncome';
+  labelKey: CopyKey;
+}
+
+const INCOME_BINDINGS = bindingsJson as IncomeBinding[];
 
 export interface IncomeQuestion {
   key: 'dividend' | 'interest';
@@ -350,22 +410,27 @@ export interface IncomeQuestion {
   paise: number;
 }
 
-/** Only the two heads the prefill can carry as income; everything else is a row the person types. */
+/**
+ * Only the heads the prefill can carry as income; everything else is a row the person types. The
+ * list of pairs lives in data, so adding a third head in a later batch is one entry, not a third `if`.
+ */
 export function incomeQuestions(prefill: PrefillSlot | undefined): IncomeQuestion[] {
-  const mapped = (prefill?.mapped ?? {}) as { dividend?: number; otherIncome?: number };
-  const out: IncomeQuestion[] = [];
-  if (mapped.dividend) {
-    out.push({ key: 'dividend', labelKey: 'confirm.dividend', paise: mapped.dividend });
-  }
-  if (mapped.otherIncome) {
-    out.push({ key: 'interest', labelKey: 'confirm.interest', paise: mapped.otherIncome });
-  }
-  return out;
+  const mapped = (prefill?.mapped ?? {}) as Record<string, number | undefined>;
+  return INCOME_BINDINGS.flatMap((binding) => {
+    const paise = mapped[binding.from];
+    return paise === undefined
+      ? []
+      : [{ key: binding.key, labelKey: binding.labelKey, paise }];
+  });
 }
 
 /**
- * The confirmed figures, written to the scalar the head is counted from. The rows are written by the
- * other-sources section from the same numbers, so the two cannot disagree (R2).
+ * The confirmed figures, written to the scalar the head is counted from.
+ *
+ * **This alone refuses the filing.** A non-zero other-income scalar with no `inputs.otherSources` throws
+ * "Other-sources income is present but no detail rows were supplied" (orchestrator.ts:639-645), which is
+ * exactly R2's defect. The rows are added in plan 3 Task 7, which owns the other-income screen; **this task
+ * must not be committed as a working feature until that lands**, and its commit message says so.
  */
 export function confirmIncome(answers: ManualAnswers, questions: IncomeQuestion[]): ManualAnswers {
   const next = { ...answers };
@@ -401,23 +466,46 @@ this batch, put it on the facts screen as one extra block, shown only when the p
 )}
 ```
 
-`FilingFacts` gains `prefillIncome?: boolean`. When it is `true`, the runner writes `confirmed.prefillIncome`
-and merges `confirmIncome(answers, questions)` into the answers before the compile; when `false`, it writes
-nothing and the person types the figures themselves.
+**There is no new flag.** `ConfirmedState.prefillIncome` already exists (plan 1, line 976) and §5.3 gives it to
+this write. When the person agrees, the runner writes `confirmed.prefillIncome: true` and merges
+`confirmIncome(answers, questions)` into the answers before the compile; when they do not, it writes `false` and
+the person types the figures. Do **not** add `prefillIncome` to `FilingFacts` — two flags for one fact is how
+the two screens start disagreeing.
 
-- [ ] **Step 5: Run the tests**
+- [ ] **Step 5: Add the three classes to `app.css`**
 
-Run: `npx vitest run test/ui/session/confirmIncome.test.ts test/ui/scenes/facts`
+```css
+.facts__confirm { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius); background: var(--ledger-card); }
+.facts__value { display: flex; gap: 8px; align-items: baseline; color: var(--ledger-ink); }
+.facts__quiet { justify-self: start; padding: 10px 18px; border-radius: var(--ledger-radius);
+  border: 1px solid var(--ledger-hairline); background: transparent; color: inherit;
+  cursor: pointer; font: inherit; }
+```
+
+Tokens only, and only the ones the theme defines (`--ledger-hairline`, `--ledger-radius`, `--ledger-card`,
+`--ledger-ink`). `app.css` is gated against a literal hex colour.
+
+- [ ] **Step 6: Run the tests**
+
+Run: `npx vitest run test/ui/session/confirmIncome.test.ts test/ui/scenes/facts test/ui/theme/app-css.test.ts`
 Expected: PASS.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```
-git add src/ui/session/confirmIncome.ts test/ui/session/confirmIncome.test.ts src/ui/scenes/facts data/ui/copy.en.json src/ui/session/copy.types.ts
-git commit -m "feat(income): prefill income is shown back and only used once agreed"
+git add src/ui/session/confirmIncome.ts test/ui/session/confirmIncome.test.ts src/ui/scenes/facts data/ui/copy.en.json data/ui/income-confirm.en.json src/ui/session/copy.types.ts src/ui/theme/app.css
+git commit -m "feat(income): prefill income is shown back, and the rows wait for the other-income screen"
 ```
 
-**The honest limit, and it is the important one.** This fixes the *screen* half of R2. The *engine* half
+The commit message says "the rows wait", because they do: a non-zero scalar with no rows refuses the filing
+until plan 3 Task 7 lands.
+
+**The honest limit, and it is the important one.** Writing the scalar without the rows turns the facts
+screen into a refusal generator. Plan 3 Task 7 must add `inputs.otherSources.rows` from the same confirmed
+figures before this is called working, and that task carries the compile-and-read-back test.
+
+This fixes the *screen* half of R2. The *engine* half
 remains: a row set on its own is still invisible to the head, because `summaries.ts` counts the head from the
 scalar. So a person who types their interest by hand, with no prefill, still refuses. That is a
 `src/core/` change — the head should be derived from the rows when rows exist — and it belongs in batch 6
@@ -428,14 +516,24 @@ with the other engine defects. **This task must not claim R2 is closed.**
 ### Task 3: The bank account gets its type
 
 **Files:**
-- Modify: `data/ui/facts.en.json` or `src/ui/scenes/…` (where Your details is; §3.1)
-- Modify: `src/ui/session/answers.ts` (carry `bankAccountType`)
-- Modify: `src/ui/session/record.ts` (`IdentityExtras` on the record, or extend `answers`)
-- Test: `test/ui/session/answers.test.ts`, and a screen test
+- Modify: `src/ui/session/answers.ts` (carry the four bank fields; map the type to the schema enum)
+- Modify: `test/ui/session/answers.test.ts`
+- **No screen in this plan.** The bank question belongs on "Your details" (§3.1, spec line 676), which plan 3
+  Task 6 builds. This task does the reader, the mapping and the test; plan 3 Task 6 puts the four fields on that
+  screen and removes "bank account + IFSC + name + type" from its own list so the work is not done twice.
 
 **Interfaces:**
-- Produces: `ManualAnswers.bankAccountType?: 'savings' | 'current'`
-- Produces: the writes that make `identityFromUse` emit the row, with no `leftovers` entry.
+- Produces: `ManualAnswers.bankAccountType?: 'savings' | 'current'` — the screen's own two words, mapped to the
+  schema's enum in `buildManualInputs`: `savings → 'SB'`, `current → 'CA'`. `IdentityFrag.banks[].accountType`
+  is `'SB' | 'CA' | 'CC' | 'OD' | 'NRO' | 'OTH'` (`src/modules/types/index.ts`), and the screen must never show a
+  two-letter code.
+- Produces: the writes that make the identity writer emit the row, with no `leftovers` entry.
+
+**Where the number, IFSC and name come from.** Not from the person. The prefill already carries them into
+`documents.prefill.fragments.identity.banks[0]`, and reconciliation keeps the **manual** side when both exist
+(`src/core/sourceReconciliation.ts`), so writing an empty manual bank would *drop* the prefill's account. The
+screen therefore seeds those three fields from the prefill slot and asks only the type. When there is no prefill
+bank, it asks all four. Missing that step is how R3 stays open while looking closed.
 
 **Why the type is asked and never defaulted.** `src/sections/identity/index.ts` refuses the bank row when
 `accountType` is missing, and that refusal is correct: savings and current accounts are different codes in
@@ -530,6 +628,9 @@ logic is fully tested and only the extraction is untested until a real file exis
 import { describe, expect, it } from 'vitest';
 import { parse26as } from '../../../src/modules/parsers/statement26as';
 
+/** A `Line` is `{ page, y, cells }` (form16.ts:18-22); the helper keeps the fixtures honest. */
+const line = (text: string): Line => ({ page: 1, y: 0, cells: [{ x: 0, text }] });
+
 const LINES = [
   'FORM 26AS',
   'Assessment Year 2026-27',
@@ -545,7 +646,7 @@ const LINES = [
 
 describe('parse26as', () => {
   it('separates salary TDS, other TDS, TCS and advance tax', () => {
-    const result = parse26as(LINES.map((text) => ({ text })));
+    const result = parse26as(LINES.map(line));
     expect(result.salaryTds).toHaveLength(1);
     expect(result.salaryTds[0].amount).toBe(8000000);
     expect(result.otherTds).toHaveLength(1);
@@ -555,12 +656,12 @@ describe('parse26as', () => {
   });
 
   it('names a line it cannot place rather than dropping it', () => {
-    const result = parse26as([...(LINES.map((text) => ({ text }))), { text: 'TAN Unknown 9999.00' }]);
+    const result = parse26as([...LINES.map(line), line('TAN Unknown 9999.00')]);
     expect(result.warnings.join(' ')).toMatch(/unknown/i);
   });
 
   it('refuses a document that is not a 26AS', () => {
-    expect(() => parse26as([{ text: 'some other pdf' }])).toThrow(/26as/i);
+    expect(() => parse26as([line('some other pdf')])).toThrow(/26as/i);
   });
 });
 ```
@@ -579,9 +680,15 @@ import { toPaise } from '../money/money';
 import { NormalizeError } from './io/errors';
 import type { Line } from './form16';
 
+/**
+ * A `Line` is `{ page, y, cells: { x, text }[] }` (form16.ts:13-22) — there is no `text` on the
+ * line itself. Flattening the cells here is the only place that shape is known.
+ */
+const textOf = (line: Line): string => line.cells.map((cell) => cell.text).join(' ');
+
+/** Only what the document prints. `name` is deliberately absent until it is read. */
 export interface TdsRow {
   tan: string;
-  name: string;
   section: string;
   amount: number;
 }
@@ -612,7 +719,7 @@ const PART: Array<{ match: RegExp; key: keyof Statement26asResult | 'ignore' }> 
 const MONEY_AT_END = /([\d,]+\.\d{2})\s*$/;
 
 export function parse26as(lines: Line[]): Statement26asResult {
-  const text = lines.map((line) => line.text);
+  const text = lines.map(textOf);
   if (!text.some((line) => /26AS/i.test(line))) {
     throw new NormalizeError('This does not look like a Form 26AS.');
   }
@@ -637,20 +744,30 @@ export function parse26as(lines: Line[]): Statement26asResult {
     if (!money) continue;
     const amount = toPaise(money[1].replace(/,/g, ''));
 
-    if (part === 'salaryTds') {
-      const salary = /\b192[A-Z]?\b/.test(line);
-      const row = { tan: line.split(/\s+/)[0], name: '', section: salary ? '192B' : '194', amount };
-      if (salary) result.salaryTds.push(row);
+    // The section is printed on the document, so it is read, never invented. A line with no
+    // section token is a warning, because guessing one picks the TDS head (register E5's lesson).
+    const section = /\b(192[A-Z]?|194[A-Z]?|206C[AB]?)\b/.exec(line)?.[1];
+    if (part === 'salaryTds' || part === 'tcs') {
+      if (section === undefined) {
+        result.warnings.push(`This line names no section: ${line.trim().slice(0, 80)}`);
+        continue;
+      }
+      const row = { tan: line.split(/\s+/)[0], section, amount };
+      if (part === 'tcs') result.tcs.push(row);
+      else if (/^192/.test(section)) result.salaryTds.push(row);
       else result.otherTds.push(row);
       continue;
     }
-    if (part === 'tcs') {
-      result.tcs.push({ tan: line.split(/\s+/)[0], name: '', section: '206C', amount });
-      continue;
-    }
+    // A payment needs a real date and a challan serial. Without both it is not a payment, and
+    // pushing it would invent a credit the person never paid.
     if (part === 'advance') {
-      const challan = line.split(/\s+/).find((word) => /^\d{3,5}$/.test(word)) ?? '';
-      result.advance.push({ challan, date: '', amount });
+      const date = /\b(\d{2}\/\d{2}\/\d{4})\b/.exec(line)?.[1];
+      const challan = line.split(/\s+/).find((word) => /^\d{3,5}$/.test(word));
+      if (date === undefined || challan === undefined) {
+        result.warnings.push(`This payment line is missing its date or challan: ${line.trim().slice(0, 80)}`);
+        continue;
+      }
+      result.advance.push({ challan, date, amount });
       continue;
     }
     if (part === 'ignore') continue;

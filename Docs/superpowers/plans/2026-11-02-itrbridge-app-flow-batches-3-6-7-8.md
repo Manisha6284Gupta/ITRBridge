@@ -17,8 +17,27 @@ Playwright (founder-run).
 **Spec:** `Docs/superpowers/specs/2026-10-31-itrbridge-app-flow-design.md` — §3.1–§3.9 (the sections),
 §3.10 (the review chapters), §3.12, §6.1 (refusals), §6.5 (what the file screen may claim), §7 (language).
 
-**Evidence register:** `Docs/ITRBridge-gap-register-2026-10-31.md` — closes S3, S4, S5, S6, S7, S8, S9, S10,
-S11, E2, E3, E4, E5, E6, E7, E8, R7, R8, C5, and the second half of C6.
+**Evidence register:** `Docs/ITRBridge-gap-register-2026-10-31.md`. **One owner per item, so no two tasks
+claim the same work:**
+
+| Item | Task | Note |
+|---|---|---|
+| E5, E6 | 1 | the form rule sees every loss |
+| E4 | 2 | crypto refused, never dropped |
+| E2, E3 | 3 | ScheduleSI written; above ₹50 lakh refused |
+| — | 4 | the check list the file screen needs |
+| — | 5 | the one section screen and its data |
+| S6, S7, S5 (screen side only) | 6 | details; **S5's writer is plan 2 Task 3** |
+| E7, R7, **R2**, S4 | 7 | salary, house, other income; documents reach the engine |
+| S3, E8 (savings table), R10 (screen half) | 8 | shares, savings, tax paid |
+| E8 (presumptive wording), **S9**, S4 (business) | 9 | losses and business; **S9 is the step-strip layout** |
+| S8 | 10 | the seven chapters |
+| §6.5 | 11 | what the file screen may claim |
+| S11 | 12 | plain words; **wording only** |
+| C5, S4 (ITR-3) | 13 | the ITR-3 questions |
+
+**Not closed by this plan, and no task may say otherwise:** R8 (PARTIAL — the prefill and Form 16 paths can still
+reach a zero mobile), C6, C7, D17, D1, D26, D32's remaining caps, D46.
 
 **Depends on:** plan 1 (the record, the document loop, `READERS`) and plan 2 (AIS, prefill income, bank
 account, 26AS, proofs). This plan rebuilds none of them.
@@ -87,6 +106,10 @@ refund/payable for all four forms, and nothing else; the per-head figures need r
   value. This is the red-line the register's E4 breaks.
 - **A screen may not claim more than a check proves** (§6.5). No green tick for something unchecked.
 - **Copy never lives in code.** `data/ui/copy.en.json`, then `npm run copy:types`.
+- **Every rendered class is styled, in the same commit.** `test/ui/theme/app-css.test.ts` fails on an unstyled
+  class and on a `className={...}` that is not a template literal. Every task that adds a class adds its rule to
+  `src/ui/theme/app.css` and lists that file in its Files block. The theme defines only `--ledger-*`, `--app-*`,
+  `--land-*` and `--landing-*`; a name outside those is silently `transparent` and **no gate catches it**.
 - **Tests mirror `src/` 1:1.** Every engine fix gets its test in the mirrored path and, where a golden exists,
   a golden case.
 - **Folder law.** Engine changes are in `src/modules/engine/` and `src/core/`; screens in `src/ui/scenes/`;
@@ -127,14 +150,23 @@ refund/payable for all four forms, and nothing else; the per-head figures need r
 - Test: `test/golden/cases.json` (any golden that moves, with its reason)
 
 **Interfaces:**
-- Consumes: `LossFrag` (`cylaBuckets`, `bfla`, `cfl` — all three exist at `src/modules/types/index.ts`),
-  and `finalOutcome.hpCurLoss`.
-- Produces: `GateInput` gains **`carriedForward: number`** — the sum of what this year cannot absorb, from both
-  sources. It is a new field on the existing interface (`src/modules/engine/gates.ts`), not a rename: the rule
-  today reads `bflLoss` and `capitalLossBf`, and both keep their meaning.
+- Consumes: `LossFrag` (`cylaBuckets`, `bfla`, `cfl` — all three exist at `src/modules/types/index.ts`), and
+  `outcome.hpCurLoss` — **which is `{ old, new }` and is absent entirely when both are zero**
+  (`compute.ts:771-774`), not a number.
+- Produces: `GateInput` gains **`carriedForward: number`** and **`hpCurrentLoss: number`**.
+- **And the call site must pass them.** `selectForm` is called from exactly one place (`orchestrator.ts:677-685`)
+  and that object names every field explicitly, so a new `GateInput` field that nobody passes is `undefined`,
+  and `undefined + 0` is `NaN`, and `NaN > 0` is false. The unit tests would pass and **the product would be
+  unchanged** — which is the worst possible outcome for this task.
 
 **Both defects come from one place.** `lossTotals` reads one array and `selectForm` reads two scalars. The fix
-is one function that answers "is there any loss this return must record", reading every source once.
+is one function that answers "is there any loss this return must record", reading every source once — and one
+call site that passes the answer along.
+
+**Which regime's unabsorbed loss.** `selectForm` is called once for both regimes, and `hpCurLoss` is a pair.
+The gate uses the **larger of the two**, because a loss that cannot be recorded under either regime is a fact
+about the filer, and choosing the smaller would let a filer in under a form they cannot use. That choice is
+written into the comment so the next reader does not think it was an accident.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -151,8 +183,6 @@ it('refuses ITR-1 when a loss is carried forward even with no brought-forward lo
 });
 
 it('refuses ITR-1 when the current year leaves a house-property loss unabsorbed', () => {
-  // Entered through the field the engine sets from `finalOutcome.hpCurLoss`, so the test exercises the
-  // path the real caller uses rather than a hand-made number.
   const choice = selectForm({
     ...BASE,
     totalIncome: 90000000,
@@ -160,6 +190,13 @@ it('refuses ITR-1 when the current year leaves a house-property loss unabsorbed'
     hpCurrentLoss: 90000000,
   } as never);
   expect(choice).not.toMatchObject({ form: 'ITR-1' });
+});
+
+// The unit tests above pass even if the call site forgets the new fields, so there must be one test
+// that goes through compilePipeline and asserts the form the product actually produces.
+it('reaches the gate through the pipeline, not only through selectForm', async () => {
+  const result = await compilePipeline({ ...IDENTITY, ...HOUSE_LOSS_ABOVE_CLAMP } as never, ALL_PLUGINS);
+  expect(result.forms[result.recommended.regime].form).not.toBe('ITR-1');
 });
 ```
 
@@ -170,7 +207,9 @@ it('counts a carried-forward loss that was supplied without a brought-forward lo
   const result = await compilePipeline(
     {
       ...IDENTITY,
-      loss: { cylaBuckets: [], bfla: [], cfl: [{ head: 'Salary', fromAY: '2025-26', amount: 25000000 }] },
+      // 'LTCG12_5Per' is a real LossCflHead; 'Salary' is not, and lossoffset would throw
+      // LOSS_CF_HEAD_UNSUPPORTED once the form becomes ITR-2 and the plugin runs.
+      loss: { cylaBuckets: [], bfla: [], cfl: [{ head: 'LTCG12_5Per', fromAY: '2025-26', amount: 25000000 }] },
     } as never,
     ALL_PLUGINS,
   );
@@ -197,6 +236,24 @@ function lossTotals(loss: LossFrag | undefined): { bflLoss: number; capitalLossB
     carriedForward: loss.cfl.reduce((sum, row) => sum + row.amount, 0),
   };
 }
+```
+
+the call site (same object, `orchestrator.ts:677`):
+
+```ts
+    const choice = selectForm({
+      ...income,
+      fnoTurnover: turnover.fno,
+      intradayTurnover: turnover.intraday,
+      capitalGains: computeCG(cgRows),
+      hpCount: inputs.hpCount ?? 0,
+      totalIncome: selected.taxableTotal,
+      disqualifiers: inputs.disqualifiers,
+      // A loss the return must record rules out the short forms (E5, E6). The larger side wins:
+      // a loss unavailable under either regime is a fact about the filer, not about the regime.
+      carriedForward,
+      hpCurrentLoss: Math.max(outcome.hpCurLoss?.old ?? 0, outcome.hpCurLoss?.new ?? 0),
+    });
 ```
 
 and the gate:
@@ -395,6 +452,30 @@ git commit -m "feat(engine): the return records what was checked and what was le
 
 ---
 
+**The document slots must reach the engine, and this plan owns that.**
+
+Plan 2 stores the AIS rows, the 26AS figures and the 80C/80D proofs in the record, and **nothing in either plan
+maps them to `PipelineInputs`**. Plan 1's compile path is `run([], buildManualInputs(answers))` — answers only.
+Without a mapping, every document a person uploads is stored, shown back, and never used: the same failure
+plan 1 closed for Form 16, repeated for three more papers.
+
+`buildManualInputs` gains an optional second argument, the record's document slots, and emits the fragments the
+engine already accepts (`src/core/orchestrator.ts:136-168`):
+
+| Slot | Emits |
+|---|---|
+| `documents.ais` and the other-income rows | `inputs.otherSources = { rows }` |
+| `documents.statement26as` | `inputs.tdsTcs`, `inputs.taxPayments` (advance, self-assessment) |
+| `documents.deductions` | `inputs.deductionsDetail` |
+| `documents.prefill` | `inputs.prefill = slot.raw` — the engine maps it itself, so the raw JSON is what it gets |
+| `documents.form16` | `inputs.form16 = summaries` |
+| `documents.broker` | `inputs.brokerRows = rows` |
+
+**Task 7 implements the table**, because the other-income screen is where the rows and the scalar must first
+agree, and it is the task that carries the compile-and-read-back test.
+
+---
+
 ### Task 5: A section is a list of fields in data
 
 **Files:**
@@ -402,13 +483,27 @@ git commit -m "feat(engine): the return records what was checked and what was le
   `shares.en.json`, `savings.en.json`, `paid.en.json`, `losses.en.json`, `business.en.json`
 - Create: `src/ui/scenes/section/index.tsx`, `contract.ts`
 - Create: `src/ui/session/sections.ts` (loads and checks the nine files)
+- Modify: `src/ui/scenes/_contract.ts` (`SceneId` gains `'section'`)
+- Modify: `src/ui/scenes/_runner.tsx` (`STOP_KEYS` gains `section`, or the compile fails)
+- Modify: `data/ui/copy.en.json` (`scene.section`), `src/ui/session/copy.types.ts`
+- Modify: `test/ui/scenes/manifest.test.ts` (`'`section'`' joins `NOT_A_STOP`)
+- Modify: `src/ui/theme/app.css` (the screen's classes)
 - Test: `test/ui/session/sections.test.ts`, `test/ui/scenes/section/index.test.tsx`
 
 **Interfaces:**
-- Produces: `export interface SectionField { id: string; labelKey: CopyKey; helpKey?: CopyKey; kind: 'text' | 'money' | 'number' | 'date' | 'choice' | 'entity'; options?: string[]; requiredWhen?: string; appliesTo?: FormKey[] }`
+- Produces: `export interface SectionField { id: string; labelKey: CopyKey; helpKey?: CopyKey; kind: 'text' | 'money' | 'number' | 'date' | 'choice' | 'entity'; options?: string[]; appliesTo?: FormKey[]; required?: boolean }`
+- **No `requiredWhen`.** A condition written as a string is logic with no evaluator: either it is dead data or
+  a mini-language appears in a component. The two real cases are expressible without it — the employer address
+  and nature exist only on ITR-2/3, which is `appliesTo`, and a field there is required.
 - Produces: `export interface SectionSpec { id: string; titleKey: CopyKey; appliesTo: FormKey[]; fields: SectionField[] }`
-- Produces: `export function loadSection(id: SectionId): SectionSpec` — schema-checked at load; a field naming
-  a writer that does not exist is a build error.
+- Produces: `export function buildManualInputs(answers: ManualAnswers, documents?: DocumentSlots): PipelineInputs`
+  — the second argument is optional, so every existing caller and all 11 tests in
+  `test/ui/session/answers.test.ts` keep compiling and passing. **Task 7 owns filling it**; see the box below.
+- Produces: `export function loadSection(id: SectionId): SectionSpec` — schema-checked at load. **The check is
+  against `keyof ManualAnswers`, not against a "writer"**: this codebase has no per-field writer, because a
+  `src/sections/*` plugin consumes a whole fragment (`form16`, `houseProperty`, `otherSources`, …). Validating
+  against `ManualAnswers` uses the one real list of answer names, so the data file cannot name a field that
+  nothing stores.
 - Produces: `export function Section({ spec, values, onChange, onNext }: SectionProps)` — one screen, rendered
   from the list.
 
@@ -419,13 +514,15 @@ fix a bug. The data differs; the screen is one.
 - [ ] **Step 1: Write the failing test**
 
 ```ts
+// The scene tests render, so they need the pragma, as every existing scene test has:
+//   // @vitest-environment jsdom
 it('loads every section the spec names, in order', () => {
   expect(SECTION_IDS).toEqual([
     'details', 'salary', 'house', 'other', 'shares', 'savings', 'paid', 'losses', 'business',
   ]);
 });
 
-it('refuses a field that names no writer', () => {
+it('refuses a field the answers do not store', () => {
   expect(() => parseSection({ id: 'salary', fields: [{ id: 'nope', kind: 'money' }] })).toThrow(
     /unknown field/i,
   );
@@ -440,10 +537,16 @@ it('renders exactly the fields the data gives, and nothing else', () => {
 
 - [ ] **Step 2–4:** fail, implement `sections.ts` and the one screen, pass.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: The screen's classes**
+
+The one section screen renders `section`, `section__title`, `section__field`, `section__label`,
+`section__help`, `section__input`, `section__next` and `section__hint`. Each needs a rule in `app.css`
+(the coverage gate walks all of `src/ui/scenes`), and each rule uses theme tokens only.
+
+- [ ] **Step 6: Commit**
 
 ```
-git add data/ui/sections src/ui/scenes/section src/ui/session/sections.ts test/ui/session/sections.test.ts test/ui/scenes/section
+git add data/ui/sections src/ui/scenes/section src/ui/session/sections.ts src/ui/scenes/_contract.ts src/ui/scenes/_runner.tsx data/ui/copy.en.json src/ui/session/copy.types.ts src/ui/theme/app.css test/ui/scenes/manifest.test.ts test/ui/session/sections.test.ts test/ui/scenes/section
 git commit -m "feat(sections): one screen, nine lists of fields, all of it in data"
 ```
 
@@ -460,7 +563,11 @@ git commit -m "feat(sections): one screen, nine lists of fields, all of it in da
 state **from a list of names**, PIN, bank account + IFSC + name + **type**, Aadhaar (**optional** — it is in no
 required list), and the declaration trio typed every time.
 
-**Closes S5, S6, S7, R8.** The mobile is asked here, so `MobileNo: 0` stops being written.
+**Closes S6, S7 and the mobile half of R8.** The pin and the mobile are asked here, so the manual path stops
+needing a placeholder. **S5 (the bank account) is not this task's** — its writer and mapping are plan 2 Task 3,
+and this task only renders the four fields that task produces.
+**R8 stays PARTIAL**: §7a splits it across batch 3 and batch 7, and the prefill and Form 16 paths can still reach
+the skeleton's `MobileNo: 0`. Nothing here closes that half.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -497,15 +604,42 @@ git commit -m "feat(details): a complete identity, with the mobile the person ac
 
 **Files:** `data/ui/sections/salary.en.json`, `house.en.json`, `other.en.json`; the sections' own tests.
 
-**Closes E7** (employer address and nature), **R7** (one number, one input for house property), **S4**'s
-remaining facts.
+**Closes E7** (employer address and nature), **R7** (one number, one input for house property), **R2** (the
+rows that make prefill income usable), and **S4**'s remaining facts.
+
+**R2 lands here, and only here.** Plan 2 Task 2 confirms the figures and writes the scalar; this task writes
+`inputs.otherSources.rows` from the same confirmed figures, and adds `documents` to the compile call. R2 is
+closed when a compile of the screen's own answers writes `IncomeOthSrc` equal to the rows — the
+read-back test below is that check. **Until this task lands, plan 2's confirm step must not be enabled**: it
+produces a scalar with no rows, which the engine refuses.
 
 **R7 is a core change, not a screen change.** The screen computes the net once and stores it; the engine must
 read that one figure for both the row and the head. That is a `src/core/summaries.ts` edit, tested here.
 
-- [ ] **Step 1: Write the failing tests** — one per section, and one that compiles from the screen's answers
-  and reads the figure back out of the written form. That last test is the one that catches a screen field
-  whose name does not match its fragment.
+- [ ] **Step 1: Write the failing tests**
+
+One per section, and — the important one — a **compile-and-read-back**: build the inputs from the screen's own
+answers **and the record's document slots**, compile, and read the figure out of the written form. That is the
+test that catches a screen field whose name does not match its fragment, and the one that proves the documents
+reach the engine at all.
+
+```ts
+it('carries the AIS rows into the written form', async () => {
+  const inputs = buildManualInputs(ANSWERS, {
+    ais: [{ name: 'ais.csv', rows: [{ nature: 'SAV', amount: 1250000 }], warnings: [] }],
+  });
+  const result = await compilePipeline(inputs, ALL_PLUGINS);
+  const root = (result.forms.new.json as any).ITR.ITR1;
+  expect(root.ScheduleOS).toBeDefined();
+  expect(result.forms.new.totals.taxableTotal).toBeGreaterThan(0);
+});
+
+it('writes the same figure the person confirmed, once', async () => {
+  const inputs = buildManualInputs({ ...ANSWERS, dividend: 800000 }, {});
+  // A scalar with no rows must refuse; with rows supplied it must be counted once.
+  await expect(compilePipeline(inputs, ALL_PLUGINS)).rejects.toThrow(/detail rows/i);
+});
+```
 
 - [ ] **Step 2–5:** fail, implement the three data lists and the R7 core fix, pass, commit.
 
@@ -543,7 +677,8 @@ git commit -m "feat(sections): shares, savings and tax paid, with the caps the e
 
 **Files:** `data/ui/sections/losses.en.json`, `business.en.json`; `test/e2e-ui/*`; the three image baselines.
 
-**Closes E8** (the presumptive limit said in plain words), **C5**, and the second half of **S4**.
+**Closes E8** (the presumptive limit said in plain words) and **the second half of S4**. **C5 is Task 13's**,
+not this task's — an ITR-3 price is only honest once the ITR-3 questions exist.
 
 **This task is last in batch 3 on purpose.** Losses is the screen that depends on Task 1, and business is the
 one that makes ITR-3 reachable from the app for the first time. Both need the whole flow working before a
@@ -573,11 +708,23 @@ git commit -m "feat(sections): losses and business, and the screens that reach I
 
 **Files:**
 - Create: `src/ui/session/chapters/` (one reader per head, each owning its form paths)
-- Modify: `src/ui/session/ledger.ts`
+- Modify: `src/ui/session/ledger.ts` (`CHAPTER_KEYS` shrinks: each chapter declares its own `titleKey`)
+- Modify: `data/ui/copy.en.json` (five new `chapter.*` keys), `src/ui/session/copy.types.ts`
 - Test: `test/ui/session/chapters/*.test.ts`, `test/ui/session/ledger.test.ts`
 
 **Closes S8.** Seven chapters, as §3.10 now specifies, with the share chapter showing one aggregate row on
 ITR-1/ITR-4 because those forms store only totals.
+
+**What can come from `readTotals`, and what cannot.** It returns seven fields only — `totalPaid`,
+`taxAndInterest`, `refundOrPayable`, `tds`, `tcs`, `advance`, `selfAssessment`
+(`src/core/readTotals.ts:7-16`). So **only two chapters** — Tax this year and Tax already paid — can be built
+from it; salary, house, other income, shares and savings read their own form paths. That is the design above,
+and it is why each chapter owns its paths rather than sharing one reader.
+
+**And the copy.** `CHAPTER_KEYS` today is a three-entry map (`ledger.ts:9-13`) and only `chapter.salary`,
+`chapter.deductions` and `chapter.taxes` exist in the deck. Five new keys are required —
+`chapter.house`, `chapter.other`, `chapter.shares`, `chapter.paid`, `chapter.tax` — and the copy gate fails
+the commit without them.
 
 **Each chapter owns its paths.** A reader is `(root: unknown, form: FormKey) => ReviewRow[]`, and the path
 knowledge lives beside the head it reads — not in one `switch` over forms, which would need editing for every
@@ -606,6 +753,13 @@ git commit -m "feat(review): every head shows its figures back, read from the wr
 
 **Closes §6.5.** The sentence is now backed by Task 4's `checks` list, and says exactly what it covers.
 
+**Two copy keys, added in Step 1** because the copy gate reads every literal `copy('…')` in `src/ui/`:
+
+```json
+  "guide.checked": "Your file passed our own checks.",
+  "guide.utilityNote": "Those checks cover the form's structure and its internal arithmetic. They do not replace the government utility's own validation, which runs when you import the file."
+```
+
 - [ ] **Step 1: Write the failing test**
 
 ```ts
@@ -615,6 +769,9 @@ it('says what was checked, and never claims the utility will accept the file', (
   expect(screen.getByText(/do not replace the government utility/i)).toBeTruthy();
   expect(screen.queryByText(/will be accepted/i)).toBeNull();
 });
+
+// The two sentences the test above looks for are copy keys, and the copy gate fails the commit if a
+// literal `copy('…')` has no entry. They are added in Step 1, not discovered at test time.
 ```
 
 - [ ] **Steps 2–4:** fail, implement, pass.
@@ -632,19 +789,36 @@ git commit -m "feat(file): say what was checked, and nothing more"
 
 **Files:** `data/ui/copy.en.json` and any screen still holding a banned word.
 
-**Closes S11**, and the step strip's overflow (S9). **Wording only.** No figure, no order and no condition
-changes in this task; if one has to, it belongs in Tasks 1–9.
+**Closes S11.** **Wording only.** No figure, no order and no condition changes in this task; if one has to, it
+belongs in Tasks 1–9.
 
-- [ ] **Step 1: Write the failing test** — a scan of the whole copy deck for the `AGENTS.md` list, as a test,
-  so it cannot drift back.
+**S9 is not closed here, and the earlier draft of this task was wrong to claim it.** S9 is a horizontal
+scrollbar on the step strip (register: a 1425 px overflow), which is a layout fault in `app.css` and the
+journey component — neither of which is in this task's Files. It moves to Task 9, which already touches both.
+
+- [ ] **Step 1: Write the failing test** — a scan of the **app's** copy for the `AGENTS.md` list, so it cannot
+drift back.
+
+**The scan must not cover the landing page, and must match whole words.** Measured on the real deck: a
+substring scan over all 554 keys matches five values, and **all five are `land.*`** —
+`land.calc.both` ("Both rules **land** on the same tax"), `land.calc.sub` ("no email **gate**"),
+`land.mistakes.fix.1`, `land.popup.write` and `land.steps.sub`. The spec keeps the landing page out of
+this pass, so a deck-wide scan would force landing copy to change in a task that has no business changing it.
+A substring scan also cannot tell "land" from "landing" or "England".
 
 ```ts
-it('uses no jargon from the banned list', () => {
-  for (const [key, value] of Object.entries(table)) {
-    for (const word of BANNED) expect(value.toLowerCase(), key).not.toContain(word);
+const APP_KEYS = Object.keys(table).filter((key) => !key.startsWith('land.') && !key.startsWith('landing.'));
+
+it('uses no jargon from the banned list on any app screen', () => {
+  for (const key of APP_KEYS) {
+    const value = table[key].toLowerCase();
+    for (const word of BANNED) expect(value, key).not.toMatch(new RegExp('\\b' + word + '\\b'));
   }
 });
 ```
+
+The five landing values stay as they are; if the founder wants them changed, that is a landing-copy change with
+its own review, not a side effect of this task.
 
 - [ ] **Steps 2–4:** fail on the real deck, fix the copy, pass.
 
@@ -662,7 +836,9 @@ git commit -m "chore(copy): plain words throughout, and a test so they stay that
 **Files:** `data/ui/sections/business.en.json` (extend), `data/ui/sections/details.en.json`
 (`appliesTo: ['ITR-3']` fields for the declaration date), tests.
 
-**Closes C5**, the second half of S4. The engine builds ITR-3 today; what is missing is the questions it needs.
+**Closes C5**, and it is the only task that claims it. (Task 9 previously claimed it too; that claim is
+removed, because an ITR-3 price is honest only when this task lands.) The engine builds ITR-3 today; what is
+missing is the questions it needs.
 
 - [ ] **Step 1: Write the failing test** — the same "answer the facts, reach an ITR-3, read a figure back"
   shape as Task 9.
