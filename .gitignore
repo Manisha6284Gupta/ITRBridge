@@ -12,3 +12,7 @@ playwright-report/
 # Research tooling/vendor trees stay local — only evidence notes are tracked.
 Research/cbdt-utility/
 Research/.tools/
+# Editor and agent tool state: local to each machine, never part of the work.
+.codegraph/
+.commandcode/
+.serena/
