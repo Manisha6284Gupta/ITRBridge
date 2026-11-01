@@ -1,8 +1,8 @@
 # ITRBridge app flow — design specification
 
 **Status: DRAFT for founder review.** Approved section by section in conversation on 2026-10-31, then
-reviewed once by an independent reviewer. Every correction from that review is applied below. Nothing
-implemented. No implementation plan exists yet.
+reviewed twice by independent reviewers. Every correction from the second review was checked against
+its source first and then applied. Nothing implemented. No implementation plan exists yet.
 
 **Date:** 2026-10-31
 **Amends:** nothing. This is a new spec for the `/app` flow. It sits under the existing
@@ -44,18 +44,25 @@ These bind every screen. Where a later section is ambiguous, these decide it.
 3. **Never a number without a source.** Every figure carries a tag: read from a named document, or
    typed by the person. A figure with no tag does not appear.
 
-   **The five tags**, in the words shown on screen:
+   **The tags**, in the words shown on screen — one per document the flow actually reads:
 
    | Tag | Means |
    |---|---|
    | **from your Form 16** | read out of that document |
    | **from your prefill file** | read out of that document |
-   | **from your bank statement** | read out of that document |
+   | **from your AIS** | read out of that document |
+   | **from your broker's file** | read out of that document |
+   | **from your 26AS** | read out of that document |
+   | **from your proof** | read out of an 80C or 80D receipt |
    | **you entered this** | typed by the person |
    | **still missing** | needed, and not yet supplied |
 
-   Every document-tag names the document it came from; there is no generic "from a document". A
-   number with no tag is a defect, not a default.
+   Six document tags, one for each document in §2.3, plus the two that are not documents. A tag names
+   the document it came from; there is no generic "from a document", and no tag for a document the flow
+   never reads. A number with no tag is a defect, not a default.
+
+   Three of these tags are not shown until their reader exists, which is the same condition §2.3 puts
+   on the documents themselves.
 4. **Never a code, never a form name, never a section number.** The person is asked about their
    salary, their house, their savings. ITR-1, 112A, 80C and ISIN are the app's problem.
 5. **A document never overwrites a typed answer.** Where both exist the screen shows both and asks.
@@ -94,21 +101,24 @@ document contains these facts**, and the form cannot be decided without them.
 | Question | Why it must be asked |
 |---|---|
 | Do you have business, freelance or professional income? | The only fact separating ITR-3 and ITR-4 from ITR-1 and ITR-2 |
-| Do you own a house or flat? | Reveals the house section; more than two leaves ITR-1 and ITR-4 |
-| Did you sell any shares or mutual funds this year? | Opens the share section and decides whether capital gains exist at all |
+| **How many houses or flats do you own?** (none / one / two / more than two) | Reveals the house section, and the count is what decides the form: more than two leaves ITR-1 and ITR-4. A yes-or-no answer cannot tell one property from three — `hpCount > 2` is the rule the engine reads |
+| Did you sell any shares or mutual funds this year? | Opens the share section and decides whether capital gains exist at all. *Shares and mutual funds that pay dividends and are taxed as capital gains* — a **debt fund** is taxed at the slab rate and is refused, so the question says which it means |
 | Do you have a loss carried forward from an earlier year? | ITR-1 and ITR-4 are **legally unavailable** to anyone with one (department's ITR-1 exclusion (o)). The engine does not check this today (E5, E6) |
 
 A `not sure` answer is not a dodge: it opens a short explanation and the relevant section asks
 properly later. A guessed `no` is worse than `not sure`.
 
-**One more line belongs on this screen**, because four of the refusals in §6.1 cannot be decided from
-the four facts above and are asked nowhere else today. One checkbox line covers all four:
+**One more line belongs on this screen**, because seven of the refusals in §6.1 cannot be decided from
+the four facts above and are asked nowhere else today. One checkbox line covers all seven:
 
 > **Is any of this true for you?** Tick anything that applies.
 > - I was not a resident of India for this year
 > - I have income from crypto or virtual assets
 > - I won money in a lottery or game show
 > - I have farm income above ₹5,000
+> - I file as a Hindu undivided family, not as an individual
+> - I hold foreign shares, or had foreign income
+> - I sold a debt fund or anything else taxed at my slab rate
 > - I am not sure — show me what these mean
 
 Each opens one sentence of explanation. Without this, a refusal arrives after ten sections of work,
@@ -133,26 +143,35 @@ an upload the screen stays and reports what was read, in plain words, using the 
 
 Nothing advances to the next document until the person answers.
 
-**Batch dependency:** documents 3, 5 and 6 have no reader today for AIS, and no reader at all for
-26AS or the 80C/80D proofs (R1). They appear in the flow only when their readers are built, in that
-order. The copy that promises them stays on the landing page — it describes the product being built,
+**Batch dependency:** document 3, AIS, **has a reader** — three of them, one for each shape the portal
+offers — and nothing in the app calls any of them yet. Documents 5 and 6 have no reader at all: 26AS and
+the 80C/80D proofs (R1). They appear in the flow only when their readers are built, in that order. The copy that promises them stays on the landing page — it describes the product being built,
 and it is a launch condition, not a lie to delete (register §5).
 
 ### 2.4 The verdict
 
-One sentence, then one action.
+One thing to settle, then the sections.
+
+**This screen may not name the form.** The form is chosen from the figures, and the figures do not
+exist until the sections are filled and the return is computed — `selectForm` reads the taxable total.
+Naming it here would be a guess, and business income entered later would contradict it within minutes.
+
+So this screen does the part it can do honestly: it names the refusals, using the sentences in §6.1,
+for every case the facts and documents have already decided. Everything else is decided after the
+sections.
+
+**The verdict sentence belongs after the first compile**, and reads:
 
 > **You are filing ITR-1.**
 > Salary, one house, and bank interest — nothing here needs a longer form.
 
-Underneath, a quiet *"Why this form?"* that opens the reasons the engine recorded. This closes S10.
+with a quiet *"Why this form?"* that opens the reasons the engine recorded. It is shown again after
+every re-run, so it always describes the figures that exist. This is what closes S10 — the form is
+named, once it is known, and never before.
 
-If the facts and documents fall outside what the engine can build, the verdict screen says so
-**before** the sections open, using the sentences in §6.1.
-
-The verdict also names the two things that decide the form and that no document can supply: whether
-there is business income, and whether a loss is carried forward. If either is still `not sure`, the
-verdict says what it is assuming and offers to go back and answer.
+The facts that decide it are still collected here, because a refusal must arrive before the work:
+whether there is business income, how many houses, and whether a loss is carried forward. If any is
+still `not sure`, the screen says what it will assume and offers to go back and answer.
 
 ---
 
@@ -194,7 +213,8 @@ the common ones.
 | House number, locality, city, state, PIN | prefill or typed | State from a list of names, not a code; PIN six digits |
 | Bank account, IFSC, account type, bank name | prefill or typed | **Account type is asked** — the prefill carries the account but not its type, and without a type the bank row is discarded (R3) |
 | Father's name, capacity, place | **always typed** | The declaration. Never mirrored from anything |
-| Aadhaar linked to PAN | asked | Required by the schema |
+| Aadhaar linked to PAN | asked | **Optional in all four schemas** — it appears in no required list. Recorded because the government utility is expected to want it; that expectation is unverified until D46 |
+| Is there a second address where post should reach you? | asked, defaults to *no* | **Required in all four schemas.** Today the file answers "no" for everyone without asking, which is a silent answer on a declaration-shaped field |
 | Resident status | asked, in the §2.2 checkbox line | Decides whether the return can be built at all |
 
 Closes S5 (no bank), S6 (no PIN), S7 and R8 (no mobile), and the state-code-as-typed-string problem.
@@ -248,13 +268,24 @@ for a let-out property. The app asks for the loan purpose; it never works it out
 A let-out loss above **₹2,00,000** is set off up to that limit and the rest carries forward
 (s.71(3A), s.71B).
 
+**Ownership share is asked and today only 100% is supported.** The engine refuses any other share with
+*"only 100% ownership is supported"*, so the screen must ask it on the first property and stop there
+with the sentence in §6.1, rather than letting the person fill three properties first.
+
+**Two self-occupied loans of different kinds cannot be entered together.** One total cap covers all
+self-occupied homes, so the engine refuses a mix of a purchase loan and a repair loan with
+`HP_LOAN_CATEGORY_MIXED`. The screen asks the purpose once for every self-occupied property and says
+why: *"Both your home loans have to fall under the same ₹2,00,000 or ₹30,000 limit. Tell us the purpose
+for each, and we will tell you if they cannot be combined."*
+
 **One number, one input.** The screen computes the net from the rows, so the person never types it.
 This closes R7 in the screen, where the engine currently takes the same figure twice in two shapes
 and the two can disagree without either naming house property. The engine-side half of R7 is a core
 fix, and the register puts it in batch 6, not here.
 
-**What exists today:** the house-property writer and its four statutory caps are correct and tested
-(§6 of the register). The app asks only *"house properties owned"* as a number; it asks nothing about
+**What exists today:** the house-property writer is correct and tested: its three s.24(b) caps —
+₹2,00,000 for a purchase or construction loan, ₹30,000 otherwise, and none for a let-out property — and
+the separate s.71(3A) limit on setting the loss off (§6 of the register). The app asks only *"house properties owned"* as a number; it asks nothing about
 rent, interest, loan purpose or address, so no property row can be built. The whole screen is new.
 
 ### 3.4 Section 4 — Your other income
@@ -329,19 +360,46 @@ form's own rule.
 
 The old-rules claims, in one screen:
 
-| Section | What it covers | Cap applied |
-|---|---|---|
-| 80C | provident fund, life insurance, ELSS, tuition, home-loan principal | ₹1,50,000 |
-| 80CCD(1B) | NPS | ₹50,000 |
-| 80D | health insurance, self and parents | by age |
-| 80TTA / 80TTB | interest deduction | ₹10,000 / ₹50,000 |
-| 80E | education-loan interest | uncapped |
-| 80G | donations | 50% or 100%; cash above ₹2,000 per donee excluded |
-| 80GGA | scientific research or rural development | **not on ITR-4** |
-| 80DD, 80U | disability | ₹75,000 / ₹1,25,000 |
+| Section | What it covers | The most the law allows | The cap reduces the tax today |
+|---|---|---|---|
+| 80C | provident fund, life insurance, ELSS, tuition, home-loan principal | ₹1,50,000 | **yes** |
+| 80CCD(1) | your own NPS, inside the 80C limit | 10% of basic and dearness allowance | **yes**, and it needs that figure from Your salary |
+| 80CCD(1B) | the extra NPS ₹50,000 | ₹50,000 | **yes** |
+| 80D | health insurance, self and parents | ₹25,000, or ₹50,000 from age 60; parents by their own age | no — see below |
+| 80TTA / 80TTB | interest deduction | ₹10,000, or ₹50,000 from age 60 | **yes** |
+| 80E | education-loan interest | uncapped | **yes** |
+| 80G | donations | 50% or 100%; cash above ₹2,000 per donee excluded | no — see below |
+| 80GGA | scientific research or rural development | **not on ITR-4** | no — see below |
+| 80DD, 80U | disability | ₹75,000 / ₹1,25,000 by severity | the ₹1,25,000 ceiling only |
 
-Every cap applies itself and says so: *"You claimed ₹1,80,000; the most allowed under 80C is
-₹1,50,000."*
+**80TTA and 80TTB are one box, not a choice.** The distinction is the person's age, which the app
+knows from the date of birth on Your details, so it shows one box and one cap and picks the right
+section itself.
+
+**What "the cap reduces the tax today" means.** It is an honest statement of the engine as it stands,
+and the screen must not promise more than that. For 80D, 80G, 80GGA and 80DD/80U the amount written
+into the tax computation is still the raw claim: the age tiers and the 50/100 donation split are
+worked out only for the detail schedule, and the overall-deduction block takes the claim as typed.
+That is D32, which is **PARTIAL**, not closed.
+
+So on this screen, for the four rows marked *no*:
+
+> **You claimed ₹1,00,000. This is your claim — the amount the law allows may be lower, and the
+> government utility will check it when you import the file.**
+
+And the one line that is true on every row:
+
+> *"You claimed ₹1,80,000; the most allowed under 80C is ₹1,50,000."*
+
+**The engine fix is recorded, not done.** Applying the 80D age tiers, the 80G rate and its cash cap,
+and the 80DD/80U severity tier to the amount that reduces tax is a core change, not a screen change.
+It belongs with batch 6 and it is a condition for the screen ever saying *"allowed"* on those rows.
+Until then the app tells the person their figure is a claim, which is true.
+
+**80CCD(1) needs one figure from Your salary.** The engine caps it at a share of basic and dearness
+allowance and refuses without that base, so the savings screen reads it from the salary section and
+says where it came from: *"₹42,000, taken from the basic pay in your Form 16."* When the salary section
+has no basic pay, the NPS box is shown with that figure still missing rather than guessed.
 
 The screen says at the top, in one sentence: *"These only reduce tax under the old rules. If the new
 rules are cheaper they make no difference — you will see both on the check screen."*
@@ -351,10 +409,13 @@ name is also the only honest label — a person reading their own investment pro
 the section name is shown *beside* the plain description, never instead of it: "Tax-saving
 investments (80C)".
 
-**What exists today:** the deduction writer is complete — every section in the table above is written,
-with its cap applied, and tested (D32, D33, D36, D44 are all closed). The app asks for **none** of them:
-the only deduction question is NPS (F4). So an old-rules comparison computed today ignores every saving
-a person has, and can recommend the wrong regime. The screen is new; the engine under it is done.
+**What exists today:** every section in the table above is written, and 80C, 80CCD(1),
+80CCD(1B), 80TTA/80TTB, 80E and the 80DD/80U ceiling are applied to the amount that reduces tax.
+80D, 80G, 80GGA and the 80DD/80U severity tier are written but not capped — D32 is PARTIAL, and the
+register's line for it stands. The app asks for **none** of these: the only deduction question is NPS,
+which needs basic and dearness allowance and throws today when it is missing. So an old-rules
+comparison computed today ignores every saving a person has, and can recommend the wrong regime. The
+screen is new; most of the engine under it is done.
 
 ### 3.7 Section 7 — Tax already paid
 
@@ -363,17 +424,25 @@ a person has, and can recommend the wrong regime. The screen is new; the engine 
 | TDS on salary | Form 16, 26AS |
 | TDS on interest or dividend | 26AS, prefill |
 | TCS | 26AS, prefill |
-| Advance tax | prefill, or typed with the challan number |
-| Self-assessment tax | prefill, or typed |
+| Advance tax | prefill, or typed — **needs the BSR code, the challan serial and the date** |
+| Self-assessment tax | prefill, or typed — **same three** |
+
+**A typed payment is three fields, not one.** The writer refuses a challan without its BSR code and
+serial and skips the row with a visible leftover, so a person who types only an amount would see the
+payment counted on screen and missing from the file. The screen therefore asks for all three, or
+states plainly that the payment cannot be written and only the prefill can supply it.
 
 **A cross-check, not a form — and new behaviour.** Where two documents disagree the screen shows both
 and asks: *"Your Form 16 shows ₹80,000 deducted; 26AS shows ₹82,000. Which is right?"* The app never
 picks.
 
-What exists today is a comparison of values that arrive on the same internal path, which covers
-**salary TDS** only. Interest TDS, TCS, advance tax and self-assessment tax cannot be compared until
-the 26AS reader exists (§8 D3) and both sides put their figures on the same path. The screen that
-shows both and asks is new; no part of it is built.
+**What exists today** is a comparison between values that arrive on the same internal path, and it
+already covers four of them: **salary TDS** against the Form 16 certificate, **advance tax** and
+**self-assessment tax** between the typed answers and the prefill, and the **capital-gains totals**
+between the typed rows and a broker file. The bank account and the identity fields are compared the
+same way. What is genuinely new is comparing anything against **26AS** — that needs the reader in §8 D3
+— and **interest TDS and TCS**, which one source supplies today, so there is nothing to compare them
+with. The screen that shows both sides and asks is new; the comparison behind four of its rows is not.
 
 ### 3.8 Section 8 — Losses
 
@@ -393,10 +462,10 @@ result is shown as not buildable rather than trusted: the app must not present a
 the sentence it just displayed. The sentence stays; the file waits for the engine fix in batch 6.
 
 **What exists today:** the loss writer exists and writes Schedule CYLA, BFLA and CFL on ITR-2 and
-ITR-3. The app asks no loss question at all, so nothing reaches it. And the form gate reads only
+ITR-3. The app asks no loss question at all, so nothing reaches it. And the form rule reads only
 brought-forward amounts, never a loss carried forward supplied on its own (E5) or the current-year
 unabsorbed house-property loss (E6), so it can choose ITR-1 for someone who cannot file it. The screen
-is new; the gate fix is batch 6.
+is new; the form-rule fix is batch 6.
 
 ### 3.9 Section 9 — Business
 
@@ -407,7 +476,9 @@ checked as the person types:
 
 - *"Presumptive turnover needs at least ₹1,60,000 profit on ₹20,00,000 (8% of cash receipts, 6% of
   other receipts)."*
-- *"Turnover above ₹3,00,00,000 is outside the presumptive scheme."*
+- *"Turnover above the limit for your scheme is outside the presumptive scheme: ₹2,00,00,000, or
+  ₹3,00,00,000 when cash receipts are 5% or less of turnover. For a profession it is ₹50,00,000, or
+  ₹75,00,000 under the same test."*
 
 **Books (a real profit and loss)** — refused before the person starts:
 
@@ -416,36 +487,52 @@ checked as the person types:
 
 This is D17, kept as a v1 refusal by founder decision.
 
-**What exists today:** the presumptive writer is complete for both ITR-3 and ITR-4, including the
-44AD and 44ADA caps and the minimum-profit floor, all tested. The app asks nothing about business
-income, so neither form is reachable from the screens (E1). The screen is new; the engine under it is
-done, which is why batch 8 is a screen batch and not an engine batch.
+**What exists today:** the presumptive writer is complete for the figures, on both ITR-3 and ITR-4,
+including the 44AD and 44ADA caps and the minimum-profit floor, all tested. It is **not** complete for
+the business itself: the business name and the nature-of-business code are not part of the input
+contract, so every presumptive return carries a warning that they must be added in the utility before
+validating. The app asks nothing about business income, so neither form is reachable from the screens
+(E1). The screen is new; batch 8 decides whether to add those two fields, because a screen that cannot
+supply them leaves the person work to finish elsewhere.
 
 ### 3.10 Section 10 — Your numbers, checked
 
 Sections 1 to 9 collect the figures. This screen shows them back so the person can check every number
 against their paper before the file is built. It comes before *Check and compare*.
 
-**One chapter per head the chosen form composes**, in the form's own order:
+**Seven chapters, in the form's own order.** The forms range from eight to eleven parts — ITR-1
+composes eight, ITR-2 and ITR-4 nine, ITR-3 eleven — and this screen covers the seven that carry
+figures a person can check against paper. The other parts are not repeated here: **Your details**,
+**Losses** and **Business** each have their own section, where the person entered the figures and
+where they are shown back with their sources.
 
-| Chapter | Rows | Read from |
-|---|---|---|
-| Your salary | gross, exemptions, standard deduction, professional tax, employer NPS, employer name | the salary section of the written form |
-| Your house | rent, municipal taxes, interest, net | the house-property schedule of the written form |
-| Your other income | interest by type, dividend, family pension | the other-sources total and rows |
-| Your shares | one row per ISIN, short-term and long-term totals | the share schedule |
-| Your savings | each section claimed, each capped | the deduction schedule |
-| Tax already paid | TDS, TCS, advance, self-assessment | the tax-paid schedules |
-| Tax this year | tax, cess, interest, total | the tax computation |
+| Chapter | Rows | Read from | Shown as |
+|---|---|---|---|
+| Your salary | gross, exemptions, standard deduction, professional tax, employer NPS, employer name | the salary part of the written form | one block per employer |
+| Your house | rent, municipal taxes, interest, net | the house-property schedule | one row per property |
+| Your other income | interest by type, dividend, family pension | the other-sources total and rows | one row per source |
+| Your shares | **one row per share on ITR-2 and ITR-3; one total on ITR-1 and ITR-4** | the share schedule | see below |
+| Your savings | each section claimed, and whether its cap applied | the deduction schedule | one row per section |
+| Tax already paid | TDS, TCS, advance, self-assessment | the tax-paid schedules | one row per credit |
+| Tax this year | tax, cess, interest, total | the tax computation | one row per figure |
+
+**The share rows cannot be per share on every form, and the screen must not pretend otherwise.**
+ITR-1 and ITR-4 have a share part with three totals and no per-share field at all; only ITR-2 and ITR-3
+carry a row per share with its ISIN. So on ITR-1 and ITR-4 the shares chapter shows one total and says
+so: *"This form records only the total. To check a single share, use Your shares, where you entered
+them."* A per-share table on a form that stores no shares would be a figure with no source.
 
 **Every row shows its source tag** (principle 3). A row with no source does not appear.
 
 **The figures are read back out of the written form, never recomputed for display.** That rule
 already holds for the taxes chapter and must hold for the rest: a shown figure cannot then drift from
-the figure in the file that ships.
+the figure in the file you download.
 
 **What exists today:** only the taxes chapter. The other six have no reader (S8). This is the single
 largest screen to build, and it is Batch 7.
+
+**On ITR-1 and ITR-4 the shares chapter has no per-share rows to read**, because those forms store
+totals only. That is a property of the form, not a gap in the reader.
 
 **A row the person cannot confirm** is shown with what is missing and a way to go and fix it, not a
 green mark. Nothing is sealed on the person's behalf.
@@ -463,7 +550,14 @@ with no deductions and an age under 60:
 | Tax | ₹1,63,800 | **₹0** (the rebate applies) |
 | Difference | | **₹1,63,800 less** |
 
-The person chooses. The engine's recommendation is shown as advice, never applied as a default.
+The person chooses. The engine's recommendation is shown as advice, never applied as a default on
+this screen and never used to write the file: the download needs a choice, and the compare screen
+starts with nothing picked.
+
+**One honest exception.** The screen before this one — *Your numbers, checked* — has no choice to read
+from, so it shows the figures for the recommended side and says so in one line: *"Shown under the new
+rules, which looks cheaper for you. You choose on the next screen."* Without that line the person would
+be looking at one side's numbers believing they are the only ones.
 
 The difference is shown as a comparison of the two tax figures. While D1 is PARTIAL, the screen does
 not present it as a final payable or refund figure — that waits for the 234-I citation.
@@ -517,10 +611,16 @@ column is found and it throws on Upstox and Angel One (R9).
 
 The statement reader already exists — `normalizeBrokerStatement` in
 `src/modules/parsers/brokerStatement.ts`, matched by `matchStatementTables`. Measured against the real
-fixtures, it reads **Angel One correctly: rows with an ISIN on every trade**. Upstox still throws,
-because that profile declares a charges block the sample file does not contain and the reader refuses
-to drop it. So this section's work is: call the existing reader, and settle whether a missing charges
-block is a refusal or a warning.
+fixtures on 2026-11-01, it reads **both statement profiles correctly**: Angel One gives rows with an
+ISIN on every trade, and Upstox gives ten trades and eight charge lines, with dates and ISIN, because
+the charges block is present in that file and the profile declares it. The reader refuses only when an
+expected charges block is genuinely absent, and that refusal is correct — dropping charges would lose
+money.
+
+So the app fails on both brokers for one reason and one only: `brokerRowsFromWorkbook` calls
+`normalizeBroker` with the profile's top-level columns and never calls `normalizeBrokerStatement`. The
+work in this section is to call the reader that already exists. Nothing else, and nothing about the
+charges block needs deciding.
 
 ---
 
@@ -545,7 +645,7 @@ That is what "nothing leaves this device" means in practice, and it keeps the st
   answers: { ... },                    // typed values, in paise for money
   documents: {
     form16: [ ... ],                   // one entry per employer
-    prefill: { mapped, fragments, warnings },
+    prefill: { raw, mapped, fragments, warnings }, // raw is what the engine is given; it maps it itself
     broker: [ ... ],                   // pooled from every workbook
     ais:     [ ... ],
     statement26as: [ ... ],
@@ -634,13 +734,16 @@ and asks for the documents again rather than showing figures it cannot stand beh
 ### 5.6 What this section does not decide
 
 - **The IndexedDB layout.** The store keeps one record under one key today, and that is adequate. No
-  migration is planned because nothing has shipped, so there is no old shape to carry forward.
-- **Whether the compiled result is stored at all.** It can be re-derived from the answers, so keeping
-  it is a speed choice, not a correctness one. Either way §5.5's exception still applies.
+  migration is planned because nothing has been released, so there is no old shape to carry forward.
+- **Whether the compiled result is stored at all.** It can be re-derived from the saved answers **and**
+  the saved document results — not from the answers alone, because the compile also consumes the Form
+  16 summary, the prefill fragments, the house-property rows, the share rows and the loss rows. Keeping
+  the compiled result is a speed choice, not a correctness one. Either way §5.5's exception still
+  applies.
 - **How the ISIN table is loaded.** It is a bundled data file; its format is a batch 1 detail, and its
   source is still D1.
 - **How a document result is versioned** if a reader changes between releases. Not a problem while
-  nothing has shipped; it becomes one the first time a reader's output shape changes.
+  nothing has been released; it becomes one the first time a reader's output shape changes.
 
 ---
 
@@ -659,15 +762,20 @@ has done the work.
 | Crypto | *"Income from crypto or virtual assets needs its own schedule, which this version does not build."* |
 | Lottery or game-show winnings | *"Winnings from a lottery or game show need their own schedule, which this version does not build."* |
 | Combined F&O and intraday turnover at or above ₹1 crore | *"Trading turnover of ₹1 crore or more needs an audit before filing, which is outside this app."* |
-| Presumptive turnover above ₹3 crore | *"A business turnover above ₹3,00,00,000 is outside the presumptive scheme, and a business with regular account books is not supported."* |
+| Presumptive turnover above the scheme's limit | *"Turnover above the limit for your scheme is outside the presumptive scheme: ₹2,00,00,000, or ₹3,00,00,000 when cash receipts are 5% or less. For a profession it is ₹50,00,000, or ₹75,00,000 under the same test."* |
 | Agricultural income above ₹5,000 | *"Farm income above ₹5,000 needs a calculation this app does not do."* |
+| Gains taxed at your slab rate, such as a debt fund | *"A debt fund or any other gain taxed at your slab rate has no place in this version. A person with one needs a return this app does not build."* |
+| A Hindu undivided family | *"This version builds returns for individuals only. A family filing as a Hindu undivided family needs a different return."* |
+| Foreign shares, foreign income or foreign assets | *"This version does not build the part of the return that declares foreign assets or foreign income."* |
+| A home owned jointly with someone else | *"A home you own jointly with someone else needs the figures split by share before this app can use them."* |
+| Two self-occupied home loans of different kinds | *"One limit covers all the homes you live in, so a purchase loan and a repair loan cannot be claimed together. Use the utility or a tax professional."* |
 
 Each names the reason and stops. None pretends to work.
 
-**Four of these cannot be decided from the four facts in §2.2** on their own: residence, crypto,
-lottery winnings and agricultural income are asked nowhere else today, and the prefill does not carry
-residence status. That is why §2.2 carries the one checkbox line. With it, every case in this table
-can be decided before the work starts.
+**Seven of these cannot be decided from the four facts in §2.2** on their own, and all seven are asked
+on the one checkbox line: residence, crypto, lottery winnings, agricultural income, a Hindu undivided
+family, foreign shares or income, and a gain taxed at the slab rate. Without them a refusal would
+arrive after the work, which is the failure this section exists to prevent.
 
 ### 6.2 When a document cannot be read
 
@@ -709,6 +817,16 @@ schedule the law requires was not written (E2, E3), the file screen says exactly
 > Those checks cover the form's structure and its internal arithmetic. They do not replace the
 > government utility's own validation, which runs when you import the file.
 
+**That sentence cannot be shown yet, and this is why.** The screen can see the three check results and
+the warnings, and nothing else. It cannot see a schedule that was silently dropped, because the step
+that removes an unused schedule records nothing — which is exactly why E2 and E3 pass both checks while
+Schedule AL and Schedule SI are missing. So *"exactly what was checked"* is not available to it today.
+
+**What this section requires first**, as part of batch 6 rather than batch 7: the return must carry a
+list of the checks that ran and the schedules that were left out. Only then may the screen say what was
+checked. Until then it may say only what the two checks cover, and it must name them: *"The form's
+structure and its internal arithmetic were checked. Nothing else was."*
+
 ---
 
 ## 7. Language
@@ -724,7 +842,7 @@ vocabulary:
 | Seal this row | This looks right |
 | The journey | Steps |
 | Regime fight | Old rules or new rules |
-| The door, the drop, assembly, the receipt | Start, add your papers, how it adds up, what I found |
+| The door, the drop, assembly, the receipt | Start, add your documents, how it adds up, what I found |
 | Papers | Documents, or the document's own name |
 
 **No form names, section numbers or codes on any `/app` screen.** ITR-1, 112A, 80C and ISIN are the
@@ -750,7 +868,7 @@ Listed so the implementation plan cannot assume them.
 | D4 | The 80C / 80D proof reader | Does not exist, and receipt layouts differ per insurer. Batch 5 |
 | D5 | The AY-2026 utility key-trees | D46, open. Blocks any claim of utility conformance, and blocks confirming E2 and E3 against the real utility |
 | D6 | A real AY 2025-26 Form 16 for the browser PDF check | D8, partial |
-| D7 | The Upstox charges block: refusal or warning when a statement's charges sheet is absent | Not decided. Blocks the Upstox reader (§4) |
+| D7 | ~~The Upstox charges block~~ | **Withdrawn 2026-11-01.** Both statement files read correctly through `normalizeBrokerStatement`, so there is nothing to decide. The app fails only because it never calls that reader (§4) |
 
 ---
 
@@ -771,14 +889,14 @@ The register's batches map onto this spec as follows.
 
 | Batch | This spec's section | Notes |
 |---|---|---|
-| 0 | §5.5 | Resume, plus the two failing-test fixes already outstanding |
+| 0 | §5.5 | Resume: load the saved session on startup, and restore the view the person was on. The CSS-class fix that used to be listed here is done (`5744f9b`) |
 | 1 | §2, §4, §5.2 | The entry flow, the document loop, the data model, the broker statement reader call (R9, R10, R11) |
 | 2 | §3.4 | AIS connected, prefill income confirmed (R2), bank account written (R3) |
-| 3 | §3.1–§3.9 | The typed sections with checks. §3.3 needs the core fix that R7 describes, which the register puts in batch 6, so the house section is complete only when both have landed |
+| 3 | §3.1–§3.7 | The typed sections with checks. §3.3 needs the core fix that R7 describes, which the register puts in batch 6, so the house section is complete only when both are done. **Losses (§3.8) moves to batch 6**, because this spec says its file must not be trusted until E5 and E6 are fixed and a batch must end honest. **Business (§3.9) belongs to batch 8 only** |
 | 4 | §3.7 | The 26AS reader |
 | 5 | §3.6 | The 80C/80D reader |
-| 6 | — | Engine defects E2 to E6. No screen change |
-| 7 | §3.10, §3.11, §3.12, §6.5, §7 | The review chapters (new), the file screen's honest wording, the D1 comparison wording, the step strip, and the plain-word pass. §3.11 and §3.12 are already built; only their wording changes |
+| 6 | §3.8 | Engine defects E2 to E6, plus the two engine items this review added: the 80D/80G caps that do not reduce tax (§3.6), and the list of checks and dropped schedules the file screen needs (§6.5). The **Losses** screen (§3.8) is built here, with the E5/E6 fix it depends on |
+| 7 | §3.10, §3.11, §3.12, §7 | The review chapters (new), the D1 comparison wording, the step strip, and the plain-word pass. §3.11 is already built; only its wording changes. §3.12's honest wording waits for the batch 6 list that tells it what was checked (§6.5) |
 | 8 | §3.9 | The ITR-3 screens |
 
 **This is three plans, not one.** The entry flow and data model (batches 0–1) are one; the typed
@@ -789,8 +907,10 @@ third. Each leaves the product honest at its end.
 
 ## 11. Open questions for the founder
 
-None. Every question raised during the design was answered on 2026-10-31 and is recorded in the
-sections above:
+**None that blocks the design.** Every question raised during the design was answered on 2026-10-31
+and is recorded in the sections above. Four implementation choices are named in §5.6, and seven
+outside dependencies in §8 — one of them withdrawn. None was decided on 2026-10-31, and none needs a
+decision before batch 0:
 
 | Question | Answer |
 |---|---|
