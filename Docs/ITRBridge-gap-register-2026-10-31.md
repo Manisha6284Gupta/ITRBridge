@@ -66,9 +66,10 @@ The reviewer was right on: E1, E3's presence (figures aside), R2's mechanism, S3
 | What the screens do | Read `src/ui/scenes/**` and `src/ui/session/**`; drove `/app` in a real browser |
 | What the page claims | Read `data/ui/copy.en.json` and `data/ui/pricing.en.json` against the code |
 
-Baseline at the time of writing: `npx vitest run` is **1119 passed, 1 failed**. The single failure is
-the uncommitted landing work (`test/ui/theme/app-css.test.ts` flags `ScreenSection.tsx` for a
-dynamic class name) — see **S12**.
+Baseline when the register was written: `npx vitest run` was **1119 passed, 1 failed**, the failure
+being S12 below. **Corrected 2026-11-01:** that failure is fixed and committed, so the suite is
+**1120 passed, 0 failed** and `tsc --noEmit` is clean. The baseline is recorded twice on purpose: the
+evidence in this document was gathered against the earlier one.
 
 ---
 
@@ -596,6 +597,11 @@ used in `Review`'s `data-form`, but never shown as a sentence anywhere.
 `src/ui/scenes/_landingPage/ScreenSection.tsx`. My own uncommitted landing change. Not a product
 defect; the uncommitted work cannot be merged until it is fixed.
 
+**Fixed 2026-11-01, commit `5744f9b`.** The section built its class name with a ternary, which the
+gate correctly refuses because a computed class can go unstyled without anyone noticing. It now
+returns one literal class name per variant, the way every other scene in the codebase does. Suite
+**1120 passed, 0 failed**. This item is closed; it stays here only so the batch 0 list still adds up.
+
 ---
 
 ## 5. Claim gaps (C)
@@ -690,7 +696,8 @@ already has, and it does not have them. Nothing here touches a landing-page row.
 - **Load the saved session on startup**, so a reload really does resume (**C1, C2, S2**). The storage
   and `loadSession()` already exist; only the call is missing.
 - Restore the view the person was on when they left, not just their answers.
-- Fix the CSS-class failure in `ScreenSection.tsx` (**S12**).
+- ~~Fix the CSS-class failure in `ScreenSection.tsx` (**S12**).~~ **Done 2026-11-01, `5744f9b`.** The
+  batch now has two items, not three.
 
 **No copy is removed in this batch.** The 26AS, AIS and 80C/80D rows and their guides stay exactly as
 they are; they become true in Batches 2, 4 and 5, and they are launch conditions until then (see §5).
@@ -848,7 +855,7 @@ Nothing found in this document is unassigned. This table exists so a reader can 
 | S9 Step strip overflows | 7 |
 | S10 Form never shown | 1 |
 | S11 Jargon | 7 |
-| S12 CSS gate failure on uncommitted work | 0 |
+| S12 CSS gate failure on uncommitted work | 0 — **closed 2026-11-01, `5744f9b`** |
 | C1 "Closed tab picks up" false | 0 |
 | C2 Detail wording false | 0 |
 | C3 26AS drop promise | 4 (reader built; copy unchanged) |
