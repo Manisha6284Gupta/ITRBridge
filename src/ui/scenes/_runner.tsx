@@ -10,7 +10,14 @@ import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import type { FilingOutcome } from '../session/runFiling';
-import { clearSession, getSession, saveSession, useSession } from '../session/store';
+import {
+  clearSession,
+  getSession,
+  loadSession,
+  saveSession,
+  useSession,
+  type SessionState,
+} from '../session/store';
 import { toIslandVM, type Regime, type ReviewLedgerVM } from '../session/vm';
 import { loadStory } from './_manifest';
 import type { SceneId, Story } from './_contract';
@@ -69,6 +76,21 @@ export interface RunnerProps {
   story?: Story;
 }
 
+/** Screens that mean nothing without a compiled return behind them. */
+const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'downloadGuide'];
+
+/**
+ * Which screen a fresh mount opens on. A screen that needs a result falls back to the sections when
+ * there is none, and a document screen opens on its list: the file is gone, so a receipt would be a
+ * claim about bytes that no longer exist (§5.5).
+ */
+export function openOn(session: SessionState): SceneId {
+  const saved = session.screen;
+  if (saved === null) return 'dropHero';
+  if (NEEDS_RESULT.includes(saved) && session.result === null) return 'questions';
+  return saved;
+}
+
 export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const session = useSession();
   const { reduced } = useMotionPrefs();
@@ -80,15 +102,25 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   const door = session.door;
 
-  // A reload is not a resume: without persisted fragments the stored result is not served.
+  // The record is read once, before the first paint of a scene. Without this call a reload always
+  // starts at the beginning, which is the defect §5.5 exists to close.
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
-    if (getSession().fragments === null) {
-      setScene('dropHero');
-      setLost(getSession().result !== null);
-    }
+    void loadSession().then((loaded) => {
+      setScene(openOn(loaded));
+      setLost(loaded.result !== null && loaded.fragments === null && loaded.screen === null);
+    });
   }, []);
+
+  /**
+   * Every move is written down, so a reload returns to the same screen. Restart deliberately uses
+   * `setScene`, because it erases the record and must not write a screen back into it.
+   */
+  function go(next: SceneId): void {
+    setScene(next);
+    void saveSession({ screen: next });
+  }
 
   const regime: Regime = session.chosenRegime ?? session.result?.recommended.regime ?? 'new';
 
@@ -104,13 +136,15 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   async function apply(outcome: FilingOutcome) {
     if (outcome.status === 'committed') {
       await saveSession({ result: outcome.result, warnings: outcome.warnings });
-      setScene('review');
+      // The result is stored before the move: `go` queues its write behind this one, so a reload
+      // between the two finds a result, never a review screen with nothing behind it.
+      go('review');
       return;
     }
     if (outcome.status === 'error') {
       await saveSession({ warnings: outcome.warnings });
       setReasons(outcome.reasons);
-      setScene('manualReview');
+      go('manualReview');
     }
   }
 
@@ -182,32 +216,30 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'dropHero' ? (
             <DropHero
               run={(files) => run(files)}
-              onNext={() => setScene(getSession().door === 'empty' ? 'questions' : 'extraction')}
+              onNext={() => go(getSession().door === 'empty' ? 'questions' : 'extraction')}
             />
           ) : null}
 
           {view === 'docGuides' ? (
-            <DocGuides guide="prefill" onBack={() => setScene('dropHero')} />
+            <DocGuides guide="prefill" onBack={() => go('dropHero')} />
           ) : null}
 
-          {view === 'extraction' ? <Extraction onGuides={() => setScene('docGuides')} /> : null}
+          {view === 'extraction' ? <Extraction onGuides={() => go('docGuides')} /> : null}
 
           {view === 'review' ? (
-            <Review form={form} chapters={ledger.chapters} onEdit={() => setScene('questions')} />
+            <Review form={form} chapters={ledger.chapters} onEdit={() => go('questions')} />
           ) : null}
 
           {view === 'questions' ? <Questions onCompile={() => void compileAnswers()} /> : null}
 
-          {view === 'regimeCompare' ? (
-            <RegimeCompare onNext={() => setScene('downloadGuide')} />
-          ) : null}
+          {view === 'regimeCompare' ? <RegimeCompare onNext={() => go('downloadGuide')} /> : null}
 
           {view === 'downloadGuide' ? <DownloadGuide /> : null}
 
           {view === 'manualReview' ? (
             <ManualReview
               reasons={shownReasons}
-              onBack={() => setScene('questions')}
+              onBack={() => go('questions')}
               onRestart={() => void restart()}
             />
           ) : null}
@@ -216,7 +248,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
       {canAdvance ? (
         <footer className="spine__forward">
-          <button type="button" className="spine__continue" onClick={() => setScene(forward)}>
+          <button type="button" className="spine__continue" onClick={() => go(forward)}>
             {copy('runner.continue')}
           </button>
         </footer>

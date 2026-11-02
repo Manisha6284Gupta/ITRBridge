@@ -5,12 +5,12 @@ import { compilePipeline } from '../../../src/core/orchestrator';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { formatRupees } from '../../../src/ui/components/MoneyFig/format';
-import { Runner } from '../../../src/ui/scenes/_runner';
+import { Runner, openOn } from '../../../src/ui/scenes/_runner';
 import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 import type { FilingOutcome } from '../../../src/ui/session/runFiling';
-import { clearSession, saveSession } from '../../../src/ui/session/store';
+import { clearSession, emptySession, saveSession } from '../../../src/ui/session/store';
 
 afterEach(async () => {
   cleanup();
@@ -99,7 +99,30 @@ describe('runner — the spine', () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero');
-    expect(screen.getByText(/started again from the beginning/i)).toBeTruthy();
+    // The record is read after mount now, so the warning appears one tick later, not on first paint.
+    await waitFor(() => expect(screen.getByText(/started again from the beginning/i)).toBeTruthy());
+  });
+
+  // data-view is set from the scene state, so it would read 'facts' even with no screen rendered.
+  // This asserts the screen itself, which is what the task is for.
+  it('opens on the screen the record says, not on the start screen', async () => {
+    await saveSession({ door: 'empty', screen: 'questions' });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+    );
+    expect(container.querySelector('.questions')).toBeTruthy();
+    expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
+  });
+
+  it('falls back to the start screen when no screen was saved', async () => {
+    await saveSession({ door: 'papers' });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
+    );
   });
 
   it('remounts the stage when the scene changes', async () => {
@@ -265,5 +288,27 @@ describe('runner — the injected story', () => {
     const { container } = render(<Runner run={vi.fn()} story={story} />);
 
     expect(stops(container)).toEqual(['dropHero', 'review']);
+  });
+});
+
+describe('runner — which screen opens', () => {
+  it('uses the saved screen when it is safe to show', () => {
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'questions' })).toBe('questions');
+  });
+
+  it('sends a result screen back to the sections when there is no result', () => {
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'downloadGuide' })).toBe('questions');
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'regimeCompare' })).toBe('questions');
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'review' })).toBe('questions');
+  });
+
+  it('shows a result screen when a result is stored', () => {
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'downloadGuide', result: real })).toBe(
+      'downloadGuide',
+    );
+  });
+
+  it('starts at the beginning when nothing was saved', () => {
+    expect(openOn(emptySession())).toBe('dropHero');
   });
 });
