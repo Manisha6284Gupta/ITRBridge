@@ -25,6 +25,26 @@ describe('summarise', () => {
   it('counts the answers and the screen worth resuming', () => {
     expect(summarise(withAnswers())).toMatchObject({ answered: 2, screen: 'questions' });
   });
+
+  it('counts a stored document as work worth resuming', () => {
+    const saved: SessionState = {
+      ...emptySession(),
+      screen: 'documents',
+      documents: { form16: [{ name: 'form16.pdf', figures: 40, summary: {} }] },
+    };
+    expect(summarise(saved)?.documents).toBe(1);
+  });
+
+  it('resumes when documents exist and no question was answered', () => {
+    const saved: SessionState = {
+      ...emptySession(),
+      screen: 'documents',
+      documents: {
+        prefill: { name: 'prefill.json', raw: {}, mapped: {}, fragments: {}, warnings: [] },
+      },
+    };
+    expect(summarise(saved)).not.toBeNull();
+  });
 });
 
 describe('resume — the two choices', () => {

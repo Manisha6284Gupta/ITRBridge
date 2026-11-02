@@ -9,8 +9,12 @@ import type { ResumeProps, SessionSummary } from './contract';
  */
 export function summarise(session: SessionState): SessionSummary | null {
   const answered = Object.keys(session.answers ?? {}).length;
-  if (answered === 0) return null;
-  return { answered, screen: session.screen ?? 'dropHero' };
+  const documents = Object.values(session.documents ?? {}).reduce<number>(
+    (total, slot) => total + (Array.isArray(slot) ? slot.length : slot == null ? 0 : 1),
+    0,
+  );
+  if (answered === 0 && documents === 0) return null;
+  return { answered, documents, screen: session.screen ?? 'dropHero' };
 }
 
 export function Resume({ saved, onContinue, onStartNew }: ResumeProps) {
@@ -19,7 +23,12 @@ export function Resume({ saved, onContinue, onStartNew }: ResumeProps) {
   return (
     <section className="resume">
       <h1 className="resume__title">{copy('resume.title')}</h1>
-      <p className="resume__body">{copy('resume.body', { count: saved.answered })}</p>
+      {saved.answered === 0 ? null : (
+        <p className="resume__body">{copy('resume.body', { count: saved.answered })}</p>
+      )}
+      {saved.documents === 0 ? null : (
+        <p className="resume__body">{copy('resume.bodyDocuments', { count: saved.documents })}</p>
+      )}
 
       {confirming ? (
         <div className="resume__confirm">

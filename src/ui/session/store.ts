@@ -4,6 +4,7 @@ import type { Fragments } from '../../modules/types';
 import type { SceneId } from '../scenes/_contract';
 import { THEME_KEY } from '../theme/theme';
 import { createSessionDb } from './db';
+import type { ConfirmedState, DocumentSlots, FilingFacts } from './record';
 
 export const STORAGE_WARNING = 'storage/idb-unavailable';
 
@@ -12,6 +13,12 @@ export interface SessionState {
   chosenRegime: 'old' | 'new' | null;
   /** The screen the person was on, so a reload returns there. Null means "never started". */
   screen: SceneId | null;
+  /** The four facts no document contains, and the two that decide the form. */
+  facts: FilingFacts | null;
+  /** One slot per document kind; a slot holds parsed results, never bytes. */
+  documents: DocumentSlots;
+  /** What the person has told the app, including what they said is empty. */
+  confirmed: ConfirmedState;
   sealedRows: string[];
   answers: Record<string, unknown>;
   fragments: Fragments | null;
@@ -25,6 +32,9 @@ export function emptySession(): SessionState {
     door: null,
     chosenRegime: null,
     screen: null,
+    facts: null,
+    documents: {},
+    confirmed: { skipped: [], documentsSkipped: [], documentsDeferred: [] },
     sealedRows: [],
     answers: {},
     fragments: null,

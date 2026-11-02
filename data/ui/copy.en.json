@@ -456,6 +456,7 @@
   "regime.tax": "Tax",
   "regime.title": "Which regime costs you less",
   "resume.body": "{count} questions are answered and saved on this device.",
+  "resume.bodyDocuments": "{count} documents are read and saved on this device.",
   "resume.confirm": "This deletes everything saved on this device. It cannot be undone.",
   "resume.confirmNo": "Keep my work",
   "resume.confirmYes": "Yes, delete everything",

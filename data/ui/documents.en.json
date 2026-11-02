@@ -1,0 +1,20 @@
+[
+  {
+    "id": "form16",
+    "titleKey": "source.form16",
+    "guide": "form16",
+    "accept": [".pdf"]
+  },
+  {
+    "id": "prefill",
+    "titleKey": "source.prefill",
+    "guide": "prefill",
+    "accept": [".json"]
+  },
+  {
+    "id": "broker",
+    "titleKey": "source.broker",
+    "guide": "broker",
+    "accept": [".xls", ".xlsx"]
+  }
+]
