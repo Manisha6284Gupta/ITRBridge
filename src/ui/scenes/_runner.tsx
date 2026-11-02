@@ -27,7 +27,10 @@ import { Review } from './review';
 const RERUN_DELAY_MS = 300;
 
 const STOP_KEYS: Record<SceneId, CopyKey> = {
+  resume: 'scene.resume',
   dropHero: 'scene.dropHero',
+  facts: 'scene.facts',
+  documents: 'scene.documents',
   docGuides: 'scene.docGuides',
   extraction: 'scene.extraction',
   review: 'scene.review',

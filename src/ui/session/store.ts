@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { PipelineResult } from '../../core/orchestrator';
 import type { Fragments } from '../../modules/types';
+import type { SceneId } from '../scenes/_contract';
 import { THEME_KEY } from '../theme/theme';
 import { createSessionDb } from './db';
 
@@ -9,6 +10,8 @@ export const STORAGE_WARNING = 'storage/idb-unavailable';
 export interface SessionState {
   door: 'papers' | 'empty' | null;
   chosenRegime: 'old' | 'new' | null;
+  /** The screen the person was on, so a reload returns there. Null means "never started". */
+  screen: SceneId | null;
   sealedRows: string[];
   answers: Record<string, unknown>;
   fragments: Fragments | null;
@@ -21,6 +24,7 @@ export function emptySession(): SessionState {
   return {
     door: null,
     chosenRegime: null,
+    screen: null,
     sealedRows: [],
     answers: {},
     fragments: null,

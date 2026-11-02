@@ -62,6 +62,17 @@ describe('session store', () => {
     expect(await loadSession()).toEqual(emptySession());
   });
 
+  it('keeps the screen the person was on', async () => {
+    await saveSession({ screen: 'documents', answers: { pan: 'ABCPE1234F' } });
+    const reloaded = await loadSession();
+    expect(reloaded.screen).toBe('documents');
+    expect(reloaded.answers).toEqual({ pan: 'ABCPE1234F' });
+  });
+
+  it('starts with no screen recorded', () => {
+    expect(emptySession().screen).toBeNull();
+  });
+
   it('exports parseable JSON', async () => {
     await saveSession({ door: 'empty' });
     const parsed = JSON.parse(exportSession());

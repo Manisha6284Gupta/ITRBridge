@@ -522,12 +522,15 @@ export type CopyKey =
   | "runner.journey"
   | "runner.lost"
   | "scene.docGuides"
+  | "scene.documents"
   | "scene.downloadGuide"
   | "scene.dropHero"
   | "scene.extraction"
+  | "scene.facts"
   | "scene.manualReview"
   | "scene.questions"
   | "scene.regimeCompare"
+  | "scene.resume"
   | "scene.review"
   | "source.26as"
   | "source.ais"
@@ -1079,12 +1082,15 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "runner.journey",
   "runner.lost",
   "scene.docGuides",
+  "scene.documents",
   "scene.downloadGuide",
   "scene.dropHero",
   "scene.extraction",
+  "scene.facts",
   "scene.manualReview",
   "scene.questions",
   "scene.regimeCompare",
+  "scene.resume",
   "scene.review",
   "source.26as",
   "source.ais",
