@@ -5,7 +5,7 @@ import { compilePipeline } from '../../../src/core/orchestrator';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { formatRupees } from '../../../src/ui/components/MoneyFig/format';
-import { Runner, openOn } from '../../../src/ui/scenes/_runner';
+import { Runner, nextAfterRestore, openOn } from '../../../src/ui/scenes/_runner';
 import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
 import { buildManualInputs } from '../../../src/ui/session/answers';
@@ -101,6 +101,22 @@ describe('runner — the spine', () => {
     expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero');
     // The record is read after mount now, so the warning appears one tick later, not on first paint.
     await waitFor(() => expect(screen.getByText(/started again from the beginning/i)).toBeTruthy());
+  });
+
+  it('warns when a return is stored with nothing behind it, even with a screen saved', async () => {
+    // The shape the app itself writes: a papers filing stores a result and a screen, but no
+    // fragments and no documents until the document loop lands.
+    await saveSession({ door: 'papers', screen: 'review', result: real });
+    render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText(/started again from the beginning/i)).toBeTruthy());
+  });
+
+  it('does not warn when the return still has what it needs', async () => {
+    await saveSession({ door: 'papers', screen: 'review', result: real, fragments: {} });
+    render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(screen.queryByText(/started again from the beginning/i)).toBeNull());
   });
 
   // data-view is set from the scene state, so it would read 'facts' even with no screen rendered.
@@ -318,9 +334,11 @@ describe('runner — which screen opens', () => {
   });
 
   it('shows a result screen when a result is stored', () => {
-    expect(openOn({ ...emptySession(), door: 'empty', screen: 'downloadGuide', result: real })).toBe(
-      'downloadGuide',
-    );
+    // A stored result is work worth resuming, so it now goes through the resume screen first, and
+    // Continue opens it. This asserted 'downloadGuide' before F4 counted a return as work.
+    const saved = { ...emptySession(), door: 'empty' as const, screen: 'downloadGuide' as const, result: real };
+    expect(openOn(saved)).toBe('resume');
+    expect(nextAfterRestore('downloadGuide', saved)).toBe('downloadGuide');
   });
 
   it('starts at the beginning when nothing was saved', () => {

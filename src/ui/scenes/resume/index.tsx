@@ -5,15 +5,20 @@ import type { ResumeProps, SessionSummary } from './contract';
 
 /**
  * What is worth resuming, or null when nothing is. A door on its own is not work: it is a screen
- * someone opened and closed, and offering to resume it would be a false promise.
+ * someone opened and closed, and offering to resume it would be a false promise. A compiled return
+ * counts as work too — the papers route stores a result and no typed answers, and a return that
+ * exists is the most worth resuming of all.
  */
 export function summarise(session: SessionState): SessionSummary | null {
-  const answered = Object.keys(session.answers ?? {}).length;
+  const answered = Object.entries(session.answers ?? {}).filter(
+    ([, value]) => value !== undefined && value !== null && value !== '',
+  ).length;
   const documents = Object.values(session.documents ?? {}).reduce<number>(
     (total, slot) => total + (Array.isArray(slot) ? slot.length : slot == null ? 0 : 1),
     0,
   );
-  if (answered === 0 && documents === 0) return null;
+  const compiled = session.result === null ? 0 : 1;
+  if (answered === 0 && documents === 0 && compiled === 0) return null;
   return { answered, documents, screen: session.screen ?? 'dropHero' };
 }
 

@@ -120,7 +120,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     booted.current = true;
     void loadSession().then((loaded) => {
       setScene(openOn(loaded));
-      setLost(loaded.result !== null && loaded.fragments === null && loaded.screen === null);
+      // §5.5's one exception: a result was stored but the documents behind it were not, so the
+      // return cannot be shown again and the papers have to be asked for. A normal resume keeps its
+      // fragments and its documents, so it never reaches this line.
+      setLost(loaded.result !== null && loaded.fragments === null);
     });
   }, []);
 

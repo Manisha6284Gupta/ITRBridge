@@ -45,6 +45,22 @@ describe('summarise', () => {
     };
     expect(summarise(saved)).not.toBeNull();
   });
+
+  it('counts a papers filing, which stores a return and no typed answers', () => {
+    // The papers route writes a result and nothing else. Without this the most complete work in the
+    // record is the one thing the resume screen refuses to offer.
+    const saved: SessionState = { ...emptySession(), screen: 'review', result: {} as never };
+    expect(summarise(saved)).not.toBeNull();
+  });
+
+  it('does not count an answer that was cleared', () => {
+    const saved: SessionState = {
+      ...emptySession(),
+      screen: 'questions',
+      answers: { pan: undefined, firstName: 'Ravi' },
+    };
+    expect(summarise(saved)?.answered).toBe(1);
+  });
 });
 
 describe('resume — the two choices', () => {
