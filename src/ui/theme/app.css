@@ -44,6 +44,66 @@
   min-height: 0;
 }
 
+/* Pick up where you left off. Two choices, or the same two replaced by one confirmation. */
+.resume {
+  display: grid;
+  gap: 24px;
+  max-width: 34rem;
+  margin: 12vh auto 0;
+  padding-inline: var(--ledger-gutter);
+  font-family: var(--ledger-font-body);
+}
+
+.resume__title {
+  font-size: var(--ledger-text-lg);
+  line-height: 1.15;
+  color: var(--ledger-ink);
+}
+
+.resume__body {
+  color: var(--ledger-ink-2);
+}
+
+.resume__choices,
+.resume__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.resume__continue,
+.resume__danger {
+  padding: 12px 20px;
+  border-radius: var(--ledger-radius);
+  border: 0;
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+/* The theme has no danger token and the stylesheet gate forbids a literal colour. */
+.resume__danger {
+  background: var(--ledger-ink);
+  color: var(--ledger-bg);
+}
+
+.resume__quiet {
+  padding: 12px 20px;
+  border-radius: var(--ledger-radius);
+  border: 1px solid var(--ledger-hairline);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.resume__warning {
+  flex-basis: 100%;
+  color: var(--ledger-ink-2);
+}
+
 /* One breath per island, one gleam on the current stop: ambient only, transform/opacity only. */
 @keyframes island-breath {
   0%,

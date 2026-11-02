@@ -1,0 +1,74 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Resume, summarise } from '../../../../src/ui/scenes/resume';
+import { emptySession, type SessionState } from '../../../../src/ui/session/store';
+
+afterEach(cleanup);
+
+const withAnswers = (): SessionState => ({
+  ...emptySession(),
+  door: 'empty',
+  screen: 'questions',
+  answers: { pan: 'ABCPE1234F', firstName: 'Ravi' },
+});
+
+describe('summarise', () => {
+  it('reports nothing to resume when the record is empty', () => {
+    expect(summarise(emptySession())).toBeNull();
+  });
+
+  it('reports nothing to resume when only the door was chosen', () => {
+    expect(summarise({ ...emptySession(), door: 'papers' })).toBeNull();
+  });
+
+  it('counts the answers and the screen worth resuming', () => {
+    expect(summarise(withAnswers())).toMatchObject({ answered: 2, screen: 'questions' });
+  });
+});
+
+describe('resume — the two choices', () => {
+  it('offers both choices and picks neither', () => {
+    render(
+      <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={vi.fn()} />,
+    );
+    expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /start a new return/i })).toBeTruthy();
+  });
+
+  it('continues without asking anything', () => {
+    const onContinue = vi.fn();
+    render(
+      <Resume saved={summarise(withAnswers())!} onContinue={onContinue} onStartNew={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks once before deleting, and does nothing until it is confirmed', () => {
+    const onStartNew = vi.fn();
+    render(
+      <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={onStartNew} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /start a new return/i }));
+    expect(onStartNew).not.toHaveBeenCalled();
+    expect(screen.getByText(/cannot be undone/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /yes, delete/i }));
+    expect(onStartNew).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the person back out of the deletion', () => {
+    const onStartNew = vi.fn();
+    render(
+      <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={onStartNew} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /start a new return/i }));
+    fireEvent.click(screen.getByRole('button', { name: /keep my work/i }));
+
+    expect(onStartNew).not.toHaveBeenCalled();
+    expect(screen.queryByText(/cannot be undone/i)).toBeNull();
+  });
+});

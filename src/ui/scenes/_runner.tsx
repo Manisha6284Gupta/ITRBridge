@@ -28,6 +28,7 @@ import { Extraction } from './extraction';
 import { ManualReview } from './manualReview';
 import { Questions } from './questions';
 import { RegimeCompare } from './regimeCompare';
+import { Resume, summarise } from './resume';
 import { Review } from './review';
 
 /** Answers arriving in a burst (keystrokes) compile once, after the typing stops. */
@@ -80,15 +81,25 @@ export interface RunnerProps {
 const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'downloadGuide'];
 
 /**
- * Which screen a fresh mount opens on. A screen that needs a result falls back to the sections when
- * there is none, and a document screen opens on its list: the file is gone, so a receipt would be a
+ * The screen to actually open, once the person has chosen to continue. A screen that needs a result
+ * falls back to the sections when the record holds none: showing an empty ledger would be a claim
+ * about a return that was never built.
+ */
+export function nextAfterRestore(screen: SceneId, session: SessionState): SceneId {
+  if (NEEDS_RESULT.includes(screen) && session.result === null) return 'questions';
+  return screen;
+}
+
+/**
+ * Which screen a fresh mount opens on. Work left behind goes through the resume screen first, so the
+ * person chooses; a document screen opens on its list: the file is gone, so a receipt would be a
  * claim about bytes that no longer exist (§5.5).
  */
 export function openOn(session: SessionState): SceneId {
   const saved = session.screen;
+  if (summarise(session) !== null && saved !== null) return 'resume';
   if (saved === null) return 'dropHero';
-  if (NEEDS_RESULT.includes(saved) && session.result === null) return 'questions';
-  return saved;
+  return nextAfterRestore(saved, session);
 }
 
 export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
@@ -213,6 +224,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           data-stage={reduced ? 'static' : 'enter'}
           {...(reduced ? {} : { variants: chapterTransition, initial: 'hidden', animate: 'visible' })}
         >
+          {view === 'resume' ? (
+            <Resume
+              saved={summarise(session)!}
+              onContinue={() => go(nextAfterRestore(session.screen ?? 'dropHero', session))}
+              onStartNew={() => void restart()}
+            />
+          ) : null}
+
           {view === 'dropHero' ? (
             <DropHero
               run={(files) => run(files)}

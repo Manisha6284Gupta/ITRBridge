@@ -518,6 +518,13 @@ export type CopyKey =
   | "regime.recommended"
   | "regime.tax"
   | "regime.title"
+  | "resume.body"
+  | "resume.confirm"
+  | "resume.confirmNo"
+  | "resume.confirmYes"
+  | "resume.continue"
+  | "resume.new"
+  | "resume.title"
   | "runner.continue"
   | "runner.journey"
   | "runner.lost"
@@ -1078,6 +1085,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "regime.recommended",
   "regime.tax",
   "regime.title",
+  "resume.body",
+  "resume.confirm",
+  "resume.confirmNo",
+  "resume.confirmYes",
+  "resume.continue",
+  "resume.new",
+  "resume.title",
   "runner.continue",
   "runner.journey",
   "runner.lost",

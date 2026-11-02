@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { copy } from '../../session/copy';
+import type { SessionState } from '../../session/store';
+import type { ResumeProps, SessionSummary } from './contract';
+
+/**
+ * What is worth resuming, or null when nothing is. A door on its own is not work: it is a screen
+ * someone opened and closed, and offering to resume it would be a false promise.
+ */
+export function summarise(session: SessionState): SessionSummary | null {
+  const answered = Object.keys(session.answers ?? {}).length;
+  if (answered === 0) return null;
+  return { answered, screen: session.screen ?? 'dropHero' };
+}
+
+export function Resume({ saved, onContinue, onStartNew }: ResumeProps) {
+  const [confirming, setConfirming] = useState(false);
+
+  return (
+    <section className="resume">
+      <h1 className="resume__title">{copy('resume.title')}</h1>
+      <p className="resume__body">{copy('resume.body', { count: saved.answered })}</p>
+
+      {confirming ? (
+        <div className="resume__confirm">
+          <p className="resume__warning">{copy('resume.confirm')}</p>
+          <button type="button" className="resume__danger" onClick={onStartNew}>
+            {copy('resume.confirmYes')}
+          </button>
+          <button type="button" className="resume__quiet" onClick={() => setConfirming(false)}>
+            {copy('resume.confirmNo')}
+          </button>
+        </div>
+      ) : (
+        <div className="resume__choices">
+          <button type="button" className="resume__continue" onClick={onContinue}>
+            {copy('resume.continue')}
+          </button>
+          <button type="button" className="resume__quiet" onClick={() => setConfirming(true)}>
+            {copy('resume.new')}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
