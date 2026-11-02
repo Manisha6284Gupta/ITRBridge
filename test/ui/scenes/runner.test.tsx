@@ -185,6 +185,21 @@ describe('runner — the chrome', () => {
     );
     expect(scrollIntoView).toHaveBeenCalled();
   });
+
+  it('does not crash when the deletion empties the record it is reading', async () => {
+    await saveSession({ door: 'empty', screen: 'questions', answers: { pan: 'ABCPE1234F' } });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /start a new return/i }));
+    fireEvent.click(screen.getByRole('button', { name: /yes, delete everything/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
+    );
+    expect(container.querySelector('.spine')).toBeTruthy();
+  });
 });
 
 describe('runner — the doors', () => {

@@ -91,4 +91,30 @@ describe('resume — the two choices', () => {
     expect(onStartNew).not.toHaveBeenCalled();
     expect(screen.queryByText(/cannot be undone/i)).toBeNull();
   });
+
+  it('does not delete on a second press of the same spot', () => {
+    const onStartNew = vi.fn();
+    render(
+      <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={onStartNew} />,
+    );
+
+    // A double press lands twice on one node. If the confirmation reuses that node, the second
+    // press confirms a deletion the person never read.
+    const startNew = screen.getByRole('button', { name: /start a new return/i });
+    fireEvent.click(startNew);
+    fireEvent.click(startNew);
+
+    expect(onStartNew).not.toHaveBeenCalled();
+    expect(screen.getByText(/cannot be undone/i)).toBeTruthy();
+  });
+
+  it('moves the keyboard to the safe choice once it asks', () => {
+    render(
+      <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /start a new return/i }));
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /keep my work/i }));
+  });
 });

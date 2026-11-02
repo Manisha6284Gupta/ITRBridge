@@ -31,17 +31,19 @@ export function Resume({ saved, onContinue, onStartNew }: ResumeProps) {
       )}
 
       {confirming ? (
-        <div className="resume__confirm">
+        // A fresh key gives these nodes their own identity: without it React reuses the button the
+        // person just pressed, and a second press lands on "Yes, delete everything".
+        <div className="resume__confirm" key="confirm">
           <p className="resume__warning">{copy('resume.confirm')}</p>
           <button type="button" className="resume__danger" onClick={onStartNew}>
             {copy('resume.confirmYes')}
           </button>
-          <button type="button" className="resume__quiet" onClick={() => setConfirming(false)}>
+          <button type="button" className="resume__quiet" onClick={() => setConfirming(false)} autoFocus>
             {copy('resume.confirmNo')}
           </button>
         </div>
       ) : (
-        <div className="resume__choices">
+        <div className="resume__choices" key="choices">
           <button type="button" className="resume__continue" onClick={onContinue}>
             {copy('resume.continue')}
           </button>

@@ -192,11 +192,18 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const canAdvance = forward !== undefined && stops.some((stop) => stop.id === forward);
 
   async function restart() {
-    await clearSession();
+    // The screen moves first. `clearSession` empties the record and only then awaits the write, so a
+    // render can land between the two; leaving the resume screen up over an empty record would read
+    // `null` as a summary. The record is erased either way, and this order also stops a reload in
+    // that gap from finding a cleared record beside a resume screen.
+    setScene('dropHero');
     setLost(false);
     setReasons([]);
-    setScene('dropHero');
+    await clearSession();
   }
+
+  /** What the resume screen has to show, or null when the record has nothing left. */
+  const resume = summarise(session);
 
   return (
     <div className="spine" data-view={view} ref={spine}>
@@ -224,9 +231,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           data-stage={reduced ? 'static' : 'enter'}
           {...(reduced ? {} : { variants: chapterTransition, initial: 'hidden', animate: 'visible' })}
         >
-          {view === 'resume' ? (
+          {view === 'resume' && resume !== null ? (
             <Resume
-              saved={summarise(session)!}
+              saved={resume}
               onContinue={() => go(nextAfterRestore(session.screen ?? 'dropHero', session))}
               onStartNew={() => void restart()}
             />
