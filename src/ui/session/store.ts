@@ -75,8 +75,34 @@ export function useSession(): SessionState {
 }
 
 export async function loadSession(): Promise<SessionState> {
+  // What the record looks like the moment the read starts. The read is asynchronous, so the person
+  // can answer a question while it is in flight; a field that changed since must keep the new value,
+  // or the stored record would silently undo the answer they just gave.
+  const started = current;
   const stored = await db.read();
-  return publish(withStorage(stored ? { ...current, ...stored } : current));
+  if (stored === null) return publish(withStorage(current));
+
+  const merged: SessionState = { ...current, ...stored };
+  // Only the fields a person can change while a read is in flight; `idb` and `warnings` belong to
+  // the store itself, and the rest are written alongside the screen rather than by hand.
+  const live: Array<keyof SessionState> = [
+    'door',
+    'chosenRegime',
+    'screen',
+    'answers',
+    'facts',
+    'documents',
+    'confirmed',
+    'sealedRows',
+    'fragments',
+    'result',
+  ];
+  for (const key of live) {
+    if (!Object.is(current[key], started[key])) {
+      Object.assign(merged, { [key]: current[key] });
+    }
+  }
+  return publish(withStorage(merged));
 }
 
 /** Persistence writes are serialised so the disk order matches the order of the patches. */

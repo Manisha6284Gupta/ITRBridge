@@ -73,6 +73,20 @@ describe('session store', () => {
     expect(emptySession().screen).toBeNull();
   });
 
+  it('keeps a change made while the read was still in flight', async () => {
+    await saveSession({ door: 'papers', screen: 'extraction' });
+
+    // Start the read, then change one field before it lands: the person answered while the disk
+    // was still being read, and their answer must not be replaced by yesterday's.
+    const loading = loadSession();
+    await saveSession({ door: 'empty' });
+    await loading;
+
+    expect(getSession().door).toBe('empty');
+    // The field nobody touched still comes back from the stored record.
+    expect(getSession().screen).toBe('extraction');
+  });
+
   it('exports parseable JSON', async () => {
     await saveSession({ door: 'empty' });
     const parsed = JSON.parse(exportSession());
