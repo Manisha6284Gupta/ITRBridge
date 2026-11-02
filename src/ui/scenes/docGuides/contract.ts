@@ -67,7 +67,9 @@ const GUIDES: Record<GuideId, Guide> = {
 };
 
 export function guideFor(id: GuideId): Guide {
-  return GUIDES[id];
+  const guide = GUIDES[id];
+  if (guide === undefined) throw new GuideError(`guide ${String(id)} does not exist.`);
+  return guide;
 }
 
 /** The three documents the dropzone accepts; the utility guide is not one of them. */

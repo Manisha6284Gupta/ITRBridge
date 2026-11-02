@@ -1,6 +1,7 @@
 import documentsJson from '../../../data/ui/documents.en.json';
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
+import { guideFor } from '../scenes/docGuides/contract';
 import type { GuideId } from '../scenes/docGuides/contract';
 import type { SessionState } from './store';
 
@@ -80,7 +81,6 @@ export interface ConfirmedState {
   documentsDeferred: DocumentKind[];
   /** True once prefill income has been shown back and agreed to. */
   prefillIncome?: boolean;
-  regime?: 'old' | 'new';
 }
 
 /**
@@ -103,8 +103,10 @@ export function parseDocuments(input: unknown): DocumentSpec[] {
     if (!Array.isArray(entry.accept) || entry.accept.length === 0) {
       throw new Error('documents.en.json entry ' + index + ': accept is required');
     }
-    // The key is resolved once at load, so a typo is a build error rather than a blank heading.
+    // Both are resolved once at load, so a typo is a build error rather than a blank heading or a
+    // missing guide at the moment a person asks for help.
     copy(entry.titleKey as CopyKey);
+    guideFor(entry.guide as GuideId);
     return entry as DocumentSpec;
   });
 }

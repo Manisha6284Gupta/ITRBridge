@@ -25,6 +25,22 @@ describe('the document list', () => {
       parseDocuments([{ id: 'nope', titleKey: 'a.b', helpKey: 'a.b', accept: ['.pdf'] }]),
     ).toThrow(/not a document kind/i);
   });
+
+  it('refuses a guide that does not exist, at load rather than at the moment it is needed', () => {
+    expect(() =>
+      parseDocuments([
+        { id: 'form16', titleKey: 'source.form16', guide: 'no-such-guide', accept: ['.pdf'] },
+      ]),
+    ).toThrow(/guide/i);
+  });
+
+  it('refuses a title key the copy deck does not have', () => {
+    expect(() =>
+      parseDocuments([
+        { id: 'form16', titleKey: 'no.such.key', guide: 'form16', accept: ['.pdf'] },
+      ]),
+    ).toThrow(/unknown copy key/i);
+  });
 });
 
 describe('skipped is not the same as unopened', () => {
