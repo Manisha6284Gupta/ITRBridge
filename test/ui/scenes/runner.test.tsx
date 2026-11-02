@@ -224,6 +224,30 @@ describe('runner — the chrome', () => {
     await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
     expect(container.querySelector('.journey-line')).toBeNull();
   });
+
+  it('sends Continue to the sections when the saved screen has no result behind it', async () => {
+    // The saved screen is the ledger, but no return is stored, so opening it would show an empty
+    // ledger. Continue applies the same rule openOn does, and nothing tested that composition.
+    await saveSession({ door: 'empty', screen: 'review', answers: { pan: 'ABCPE1234F' } });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+    );
+  });
+
+  it('sends Continue back to the saved screen when it is safe to open', async () => {
+    await saveSession({ door: 'empty', screen: 'questions', answers: { pan: 'ABCPE1234F' } });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    await waitFor(() => expect(container.querySelector('.questions')).toBeTruthy());
+  });
 });
 
 describe('runner — the doors', () => {
