@@ -29,10 +29,18 @@ export function Resume({ saved, onContinue, onStartNew }: ResumeProps) {
     <section className="resume">
       <h1 className="resume__title">{copy('resume.title')}</h1>
       {saved.answered === 0 ? null : (
-        <p className="resume__body">{copy('resume.body', { count: saved.answered })}</p>
+        <p className="resume__body">
+          {saved.answered === 1
+            ? copy('resume.bodyOne')
+            : copy('resume.body', { count: saved.answered })}
+        </p>
       )}
       {saved.documents === 0 ? null : (
-        <p className="resume__body">{copy('resume.bodyDocuments', { count: saved.documents })}</p>
+        <p className="resume__body">
+          {saved.documents === 1
+            ? copy('resume.bodyDocumentsOne')
+            : copy('resume.bodyDocuments', { count: saved.documents })}
+        </p>
       )}
 
       {confirming ? (

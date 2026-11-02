@@ -133,4 +133,28 @@ describe('resume — the two choices', () => {
 
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /keep my work/i }));
   });
+
+  it('says one question, not one questions', () => {
+    const one: SessionState = {
+      ...emptySession(),
+      screen: 'questions',
+      answers: { pan: 'ABCPE1234F' },
+    };
+    render(<Resume saved={summarise(one)!} onContinue={vi.fn()} onStartNew={vi.fn()} />);
+
+    expect(screen.getByText(/^one question is answered/i)).toBeTruthy();
+    expect(screen.queryByText(/1 questions/i)).toBeNull();
+  });
+
+  it('says one document, not one documents', () => {
+    const one: SessionState = {
+      ...emptySession(),
+      screen: 'documents',
+      documents: { form16: [{ name: 'form16.pdf', figures: 40, summary: {} }] },
+    };
+    render(<Resume saved={summarise(one)!} onContinue={vi.fn()} onStartNew={vi.fn()} />);
+
+    expect(screen.getByText(/^one document is read/i)).toBeTruthy();
+    expect(screen.queryByText(/1 documents/i)).toBeNull();
+  });
 });

@@ -97,8 +97,11 @@ export function nextAfterRestore(screen: SceneId, session: SessionState): SceneI
  */
 export function openOn(session: SessionState): SceneId {
   const saved = session.screen;
-  if (summarise(session) !== null && saved !== null) return 'resume';
-  if (saved === null) return 'dropHero';
+  // The record is stored as JSON in IndexedDB, so an older or hand-edited build can hand back a name
+  // this build does not know. Rendering it would paint an empty stage with no way out.
+  const known = saved !== null && Object.hasOwn(STOP_KEYS, saved);
+  if (summarise(session) !== null && known) return 'resume';
+  if (!known) return 'dropHero';
   return nextAfterRestore(saved, session);
 }
 
@@ -218,7 +221,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           ) : null}
           <ThemeToggle />
         </div>
-        {stops.length === 0 ? null : <JourneyLine stops={stops} current={view} />}
+        {stops.length === 0 || !stops.some((stop) => stop.id === view) ? null : (
+          <JourneyLine stops={stops} current={view} />
+        )}
       </header>
 
       {lost ? (

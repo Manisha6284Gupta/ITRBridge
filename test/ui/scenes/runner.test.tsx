@@ -216,6 +216,14 @@ describe('runner — the chrome', () => {
     );
     expect(container.querySelector('.spine')).toBeTruthy();
   });
+
+  it('does not show a journey line on a screen that is not part of it', async () => {
+    await saveSession({ door: 'empty', screen: 'questions', answers: { pan: 'ABCPE1234F' } });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
+    expect(container.querySelector('.journey-line')).toBeNull();
+  });
 });
 
 describe('runner — the doors', () => {
@@ -343,5 +351,10 @@ describe('runner — which screen opens', () => {
 
   it('starts at the beginning when nothing was saved', () => {
     expect(openOn(emptySession())).toBe('dropHero');
+  });
+
+  it('starts at the beginning rather than painting a screen it does not know', () => {
+    // A record written by an older build, or a hand-edited export, can name a scene that is gone.
+    expect(openOn({ ...emptySession(), screen: 'nonsense' as never })).toBe('dropHero');
   });
 });
