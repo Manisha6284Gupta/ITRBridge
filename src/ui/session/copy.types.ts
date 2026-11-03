@@ -589,6 +589,9 @@ export type CopyKey =
   | "stuck.export"
   | "stuck.restart"
   | "stuck.title"
+  | "verdict.line"
+  | "verdict.why"
+  | "verdict.whyNone"
   | "wall.audit"
   | "wall.crypto"
   | "wall.efile"
@@ -1189,6 +1192,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "stuck.export",
   "stuck.restart",
   "stuck.title",
+  "verdict.line",
+  "verdict.why",
+  "verdict.whyNone",
   "wall.audit",
   "wall.crypto",
   "wall.efile",

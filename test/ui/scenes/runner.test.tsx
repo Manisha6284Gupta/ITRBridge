@@ -289,6 +289,43 @@ describe('runner — the chrome', () => {
     expect(container.querySelector('.document')).toBeTruthy();
     expect(container.querySelector('[data-receipt]')).toBeNull();
   });
+
+  it('names the form on the review screen, with the engine’s own reasons', async () => {
+    // A plain salary return compiles to ITR-1, whose reason the gate records as 'no disqualifiers'.
+    // This is the composition: the sentence has to reach the screen, not merely exist as a component.
+    const result = await compilePipeline(
+      buildManualInputs({
+        pan: 'ABCPE1234F',
+        firstName: 'Ravi',
+        lastName: 'Sharma',
+        dob: '1990-01-15',
+        fatherName: 'Suresh Sharma',
+        capacity: 'S',
+        place: 'Pune',
+        tenIea: 'N',
+        employerName: 'Acme Systems Pvt Ltd',
+        grossSalary: 120000000,
+      }),
+      ALL_PLUGINS,
+    );
+    const form = result.forms.new.form;
+    await saveSession({ door: 'empty', screen: 'review', result });
+
+    const { container } = render(<Runner run={vi.fn()} />);
+    await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('review'),
+    );
+
+    expect(container.querySelector('.verdict__line')?.textContent).toContain(form);
+    expect(container.querySelector('.verdict')).toBeTruthy();
+    // The reasons come from the form side, not `recommended`. A plain salary records
+    // 'no disqualifiers', so the button must be there; an empty list would show the none-line.
+    expect(container.querySelector('.verdict__why')).toBeTruthy();
+    expect(container.querySelector('.verdict__none')).toBeNull();
+  });
 });
 
 describe('runner — the doors', () => {

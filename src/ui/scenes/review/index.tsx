@@ -4,10 +4,11 @@ import { useMotionPrefs } from '../../motion/reduced';
 import { copy } from '../../session/copy';
 import { saveSession, useSession } from '../../session/store';
 import { applySeals } from '../../session/vm';
+import { Verdict } from '../../components/Verdict';
 import { orderChapters, type ReviewProps } from './contract';
 
 /** The ledger: one chapter per head the form composes, every row carrying its origin. */
-export function Review({ form, chapters, onEdit }: ReviewProps) {
+export function Review({ form, chapters, reasons = [], onEdit }: ReviewProps) {
   const session = useSession();
   // One read for the whole screen: the hook writes an attribute on <html> on mount.
   const { reduced } = useMotionPrefs();
@@ -19,6 +20,8 @@ export function Review({ form, chapters, onEdit }: ReviewProps) {
 
   return (
     <section className="review" data-form={form}>
+      <Verdict form={form} reasons={reasons} />
+
       {ordered.map((chapter) => (
         <section key={chapter.head} className="review__chapter" data-head={chapter.head}>
           <h2 className="review__chapter-title">{chapter.chapter}</h2>

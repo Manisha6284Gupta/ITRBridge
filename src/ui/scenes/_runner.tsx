@@ -342,7 +342,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'extraction' ? <Extraction onGuides={() => go('docGuides')} /> : null}
 
           {view === 'review' ? (
-            <Review form={form} chapters={ledger.chapters} onEdit={() => go('questions')} />
+            <Review
+              form={form}
+              reasons={session.result?.forms[regime].reasons ?? []}
+              chapters={ledger.chapters}
+              onEdit={() => go('questions')}
+            />
           ) : null}
 
           {view === 'questions' ? <Questions onCompile={() => void compileAnswers()} /> : null}

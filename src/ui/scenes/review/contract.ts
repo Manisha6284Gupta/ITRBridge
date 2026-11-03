@@ -19,6 +19,8 @@ export function orderChapters(form: FormKey, chapters: ReviewLedgerVM[]): Review
 export interface ReviewProps {
   form: FormKey;
   chapters: ReviewLedgerVM[];
+  /** The engine's own reasons for this form. Optional so existing callers compile unchanged. */
+  reasons?: string[];
   /** The runner owns the fix path; the row id is all it needs. */
   onEdit: (rowId: string) => void;
 }
