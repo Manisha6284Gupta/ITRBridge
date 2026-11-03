@@ -132,10 +132,15 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     booted.current = true;
     void loadSession().then((loaded) => {
       setScene(openOn(loaded));
-      // §5.5's one exception: a result was stored but the documents behind it were not, so the
-      // return cannot be shown again and the papers have to be asked for. A normal resume keeps its
-      // fragments and its documents, so it never reaches this line.
-      setLost(loaded.result !== null && loaded.fragments === null);
+      // §5.5's one exception: a result is stored but nothing behind it is, so it cannot be rebuilt
+      // and the papers have to be asked for again. A manual return keeps its answers and a document
+      // return keeps its slots, so neither reaches this line. `fragments` is not the test: nothing in
+      // the app ever writes it, and testing it told every returning person their work was lost.
+      setLost(
+        loaded.result !== null &&
+          Object.keys(loaded.answers).length === 0 &&
+          Object.keys(loaded.documents).length === 0,
+      );
     });
   }, []);
 
@@ -280,7 +285,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 const house = (session.facts ?? { house: 0 }).house;
                 void saveSession({
                   answers: { ...session.answers, houseProperties: house },
-                }).then(() => go(session.door === 'papers' ? 'documents' : 'questions'));
+                }).then(() => go(session.door === 'papers' ? 'dropHero' : 'questions'));
               }}
             />
           ) : null}

@@ -139,10 +139,12 @@ describe('runner — the spine', () => {
   });
 
   it('does not warn when the return still has what it needs', async () => {
-    await saveSession({ door: 'papers', screen: 'review', result: real, fragments: {} });
+    // The app stores answers, not fragments, so the "what it needs" record is one with answers.
+    await saveSession({ door: 'empty', screen: 'review', result: real, answers: { pan: 'ABCPE1234F' } });
     render(<Runner run={vi.fn()} />);
 
-    await waitFor(() => expect(screen.queryByText(/started again from the beginning/i)).toBeNull());
+    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
+    expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
   });
 
   // data-view is set from the scene state, so it would read 'facts' even with no screen rendered.
@@ -340,30 +342,28 @@ describe('runner — the doors', () => {
     );
   });
 
-  it('takes the papers door through the documents and on to the questions', async () => {
-    // The papers path no longer opens the dropzone: the facts lead to the document loop, which
-    // asks for one paper at a time. The dropzone keeps its own tests.
+  it('takes the papers door to the dropzone, the one path that reads a file', async () => {
+    // F1: the document loop stores parsed slots and nothing reads them yet, so the papers answer
+    // must reach the dropzone until plan 3 task 7 connects the slots to the engine.
     const { container } = render(<Runner run={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
     await pastFacts();
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
     );
-    expect(container.querySelector('.document')?.getAttribute('data-document')).toBe('form16');
+    expect(container.querySelector('input[type="file"]')).toBeTruthy();
+  });
 
-    // Say no to each of the three papers: the loop moves on by itself each time.
-    for (const kind of ['form16', 'prefill', 'broker']) {
-      await waitFor(() =>
-        expect(container.querySelector('.document')?.getAttribute('data-document')).toBe(kind),
-      );
-      fireEvent.click(screen.getByRole('button', { name: /i don't have this/i }));
-    }
+  it('does not warn about lost work when the return is still in the record', async () => {
+    // F3: nothing in the app writes `fragments`, so testing it meant the warning fired on every
+    // reload of a perfectly good return. The message is about a result whose papers are gone.
+    await saveSession({ door: 'empty', screen: 'review', result: real, answers: { pan: 'ABCPE1234F' } });
+    render(<Runner run={vi.fn()} />);
 
-    await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
-    );
+    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
+    expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
   });
 
   it('keeps the dropzone for a papers filing that arrives with files', async () => {
