@@ -38,6 +38,8 @@ import { tableFromWorkbook } from '../modules/parsers/io/readFile';
 import { detectFormat } from '../modules/parsers/io/detect';
 import { loadProfile } from '../modules/parsers/io/profiles';
 import { deriveTurnover, normalizeBroker } from '../modules/parsers/broker';
+import { normalizeBrokerStatement } from '../modules/parsers/brokerStatement';
+import type { StatementChargeRow } from '../modules/parsers/brokerStatement';
 import { computeBothRegimes } from '../modules/engine/compute';
 import { computeCG } from '../modules/engine/capitalGains';
 import { classifyCG } from '../modules/engine/classifyCG';
@@ -377,7 +379,45 @@ export function brokerRowsFromWorkbook(workbook: WorkBook): BrokerRow[] {
       'broker workbook: the profile was not recognized - confirm the file format or enter the rows manually.',
     ]);
   }
-  return normalizeBroker(tables.table, loadProfile(detected.profile_id));
+  const profile = loadProfile(detected.profile_id);
+  // A statement profile declares its columns per block, and its trades do not start at row one.
+  // Reading one with the flat reader finds whatever block sits at the top and fails on the symbol
+  // column; the statement reader walks the blocks the profile declares (R9).
+  if (profile.shape === 'broker_statement') {
+    return normalizeBrokerStatement({ tables: tables.tables }, profile).filter(
+      (row): row is BrokerRow => 'symbol' in row,
+    );
+  }
+  return normalizeBroker(tables.table, profile);
+}
+
+/**
+ * The same read, keeping the period charges. `brokerRowsFromWorkbook` returns trades only because
+ * `capitalGainsFromRows` would classify a charge row as a trade and refuse; this variant is for the
+ * document loop, which stores the charges beside the rows instead of dropping them.
+ */
+export function brokerReadFromWorkbook(workbook: WorkBook): {
+  rows: BrokerRow[];
+  charges: StatementChargeRow[];
+} {
+  const tables = tableFromWorkbook(workbook);
+  const detected = detectFormat(tables.table);
+  if (detected.bridge !== 'broker') {
+    throw new PipelineError('manual_review_needed', [
+      'broker workbook: the profile was not recognized - confirm the file format or enter the rows manually.',
+    ]);
+  }
+  const profile = loadProfile(detected.profile_id);
+  if (profile.shape === 'broker_statement') {
+    const all = normalizeBrokerStatement({ tables: tables.tables }, profile);
+    return {
+      rows: all.filter((row): row is BrokerRow => 'symbol' in row),
+      charges: all.filter(
+        (row): row is StatementChargeRow => 'kind' in row && row.kind === 'charge',
+      ),
+    };
+  }
+  return { rows: normalizeBroker(tables.table, profile), charges: [] };
 }
 
 function lossTotals(loss: LossFrag | undefined): { bflLoss: number; capitalLossBf: number } {

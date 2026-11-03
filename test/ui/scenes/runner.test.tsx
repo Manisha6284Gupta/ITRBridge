@@ -276,6 +276,19 @@ describe('runner — the chrome', () => {
 
     await waitFor(() => expect(container.querySelector('.questions')).toBeTruthy());
   });
+
+  it('restores a document screen to the list, never to a receipt', async () => {
+    // §5.5: after a reload the file is gone, so a receipt would be a claim about bytes that no
+    // longer exist. The loop opens on the next document that still needs an answer.
+    await saveSession({ door: 'papers', screen: 'documents' });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
+    );
+    expect(container.querySelector('.document')).toBeTruthy();
+    expect(container.querySelector('[data-receipt]')).toBeNull();
+  });
 });
 
 describe('runner — the doors', () => {
@@ -290,18 +303,42 @@ describe('runner — the doors', () => {
     );
   });
 
-  it('takes the papers door to the receipt once the compile commits', async () => {
+  it('takes the papers door through the documents and on to the questions', async () => {
+    // The papers path no longer opens the dropzone: the facts lead to the document loop, which
+    // asks for one paper at a time. The dropzone keeps its own tests.
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    await pastFacts();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
+    );
+    expect(container.querySelector('.document')?.getAttribute('data-document')).toBe('form16');
+
+    // Say no to each of the three papers: the loop moves on by itself each time.
+    for (const kind of ['form16', 'prefill', 'broker']) {
+      await waitFor(() =>
+        expect(container.querySelector('.document')?.getAttribute('data-document')).toBe(kind),
+      );
+      fireEvent.click(screen.getByRole('button', { name: /i don't have this/i }));
+    }
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+    );
+  });
+
+  it('keeps the dropzone for a papers filing that arrives with files', async () => {
     const run = vi.fn().mockResolvedValue(committed());
     const { container } = render(<Runner run={run} />);
 
-    // The start screen asks first, then the facts, and the dropzone appears after both.
-    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
-    await pastFacts();
-    const input = (await waitFor(() => {
-      const node = container.querySelector('input[type="file"]') as HTMLInputElement | null;
-      expect(node).toBeTruthy();
-      return node;
-    })) as HTMLInputElement;
+    await saveSession({ door: 'papers', screen: 'dropHero' });
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
+    );
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     const file = new File(['%PDF-1.4'], 'form16.pdf', { type: 'application/pdf' });
     fireEvent.change(input, { target: { files: [file] } });
 

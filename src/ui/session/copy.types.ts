@@ -3,6 +3,7 @@ export type CopyKey =
   | "a11y.theme.toggle"
   | "action.answer"
   | "action.back"
+  | "action.chooseFile"
   | "action.continue"
   | "action.seal"
   | "action.skip"
@@ -11,6 +12,10 @@ export type CopyKey =
   | "chapter.deductions"
   | "chapter.salary"
   | "chapter.taxes"
+  | "documents.absent"
+  | "documents.next"
+  | "documents.read"
+  | "documents.skip"
   | "door.empty"
   | "door.papers"
   | "drop.browse"
@@ -598,6 +603,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "a11y.theme.toggle",
   "action.answer",
   "action.back",
+  "action.chooseFile",
   "action.continue",
   "action.seal",
   "action.skip",
@@ -606,6 +612,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "chapter.deductions",
   "chapter.salary",
   "chapter.taxes",
+  "documents.absent",
+  "documents.next",
+  "documents.read",
+  "documents.skip",
   "door.empty",
   "door.papers",
   "drop.browse",

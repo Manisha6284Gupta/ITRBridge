@@ -1,0 +1,89 @@
+import { DOCUMENTS, isSkipped } from './record';
+import type { BrokerSlot, DocumentKind, DocumentSlots, Form16Slot, PrefillSlot } from './record';
+import type { FilingFile } from './runFiling';
+import type { SessionState } from './store';
+
+/** What one read file produces. The caller appends it to a list, or replaces a single slot. */
+export type SlotValue = Form16Slot | PrefillSlot | BrokerSlot;
+
+export type DocumentRead =
+  | { ok: true; slot: SlotValue; warnings: string[] }
+  | { ok: false; code: string; reasons: string[] };
+
+/**
+ * The first document that still needs an answer, in the order the data gives. Filled and skipped
+ * documents are done; a deferred one is passed over for this pass and offered again next time, which
+ * is what makes "not now" different from "I do not have this".
+ */
+export function nextDocument(state: SessionState, includeDeferred = false): DocumentKind | null {
+  for (const spec of DOCUMENTS) {
+    const kind = spec.id;
+    if (isSkipped(state, kind)) continue;
+    if (!includeDeferred && state.confirmed.documentsDeferred.includes(kind)) continue;
+    const slot = state.documents[kind as keyof DocumentSlots];
+    if (slot !== undefined && (Array.isArray(slot) ? slot.length > 0 : true)) continue;
+    return kind;
+  }
+  return null;
+}
+
+/**
+ * One reader per document, keyed by the same ids the data file uses. Each is loaded lazily: xlsx and
+ * pdf.js are the reason runFiling is already behind a dynamic import, and a static import here would
+ * drag them back into the first paint of `/app` (D47).
+ *
+ * Batch 2 adds `ais`, batch 4 adds `26as`, batch 5 adds `deductions` — one entry each, and the
+ * screen, the record and the data file need no change.
+ */
+export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<DocumentRead>> = {
+  form16: async (file): Promise<DocumentRead> => {
+    const { parseForm16 } = await import('../../modules/parsers/form16');
+    const summary = await parseForm16(file.bytes);
+    // Count the fields the certificate actually carries, not the shape's own keys: a blank PDF
+    // would otherwise report the same number as a complete one (§6.2's "read 14 figures").
+    const present = Object.values(summary).filter((value) => value !== undefined && value !== null);
+    return { ok: true, slot: { name: file.name, figures: present.length, summary }, warnings: [] };
+  },
+
+  prefill: async (file): Promise<DocumentRead> => {
+    const raw = JSON.parse(new TextDecoder().decode(file.bytes));
+    const { mapPrefill } = await import('../../modules/parsers/prefill');
+    const mapped = mapPrefill(raw);
+    return {
+      ok: true,
+      slot: {
+        name: file.name,
+        raw,
+        mapped: mapped.mapped,
+        fragments: mapped.fragments,
+        warnings: mapped.errors,
+      },
+      warnings: mapped.errors,
+    };
+  },
+
+  broker: async (file): Promise<DocumentRead> => {
+    const XLSX = await import('xlsx');
+    const workbook = XLSX.read(new Uint8Array(file.bytes), { type: 'array' });
+    const { brokerReadFromWorkbook } = await import('../../core/orchestrator');
+    const read = brokerReadFromWorkbook(workbook);
+    return {
+      ok: true,
+      slot: { name: file.name, rows: read.rows, charges: read.charges, warnings: [] },
+      warnings: [],
+    };
+  },
+};
+
+/** The one place a refusal is shaped, so every document fails the same way (§6.2). */
+export async function readDocument(kind: DocumentKind, file: FilingFile): Promise<DocumentRead> {
+  try {
+    return await READERS[kind](file);
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'unreadable_document',
+      reasons: [`${file.name}: ${(error as Error).message}`],
+    };
+  }
+}

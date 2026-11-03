@@ -161,6 +161,113 @@
   }
 }
 
+/* One document at a time. The drop target and the hidden input are the dropzone's, renamed. */
+.document {
+  display: grid;
+  gap: 16px;
+  max-width: 40rem;
+  margin: 8vh auto 0;
+  padding-inline: var(--ledger-gutter);
+  font-family: var(--ledger-font-body);
+}
+
+.document__title {
+  margin: 0;
+  font-family: var(--ledger-font-display);
+  font-size: var(--ledger-text-lg);
+  font-weight: 600;
+  color: var(--ledger-ink);
+}
+
+.document__help {
+  margin: 0;
+  max-width: 46ch;
+  font-size: var(--ledger-text-sm);
+  color: var(--ledger-ink-2);
+}
+
+.document__zone {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: clamp(2rem, 6vw, 4rem) 1.5rem;
+  border: 1px dashed var(--ledger-gold);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+  text-align: center;
+  cursor: pointer;
+}
+
+.document__zone:focus-within {
+  outline: 2px solid var(--app-seal-text);
+  outline-offset: 2px;
+}
+
+.document__browse {
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  border-radius: var(--ledger-radius);
+  padding: 0.6rem 1.2rem;
+}
+
+.document__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.document__receipt,
+.document__refusal {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+}
+
+.document__read {
+  margin: 0;
+  color: var(--ledger-ink);
+}
+
+.document__forward {
+  justify-self: start;
+  padding: 12px 22px;
+  border-radius: var(--ledger-radius);
+  border: 0;
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.document__reason {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  border-left: 2px solid var(--app-gold-text);
+  padding-left: 12px;
+}
+
+.document__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.document__quiet {
+  padding: 12px 20px;
+  border-radius: var(--ledger-radius);
+  border: 1px solid var(--ledger-hairline);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
 /* Pick up where you left off. Two choices, or the same two replaced by one confirmation. */
 .resume {
   display: grid;

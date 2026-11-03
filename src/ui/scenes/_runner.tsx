@@ -9,6 +9,9 @@ import { buildManualInputs, readyToCompile, type ManualAnswers } from '../sessio
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
+import { nextDocument, readDocument } from '../session/documents';
+import { markDeferred, markSkipped } from '../session/record';
+import type { BrokerSlot, Form16Slot, PrefillSlot } from '../session/record';
 import type { FilingOutcome } from '../session/runFiling';
 import {
   clearSession,
@@ -24,6 +27,7 @@ import type { SceneId, Story } from './_contract';
 import { DocGuides } from './docGuides';
 import { DownloadGuide } from './downloadGuide';
 import { DropHero } from './dropHero';
+import { Documents } from './documents';
 import { Extraction } from './extraction';
 import { Facts } from './facts';
 import { ManualReview } from './manualReview';
@@ -273,15 +277,56 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               onNext={() => {
                 // One number, one source: `hpCount` is read from `answers.houseProperties`, so the
                 // count asked here is written into the answers rather than kept as a second answer.
-                // The document loop does not exist until task 7, so the papers path opens the
-                // dropzone; task 7 puts the loop between the facts and the upload.
                 const house = (session.facts ?? { house: 0 }).house;
                 void saveSession({
                   answers: { ...session.answers, houseProperties: house },
-                }).then(() => go(session.door === 'papers' ? 'dropHero' : 'questions'));
+                }).then(() => go(session.door === 'papers' ? 'documents' : 'questions'));
               }}
             />
           ) : null}
+
+          {view === 'documents' ? (() => {
+            const kind = nextDocument(session);
+            if (kind === null) {
+              // Nothing left to ask for: go and type the figures.
+              return null;
+            }
+            return (
+              <Documents
+                kind={kind}
+                read={(k, file) => readDocument(k, file)}
+                onStored={(slot) => {
+                  // Form 16 and broker files accumulate (several employers, several brokers). A
+                  // prefill is one file, so it replaces rather than grows: an array there would be
+                  // stored under a type that says it is a single object.
+                  const documents =
+                    kind === 'prefill'
+                      ? { ...session.documents, prefill: slot as PrefillSlot }
+                      : kind === 'form16'
+                        ? {
+                            ...session.documents,
+                            form16: [...(session.documents.form16 ?? []), slot as Form16Slot],
+                          }
+                        : {
+                            ...session.documents,
+                            broker: [...(session.documents.broker ?? []), slot as BrokerSlot],
+                          };
+                  void saveSession({ documents });
+                }}
+                onSkip={(how) => {
+                  // "I don't have this" is an answer and is remembered. "Not now" is not an
+                  // answer, so it is remembered separately and only for this pass — otherwise the
+                  // two are indistinguishable on a return visit.
+                  const next =
+                    how === 'absent' ? markSkipped(session, kind) : markDeferred(session, kind);
+                  void saveSession({ confirmed: next.confirmed }).then(() => {
+                    go(nextDocument(next) === null ? 'questions' : 'documents');
+                  });
+                }}
+                onDone={() => go(nextDocument(getSession()) === null ? 'questions' : 'documents')}
+              />
+            );
+          })() : null}
 
           {view === 'dropHero' ? (
             <DropHero
