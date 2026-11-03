@@ -49,6 +49,15 @@ beforeAll(async () => {
 
 const committed = (): FilingOutcome => ({ status: 'committed', result: real, warnings: [] });
 
+/**
+ * The facts screen now sits after either door, so reaching the next screen means answering it.
+ * It has its own tests; here it is only the step between the door and the thing under test.
+ */
+const pastFacts = async (): Promise<void> => {
+  await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+};
+
 const stops = (container: HTMLElement): string[] =>
   [...container.querySelectorAll('[data-stop]')].map((node) => node.getAttribute('data-stop') ?? '');
 
@@ -163,6 +172,7 @@ describe('runner — the spine', () => {
     const first = container.querySelector('.spine__stage');
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
@@ -212,6 +222,7 @@ describe('runner — the chrome', () => {
     scrollIntoView.mockClear();
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
@@ -272,6 +283,7 @@ describe('runner — the doors', () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
@@ -282,8 +294,9 @@ describe('runner — the doors', () => {
     const run = vi.fn().mockResolvedValue(committed());
     const { container } = render(<Runner run={run} />);
 
-    // The start screen asks first; the dropzone appears only after the papers answer.
+    // The start screen asks first, then the facts, and the dropzone appears after both.
     fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    await pastFacts();
     const input = (await waitFor(() => {
       const node = container.querySelector('input[type="file"]') as HTMLInputElement | null;
       expect(node).toBeTruthy();
@@ -300,11 +313,13 @@ describe('runner — the doors', () => {
 
 describe('runner — one re-run per answer burst', () => {
   it('coalesces a burst of answers into a single compile', async () => {
-    vi.useFakeTimers();
     const run = vi.fn().mockResolvedValue(committed());
     render(<Runner run={run} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+    // Only now: the compile delay is what the fake clock is for, and the facts step needs a real one.
+    vi.useFakeTimers();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
       await saveSession({ answers: { ...COMPLETE, otherIncome: 500000 } });
@@ -319,11 +334,12 @@ describe('runner — one re-run per answer burst', () => {
   });
 
   it('never compiles a half-typed form at the error scene', async () => {
-    vi.useFakeTimers();
     const run = vi.fn().mockResolvedValue(committed());
     const { container } = render(<Runner run={run} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+    vi.useFakeTimers();
     await act(async () => {
       await saveSession({ answers: { pan: 'ABCPE1234F' } });
     });
@@ -338,7 +354,6 @@ describe('runner — one re-run per answer burst', () => {
 
 describe('runner — the error path', () => {
   it('switches to the review scene when the compile refuses', async () => {
-    vi.useFakeTimers();
     const run = vi.fn().mockResolvedValue({
       status: 'error',
       code: 'manual_review_needed',
@@ -348,6 +363,8 @@ describe('runner — the error path', () => {
     const { container } = render(<Runner run={run} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+    vi.useFakeTimers();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });

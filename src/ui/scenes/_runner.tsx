@@ -25,6 +25,7 @@ import { DocGuides } from './docGuides';
 import { DownloadGuide } from './downloadGuide';
 import { DropHero } from './dropHero';
 import { Extraction } from './extraction';
+import { Facts } from './facts';
 import { ManualReview } from './manualReview';
 import { Questions } from './questions';
 import { RegimeCompare } from './regimeCompare';
@@ -38,8 +39,8 @@ const RERUN_DELAY_MS = 300;
 const STOP_KEYS: Record<SceneId, CopyKey> = {
   start: 'scene.start',
   resume: 'scene.resume',
-  dropHero: 'scene.dropHero',
   facts: 'scene.facts',
+  dropHero: 'scene.dropHero',
   documents: 'scene.documents',
   docGuides: 'scene.docGuides',
   extraction: 'scene.extraction',
@@ -255,12 +256,29 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             <Start
               onPapers={() => {
                 // The door is written before the scene moves: the journey line is built from it and
-                // would otherwise be empty for one frame. The facts screen (task 6) will sit between
-                // the two; until it exists, each answer goes to the screen that does.
-                void saveSession({ door: 'papers' }).then(() => go('dropHero'));
+                // would otherwise be empty for one frame. Both answers go through the facts, because
+                // a Form 16 does not say whether you have business income or how many homes you own.
+                void saveSession({ door: 'papers' }).then(() => go('facts'));
               }}
               onEmpty={() => {
-                void saveSession({ door: 'empty' }).then(() => go('questions'));
+                void saveSession({ door: 'empty' }).then(() => go('facts'));
+              }}
+            />
+          ) : null}
+
+          {view === 'facts' ? (
+            <Facts
+              facts={session.facts}
+              onChange={(next) => void saveSession({ facts: next })}
+              onNext={() => {
+                // One number, one source: `hpCount` is read from `answers.houseProperties`, so the
+                // count asked here is written into the answers rather than kept as a second answer.
+                // The document loop does not exist until task 7, so the papers path opens the
+                // dropzone; task 7 puts the loop between the facts and the upload.
+                const house = (session.facts ?? { house: 0 }).house;
+                void saveSession({
+                  answers: { ...session.answers, houseProperties: house },
+                }).then(() => go(session.door === 'papers' ? 'dropHero' : 'questions'));
               }}
             />
           ) : null}

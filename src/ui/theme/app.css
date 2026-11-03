@@ -85,6 +85,82 @@
   border-color: var(--ledger-seal);
 }
 
+/* The four facts no document carries, and the one line of refusals beside them. */
+.facts {
+  display: grid;
+  gap: 18px;
+  max-width: 40rem;
+  margin: 8vh auto 0;
+  padding-inline: var(--ledger-gutter);
+  font-family: var(--ledger-font-body);
+}
+
+.facts__title {
+  font-size: var(--ledger-text-lg);
+  line-height: 1.15;
+  color: var(--ledger-ink);
+}
+
+.facts__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--ledger-hairline);
+}
+
+.facts__label {
+  color: var(--ledger-ink);
+}
+
+.facts__select {
+  min-width: 9rem;
+  padding: 8px 10px;
+  border-radius: var(--ledger-radius);
+  border: 1px solid var(--ledger-hairline);
+  background: var(--ledger-card);
+  color: inherit;
+  font: inherit;
+}
+
+.facts__stops {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  padding: 16px;
+}
+
+.facts__stop {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.facts__hint {
+  color: var(--ledger-ink-2);
+  border-left: 2px solid var(--ledger-seal);
+  padding-left: 12px;
+}
+
+.facts__next {
+  justify-self: start;
+  padding: 12px 22px;
+  border-radius: var(--ledger-radius);
+  border: 0;
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+@media (max-width: 34rem) {
+  .facts__row {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Pick up where you left off. Two choices, or the same two replaced by one confirmation. */
 .resume {
   display: grid;

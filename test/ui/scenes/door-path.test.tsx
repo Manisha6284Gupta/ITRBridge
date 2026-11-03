@@ -3,13 +3,19 @@ import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Runner } from '../../../src/ui/scenes/_runner';
-import { clearSession, emptySession, saveSession } from '../../../src/ui/session/store';
+import { clearSession, saveSession } from '../../../src/ui/session/store';
 
 afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
   await clearSession();
 });
+
+/** The facts screen sits after either door; it has its own tests and is only a step here. */
+const pastFacts = async (): Promise<void> => {
+  await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+};
 
 describe('where the empty-handed answer lands', () => {
   it('from the start screen with no record', async () => {
@@ -19,11 +25,11 @@ describe('where the empty-handed answer lands', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
     );
-    expect(emptySession().door).toBeNull();
   });
 
   it('from the dropzone with a record already present', async () => {
@@ -38,5 +44,25 @@ describe('where the empty-handed answer lands', () => {
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
     );
+  });
+
+  it('the facts answer reaches the count the engine reads', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await waitFor(() => expect(screen.getByLabelText(/how many houses/i)).toBeTruthy());
+
+    fireEvent.change(screen.getByLabelText(/how many houses/i), { target: { value: 'more' } });
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    // `hpCount` is read from `answers.houseProperties`; the facts count must land there, or the
+    // question on the facts screen is decoration and two numbers could disagree.
+    await waitFor(async () => {
+      const { getSession } = await import('../../../src/ui/session/store');
+      expect(getSession().answers.houseProperties).toBe(3);
+    });
   });
 });

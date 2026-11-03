@@ -5,6 +5,7 @@ export type FormKey = 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4';
 export type SceneId =
   | 'start'
   | 'resume'
+  | 'facts'
   | 'dropHero'
   | 'facts'
   | 'documents'

@@ -1,0 +1,23 @@
+{
+  "questions": [
+    { "field": "business", "kind": "yesNo", "labelKey": "facts.business" },
+    { "field": "house", "kind": "count", "labelKey": "facts.house" },
+    { "field": "shares", "kind": "yesNo", "labelKey": "facts.shares" },
+    { "field": "carriedLoss", "kind": "yesNo", "labelKey": "facts.loss" }
+  ],
+  "houseChoices": [
+    { "value": "0", "count": 0, "labelKey": "facts.house.none" },
+    { "value": "1", "count": 1, "labelKey": "facts.house.one" },
+    { "value": "2", "count": 2, "labelKey": "facts.house.two" },
+    { "value": "more", "count": 3, "labelKey": "facts.house.more" }
+  ],
+  "stops": [
+    { "id": "residence", "labelKey": "facts.residence" },
+    { "id": "crypto", "labelKey": "facts.crypto" },
+    { "id": "lottery", "labelKey": "facts.lottery" },
+    { "id": "farm", "labelKey": "facts.farm" },
+    { "id": "huf", "labelKey": "facts.huf" },
+    { "id": "foreign", "labelKey": "facts.foreign" },
+    { "id": "debtFund", "labelKey": "facts.debtFund" }
+  ]
+}

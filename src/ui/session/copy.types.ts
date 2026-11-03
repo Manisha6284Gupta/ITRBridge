@@ -16,6 +16,28 @@ export type CopyKey =
   | "drop.browse"
   | "drop.hint"
   | "drop.title"
+  | "facts.business"
+  | "facts.crypto"
+  | "facts.debtFund"
+  | "facts.farm"
+  | "facts.foreign"
+  | "facts.house"
+  | "facts.house.more"
+  | "facts.house.none"
+  | "facts.house.one"
+  | "facts.house.two"
+  | "facts.huf"
+  | "facts.limit.houses"
+  | "facts.limit.loss"
+  | "facts.loss"
+  | "facts.lottery"
+  | "facts.no"
+  | "facts.residence"
+  | "facts.shares"
+  | "facts.stops"
+  | "facts.title"
+  | "facts.unsure"
+  | "facts.yes"
   | "guide.badge"
   | "guide.delete"
   | "guide.deleted"
@@ -589,6 +611,28 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "drop.browse",
   "drop.hint",
   "drop.title",
+  "facts.business",
+  "facts.crypto",
+  "facts.debtFund",
+  "facts.farm",
+  "facts.foreign",
+  "facts.house",
+  "facts.house.more",
+  "facts.house.none",
+  "facts.house.one",
+  "facts.house.two",
+  "facts.huf",
+  "facts.limit.houses",
+  "facts.limit.loss",
+  "facts.loss",
+  "facts.lottery",
+  "facts.no",
+  "facts.residence",
+  "facts.shares",
+  "facts.stops",
+  "facts.title",
+  "facts.unsure",
+  "facts.yes",
   "guide.badge",
   "guide.delete",
   "guide.deleted",
