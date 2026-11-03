@@ -542,6 +542,7 @@ export type CopyKey =
   | "scene.regimeCompare"
   | "scene.resume"
   | "scene.review"
+  | "scene.start"
   | "source.26as"
   | "source.ais"
   | "source.bank"
@@ -552,6 +553,8 @@ export type CopyKey =
   | "source.manual"
   | "source.prefill"
   | "source.summary"
+  | "start.hint"
+  | "start.question"
   | "state.loading"
   | "state.manualReview"
   | "stuck.back"
@@ -1112,6 +1115,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "scene.regimeCompare",
   "scene.resume",
   "scene.review",
+  "scene.start",
   "source.26as",
   "source.ais",
   "source.bank",
@@ -1122,6 +1126,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "source.manual",
   "source.prefill",
   "source.summary",
+  "start.hint",
+  "start.question",
   "state.loading",
   "state.manualReview",
   "stuck.back",

@@ -44,6 +44,47 @@
   min-height: 0;
 }
 
+/* The first screen: one question, two answers, and no dropzone until a door is chosen. */
+.start {
+  display: grid;
+  gap: 20px;
+  max-width: 36rem;
+  margin: 14vh auto 0;
+  padding-inline: var(--ledger-gutter);
+  font-family: var(--ledger-font-body);
+}
+
+.start__question {
+  font-size: var(--ledger-text-xl);
+  line-height: 1.1;
+  color: var(--ledger-ink);
+}
+
+.start__hint {
+  color: var(--ledger-ink-2);
+  max-width: 46ch;
+}
+
+.start__answers {
+  display: grid;
+  gap: 12px;
+}
+
+.start__answer {
+  padding: 16px 20px;
+  text-align: left;
+  border-radius: var(--ledger-radius);
+  border: 1px solid var(--ledger-hairline);
+  background: var(--ledger-card);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.start__answer:hover {
+  border-color: var(--ledger-seal);
+}
+
 /* Pick up where you left off. Two choices, or the same two replaced by one confirmation. */
 .resume {
   display: grid;

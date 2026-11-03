@@ -30,11 +30,13 @@ import { Questions } from './questions';
 import { RegimeCompare } from './regimeCompare';
 import { Resume, summarise } from './resume';
 import { Review } from './review';
+import { Start } from './start';
 
 /** Answers arriving in a burst (keystrokes) compile once, after the typing stops. */
 const RERUN_DELAY_MS = 300;
 
 const STOP_KEYS: Record<SceneId, CopyKey> = {
+  start: 'scene.start',
   resume: 'scene.resume',
   dropHero: 'scene.dropHero',
   facts: 'scene.facts',
@@ -101,14 +103,16 @@ export function openOn(session: SessionState): SceneId {
   // this build does not know. Rendering it would paint an empty stage with no way out.
   const known = saved !== null && Object.hasOwn(STOP_KEYS, saved);
   if (summarise(session) !== null && known) return 'resume';
-  if (!known) return 'dropHero';
+  // Nobody has chosen a door yet, or the saved screen cannot be trusted: ask the one question.
+  // A person who did choose a door keeps the branch they were in rather than being asked again.
+  if (!known) return session.door === null ? 'start' : 'dropHero';
   return nextAfterRestore(saved, session);
 }
 
 export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const session = useSession();
   const { reduced } = useMotionPrefs();
-  const [scene, setScene] = useState<SceneId>('dropHero');
+  const [scene, setScene] = useState<SceneId>('start');
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
   const booted = useRef(false);
@@ -202,7 +206,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     // render can land between the two; leaving the resume screen up over an empty record would read
     // `null` as a summary. The record is erased either way, and this order also stops a reload in
     // that gap from finding a cleared record beside a resume screen.
-    setScene('dropHero');
+    setScene('start');
     setLost(false);
     setReasons([]);
     await clearSession();
@@ -244,6 +248,20 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               saved={resume}
               onContinue={() => go(nextAfterRestore(session.screen ?? 'dropHero', session))}
               onStartNew={() => void restart()}
+            />
+          ) : null}
+
+          {view === 'start' ? (
+            <Start
+              onPapers={() => {
+                // The door is written before the scene moves: the journey line is built from it and
+                // would otherwise be empty for one frame. The facts screen (task 6) will sit between
+                // the two; until it exists, each answer goes to the screen that does.
+                void saveSession({ door: 'papers' }).then(() => go('dropHero'));
+              }}
+              onEmpty={() => {
+                void saveSession({ door: 'empty' }).then(() => go('questions'));
+              }}
             />
           ) : null}
 

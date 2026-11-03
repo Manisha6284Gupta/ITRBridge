@@ -35,7 +35,7 @@ function sceneFolders(): string[] {
  * Screens the runner renders but never shows as a stop: before a door, or beside a result.
  * The list names only folders that exist — the equality below compares it to the folders on disk.
  */
-const NOT_A_STOP: SceneId[] = ['resume'];
+const NOT_A_STOP: SceneId[] = ['start', 'resume'];
 
 function builtScenes(): string[] {
   return story.scenes

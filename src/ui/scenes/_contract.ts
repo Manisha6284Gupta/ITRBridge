@@ -3,6 +3,7 @@ export type Door = 'papers' | 'empty';
 export type FormKey = 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4';
 
 export type SceneId =
+  | 'start'
   | 'resume'
   | 'dropHero'
   | 'facts'

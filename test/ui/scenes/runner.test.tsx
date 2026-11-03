@@ -75,10 +75,13 @@ describe('runner — the spine', () => {
     await saveSession({ door: 'papers' });
     const { container } = render(<Runner run={vi.fn()} />);
 
-    expect(stops(container)).toEqual(
-      loadStory()
-        .scenes.filter((scene) => scene.doors.includes('papers'))
-        .map((scene) => scene.id),
+    // The record is read after mount, so the first paint is the start screen for one tick.
+    await waitFor(() =>
+      expect(stops(container)).toEqual(
+        loadStory()
+          .scenes.filter((scene) => scene.doors.includes('papers'))
+          .map((scene) => scene.id),
+      ),
     );
   });
 
@@ -86,6 +89,7 @@ describe('runner — the spine', () => {
     await saveSession({ door: 'empty' });
     const { container } = render(<Runner run={vi.fn()} />);
 
+    await waitFor(() => expect(stops(container).length).toBeGreaterThan(0));
     expect(stops(container)).not.toContain('docGuides');
     expect(stops(container)).not.toContain('extraction');
   });
@@ -95,12 +99,25 @@ describe('runner — the spine', () => {
   });
 
   it('starts from the papers each time the device kept nothing', async () => {
+    // A door was chosen but no screen was saved, so the person is in the papers branch already and
+    // goes back to the dropzone, not to the question they already answered.
     await saveSession({ door: 'papers', result: real });
     const { container } = render(<Runner run={vi.fn()} />);
 
-    expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero');
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
+    );
     // The record is read after mount now, so the warning appears one tick later, not on first paint.
     await waitFor(() => expect(screen.getByText(/started again from the beginning/i)).toBeTruthy());
+  });
+
+  it('asks the one question when no door was ever chosen', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
+    );
+    expect(container.querySelector('input[type="file"]')).toBeNull();
   });
 
   it('warns when a return is stored with nothing behind it, even with a screen saved', async () => {
@@ -212,7 +229,7 @@ describe('runner — the chrome', () => {
     fireEvent.click(screen.getByRole('button', { name: /yes, delete everything/i }));
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
     );
     expect(container.querySelector('.spine')).toBeTruthy();
   });
@@ -265,8 +282,13 @@ describe('runner — the doors', () => {
     const run = vi.fn().mockResolvedValue(committed());
     const { container } = render(<Runner run={run} />);
 
+    // The start screen asks first; the dropzone appears only after the papers answer.
     fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = (await waitFor(() => {
+      const node = container.querySelector('input[type="file"]') as HTMLInputElement | null;
+      expect(node).toBeTruthy();
+      return node;
+    })) as HTMLInputElement;
     const file = new File(['%PDF-1.4'], 'form16.pdf', { type: 'application/pdf' });
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -350,7 +372,8 @@ describe('runner — the injected story', () => {
     await saveSession({ door: 'empty' });
     const { container } = render(<Runner run={vi.fn()} story={story} />);
 
-    expect(stops(container)).toEqual(['dropHero', 'review']);
+    // The record is read after mount, so the journey line fills in one tick later.
+    await waitFor(() => expect(stops(container)).toEqual(['dropHero', 'review']));
   });
 });
 
@@ -374,11 +397,11 @@ describe('runner — which screen opens', () => {
   });
 
   it('starts at the beginning when nothing was saved', () => {
-    expect(openOn(emptySession())).toBe('dropHero');
+    expect(openOn(emptySession())).toBe('start');
   });
 
   it('starts at the beginning rather than painting a screen it does not know', () => {
     // A record written by an older build, or a hand-edited export, can name a scene that is gone.
-    expect(openOn({ ...emptySession(), screen: 'nonsense' as never })).toBe('dropHero');
+    expect(openOn({ ...emptySession(), screen: 'nonsense' as never })).toBe('start');
   });
 });
