@@ -1,5 +1,6 @@
 import type { PipelineInputs } from '../../core/orchestrator';
 import type { Form16Summary } from '../../modules/types';
+import { stateCode } from './states';
 
 /**
  * What the user typed. Money is integer paise; nothing here is inferred, and an unanswered
@@ -8,14 +9,22 @@ import type { Form16Summary } from '../../modules/types';
 export interface ManualAnswers {
   pan?: string;
   firstName?: string;
+  middleName?: string;
   lastName?: string;
   dob?: string;
   /** The return cannot pass the schema without a postal address and an email. */
   email?: string;
+  mobile?: string;
   residenceNo?: string;
   localityOrArea?: string;
   cityOrTownOrDistrict?: string;
-  stateCode?: string;
+  /** The state's name, chosen from the list; the form's own code is looked up, never typed. */
+  state?: string;
+  pinCode?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankIfsc?: string;
+  bankAccountType?: 'SB' | 'CA' | 'CC' | 'OD' | 'NRO' | 'OTH';
   /** D45: the declaration is typed by the user, never mirrored from the PAN block. */
   fatherName?: string;
   capacity?: 'S' | 'R' | 'K' | 'A' | 'P';
@@ -44,13 +53,20 @@ export interface ManualAnswers {
 const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   pan: true,
   firstName: true,
+  middleName: true,
   lastName: true,
   dob: true,
   email: true,
+  mobile: true,
   residenceNo: true,
   localityOrArea: true,
   cityOrTownOrDistrict: true,
-  stateCode: true,
+  state: true,
+  pinCode: true,
+  bankName: true,
+  bankAccountNumber: true,
+  bankIfsc: true,
+  bankAccountType: true,
   fatherName: true,
   capacity: true,
   place: true,
@@ -84,10 +100,12 @@ const REQUIRED: Array<keyof ManualAnswers> = [
   'lastName',
   'dob',
   'email',
+  'mobile',
   'residenceNo',
   'localityOrArea',
   'cityOrTownOrDistrict',
-  'stateCode',
+  'state',
+  'pinCode',
   'fatherName',
   'capacity',
   'place',
@@ -121,19 +139,38 @@ function positive(value: number | undefined): number | undefined {
   if (answers.pan !== undefined) identity.pan = answers.pan;
   if (answers.dob !== undefined) identity.dob = answers.dob;
   if (answers.firstName !== undefined && answers.lastName !== undefined) {
-    identity.name = { first: answers.firstName, last: answers.lastName };
+    identity.name = {
+      first: answers.firstName,
+      ...(answers.middleName === undefined ? {} : { middle: answers.middleName }),
+      last: answers.lastName,
+    };
   }
   if (answers.email !== undefined) identity.email = answers.email;
+  if (answers.mobile !== undefined) identity.mobile = answers.mobile;
   const address: NonNullable<NonNullable<PipelineInputs['manualIdentity']>['address']> = {};
   if (answers.residenceNo !== undefined) address.residenceNo = answers.residenceNo;
   if (answers.localityOrArea !== undefined) address.localityOrArea = answers.localityOrArea;
   if (answers.cityOrTownOrDistrict !== undefined) {
     address.cityOrTownOrDistrict = answers.cityOrTownOrDistrict;
   }
-  if (answers.stateCode !== undefined) address.stateCode = answers.stateCode;
+  if (answers.state !== undefined) address.stateCode = stateCode(answers.state);
+  if (answers.pinCode !== undefined) address.pinCode = answers.pinCode;
   if (Object.keys(address).length > 0) {
     // v1 is resident-only (IdentityFrag), so the country is not a question anyone has to answer.
     identity.address = { ...address, countryCode: address.countryCode ?? '91' };
+  }
+  if (answers.bankAccountNumber !== undefined && answers.bankIfsc !== undefined) {
+    identity.banks = [
+      {
+        accountNumber: answers.bankAccountNumber,
+        ifsc: answers.bankIfsc,
+        ...(answers.bankName === undefined ? {} : { bankName: answers.bankName }),
+        ...(answers.bankAccountType === undefined
+          ? {}
+          : { accountType: answers.bankAccountType }),
+        useForRefund: true,
+      },
+    ];
   }
   if (Object.keys(identity).length > 0) inputs.manualIdentity = identity;
 

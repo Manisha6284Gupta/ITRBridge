@@ -5,13 +5,38 @@
   "fields": [
     { "id": "pan", "labelKey": "q.pan", "kind": "text", "required": true },
     { "id": "firstName", "labelKey": "q.firstName", "kind": "text", "required": true },
+    { "id": "middleName", "labelKey": "q.middleName", "kind": "text" },
     { "id": "lastName", "labelKey": "q.lastName", "kind": "text", "required": true },
     { "id": "dob", "labelKey": "q.dob", "kind": "date", "required": true },
     { "id": "email", "labelKey": "q.email", "kind": "text", "required": true },
+    { "id": "mobile", "labelKey": "q.mobile", "kind": "text", "required": true },
     { "id": "residenceNo", "labelKey": "q.residenceNo", "kind": "text", "required": true },
     { "id": "localityOrArea", "labelKey": "q.localityOrArea", "kind": "text", "required": true },
     { "id": "cityOrTownOrDistrict", "labelKey": "q.cityOrTownOrDistrict", "kind": "text", "required": true },
-    { "id": "stateCode", "labelKey": "q.stateCode", "kind": "text", "required": true },
+    {
+      "id": "state",
+      "labelKey": "q.state",
+      "kind": "choice",
+      "optionsFrom": "states",
+      "required": true
+    },
+    { "id": "pinCode", "labelKey": "q.pinCode", "kind": "text", "required": true },
+    { "id": "bankName", "labelKey": "q.bankName", "kind": "text" },
+    { "id": "bankAccountNumber", "labelKey": "q.bankAccountNumber", "kind": "text" },
+    { "id": "bankIfsc", "labelKey": "q.bankIfsc", "kind": "text" },
+    {
+      "id": "bankAccountType",
+      "labelKey": "q.bankAccountType",
+      "kind": "choice",
+      "options": [
+        { "value": "SB", "labelKey": "q.bankAccountType.sb" },
+        { "value": "CA", "labelKey": "q.bankAccountType.ca" },
+        { "value": "CC", "labelKey": "q.bankAccountType.cc" },
+        { "value": "OD", "labelKey": "q.bankAccountType.od" },
+        { "value": "NRO", "labelKey": "q.bankAccountType.nro" },
+        { "value": "OTH", "labelKey": "q.bankAccountType.oth" }
+      ]
+    },
     { "id": "fatherName", "labelKey": "q.fatherName", "kind": "text", "required": true },
     {
       "id": "capacity",

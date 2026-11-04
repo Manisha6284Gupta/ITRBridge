@@ -79,7 +79,8 @@ export function Section({ spec, values, onChange, onNext }: SectionProps) {
                   <option value="" />
                   {(field.options ?? []).map((option) => (
                     <option key={option.value} value={option.value}>
-                      {copy(option.labelKey)}
+                      {option.label ??
+                        (option.labelKey === undefined ? option.value : copy(option.labelKey))}
                     </option>
                   ))}
                 </select>

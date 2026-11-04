@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { compilePipeline } from '../../../../src/core/orchestrator';
+import { ALL_PLUGINS } from '../../../../src/forms/plugins';
+import { Section } from '../../../../src/ui/scenes/section';
+import {
+  buildManualInputs,
+  readyToCompile,
+  type ManualAnswers,
+} from '../../../../src/ui/session/answers';
+import { loadSection } from '../../../../src/ui/session/sections';
+
+afterEach(cleanup);
+
+const COMPLETE: ManualAnswers = {
+  pan: 'ABCPE1234F',
+  firstName: 'Ravi',
+  middleName: 'K',
+  lastName: 'Sharma',
+  dob: '1990-01-15',
+  email: 'ravi@example.com',
+  mobile: '9876543210',
+  residenceNo: '12',
+  localityOrArea: 'Kothrud',
+  cityOrTownOrDistrict: 'Pune',
+  state: 'Maharashtra',
+  pinCode: '411038',
+  bankName: 'HDFC Bank',
+  bankAccountNumber: '1234567890',
+  bankIfsc: 'HDFC0001234',
+  bankAccountType: 'SB',
+  fatherName: 'Suresh Sharma',
+  capacity: 'S',
+  place: 'Pune',
+  employerName: 'Acme Systems Pvt Ltd',
+  grossSalary: 120000000,
+};
+
+describe('the details section', () => {
+  it('writes the mobile it was given, not a zero', () => {
+    expect(buildManualInputs(COMPLETE).manualIdentity?.mobile).toBe('9876543210');
+  });
+
+  it('leaves the return unbuildable when the mobile is missing, rather than writing 0', () => {
+    expect(readyToCompile(COMPLETE)).toBe(true);
+    expect(readyToCompile({ ...COMPLETE, mobile: undefined })).toBe(false);
+  });
+
+  it('offers the states as names, never codes', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const state = container.querySelector('[data-field="state"] select') as HTMLSelectElement;
+
+    expect([...state.options].map((option) => option.value)).toContain('Maharashtra');
+    expect([...state.options].map((option) => option.value)).not.toContain('27');
+  });
+
+  it('turns the chosen state into the code the form expects', () => {
+    expect(buildManualInputs(COMPLETE).manualIdentity?.address?.stateCode).toBe('19');
+  });
+
+  it('writes the PIN and the bank the person typed', () => {
+    const identity = buildManualInputs(COMPLETE).manualIdentity;
+
+    expect(identity?.address?.pinCode).toBe('411038');
+    expect(identity?.banks?.[0]).toMatchObject({
+      accountNumber: '1234567890',
+      ifsc: 'HDFC0001234',
+      accountType: 'SB',
+      useForRefund: true,
+    });
+  });
+
+  it('writes the middle name when it was given', () => {
+    expect(buildManualInputs(COMPLETE).manualIdentity?.name).toEqual({
+      first: 'Ravi',
+      middle: 'K',
+      last: 'Sharma',
+    });
+  });
+
+  it('refuses a state that is not on the list instead of writing a wrong code', () => {
+    expect(() => buildManualInputs({ ...COMPLETE, state: 'Atlantis' })).toThrow(/unknown state/i);
+  });
+
+  it('writes the mobile and the PIN into the file, not a placeholder', async () => {
+    const result = await compilePipeline(buildManualInputs(COMPLETE, '2026-07-01'), ALL_PLUGINS);
+    const root = (result.forms.new.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
+
+    expect(root.PersonalInfo.Address.MobileNo).toBe(9876543210);
+    expect(root.PersonalInfo.Address.PinCode).toBe(411038);
+  });
+});

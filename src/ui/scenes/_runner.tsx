@@ -11,6 +11,7 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument } from '../session/documents';
 import { markDeferred, markSkipped } from '../session/record';
+import { loadSection } from '../session/sections';
 import type { BrokerSlot, DocumentKind, Form16Slot, PrefillSlot } from '../session/record';
 import type { FilingOutcome } from '../session/runFiling';
 import {
@@ -35,6 +36,7 @@ import { Questions } from './questions';
 import { RegimeCompare } from './regimeCompare';
 import { Resume, summarise } from './resume';
 import { Review } from './review';
+import { Section } from './section';
 import { Start } from './start';
 
 /** Answers arriving in a burst (keystrokes) compile once, after the typing stops. */
@@ -383,6 +385,18 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           ) : null}
 
           {view === 'questions' ? <Questions onCompile={() => void compileAnswers()} /> : null}
+
+          {view === 'section' ? (
+            <Section
+              spec={loadSection('details')}
+              values={session.answers as ManualAnswers}
+              onChange={(id, value) => {
+                const live = getSession().answers as ManualAnswers;
+                void saveSession({ answers: { ...live, [id]: value } });
+              }}
+              onNext={() => go('questions')}
+            />
+          ) : null}
 
           {view === 'regimeCompare' ? <RegimeCompare onNext={() => go('downloadGuide')} /> : null}
 

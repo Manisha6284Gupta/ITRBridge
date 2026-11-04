@@ -1,7 +1,15 @@
 import type { CopyKey } from '../../session/copy.types';
 import type { ManualAnswers } from '../../session/answers';
+import { STATE_OPTIONS } from '../../session/states';
 
 export type FieldKind = 'text' | 'date' | 'money' | 'number' | 'choice';
+
+export interface AnswerOption {
+  value: string;
+  labelKey?: CopyKey;
+  /** A word that is itself the data, like a state name. */
+  label?: string;
+}
 
 export interface AnswerField {
   id: keyof ManualAnswers;
@@ -9,19 +17,22 @@ export interface AnswerField {
   kind: FieldKind;
   /** Declaration facts: never prefilled, and the return cannot be built without them. */
   declaration?: boolean;
-  options?: Array<{ value: string; labelKey: CopyKey }>;
+  options?: AnswerOption[];
 }
 
 export const FIELDS: AnswerField[] = [
   { id: 'pan', labelKey: 'q.pan', kind: 'text' },
   { id: 'firstName', labelKey: 'q.firstName', kind: 'text' },
+  { id: 'middleName', labelKey: 'q.middleName', kind: 'text' },
   { id: 'lastName', labelKey: 'q.lastName', kind: 'text' },
   { id: 'dob', labelKey: 'q.dob', kind: 'date' },
   { id: 'email', labelKey: 'q.email', kind: 'text' },
+  { id: 'mobile', labelKey: 'q.mobile', kind: 'text' },
   { id: 'residenceNo', labelKey: 'q.residenceNo', kind: 'text' },
   { id: 'localityOrArea', labelKey: 'q.localityOrArea', kind: 'text' },
   { id: 'cityOrTownOrDistrict', labelKey: 'q.cityOrTownOrDistrict', kind: 'text' },
-  { id: 'stateCode', labelKey: 'q.stateCode', kind: 'text' },
+  { id: 'state', labelKey: 'q.state', kind: 'choice', options: STATE_OPTIONS },
+  { id: 'pinCode', labelKey: 'q.pinCode', kind: 'text' },
   { id: 'employerName', labelKey: 'q.employerName', kind: 'text' },
   { id: 'grossSalary', labelKey: 'q.grossSalary', kind: 'money' },
   { id: 'exemptions', labelKey: 'q.exemptions', kind: 'money' },

@@ -520,6 +520,16 @@ export type CopyKey =
   | "price.why.itr3"
   | "price.why.itr4"
   | "q.advanceTax"
+  | "q.bankAccountNumber"
+  | "q.bankAccountType"
+  | "q.bankAccountType.ca"
+  | "q.bankAccountType.cc"
+  | "q.bankAccountType.nro"
+  | "q.bankAccountType.od"
+  | "q.bankAccountType.oth"
+  | "q.bankAccountType.sb"
+  | "q.bankIfsc"
+  | "q.bankName"
   | "q.basicPlusDa"
   | "q.build"
   | "q.capacity"
@@ -543,15 +553,18 @@ export type CopyKey =
   | "q.invalidNumber"
   | "q.lastName"
   | "q.localityOrArea"
+  | "q.middleName"
+  | "q.mobile"
   | "q.nps"
   | "q.otherIncome"
   | "q.otherTds"
   | "q.pan"
+  | "q.pinCode"
   | "q.place"
   | "q.residenceNo"
   | "q.retirementExemptions"
   | "q.selfAssessmentTax"
-  | "q.stateCode"
+  | "q.state"
   | "q.tenIea"
   | "q.tenIea.na"
   | "q.tenIea.no"
@@ -1167,6 +1180,16 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "price.why.itr3",
   "price.why.itr4",
   "q.advanceTax",
+  "q.bankAccountNumber",
+  "q.bankAccountType",
+  "q.bankAccountType.ca",
+  "q.bankAccountType.cc",
+  "q.bankAccountType.nro",
+  "q.bankAccountType.od",
+  "q.bankAccountType.oth",
+  "q.bankAccountType.sb",
+  "q.bankIfsc",
+  "q.bankName",
   "q.basicPlusDa",
   "q.build",
   "q.capacity",
@@ -1190,15 +1213,18 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.invalidNumber",
   "q.lastName",
   "q.localityOrArea",
+  "q.middleName",
+  "q.mobile",
   "q.nps",
   "q.otherIncome",
   "q.otherTds",
   "q.pan",
+  "q.pinCode",
   "q.place",
   "q.residenceNo",
   "q.retirementExemptions",
   "q.selfAssessmentTax",
-  "q.stateCode",
+  "q.state",
   "q.tenIea",
   "q.tenIea.na",
   "q.tenIea.no",

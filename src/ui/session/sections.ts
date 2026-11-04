@@ -15,6 +15,7 @@ import type { FormKey } from '../scenes/_contract';
 import { ANSWER_KEYS, type ManualAnswers } from './answers';
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
+import { STATE_OPTIONS } from './states';
 
 export type SectionId =
   | 'details'
@@ -43,7 +44,9 @@ export type SectionFieldKind = 'text' | 'money' | 'number' | 'date' | 'choice';
 
 export interface SectionOption {
   value: string;
-  labelKey: CopyKey;
+  labelKey?: CopyKey;
+  /** A word that is itself the data, like a state name — not screen copy. */
+  label?: string;
 }
 
 export interface SectionField {
@@ -52,6 +55,8 @@ export interface SectionField {
   helpKey?: CopyKey;
   kind: SectionFieldKind;
   options?: SectionOption[];
+  /** A list that already exists in data, expanded at load; only "states" today. */
+  optionsFrom?: 'states';
   appliesTo?: FormKey[];
   required?: boolean;
 }
@@ -111,9 +116,16 @@ function parseField(raw: unknown, section: string, seen: Set<string>): SectionFi
     throw new Error(`${section}.${id} has an unknown kind "${kind}"`);
   }
 
-  const options = field.options;
+  const source = field.optionsFrom;
+  if (source !== undefined && source !== 'states') {
+    throw new Error(`${section}.${id} names an unknown options source "${String(source)}"`);
+  }
+  const options = source === 'states' ? STATE_OPTIONS : field.options;
   if (kind === 'choice' && (!Array.isArray(options) || options.length === 0)) {
     throw new Error(`${section}.${id} is a choice with no options`);
+  }
+  if (kind !== 'choice' && (source !== undefined || field.options !== undefined)) {
+    throw new Error(`${section}.${id} offers options but is not a choice`);
   }
 
   return {
@@ -128,10 +140,14 @@ function parseField(raw: unknown, section: string, seen: Set<string>): SectionFi
       : {
           options: (options as unknown[]).map((entry) => {
             const option = record(entry, `${section}.${id} option`);
-            return {
-              value: word(option.value, `${section}.${id} option value`),
-              labelKey: copyKey(option.labelKey, `${section}.${id} option label`),
-            };
+            const value = word(option.value, `${section}.${id} option value`);
+            const keyed = option.labelKey !== undefined;
+            if (keyed === (option.label !== undefined)) {
+              throw new Error(`${section}.${id} option "${value}" needs exactly one label`);
+            }
+            return keyed
+              ? { value, labelKey: copyKey(option.labelKey, `${section}.${id} option label`) }
+              : { value, label: word(option.label, `${section}.${id} option label`) };
           }),
         }),
     ...(field.appliesTo === undefined

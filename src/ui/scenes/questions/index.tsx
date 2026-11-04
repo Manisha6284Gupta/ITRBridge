@@ -66,7 +66,7 @@ export function Questions({ onCompile }: QuestionsProps) {
               <option value="" />
               {(field.options ?? []).map((option) => (
                 <option key={option.value} value={option.value}>
-                  {copy(option.labelKey)}
+                  {option.label ?? (option.labelKey === undefined ? option.value : copy(option.labelKey))}
                 </option>
               ))}
             </select>
@@ -98,7 +98,7 @@ export function Questions({ onCompile }: QuestionsProps) {
                 <option value="" />
                 {(field.options ?? []).map((option) => (
                   <option key={option.value} value={option.value}>
-                    {copy(option.labelKey)}
+                    {option.label ?? (option.labelKey === undefined ? option.value : copy(option.labelKey))}
                   </option>
                 ))}
               </select>
