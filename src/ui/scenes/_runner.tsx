@@ -94,6 +94,9 @@ const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'downloadGu
  */
 export function nextAfterRestore(screen: SceneId, session: SessionState): SceneId {
   if (NEEDS_RESULT.includes(screen) && session.result === null) return 'questions';
+  // F9: the document loop with nothing left to ask for renders an empty stage with no way out.
+  // Both entry paths — first paint and Continue — go through this function.
+  if (screen === 'documents' && nextDocument(session) === null) return 'questions';
   return screen;
 }
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { copy } from '../../session/copy';
 import type { DocumentRead } from '../../session/documents';
 import { DOCUMENTS } from '../../session/record';
+import type { DocumentKind } from '../../session/record';
 import type { FilingFile } from '../../session/runFiling';
 import { guideFor } from '../docGuides/contract';
 import type { DocumentsProps } from './contract';
@@ -11,7 +12,15 @@ async function readFiles(file: File): Promise<FilingFile> {
 }
 
 export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsProps) {
-  const [receipt, setReceipt] = useState<DocumentRead | null>(null);
+  // The receipt belongs to the file that produced it, not to the screen. When the loop moves on to
+  // the next document, the old receipt must go with it — otherwise the next Continue stores this
+  // document's slot under the next document's type.
+  const [shown, setShown] = useState<{ kind: DocumentKind; receipt: DocumentRead | null }>({
+    kind,
+    receipt: null,
+  });
+  if (shown.kind !== kind) setShown({ kind, receipt: null });
+  const receipt = shown.receipt;
   const [busy, setBusy] = useState(false);
   // The screen is told which document it is showing, and reads its words and its file filter from
   // the data entry. It knows nothing about what a Form 16 or a broker file is.
@@ -21,11 +30,9 @@ export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsPro
 
   async function take(file: File): Promise<void> {
     setBusy(true);
-    setReceipt(await read(kind, await readFiles(file)));
+    setShown({ kind, receipt: await read(kind, await readFiles(file)) });
     setBusy(false);
   }
-
-  const stored = receipt?.ok === true;
 
   return (
     <section className="document" data-document={kind}>
@@ -79,12 +86,6 @@ export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsPro
           {copy('documents.skip')}
         </button>
       </div>
-
-      {stored ? null : (
-        <button type="button" className="document__quiet" onClick={onDone}>
-          {copy('documents.next')}
-        </button>
-      )}
     </section>
   );
 }

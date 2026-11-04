@@ -7,7 +7,6 @@ export type SceneId =
   | 'resume'
   | 'facts'
   | 'dropHero'
-  | 'facts'
   | 'documents'
   | 'docGuides'
   | 'extraction'

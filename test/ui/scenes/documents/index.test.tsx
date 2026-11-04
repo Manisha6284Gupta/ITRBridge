@@ -73,11 +73,46 @@ describe('documents — one at a time', () => {
     expect(onSkip).toHaveBeenCalledWith('later');
   });
 
-  it('names the document the data file chose, and offers its own file filter', () => {
-    const { container } = render(
+  it('does not carry one document’s receipt onto the next document', async () => {
+    // F2: `receipt` is component state and <Documents> has no key, so after reading a Form 16 the
+    // prefill screen showed "Read 14 figures" and its Continue stored the Form 16 slot as a prefill.
+    const read = vi.fn(async () => ({
+      ok: true as const,
+      slot: { name: 'form16.pdf', figures: 14, summary: {} },
+      warnings: [],
+    }));
+    const { rerender, container } = render(
+      <Documents kind="form16" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(['x'], 'form16.pdf', { type: 'application/pdf' })] },
+    });
+    expect(await screen.findByText(/14 figures/i)).toBeTruthy();
+
+    rerender(
+      <Documents kind="prefill" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
+    );
+    expect(container.querySelector('[data-receipt]')).toBeNull();
+  });
+
+  it('shows the document’s own filter after the kind changes', async () => {
+    const { rerender, container } = render(
+      <Documents kind="form16" read={vi.fn()} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
+    );
+    rerender(
       <Documents kind="broker" read={vi.fn()} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
-    expect(container.querySelector('.document__title')?.textContent).toBe('Broker file');
     expect(container.querySelector('input[type="file"]')?.getAttribute('accept')).toBe('.xls,.xlsx');
+  });
+
+  it('offers no "Next document" button, which could only re-open the same document', () => {
+    // F12: onDone computed the next kind from a record where this document was still empty, so it
+    // returned the same kind and set the same scene. Nothing changed on screen.
+    const { container } = render(
+      <Documents kind="form16" read={vi.fn()} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
+    );
+    const labels = [...container.querySelectorAll('button')].map((b) => b.textContent);
+    expect(labels.some((label) => /next document/i.test(label ?? ''))).toBe(false);
   });
 });

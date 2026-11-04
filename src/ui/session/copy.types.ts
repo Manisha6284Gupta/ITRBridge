@@ -13,7 +13,6 @@ export type CopyKey =
   | "chapter.salary"
   | "chapter.taxes"
   | "documents.absent"
-  | "documents.next"
   | "documents.read"
   | "documents.skip"
   | "door.empty"
@@ -616,7 +615,6 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "chapter.salary",
   "chapter.taxes",
   "documents.absent",
-  "documents.next",
   "documents.read",
   "documents.skip",
   "door.empty",

@@ -8,6 +8,7 @@ import { formatRupees } from '../../../src/ui/components/MoneyFig/format';
 import { Runner, nextAfterRestore, openOn } from '../../../src/ui/scenes/_runner';
 import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
+import { markSkipped } from '../../../src/ui/session/record';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 import type { FilingOutcome } from '../../../src/ui/session/runFiling';
 import { clearSession, emptySession, saveSession } from '../../../src/ui/session/store';
@@ -290,6 +291,21 @@ describe('runner — the chrome', () => {
     );
     expect(container.querySelector('.document')).toBeTruthy();
     expect(container.querySelector('[data-receipt]')).toBeNull();
+  });
+
+  it('never leaves a blank stage when every document is answered', async () => {
+    // F9: with nothing left to ask for, the documents branch rendered null -- no text, no button,
+    // only the theme toggle. Both entry paths go through nextAfterRestore.
+    let state = emptySession();
+    for (const kind of ['form16', 'prefill', 'broker'] as const) state = markSkipped(state, kind);
+    await saveSession({ door: 'papers', screen: 'documents', confirmed: state.confirmed });
+
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+    );
+    expect(container.querySelector('.questions')).toBeTruthy();
   });
 
   it('names the form on the review screen, with the engine’s own reasons', async () => {
