@@ -19,11 +19,30 @@ export function formHints(facts: FilingFacts): CopyKey[] {
 }
 
 /**
- * The answers that stop this filing here. A carried-forward loss is one: ITR-1 and ITR-4 cannot
- * record it, and the ITR-2 that can is not built in this app yet. Warning and then compiling anyway
- * would name a form the law does not allow, so the screen stops instead of guessing.
+ * The answers that stop this filing here, each with the sentence §6.1 gives. The seven ticked
+ * refusals come first: they cannot be decided from any document, and a refusal that arrives after
+ * the work is the failure §6.1 exists to prevent. `business` follows, because a business with
+ * regular account books needs a full business return this app does not build.
+ *
+ * An `unsure` answer stops nothing: a guess dressed as a refusal would be worse than the question.
  */
-export function factsStop(facts: FilingFacts): CopyKey | null {
-  if (facts.carriedLoss === true) return 'facts.stop.loss';
+export function factsStop(facts: FilingFacts): { key: CopyKey; stop: string } | null {
+  for (const id of facts.stops) {
+    const sentence = STOP_SENTENCES[id];
+    if (sentence !== undefined) return { key: sentence, stop: id };
+  }
+  if (facts.business === true) return { key: 'facts.stop.business', stop: 'business' };
+  if (facts.carriedLoss === true) return { key: 'facts.stop.loss', stop: 'carriedLoss' };
   return null;
 }
+
+/** The seven refusals, each mapped to the sentence §6.1 gives it. */
+const STOP_SENTENCES: Record<string, CopyKey> = {
+  residence: 'facts.stop.residence',
+  crypto: 'facts.stop.crypto',
+  lottery: 'facts.stop.lottery',
+  farm: 'facts.stop.farm',
+  huf: 'facts.stop.huf',
+  foreign: 'facts.stop.foreign',
+  debtFund: 'facts.stop.debtFund',
+};

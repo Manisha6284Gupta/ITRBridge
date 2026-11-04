@@ -184,8 +184,8 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
           <p className="facts__hint">{copy('facts.needAnswers')}</p>
         )
       ) : (
-        <p className="facts__stop" data-stop={stopped}>
-          {copy(stopped)}
+        <p className="facts__stop" data-stop={stopped.stop}>
+          {copy(stopped.key)}
         </p>
       )}
     </section>

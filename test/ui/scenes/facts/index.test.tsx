@@ -91,9 +91,36 @@ describe('formHints', () => {
   });
 
   it('stops the filing, and says why plainly, on a carried-forward loss', () => {
-    expect(factsStop({ ...empty, carriedLoss: true })).toBe('facts.stop.loss');
+    expect(factsStop({ ...empty, carriedLoss: true })).toEqual({
+      key: 'facts.stop.loss',
+      stop: 'carriedLoss',
+    });
     expect(factsStop({ ...empty, carriedLoss: 'unsure' })).toBeNull();
     expect(factsStop(empty)).toBeNull();
+  });
+
+  it('stops on each of the seven refusals, with its own sentence', () => {
+    const stops: Array<[string, string]> = [
+      ['residence', 'facts.stop.residence'],
+      ['crypto', 'facts.stop.crypto'],
+      ['lottery', 'facts.stop.lottery'],
+      ['farm', 'facts.stop.farm'],
+      ['huf', 'facts.stop.huf'],
+      ['foreign', 'facts.stop.foreign'],
+      ['debtFund', 'facts.stop.debtFund'],
+    ];
+    for (const [id, key] of stops) {
+      expect(factsStop({ ...empty, stops: [id] })).toEqual({ key, stop: id });
+    }
+  });
+
+  it('stops on business income, which has nowhere to be entered yet', () => {
+    expect(factsStop({ ...empty, business: true })).toEqual({
+      key: 'facts.stop.business',
+      stop: 'business',
+    });
+    // "Not sure" refuses nothing: it is a reason to explain, not an answer.
+    expect(factsStop({ ...empty, business: 'unsure' })).toBeNull();
   });
 
   it('does not guess a form when the person is not sure', () => {

@@ -40,7 +40,15 @@ export type CopyKey =
   | "facts.no"
   | "facts.residence"
   | "facts.shares"
+  | "facts.stop.business"
+  | "facts.stop.crypto"
+  | "facts.stop.debtFund"
+  | "facts.stop.farm"
+  | "facts.stop.foreign"
+  | "facts.stop.huf"
   | "facts.stop.loss"
+  | "facts.stop.lottery"
+  | "facts.stop.residence"
   | "facts.stops"
   | "facts.title"
   | "facts.unsure"
@@ -645,7 +653,15 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.no",
   "facts.residence",
   "facts.shares",
+  "facts.stop.business",
+  "facts.stop.crypto",
+  "facts.stop.debtFund",
+  "facts.stop.farm",
+  "facts.stop.foreign",
+  "facts.stop.huf",
   "facts.stop.loss",
+  "facts.stop.lottery",
+  "facts.stop.residence",
   "facts.stops",
   "facts.title",
   "facts.unsure",
