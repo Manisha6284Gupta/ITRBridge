@@ -1,5 +1,6 @@
 import type { PipelineInputs } from '../../core/orchestrator';
-import type { Form16Summary } from '../../modules/types';
+import type { BrokerRow, Form16Summary } from '../../modules/types';
+import type { DocumentSlots } from './record';
 import { stateCode } from './states';
 
 /**
@@ -31,6 +32,18 @@ export interface ManualAnswers {
   place?: string;
   tenIea?: 'Y' | 'N' | 'NA';
   employerName?: string;
+  /** Salary as per s.17(1): before benefits and profit in lieu. */
+  salary17_1?: number;
+  /** Benefits and perquisites (s.17(2)). */
+  perquisites17_2?: number;
+  /** Profit in lieu of salary (s.17(3)). */
+  profits17_3?: number;
+  employerAddress?: string;
+  employerCity?: string;
+  /** The employer's state name; the form's code is looked up. */
+  employerState?: string;
+  /** The form's own list; the screen shows the names. */
+  natureOfEmployment?: 'CGOV' | 'SGOV' | 'PSU' | 'PE' | 'PESG' | 'PEPS' | 'PEO' | 'OTH';
   grossSalary?: number;
   /** Section-10 total from the certificate; the retirement part is typed, the rest is allowance. */
   exemptions?: number;
@@ -72,6 +85,13 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   place: true,
   tenIea: true,
   employerName: true,
+  salary17_1: true,
+  perquisites17_2: true,
+  profits17_3: true,
+  employerAddress: true,
+  employerCity: true,
+  employerState: true,
+  natureOfEmployment: true,
   grossSalary: true,
   exemptions: true,
   retirementExemptions: true,
@@ -132,8 +152,17 @@ function positive(value: number | undefined): number | undefined {
  */export function buildManualInputs(
   answers: ManualAnswers,
   today: string = new Date().toISOString().slice(0, 10),
+  documents?: DocumentSlots,
 ): PipelineInputs {
   const inputs: PipelineInputs = { today };
+
+  if (documents?.form16 !== undefined && documents.form16.length > 0) {
+    inputs.form16 = documents.form16.map((slot) => slot.summary as Form16Summary);
+  }
+  if (documents?.broker !== undefined && documents.broker.length > 0) {
+    inputs.brokerRows = documents.broker.flatMap((slot) => slot.rows as BrokerRow[]);
+  }
+  if (documents?.prefill !== undefined) inputs.prefill = documents.prefill.raw as object;
 
   const identity: NonNullable<PipelineInputs['manualIdentity']> = {};
   if (answers.pan !== undefined) identity.pan = answers.pan;
@@ -197,6 +226,25 @@ function positive(value: number | undefined): number | undefined {
       pan: answers.pan,
       fy: FILING_FY,
       grossSalary: answers.grossSalary,
+      ...(answers.salary17_1 === undefined ? {} : { salary17_1: answers.salary17_1 }),
+      ...(answers.perquisites17_2 === undefined
+        ? {}
+        : { perquisites17_2: answers.perquisites17_2 }),
+      ...(answers.profits17_3 === undefined ? {} : { profits17_3: answers.profits17_3 }),
+      ...(answers.employerAddress !== undefined
+      && answers.employerCity !== undefined
+      && answers.employerState !== undefined
+        ? {
+            employerAddress: {
+              addrDetail: answers.employerAddress,
+              cityOrTownOrDistrict: answers.employerCity,
+              stateCode: stateCode(answers.employerState),
+            },
+          }
+        : {}),
+      ...(answers.natureOfEmployment === undefined
+        ? {}
+        : { natureOfEmployment: answers.natureOfEmployment }),
       // The split decides old-regime deductibility, so the retirement part is the user's answer
       // and the remainder is allowance — never all one bucket.
       exemptTotal,
@@ -215,6 +263,17 @@ function positive(value: number | undefined): number | undefined {
   const dividend = positive(answers.dividend);
   if (otherIncome !== undefined) manual.otherIncome = otherIncome;
   if (dividend !== undefined) manual.dividend = dividend;
+
+  // The engine taxes the head from the scalar and writes the schedule from the rows, so the two
+  // must come from the same answers. Rows alone are invisible; a scalar alone refuses (R2).
+  const otherRows: NonNullable<PipelineInputs['otherSources']>['rows'] = [];
+  if (otherIncome !== undefined && otherIncome !== 0) {
+    otherRows.push({ nature: 'OTH', amount: otherIncome, source: 'manual' });
+  }
+  if (dividend !== undefined && dividend !== 0) {
+    otherRows.push({ nature: 'DIV', amount: dividend, source: 'manual' });
+  }
+  if (otherRows.length > 0) inputs.otherSources = { rows: otherRows };
   const nps = positive(answers.nps);
   const basicPlusDa = positive(answers.basicPlusDa);
   if (nps !== undefined) {

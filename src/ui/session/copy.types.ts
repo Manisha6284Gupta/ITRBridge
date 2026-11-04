@@ -543,7 +543,10 @@ export type CopyKey =
   | "q.dividend"
   | "q.dob"
   | "q.email"
+  | "q.employerAddress"
+  | "q.employerCity"
   | "q.employerName"
+  | "q.employerState"
   | "q.exemptions"
   | "q.fatherName"
   | "q.firstName"
@@ -555,14 +558,26 @@ export type CopyKey =
   | "q.localityOrArea"
   | "q.middleName"
   | "q.mobile"
+  | "q.nature.cgov"
+  | "q.nature.oth"
+  | "q.nature.pe"
+  | "q.nature.peo"
+  | "q.nature.peps"
+  | "q.nature.pesg"
+  | "q.nature.psu"
+  | "q.nature.sgov"
+  | "q.natureOfEmployment"
   | "q.nps"
   | "q.otherIncome"
   | "q.otherTds"
   | "q.pan"
+  | "q.perquisites"
   | "q.pinCode"
   | "q.place"
+  | "q.profitInLieu"
   | "q.residenceNo"
   | "q.retirementExemptions"
+  | "q.salaryBeforeBenefits"
   | "q.selfAssessmentTax"
   | "q.state"
   | "q.tenIea"
@@ -1203,7 +1218,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.dividend",
   "q.dob",
   "q.email",
+  "q.employerAddress",
+  "q.employerCity",
   "q.employerName",
+  "q.employerState",
   "q.exemptions",
   "q.fatherName",
   "q.firstName",
@@ -1215,14 +1233,26 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.localityOrArea",
   "q.middleName",
   "q.mobile",
+  "q.nature.cgov",
+  "q.nature.oth",
+  "q.nature.pe",
+  "q.nature.peo",
+  "q.nature.peps",
+  "q.nature.pesg",
+  "q.nature.psu",
+  "q.nature.sgov",
+  "q.natureOfEmployment",
   "q.nps",
   "q.otherIncome",
   "q.otherTds",
   "q.pan",
+  "q.perquisites",
   "q.pinCode",
   "q.place",
+  "q.profitInLieu",
   "q.residenceNo",
   "q.retirementExemptions",
+  "q.salaryBeforeBenefits",
   "q.selfAssessmentTax",
   "q.state",
   "q.tenIea",

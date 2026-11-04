@@ -92,6 +92,24 @@ describe('buildManualInputs', () => {
     expect(inputs.hpCount).toBeUndefined();
     expect(inputs.verification).toBeUndefined();
   });
+
+  it('carries the stored documents into the pipeline inputs', () => {
+    const inputs = buildManualInputs(answers(), undefined, {
+      form16: [{ name: 'form16.pdf', figures: 14, summary: { employerName: 'Acme' } }],
+      broker: [{ name: 'broker.xlsx', rows: [{ symbol: 'INFY' }], charges: [], warnings: [] }],
+      prefill: {
+        name: 'prefill.json',
+        raw: { personalInfo: { pan: 'ABCPE1234F' } },
+        mapped: {},
+        fragments: {},
+        warnings: [],
+      },
+    });
+
+    expect(inputs.form16).toHaveLength(1);
+    expect(inputs.brokerRows).toHaveLength(1);
+    expect(inputs.prefill).toEqual({ personalInfo: { pan: 'ABCPE1234F' } });
+  });
 });
 
 describe('a full manual answer set', () => {

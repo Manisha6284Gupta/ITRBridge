@@ -204,8 +204,46 @@ describe('special-rate income is written to ScheduleSI, and a return above 50 la
   });
 });
 
-describe('the form rule sees every loss the return must record', () => {
-  it('refuses ITR-1 for a carried-forward loss supplied on its own (E5)', async () => {
+/** One let-out flat with rent and no loan interest. */
+const letOutRent = (rentReceived: number): HousePropertyFrag => ({
+  properties: [
+    {
+      type: 'let_out',
+      address: {
+        addrDetail: 'FLAT 3',
+        cityOrTownOrDistrict: 'PUNE',
+        stateCode: '27',
+        countryCode: '91',
+        pinCode: 411001,
+      },
+      owner: 'SE',
+      sharePercent: 100,
+      rentReceived,
+      municipalTaxes: 0,
+      interestPaid: 0,
+    },
+  ],
+});
+
+describe('house-property income comes from one input (R7)', () => {
+  it('reads the head from the property rows alone, with no typed total', async () => {
+    const withHouse = await compileSample({ houseProperty: letOutRent(2_400_000) });
+    const without = await compileSample({});
+
+    // ₹24,000 rent less the 30% standard deduction.
+    expect(withHouse.forms.old.totals.taxableTotal - without.forms.old.totals.taxableTotal).toBe(
+      1_680_000,
+    );
+  });
+
+  it('refuses a typed total that disagrees with the rows, naming house property', async () => {
+    await expect(
+      compileSample({ houseProperty: letOutRent(2_400_000), manual: { houseProperty: 1 } }),
+    ).rejects.toThrow(/house.?property/i);
+  });
+});
+
+describe('the form rule sees every loss the return must record', () => {  it('refuses ITR-1 for a carried-forward loss supplied on its own (E5)', async () => {
     // `lossTotals` read only `bfla`, so a `cfl` row reached neither the form rule nor the file.
     const result = await compileSample({
       loss: {

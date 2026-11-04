@@ -11,6 +11,9 @@
       "required": true,
       "helpKey": "section.salary.grossHelp"
     },
+    { "id": "salary17_1", "labelKey": "q.salaryBeforeBenefits", "kind": "money" },
+    { "id": "perquisites17_2", "labelKey": "q.perquisites", "kind": "money" },
+    { "id": "profits17_3", "labelKey": "q.profitInLieu", "kind": "money" },
     { "id": "exemptions", "labelKey": "q.exemptions", "kind": "money" },
     {
       "id": "retirementExemptions",
@@ -19,6 +22,29 @@
       "helpKey": "section.salary.retirementHelp"
     },
     { "id": "basicPlusDa", "labelKey": "q.basicPlusDa", "kind": "money" },
+    { "id": "employerAddress", "labelKey": "q.employerAddress", "kind": "text" },
+    { "id": "employerCity", "labelKey": "q.employerCity", "kind": "text" },
+    {
+      "id": "employerState",
+      "labelKey": "q.employerState",
+      "kind": "choice",
+      "optionsFrom": "states"
+    },
+    {
+      "id": "natureOfEmployment",
+      "labelKey": "q.natureOfEmployment",
+      "kind": "choice",
+      "options": [
+        { "value": "CGOV", "labelKey": "q.nature.cgov" },
+        { "value": "SGOV", "labelKey": "q.nature.sgov" },
+        { "value": "PSU", "labelKey": "q.nature.psu" },
+        { "value": "PE", "labelKey": "q.nature.pe" },
+        { "value": "PESG", "labelKey": "q.nature.pesg" },
+        { "value": "PEPS", "labelKey": "q.nature.peps" },
+        { "value": "PEO", "labelKey": "q.nature.peo" },
+        { "value": "OTH", "labelKey": "q.nature.oth" }
+      ]
+    },
     {
       "id": "tenIea",
       "labelKey": "q.tenIea",

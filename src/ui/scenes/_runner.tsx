@@ -198,7 +198,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   async function compileAnswers() {
     const answers = getSession().answers as ManualAnswers;
-    await apply(await run([], buildManualInputs(answers)));
+    await apply(await run([], buildManualInputs(answers, undefined, session.documents)));
   }
 
   const answersKey = JSON.stringify(session.answers);

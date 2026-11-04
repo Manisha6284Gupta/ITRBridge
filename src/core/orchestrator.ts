@@ -671,11 +671,24 @@ export async function compilePipeline(
     if (inputs.manual?.presumptive) resolved.presumptive = inputs.manual.presumptive;
 
     const resolvedLoss = inputs.loss ?? prefillLoss;
-    // s.71(3A) clamps the old-regime house-property net at -2L, so the loss above the cap survives
-    // only in the pre-clamp figure. Derive it from the property rows: without this the ScheduleCFL
-    // carry-forward and the form rule both see a loss ₹2L smaller than it is (E6).
-    if (inputs.houseProperty !== undefined && resolved.hpPreClampNet === undefined) {
-      resolved.hpPreClampNet = normalizeHouseProperty(inputs.houseProperty).preClampOld;
+    // One input, one figure (R7): the property rows own the house-property net for both regimes,
+    // and the pre-clamp figure for the carry-forward (E6). A typed scalar that disagrees is refused
+    // by name -- the old tie error pointed at TotalIncome and never at house property.
+    if (inputs.houseProperty !== undefined) {
+      const computed = normalizeHouseProperty(inputs.houseProperty);
+      for (const [key, value] of [
+        ['houseProperty', computed.old],
+        ['housePropertyNew', computed.new],
+      ] as const) {
+        const typed = useMap.get(key);
+        if (typeof typed === 'number' && typed !== value) {
+          throw new PipelineError('manual_review_needed', [
+            `House-property figures disagree: the property rows give ${value} paise for ${key} but the typed total says ${typed} - one of the two is wrong.`,
+          ]);
+        }
+        resolved[key] = value;
+      }
+      if (resolved.hpPreClampNet === undefined) resolved.hpPreClampNet = computed.preClampOld;
     }
     const income = assembleIncome(resolved as Partial<NormalizedIncome>);
     const resolvedIdentity = identityFromUse(use, inputs.manualIdentity ?? prefill.fragments.identity);
