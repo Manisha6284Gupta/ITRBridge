@@ -1,6 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.use({ reducedMotion: 'reduce' });
+
+/** The facts screen sits between the door and the first section. */
+async function pastFacts(page: Page): Promise<void> {
+  const facts = page.locator('.facts');
+  await expect(facts).toBeVisible();
+  await page.getByLabel(/business, freelance or professional/i).selectOption('no');
+  await page.getByLabel(/how many houses or flats/i).selectOption('0');
+  await page.getByLabel(/sell any shares or mutual funds/i).selectOption('no');
+  await page.getByLabel(/loss carried forward/i).selectOption('no');
+  await facts.getByRole('button', { name: /continue/i }).click();
+  await expect(page.locator('.section')).toBeVisible();
+}
 
 test('the app shell and drop screen are styled', async ({ page }) => {
   await page.goto('/app');
@@ -16,30 +28,32 @@ test('the app shell and drop screen are styled', async ({ page }) => {
   });
 });
 
-test('the questions form is a form grid', async ({ page }) => {
+test('the answers form is a form grid', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i don't have them/i }).click();
-  await expect(page.locator('.questions')).toBeVisible();
+  await pastFacts(page);
+  await expect(page.locator('.section')).toBeVisible();
 
-  await expect(page.locator('.questions')).toHaveCSS('display', 'grid');
+  await expect(page.locator('.section')).toHaveCSS('display', 'grid');
   await expect(page).toHaveScreenshot('app-questions.png', {
     animations: 'disabled',
     maxDiffPixelRatio: 0.02,
   });
 });
 
-test('dark mode and a phone keep the questions usable', async ({ page }) => {
+test('dark mode and a phone keep the answers usable', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/app');
   await page.getByRole('button', { name: /i don't have them/i }).click();
-  await expect(page.locator('.questions')).toBeVisible();
+  await pastFacts(page);
+  await expect(page.locator('.section')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 16, 12)');
   const columns = await page
-    .locator('.questions')
+    .locator('.section')
     .evaluate((el) => getComputedStyle(el).gridTemplateColumns);
   expect(columns.trim().split(/\s+/)).toHaveLength(1);
   await expect(page).toHaveScreenshot('app-questions-mobile-dark.png', {

@@ -125,7 +125,8 @@ budget was withdrawn by the founder on 2026-10-30, along with the check that enf
   only (via `src/ui/session/`); no auth, no server, no portal credentials, no compiled JSON on a server.
 - **UI visual layer (2026-10-29) — landed, static only.** `src/ui/theme/app.css` styles every class the scenes
   and components render (gated by `test/ui/theme/app-css.test.ts`); the dynamic island, theme toggle and
-  why-receipts are mounted; Playwright baselines cover the drop, questions and a 390 px dark view.
+  why-receipts are mounted; Playwright baselines cover the drop, the answers screen and a 390 px dark view —
+  the three `app-*` pictures still show the old one-page form until the founder looks at the section screens (D55).
 - **Phase B motion (2026-10-29) — landed.** `Docs/superpowers/plans/2026-10-29-itrbridge-motion-and-trailer.md`
   executed Tasks 0–6 against spec amendments 14–20: `/` pins six scenes with `position: sticky` driven by
   `useScroll`, each scene owns one `aria-hidden` beat, the theme toggle is on `/`, and `/app` gains an island

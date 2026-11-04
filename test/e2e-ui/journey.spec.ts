@@ -12,34 +12,59 @@ const BLOCK_COUNT = (
  */
 
 const MANUAL = {
-  'q-pan': 'ABCPE1234F',
-  'q-firstName': 'Ravi',
-  'q-lastName': 'Sharma',
-  'q-dob': '1990-01-15',
-  'q-email': 'ravi.sharma@example.com',
-  'q-residenceNo': '12A',
-  'q-localityOrArea': 'Kothrud',
-  'q-cityOrTownOrDistrict': 'Pune',
-  'q-stateCode': '27',
-  'q-employerName': 'Acme Systems Pvt Ltd',
-  'q-grossSalary': '1200000',
-  'q-fatherName': 'Suresh Sharma',
-  'q-place': 'Pune',
+  'section-pan': 'ABCPE1234F',
+  'section-firstName': 'Ravi',
+  'section-lastName': 'Sharma',
+  'section-dob': '1990-01-15',
+  'section-email': 'ravi.sharma@example.com',
+  'section-mobile': '9876543210',
+  'section-residenceNo': '12A',
+  'section-localityOrArea': 'Kothrud',
+  'section-cityOrTownOrDistrict': 'Pune',
+  'section-pinCode': '411038',
+  'section-fatherName': 'Suresh Sharma',
+  'section-place': 'Pune',
 };
 
-async function fillQuestions(page: Page): Promise<void> {
-  for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
-  await page.locator('#q-capacity').selectOption('S');
+/** The facts screen sits after the door and before the first section. */
+async function answerFacts(page: Page): Promise<void> {
+  const facts = page.locator('.facts');
+  await expect(facts).toBeVisible();
+  await page.getByLabel(/business, freelance or professional/i).selectOption('no');
+  await page.getByLabel(/how many houses or flats/i).selectOption('0');
+  await page.getByLabel(/sell any shares or mutual funds/i).selectOption('no');
+  await page.getByLabel(/loss carried forward/i).selectOption('no');
+  await facts.getByRole('button', { name: /continue/i }).click();
+}
+
+async function continueSection(page: Page, title: RegExp): Promise<void> {
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await page.locator('.section__next').click();
 }
 
 test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i don't have them/i }).click();
-  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'questions');
+  await answerFacts(page);
 
-  await fillQuestions(page);
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'section');
+  await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
 
-  // The runner compiles once the required facts are in, then shows the ledger.
+  for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
+  await page.locator('#section-state').selectOption('Maharashtra');
+  await page.locator('#section-capacity').selectOption('S');
+  await continueSection(page, /your details/i);
+
+  await expect(page.getByRole('heading', { name: /your salary/i })).toBeVisible();
+  await page.locator('#section-employerName').fill('Acme Systems Pvt Ltd');
+  await page.locator('#section-grossSalary').fill('1200000');
+  await continueSection(page, /your salary/i);
+
+  await continueSection(page, /your other income/i);
+  await continueSection(page, /your savings/i);
+  await continueSection(page, /tax already paid/i);
+
+  // The last section compiles, then the ledger reads its figures back from the written form.
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'review', {
     timeout: 20_000,
   });
