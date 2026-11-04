@@ -73,6 +73,30 @@ const letOutLoss = (interestPaid: number): HousePropertyFrag => ({
   ],
 });
 
+describe('a special-rate figure the manual path cannot write is refused, never dropped', () => {
+  it('refuses a manual crypto figure, naming it', async () => {
+    // `flattenIncome(..., false)` throws manual `specialPlus` away, so the engine never sees the
+    // amount and both checks pass on a return that does not mention it (E4).
+    await expect(
+      compileSample({
+        manual: { specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0, vda: 5_000_000 } },
+      }),
+    ).rejects.toThrow(/crypto|virtual asset/i);
+  });
+
+  it('refuses manual lottery or game-show winnings, naming them', async () => {
+    await expect(
+      compileSample({
+        manual: { specialPlus: { stcg111a: 0, ltcg112a: 0, ltcg112: 0, winnings: 5_000_000 } },
+      }),
+    ).rejects.toThrow(/lottery|game-show/i);
+  });
+
+  it('does not refuse a return with no such figure', async () => {
+    await expect(compileSample({})).resolves.toBeTruthy();
+  });
+});
+
 describe('the form rule sees every loss the return must record', () => {
   it('refuses ITR-1 for a carried-forward loss supplied on its own (E5)', async () => {
     // `lossTotals` read only `bfla`, so a `cfl` row reached neither the form rule nor the file.

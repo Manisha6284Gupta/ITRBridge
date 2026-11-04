@@ -543,6 +543,21 @@ export async function compilePipeline(
     flattenIdentity(inputs.manualIdentity, 'manual', values);
     flattenIncome(prefill.mapped, 'prefill', values, true);
     flattenIncome(bridge?.income, certificateSource, values, false);
+    // `flattenIncome` below deliberately skips manual `specialPlus`, because manual capital gains
+    // are a cross-check against the broker rows. Crypto and winnings have no row source at all, so
+    // without this refusal the amount vanishes while L1 and L2 pass on a return that omits income
+    // the person has (E4). Refuse; building it silently is the one thing that may never happen.
+    const manualSpecial = inputs.manual?.specialPlus;
+    if ((manualSpecial?.vda ?? 0) !== 0) {
+      throw new PipelineError('manual_review_needed', [
+        'A crypto or virtual-asset figure was entered by hand. This version cannot write the schedule that records it, so the return is not built rather than built without it.',
+      ]);
+    }
+    if ((manualSpecial?.winnings ?? 0) !== 0) {
+      throw new PipelineError('manual_review_needed', [
+        'A lottery or game-show winnings figure was entered by hand. This version cannot write the schedule that records it, so the return is not built rather than built without it.',
+      ]);
+    }
     // When loss rows are supplied they own the totals; a scalar alongside them
     // is a duplicate source, not a second opinion.
     const manualForSources = inputs.loss
