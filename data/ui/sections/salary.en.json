@@ -2,6 +2,7 @@
   "id": "salary",
   "titleKey": "section.salary.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "canBeEmpty": true,
   "fields": [
     { "id": "employerName", "labelKey": "q.employerName", "kind": "text", "required": true },
     {
@@ -22,18 +23,20 @@
       "helpKey": "section.salary.retirementHelp"
     },
     { "id": "basicPlusDa", "labelKey": "q.basicPlusDa", "kind": "money" },
-    { "id": "employerAddress", "labelKey": "q.employerAddress", "kind": "text" },
-    { "id": "employerCity", "labelKey": "q.employerCity", "kind": "text" },
+    { "id": "employerAddress", "labelKey": "q.employerAddress", "kind": "text", "required": true },
+    { "id": "employerCity", "labelKey": "q.employerCity", "kind": "text", "required": true },
     {
       "id": "employerState",
       "labelKey": "q.employerState",
       "kind": "choice",
-      "optionsFrom": "states"
+      "optionsFrom": "states",
+      "required": true
     },
     {
       "id": "natureOfEmployment",
       "labelKey": "q.natureOfEmployment",
       "kind": "choice",
+      "required": true,
       "options": [
         { "value": "CGOV", "labelKey": "q.nature.cgov" },
         { "value": "SGOV", "labelKey": "q.nature.sgov" },
@@ -43,16 +46,6 @@
         { "value": "PEPS", "labelKey": "q.nature.peps" },
         { "value": "PEO", "labelKey": "q.nature.peo" },
         { "value": "OTH", "labelKey": "q.nature.oth" }
-      ]
-    },
-    {
-      "id": "tenIea",
-      "labelKey": "q.tenIea",
-      "kind": "choice",
-      "options": [
-        { "value": "Y", "labelKey": "q.tenIea.yes" },
-        { "value": "N", "labelKey": "q.tenIea.no" },
-        { "value": "NA", "labelKey": "q.tenIea.na" }
       ]
     }
   ]

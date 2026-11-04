@@ -672,6 +672,7 @@
   "scene.start": "Where you start",
   "section.badAmount": "Enter an amount in rupees, like 45000.",
   "section.badNumber": "Enter a whole number.",
+  "section.requiredMissing": "Please fill in these before you continue: {fields}",
   "section.business.title": "Business",
   "section.details.title": "Your details",
   "section.house.title": "Your house",

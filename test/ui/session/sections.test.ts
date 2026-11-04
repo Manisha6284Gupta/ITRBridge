@@ -32,6 +32,7 @@ describe('the nine sections', () => {
         id: 'salary',
         titleKey: 'section.salary.title',
         appliesTo: ['ITR-1'],
+        canBeEmpty: true,
         fields: [{ id: 'nope', labelKey: 'q.pan', kind: 'money' }],
       }),
     ).toThrow(/unknown field/i);
@@ -43,6 +44,7 @@ describe('the nine sections', () => {
         id: 'salary',
         titleKey: 'section.notAKey',
         appliesTo: ['ITR-1'],
+        canBeEmpty: true,
         fields: [],
       }),
     ).toThrow(/copy key/i);
@@ -54,6 +56,7 @@ describe('the nine sections', () => {
         id: 'salary',
         titleKey: 'section.salary.title',
         appliesTo: ['ITR-1'],
+        canBeEmpty: true,
         fields: [
           { id: 'pan', labelKey: 'q.pan', kind: 'text' },
           { id: 'pan', labelKey: 'q.pan', kind: 'text' },
@@ -69,8 +72,24 @@ describe('the nine sections', () => {
         id: 'salary',
         titleKey: 'section.salary.title',
         appliesTo: ['ITR-1'],
+        canBeEmpty: true,
         fields: [{ id: 'capacity', labelKey: 'q.capacity', kind: 'choice' }],
       }),
     ).toThrow(/options/i);
+  });
+
+  it('refuses a section that does not say whether it can be empty', () => {
+    expect(() =>
+      parseSection({
+        id: 'salary',
+        titleKey: 'section.salary.title',
+        appliesTo: ['ITR-1'],
+        fields: [],
+      }),
+    ).toThrow(/can be empty/i);
+  });
+
+  it('lets every section but the details be confirmed empty', () => {
+    expect(SECTION_IDS.filter((id) => !loadSection(id).canBeEmpty)).toEqual(['details']);
   });
 });

@@ -58,6 +58,10 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /your salary/i })).toBeVisible();
   await page.locator('#section-employerName').fill('Acme Systems Pvt Ltd');
   await page.locator('#section-grossSalary').fill('1200000');
+  await page.locator('#section-employerAddress').fill('Acme House');
+  await page.locator('#section-employerCity').fill('Pune');
+  await page.locator('#section-employerState').selectOption('Maharashtra');
+  await page.locator('#section-natureOfEmployment').selectOption('OTH');
   await continueSection(page, /your salary/i);
 
   await continueSection(page, /your other income/i);
@@ -96,7 +100,7 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
     'pass',
   );
   await expect(page.locator('[data-layer="L3"] [data-verdict]')).toHaveCount(0);
-  await expect(page.locator('.guide__pending')).toBeVisible();
+  await expect(page.locator('[data-layer="L3"] .guide__pending')).toBeVisible();
 
   const download = page.waitForEvent('download');
   await page.locator('a.guide__download').click();

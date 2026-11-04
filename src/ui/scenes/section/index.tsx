@@ -1,11 +1,41 @@
 import { useState, type ReactNode } from 'react';
 import { parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import { copy } from '../../session/copy';
-import type { SectionField } from '../../session/sections';
+import type { SectionField, SectionSpec } from '../../session/sections';
 import type { SectionProps, SectionValue } from './contract';
 
 function asText(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+}
+
+/** Absent, blank or an empty row list: three ways of saying "not answered". */
+function blank(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    (typeof value === 'string' && value.trim() === '') ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+/** The labels of the required answers this screen is still waiting for, in the data's order. */
+function missingRequired(spec: SectionSpec, values: SectionProps['values']): string[] {
+  const missing: string[] = [];
+  for (const field of spec.fields) {
+    if (field.kind === 'rows') {
+      const rows = Array.isArray(values[field.id])
+        ? (values[field.id] as Array<Record<string, unknown>>)
+        : [];
+      for (const row of rows) {
+        for (const nested of field.fields ?? []) {
+          if (nested.required === true && blank(row[nested.id])) missing.push(copy(nested.labelKey));
+        }
+      }
+      continue;
+    }
+    if (field.required === true && blank(values[field.id])) missing.push(copy(field.labelKey));
+  }
+  return [...new Set(missing)];
 }
 
 /** One screen for every section: the fields come from data, the behaviour does not. */
@@ -134,6 +164,24 @@ export function Section({ spec, values, onChange, onNext, onBack }: SectionProps
     );
   }
 
+  function next(): void {
+    // An untouched section that may be empty means "nothing to add". Once anything is answered,
+    // every required answer must be there before the screen lets go (D57).
+    const started = spec.fields.some((field) => !blank(values[field.id]));
+    if (spec.canBeEmpty && !started) {
+      setError(null);
+      onNext();
+      return;
+    }
+    const missing = missingRequired(spec, values);
+    if (missing.length > 0) {
+      setError(copy('section.requiredMissing', { fields: missing.join(', ') }));
+      return;
+    }
+    setError(null);
+    onNext();
+  }
+
   return (
     <section className="section">
       <h1 className="section__title">{copy(spec.titleKey)}</h1>
@@ -155,7 +203,7 @@ export function Section({ spec, values, onChange, onNext, onBack }: SectionProps
                 {copy('action.back')}
               </button>
             )}
-            <button type="button" className="section__next" onClick={onNext}>
+            <button type="button" className="section__next" onClick={next}>
               {copy('action.continue')}
             </button>
           </div>

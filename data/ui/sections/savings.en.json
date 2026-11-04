@@ -2,6 +2,7 @@
   "id": "savings",
   "titleKey": "section.savings.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "canBeEmpty": true,
   "fields": [
     {
       "id": "savings80C",

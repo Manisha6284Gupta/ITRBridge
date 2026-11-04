@@ -2,6 +2,7 @@
   "id": "business",
   "titleKey": "section.business.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "canBeEmpty": true,
   "fields": [
     {
       "id": "businessKind",
@@ -29,6 +30,17 @@
       "kind": "money",
       "required": true,
       "helpKey": "section.business.profitHelp"
+    },
+    {
+      "id": "tenIea",
+      "labelKey": "q.tenIea",
+      "kind": "choice",
+      "required": true,
+      "options": [
+        { "value": "Y", "labelKey": "q.tenIea.yes" },
+        { "value": "N", "labelKey": "q.tenIea.no" },
+        { "value": "NA", "labelKey": "q.tenIea.na" }
+      ]
     }
   ]
 }

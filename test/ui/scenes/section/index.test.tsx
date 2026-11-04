@@ -96,3 +96,100 @@ describe('the one section screen', () => {
     expect(screen.getByText(copy('section.badAmount'))).toBeTruthy();
   });
 });
+
+describe('required answers cannot be skipped', () => {
+  const clickContinue = (): void => {
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+  };
+
+  it('blocks Continue and names every empty required field once the section is started', () => {
+    const onNext = vi.fn();
+    render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ grossSalary: 4_500_000 }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+
+    clickContinue();
+
+    expect(onNext).not.toHaveBeenCalled();
+    const message = screen.getByText(/please fill in/i).textContent ?? '';
+    for (const key of [
+      'q.employerName',
+      'q.employerAddress',
+      'q.employerCity',
+      'q.employerState',
+      'q.natureOfEmployment',
+    ] as const) {
+      expect(message).toContain(copy(key));
+    }
+  });
+
+  it('lets an untouched section mean "nothing to add"', () => {
+    const onNext = vi.fn();
+    render(<Section spec={loadSection('salary')} values={{}} onChange={vi.fn()} onNext={onNext} />);
+
+    clickContinue();
+
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('never lets the one section that is always needed pass empty', () => {
+    const onNext = vi.fn();
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={onNext} />);
+
+    clickContinue();
+
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.pan'));
+  });
+
+  it('checks the required fields inside a row the person added', () => {
+    const onNext = vi.fn();
+    render(
+      <Section
+        spec={loadSection('house')}
+        values={{ house: [{}] }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+
+    clickContinue();
+
+    expect(onNext).not.toHaveBeenCalled();
+    const message = screen.getByText(/please fill in/i).textContent ?? '';
+    expect(message).toContain(copy('q.addrDetail'));
+    expect(message).toContain(copy('section.house.type'));
+  });
+
+  it('asks the Form 10-IEA question where a business return is being filled', () => {
+    const onNext = vi.fn();
+    const answers = {
+      businessKind: '44AD' as const,
+      businessTurnover: 100_000,
+      businessProfit: 8_000,
+    };
+    const { rerender } = render(
+      <Section spec={loadSection('business')} values={answers} onChange={vi.fn()} onNext={onNext} />,
+    );
+
+    clickContinue();
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.tenIea'));
+
+    rerender(
+      <Section
+        spec={loadSection('business')}
+        values={{ ...answers, tenIea: 'N' }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    clickContinue();
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+});

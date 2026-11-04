@@ -93,6 +93,10 @@ const COMPLETE = {
   place: 'Pune',
   employerName: 'Acme Systems Pvt Ltd',
   grossSalary: 120000000,
+  employerAddress: 'Acme House',
+  employerCity: 'Pune',
+  employerState: 'Maharashtra',
+  natureOfEmployment: 'OTH',
 };
 
 describe('runner — the spine', () => {
@@ -533,6 +537,9 @@ describe('runner — the sections are the manual journey', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
     await clickContinue();

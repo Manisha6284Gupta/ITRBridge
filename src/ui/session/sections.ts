@@ -69,6 +69,8 @@ export interface SectionSpec {
   id: SectionId;
   titleKey: CopyKey;
   appliesTo: FormKey[];
+  /** False for the one section every return needs: its required fields are enforced even when empty. */
+  canBeEmpty: boolean;
   fields: SectionField[];
 }
 
@@ -229,12 +231,16 @@ export function parseSection(raw: unknown): SectionSpec {
   const id = word(section.id, 'section id');
   if (!SECTION_IDS.includes(id as SectionId)) throw new Error(`unknown section "${id}"`);
   if (!Array.isArray(section.fields)) throw new Error(`section "${id}" has no field list`);
+  if (typeof section.canBeEmpty !== 'boolean') {
+    throw new Error(`section "${id}" must say whether it can be empty`);
+  }
 
   const seen = new Set<string>();
   return {
     id: id as SectionId,
     titleKey: copyKey(section.titleKey, `${id} title`),
     appliesTo: formList(section.appliesTo, `${id} appliesTo`),
+    canBeEmpty: section.canBeEmpty,
     fields: section.fields.map((field) => parseField(field, id, seen)),
   };
 }

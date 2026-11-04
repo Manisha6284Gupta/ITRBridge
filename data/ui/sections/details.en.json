@@ -2,6 +2,7 @@
   "id": "details",
   "titleKey": "section.details.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "canBeEmpty": false,
   "fields": [
     { "id": "pan", "labelKey": "q.pan", "kind": "text", "required": true },
     { "id": "firstName", "labelKey": "q.firstName", "kind": "text", "required": true },

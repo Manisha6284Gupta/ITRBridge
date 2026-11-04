@@ -784,6 +784,7 @@ export type CopyKey =
   | "section.other.title"
   | "section.paid.title"
   | "section.removeRow"
+  | "section.requiredMissing"
   | "section.salary.grossHelp"
   | "section.salary.retirementHelp"
   | "section.salary.title"
@@ -1613,6 +1614,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.other.title",
   "section.paid.title",
   "section.removeRow",
+  "section.requiredMissing",
   "section.salary.grossHelp",
   "section.salary.retirementHelp",
   "section.salary.title",

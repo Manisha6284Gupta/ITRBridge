@@ -2,6 +2,7 @@
   "id": "paid",
   "titleKey": "section.paid.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "canBeEmpty": true,
   "fields": [
     { "id": "otherTds", "labelKey": "q.otherTds", "kind": "money" },
     { "id": "tcs", "labelKey": "q.tcs", "kind": "money" },
