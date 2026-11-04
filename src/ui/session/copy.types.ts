@@ -605,6 +605,7 @@ export type CopyKey =
   | "q.city"
   | "q.cityOrTownOrDistrict"
   | "q.declaration.title"
+  | "q.declarationDate"
   | "q.dependentPan"
   | "q.disabilityType"
   | "q.disabilityType.autism"
@@ -768,6 +769,7 @@ export type CopyKey =
   | "section.business.profitHelp"
   | "section.business.title"
   | "section.business.turnoverHelp"
+  | "section.details.declarationDateHelp"
   | "section.details.title"
   | "section.house.another"
   | "section.house.letOut"
@@ -1435,6 +1437,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.city",
   "q.cityOrTownOrDistrict",
   "q.declaration.title",
+  "q.declarationDate",
   "q.dependentPan",
   "q.disabilityType",
   "q.disabilityType.autism",
@@ -1598,6 +1601,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.business.profitHelp",
   "section.business.title",
   "section.business.turnoverHelp",
+  "section.details.declarationDateHelp",
   "section.details.title",
   "section.house.another",
   "section.house.letOut",

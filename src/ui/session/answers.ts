@@ -85,6 +85,8 @@ export interface ManualAnswers {
   fatherName?: string;
   capacity?: 'S' | 'R' | 'K' | 'A' | 'P';
   place?: string;
+  /** ITR-3 is the only form whose declaration carries a date; other forms ignore this answer. */
+  declarationDate?: string;
   tenIea?: 'Y' | 'N' | 'NA';
   employerName?: string;
   /** Salary as per s.17(1): before benefits and profit in lieu. */
@@ -188,6 +190,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   fatherName: true,
   capacity: true,
   place: true,
+  declarationDate: true,
   tenIea: true,
   employerName: true,
   salary17_1: true,
@@ -352,6 +355,7 @@ function positive(value: number | undefined): number | undefined {
       fatherName: answers.fatherName,
       capacity: answers.capacity,
       place: answers.place,
+      ...(answers.declarationDate === undefined ? {} : { date: answers.declarationDate }),
     };
   }
 

@@ -67,6 +67,49 @@ describe('the business section', () => {
     expect(itr3.PARTA_PL.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(160_000);
   });
 
+  it('writes the declaration date the person typed into the ITR-3 file', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(
+        {
+          ...COMPLETE_ANSWERS,
+          ...BUSINESS,
+          shareSales: [SHARE_SALE],
+          declarationDate: '2026-08-15',
+        },
+        TODAY,
+      ),
+      ALL_PLUGINS,
+    );
+
+    expect(result.forms.new.form).toBe('ITR-3');
+    const itr3 = (result.forms.new.json as { ITR: { ITR3: Record<string, any> } }).ITR.ITR3;
+    expect(itr3.Verification).toMatchObject({ Date: '2026-08-15', Place: 'Pune' });
+  });
+
+  it('falls back to the filing day when no declaration date was typed', async () => {
+    const result = await compilePipeline(
+      buildManualInputs({ ...COMPLETE_ANSWERS, ...BUSINESS, shareSales: [SHARE_SALE] }, TODAY),
+      ALL_PLUGINS,
+    );
+
+    const itr3 = (result.forms.new.json as { ITR: { ITR3: Record<string, any> } }).ITR.ITR3;
+    expect(itr3.Verification.Date).toBe(TODAY);
+  });
+
+  it('does not invent a date field on an ITR-4, which has none', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(
+        { ...COMPLETE_ANSWERS, ...BUSINESS, declarationDate: '2026-08-15' },
+        TODAY,
+      ),
+      ALL_PLUGINS,
+    );
+
+    expect(result.forms.new.form).toBe('ITR-4');
+    const itr4 = (result.forms.new.json as { ITR: { ITR4: Record<string, any> } }).ITR.ITR4;
+    expect(itr4.Verification).not.toHaveProperty('Date');
+  });
+
   it('refuses a profit below the floor in plain words', () => {
     expect(() =>
       buildManualInputs(

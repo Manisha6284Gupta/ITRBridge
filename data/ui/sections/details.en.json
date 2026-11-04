@@ -52,6 +52,13 @@
         { "value": "P", "labelKey": "q.capacity.partner" }
       ]
     },
-    { "id": "place", "labelKey": "q.place", "kind": "text", "required": true }
+    { "id": "place", "labelKey": "q.place", "kind": "text", "required": true },
+    {
+      "id": "declarationDate",
+      "labelKey": "q.declarationDate",
+      "kind": "date",
+      "appliesTo": ["ITR-3"],
+      "helpKey": "section.details.declarationDateHelp"
+    }
   ]
 }

@@ -92,4 +92,24 @@ describe('the details section', () => {
     expect(root.PersonalInfo.Address.MobileNo).toBe(9876543210);
     expect(root.PersonalInfo.Address.PinCode).toBe(411038);
   });
+
+  it('asks for the declaration date only an ITR-3 carries', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const input = container.querySelector(
+      '[data-field="declarationDate"] input',
+    ) as HTMLInputElement | null;
+
+    expect(input?.type).toBe('date');
+    expect(loadSection('details').fields.find((field) => field.id === 'declarationDate')?.appliesTo).toEqual([
+      'ITR-3',
+    ]);
+  });
+
+  it('passes the typed declaration date to the declaration block', () => {
+    expect(
+      buildManualInputs({ ...COMPLETE, declarationDate: '2026-08-15' }).verification,
+    ).toMatchObject({ date: '2026-08-15' });
+  });
 });
