@@ -854,7 +854,7 @@ Nothing found in this document is unassigned. This table exists so a reader can 
 | S8 Review shows one chapter | 7 |
 | S9 Step strip overflows | 7 |
 | S10 Form never shown | 1 |
-| S11 Jargon | 7 |
+| S11 Jargon | 7 — **closed 2026-11-05, `a024830`** |
 | S12 CSS gate failure on uncommitted work | 0 — **closed 2026-11-01, `5744f9b`** |
 | C1 "Closed tab picks up" false | 0 |
 | C2 Detail wording false | 0 |
