@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "oracle:sync": "node scripts/build-golden.mjs",
-    "profiles:build": "node scripts/build-profiles.mjs"
+    "profiles:build": "node scripts/build-profiles.mjs",
+    "securities:build": "node scripts/build-securities.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",

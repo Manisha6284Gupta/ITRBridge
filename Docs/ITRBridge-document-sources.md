@@ -49,6 +49,9 @@ sample/masking policy. It is evidence, not law; the plan owns behaviour.
   SHA-256: `3cada1088344cf16b9de178435ff0c277ea34e9de83cc48a9b968bc77b7eac19`.
   1,950 lines (header + 1,949 securities with a valid 12-character ISIN).
 - Derived app data: `data/ui/securities.en.json` — `symbol`, `name`, `isin`, sorted by name.
+- **Refreshing it:** drop the new NSE CSV into `Research/securities/` and run
+  `npm run securities:build -- Research/securities/<file>.csv`. New listings and renames are picked up
+  from the file; the app itself is never edited to add a security.
 - **Licence not stated by the mirror.** NSE's own terms govern the underlying list. Treat this as
   unverified for redistribution until the founder confirms it; the app must keep the file local like
   the other data, never fetch it at runtime.
