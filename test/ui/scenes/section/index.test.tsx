@@ -67,6 +67,22 @@ describe('the one section screen', () => {
     expect(screen.getByText(copy('section.nothingYet'))).toBeTruthy();
   });
 
+  it('goes back when there is a screen behind it', () => {
+    const onBack = vi.fn();
+    render(
+      <Section
+        spec={loadSection('salary')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        onBack={onBack}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
   it('says an amount is not a number instead of storing it', () => {
     const onChange = vi.fn();
     render(<Section spec={loadSection('salary')} values={{}} onChange={onChange} onNext={vi.fn()} />);

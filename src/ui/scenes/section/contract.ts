@@ -10,4 +10,6 @@ export interface SectionProps {
   values: Partial<ManualAnswers>;
   onChange: (id: SectionField['id'], value: SectionValue) => void;
   onNext: () => void;
+  /** The way to the screen before this one; absent when there is nothing to go back to. */
+  onBack?: () => void;
 }

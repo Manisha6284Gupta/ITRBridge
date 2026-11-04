@@ -432,6 +432,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   }
                   void compileAnswers();
                 }}
+                onBack={() => {
+                  if (index === 0) go('facts');
+                  else void saveSession({ sectionIndex: index - 1 });
+                }}
               />
             );
           })() : null}

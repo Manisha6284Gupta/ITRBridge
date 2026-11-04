@@ -261,6 +261,22 @@
   }
 }
 
+.section__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.section__back {
+  padding: 12px 18px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: transparent;
+  color: var(--ledger-ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
 .section__next {
   justify-self: start;
   padding: 12px 22px;

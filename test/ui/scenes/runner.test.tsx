@@ -515,6 +515,25 @@ describe('runner — the sections are the manual journey', () => {
     );
     expect(screen.getByText('Form 16: the assessment year is not 2025-26.')).toBeTruthy();
   });
+
+  it('walks back to the screen before it, and to the facts at the start', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+    await clickContinue();
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your salary/i })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
+    );
+  });
 });
 
 describe('runner — the injected story', () => {

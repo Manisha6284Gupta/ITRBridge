@@ -9,7 +9,7 @@ function asText(value: unknown): string {
 }
 
 /** One screen for every section: the fields come from data, the behaviour does not. */
-export function Section({ spec, values, onChange, onNext }: SectionProps) {
+export function Section({ spec, values, onChange, onNext, onBack }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
 
   function change(field: SectionField, raw: string, set: (value: SectionValue) => void): void {
@@ -149,9 +149,16 @@ export function Section({ spec, values, onChange, onNext }: SectionProps) {
 
           {error === null ? null : <p className="section__hint">{error}</p>}
 
-          <button type="button" className="section__next" onClick={onNext}>
-            {copy('action.continue')}
-          </button>
+          <div className="section__actions">
+            {onBack === undefined ? null : (
+              <button type="button" className="section__back" onClick={onBack}>
+                {copy('action.back')}
+              </button>
+            )}
+            <button type="button" className="section__next" onClick={onNext}>
+              {copy('action.continue')}
+            </button>
+          </div>
         </>
       )}
     </section>
