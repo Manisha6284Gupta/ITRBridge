@@ -74,6 +74,7 @@ export type CopyKey =
   | "form.reason.vda"
   | "form.reason.winnings"
   | "guide.badge"
+  | "guide.checked"
   | "guide.delete"
   | "guide.deleted"
   | "guide.download"
@@ -85,6 +86,7 @@ export type CopyKey =
   | "guide.layerL3"
   | "guide.pass"
   | "guide.title"
+  | "guide.utilityNote"
   | "guide.warnings"
   | "island.ay"
   | "island.estimate.badge"
@@ -901,6 +903,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "form.reason.vda",
   "form.reason.winnings",
   "guide.badge",
+  "guide.checked",
   "guide.delete",
   "guide.deleted",
   "guide.download",
@@ -912,6 +915,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "guide.layerL3",
   "guide.pass",
   "guide.title",
+  "guide.utilityNote",
   "guide.warnings",
   "island.ay",
   "island.estimate.badge",

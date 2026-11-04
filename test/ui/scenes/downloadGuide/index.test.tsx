@@ -37,6 +37,7 @@ const result = (over: Partial<PipelineResult> = {}): PipelineResult =>
     warnings: ['Check the 80G aggregate claim.'],
     alerts: [],
     prefill: { unknownKeys: [], errors: [] },
+    checks: { ran: ['L1', 'L2'], leftOut: [] },
     ...over,
   }) as unknown as PipelineResult;
 
@@ -145,6 +146,50 @@ describe('downloadGuide — the checks', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('downloadGuide — what it may claim', () => {
+  it('says what was checked, and never claims the utility will accept the file', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    render(<DownloadGuide />);
+
+    expect(screen.getByText(/passed our own checks/i)).toBeTruthy();
+    expect(screen.getByText(/do not replace the government utility/i)).toBeTruthy();
+    expect(screen.queryByText(/will be accepted/i)).toBeNull();
+  });
+
+  it('claims nothing when a check failed', async () => {
+    await saveSession({
+      chosenRegime: 'new',
+      result: result({
+        forms: {
+          old: side({ regime: 'old' }),
+          new: side({
+            runs: {
+              L1: { pass: true, errors: [] },
+              L2: { pass: false, errors: ['Verification: Place is required before filing.'] },
+              L3: { pass: false, errors: [] },
+            },
+          }),
+        },
+      }),
+    });
+    render(<DownloadGuide />);
+
+    expect(screen.queryByText(/passed our own checks/i)).toBeNull();
+    // The scope of the checks is still stated even when they fail.
+    expect(screen.getByText(/do not replace the government utility/i)).toBeTruthy();
+  });
+
+  it('claims nothing when a schedule was left out of the file', async () => {
+    await saveSession({
+      result: result({ checks: { ran: ['L1', 'L2'], leftOut: ['ScheduleAL'] } }),
+      chosenRegime: 'new',
+    });
+    render(<DownloadGuide />);
+
+    expect(screen.queryByText(/passed our own checks/i)).toBeNull();
   });
 });
 

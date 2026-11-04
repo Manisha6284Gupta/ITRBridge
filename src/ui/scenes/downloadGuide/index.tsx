@@ -98,6 +98,13 @@ export function DownloadGuide() {
         </section>
       </section>
 
+      {/* §6.5: a clean claim only when every check ran clean and nothing was removed. */}
+      {vm.l1.pass && vm.l2.pass && vm.checks.leftOut.length === 0 ? (
+        <p className="guide__pending">{copy('guide.checked')}</p>
+      ) : null}
+      {/* shortcut: a left-out schedule is named only by withholding the claim, list it if leftOut stops being empty. */}
+      <p className="guide__pending">{copy('guide.utilityNote')}</p>
+
       <section className="guide__warnings">
         <h3 className="guide__warnings-title">{copy('guide.warnings')}</h3>
         <ul className="guide__warning-list">
