@@ -79,7 +79,7 @@ describe('review — sealing', () => {
       <Review form="ITR-1" chapters={[chapter('salary', [row()])]} onEdit={vi.fn()} />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /seal this row/i }));
+    fireEvent.click(screen.getByRole('button', { name: /this looks right/i }));
 
     await waitFor(() => expect(getSession().sealedRows).toContain('salary-gross'));
     await waitFor(() =>

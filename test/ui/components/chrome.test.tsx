@@ -47,7 +47,7 @@ describe('JourneyLine', () => {
     render(<JourneyLine stops={stops} current="docGuides" />);
 
     const label = screen.getByRole('list').getAttribute('aria-label');
-    expect(label).toContain('The journey');
+    expect(label).toContain('Steps');
     expect(label).toContain('2 / 3');
   });
 });
