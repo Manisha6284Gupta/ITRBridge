@@ -1,0 +1,9 @@
+{
+  "id": "other",
+  "titleKey": "section.other.title",
+  "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "fields": [
+    { "id": "otherIncome", "labelKey": "q.otherIncome", "kind": "money" },
+    { "id": "dividend", "labelKey": "q.dividend", "kind": "money" }
+  ]
+}

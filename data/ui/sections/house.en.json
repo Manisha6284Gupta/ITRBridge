@@ -1,0 +1,8 @@
+{
+  "id": "house",
+  "titleKey": "section.house.title",
+  "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "fields": [
+    { "id": "houseProperties", "labelKey": "q.houseProperties", "kind": "number" }
+  ]
+}

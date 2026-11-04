@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { ANSWER_KEYS } from '../../../src/ui/session/answers';
+import { SECTION_IDS, loadSection, parseSection } from '../../../src/ui/session/sections';
+
+describe('the nine sections', () => {
+  it('loads every section the spec names, in order', () => {
+    expect(SECTION_IDS).toEqual([
+      'details',
+      'salary',
+      'house',
+      'other',
+      'shares',
+      'savings',
+      'paid',
+      'losses',
+      'business',
+    ]);
+  });
+
+  it('names only fields the answers actually store', () => {
+    for (const id of SECTION_IDS) {
+      for (const field of loadSection(id).fields) {
+        expect(ANSWER_KEYS, `${id}.${field.id}`).toContain(field.id);
+      }
+    }
+  });
+
+  it('refuses a field the answers do not store', () => {
+    // The data names a field nothing keeps, so the person would type and lose it (review focus 1).
+    expect(() =>
+      parseSection({
+        id: 'salary',
+        titleKey: 'section.salary.title',
+        appliesTo: ['ITR-1'],
+        fields: [{ id: 'nope', labelKey: 'q.pan', kind: 'money' }],
+      }),
+    ).toThrow(/unknown field/i);
+  });
+
+  it('refuses a title the copy deck does not have', () => {
+    expect(() =>
+      parseSection({
+        id: 'salary',
+        titleKey: 'section.notAKey',
+        appliesTo: ['ITR-1'],
+        fields: [],
+      }),
+    ).toThrow(/copy key/i);
+  });
+
+  it('refuses the same field twice', () => {
+    expect(() =>
+      parseSection({
+        id: 'salary',
+        titleKey: 'section.salary.title',
+        appliesTo: ['ITR-1'],
+        fields: [
+          { id: 'pan', labelKey: 'q.pan', kind: 'text' },
+          { id: 'pan', labelKey: 'q.pan', kind: 'text' },
+        ],
+      }),
+    ).toThrow(/twice/i);
+  });
+
+  it('refuses a choice with no options', () => {
+    // A choice with nothing to choose would render an empty menu that stores nothing.
+    expect(() =>
+      parseSection({
+        id: 'salary',
+        titleKey: 'section.salary.title',
+        appliesTo: ['ITR-1'],
+        fields: [{ id: 'capacity', labelKey: 'q.capacity', kind: 'choice' }],
+      }),
+    ).toThrow(/options/i);
+  });
+});

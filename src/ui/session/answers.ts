@@ -36,6 +36,41 @@ export interface ManualAnswers {
   houseProperties?: number;
 }
 
+/**
+ * Every answer name at runtime, so a data file cannot invent one that nothing stores. The Record
+ * makes the list exhaustive: a new answer missing here, or a name here that is not an answer,
+ * fails the compile.
+ */
+const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
+  pan: true,
+  firstName: true,
+  lastName: true,
+  dob: true,
+  email: true,
+  residenceNo: true,
+  localityOrArea: true,
+  cityOrTownOrDistrict: true,
+  stateCode: true,
+  fatherName: true,
+  capacity: true,
+  place: true,
+  tenIea: true,
+  employerName: true,
+  grossSalary: true,
+  exemptions: true,
+  retirementExemptions: true,
+  otherIncome: true,
+  dividend: true,
+  nps: true,
+  basicPlusDa: true,
+  advanceTax: true,
+  selfAssessmentTax: true,
+  otherTds: true,
+  houseProperties: true,
+};
+
+export const ANSWER_KEYS = Object.keys(ANSWER_KEY_SET) as Array<keyof ManualAnswers>;
+
 const FILING_FY = '2025-26';
 
 /**

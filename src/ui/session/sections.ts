@@ -1,0 +1,181 @@
+// The nine input sections, each a list of fields in data. The screen knows nothing about salary or
+// shares; it renders the list. Validation happens at load, so a data file that names a field
+// nothing stores — or a word the copy deck does not have — is a crash in the tests, not a person
+// typing into a field that goes nowhere.
+import business from '../../../data/ui/sections/business.en.json';
+import details from '../../../data/ui/sections/details.en.json';
+import house from '../../../data/ui/sections/house.en.json';
+import losses from '../../../data/ui/sections/losses.en.json';
+import other from '../../../data/ui/sections/other.en.json';
+import paid from '../../../data/ui/sections/paid.en.json';
+import salary from '../../../data/ui/sections/salary.en.json';
+import savings from '../../../data/ui/sections/savings.en.json';
+import shares from '../../../data/ui/sections/shares.en.json';
+import type { FormKey } from '../scenes/_contract';
+import { ANSWER_KEYS, type ManualAnswers } from './answers';
+import { copy } from './copy';
+import type { CopyKey } from './copy.types';
+
+export type SectionId =
+  | 'details'
+  | 'salary'
+  | 'house'
+  | 'other'
+  | 'shares'
+  | 'savings'
+  | 'paid'
+  | 'losses'
+  | 'business';
+
+export const SECTION_IDS: readonly SectionId[] = [
+  'details',
+  'salary',
+  'house',
+  'other',
+  'shares',
+  'savings',
+  'paid',
+  'losses',
+  'business',
+];
+
+export type SectionFieldKind = 'text' | 'money' | 'number' | 'date' | 'choice';
+
+export interface SectionOption {
+  value: string;
+  labelKey: CopyKey;
+}
+
+export interface SectionField {
+  id: keyof ManualAnswers;
+  labelKey: CopyKey;
+  helpKey?: CopyKey;
+  kind: SectionFieldKind;
+  options?: SectionOption[];
+  appliesTo?: FormKey[];
+  required?: boolean;
+}
+
+export interface SectionSpec {
+  id: SectionId;
+  titleKey: CopyKey;
+  appliesTo: FormKey[];
+  fields: SectionField[];
+}
+
+const FORMS: readonly FormKey[] = ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'];
+const KINDS: readonly SectionFieldKind[] = ['text', 'money', 'number', 'date', 'choice'];
+
+function record(value: unknown, what: string): Record<string, unknown> {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${what} must be an object`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function word(value: unknown, what: string): string {
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`${what} must be a non-empty word`);
+  }
+  return value;
+}
+
+function copyKey(value: unknown, what: string): CopyKey {
+  const key = word(value, what);
+  copy(key as CopyKey);
+  return key as CopyKey;
+}
+
+function formList(value: unknown, what: string): FormKey[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new Error(`${what} must name at least one form`);
+  }
+  return value.map((entry) => {
+    const form = word(entry, `${what} entry`);
+    if (!FORMS.includes(form as FormKey)) throw new Error(`${what} names an unknown form "${form}"`);
+    return form as FormKey;
+  });
+}
+
+function parseField(raw: unknown, section: string, seen: Set<string>): SectionField {
+  const field = record(raw, `${section} field`);
+  const id = word(field.id, `${section} field id`);
+  if (!(ANSWER_KEYS as string[]).includes(id)) {
+    throw new Error(`unknown field "${id}" in section "${section}"`);
+  }
+  if (seen.has(id)) throw new Error(`section "${section}" names "${id}" twice`);
+  seen.add(id);
+
+  const kind = word(field.kind, `${section}.${id} kind`);
+  if (!KINDS.includes(kind as SectionFieldKind)) {
+    throw new Error(`${section}.${id} has an unknown kind "${kind}"`);
+  }
+
+  const options = field.options;
+  if (kind === 'choice' && (!Array.isArray(options) || options.length === 0)) {
+    throw new Error(`${section}.${id} is a choice with no options`);
+  }
+
+  return {
+    id: id as keyof ManualAnswers,
+    labelKey: copyKey(field.labelKey, `${section}.${id} label`),
+    ...(field.helpKey === undefined
+      ? {}
+      : { helpKey: copyKey(field.helpKey, `${section}.${id} help`) }),
+    kind: kind as SectionFieldKind,
+    ...(options === undefined
+      ? {}
+      : {
+          options: (options as unknown[]).map((entry) => {
+            const option = record(entry, `${section}.${id} option`);
+            return {
+              value: word(option.value, `${section}.${id} option value`),
+              labelKey: copyKey(option.labelKey, `${section}.${id} option label`),
+            };
+          }),
+        }),
+    ...(field.appliesTo === undefined
+      ? {}
+      : { appliesTo: formList(field.appliesTo, `${section}.${id} appliesTo`) }),
+    ...(field.required === undefined ? {} : { required: field.required === true }),
+  };
+}
+
+export function parseSection(raw: unknown): SectionSpec {
+  const section = record(raw, 'section');
+  const id = word(section.id, 'section id');
+  if (!SECTION_IDS.includes(id as SectionId)) throw new Error(`unknown section "${id}"`);
+  if (!Array.isArray(section.fields)) throw new Error(`section "${id}" has no field list`);
+
+  const seen = new Set<string>();
+  return {
+    id: id as SectionId,
+    titleKey: copyKey(section.titleKey, `${id} title`),
+    appliesTo: formList(section.appliesTo, `${id} appliesTo`),
+    fields: section.fields.map((field) => parseField(field, id, seen)),
+  };
+}
+
+const RAW: Record<SectionId, unknown> = {
+  details,
+  salary,
+  house,
+  other,
+  shares,
+  savings,
+  paid,
+  losses,
+  business,
+};
+
+const PARSED = Object.fromEntries(
+  SECTION_IDS.map((id) => {
+    const spec = parseSection(RAW[id]);
+    if (spec.id !== id) throw new Error(`section file "${id}" says it is "${spec.id}"`);
+    return [id, spec];
+  }),
+) as Record<SectionId, SectionSpec>;
+
+export function loadSection(id: SectionId): SectionSpec {
+  return PARSED[id];
+}

@@ -53,6 +53,7 @@ const STOP_KEYS: Record<SceneId, CopyKey> = {
   regimeCompare: 'scene.regimeCompare',
   downloadGuide: 'scene.downloadGuide',
   manualReview: 'scene.manualReview',
+  section: 'scene.section',
 };
 
 /** Scenes with no forward action of their own: the spine supplies one. */

@@ -1,0 +1,13 @@
+{
+  "id": "savings",
+  "titleKey": "section.savings.title",
+  "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "fields": [
+    {
+      "id": "nps",
+      "labelKey": "q.nps",
+      "kind": "money",
+      "helpKey": "section.savings.npsHelp"
+    }
+  ]
+}

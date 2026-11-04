@@ -597,7 +597,23 @@ export type CopyKey =
   | "scene.regimeCompare"
   | "scene.resume"
   | "scene.review"
+  | "scene.section"
   | "scene.start"
+  | "section.badAmount"
+  | "section.badNumber"
+  | "section.business.title"
+  | "section.details.title"
+  | "section.house.title"
+  | "section.losses.title"
+  | "section.nothingYet"
+  | "section.other.title"
+  | "section.paid.title"
+  | "section.salary.grossHelp"
+  | "section.salary.retirementHelp"
+  | "section.salary.title"
+  | "section.savings.npsHelp"
+  | "section.savings.title"
+  | "section.shares.title"
   | "source.26as"
   | "source.ais"
   | "source.bank"
@@ -1228,7 +1244,23 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "scene.regimeCompare",
   "scene.resume",
   "scene.review",
+  "scene.section",
   "scene.start",
+  "section.badAmount",
+  "section.badNumber",
+  "section.business.title",
+  "section.details.title",
+  "section.house.title",
+  "section.losses.title",
+  "section.nothingYet",
+  "section.other.title",
+  "section.paid.title",
+  "section.salary.grossHelp",
+  "section.salary.retirementHelp",
+  "section.salary.title",
+  "section.savings.npsHelp",
+  "section.savings.title",
+  "section.shares.title",
   "source.26as",
   "source.ais",
   "source.bank",

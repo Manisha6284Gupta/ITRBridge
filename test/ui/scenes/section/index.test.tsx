@@ -1,0 +1,81 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Section } from '../../../../src/ui/scenes/section';
+import { copy } from '../../../../src/ui/session/copy';
+import { loadSection } from '../../../../src/ui/session/sections';
+
+afterEach(cleanup);
+
+const field = (id: string): HTMLElement =>
+  document.querySelector(`[data-field="${id}"]`) as HTMLElement;
+
+describe('the one section screen', () => {
+  it('renders exactly the fields the data gives, and nothing else', () => {
+    const spec = loadSection('salary');
+    const { container } = render(
+      <Section spec={spec} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+
+    const labels = [...container.querySelectorAll('[data-field]')].map((node) =>
+      node.getAttribute('data-field'),
+    );
+    expect(labels).toEqual(spec.fields.map((entry) => entry.id));
+  });
+
+  it('shows money in rupees and hands back paise', () => {
+    const onChange = vi.fn();
+    render(<Section spec={loadSection('salary')} values={{}} onChange={onChange} onNext={vi.fn()} />);
+
+    fireEvent.change(field('grossSalary').querySelector('input') as HTMLInputElement, {
+      target: { value: '45000' },
+    });
+
+    expect(onChange).toHaveBeenCalledWith('grossSalary', 4_500_000);
+  });
+
+  it('shows a stored amount as the rupees the person typed', () => {
+    render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ grossSalary: 4_500_000 }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    const input = field('grossSalary').querySelector('input') as HTMLInputElement;
+    // Stored as paise; shown as the rupees the person typed.
+    expect(input.value).toBe('45000');
+  });
+
+  it('shows a choice by its name, not its code', () => {
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+
+    const select = field('capacity').querySelector('select') as HTMLSelectElement;
+    const labels = [...select.options].map((option) => option.textContent);
+    expect(labels).toContain(copy('q.capacity.self'));
+    expect(labels).not.toContain('S');
+  });
+
+  it('offers no Continue when the section has nothing to ask', () => {
+    // Shows/losses/business have no hand-typed field yet. A Continue here would mark them done
+    // without asking anything, which is the silent empty this app refuses.
+    render(<Section spec={loadSection('shares')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
+    expect(screen.getByText(copy('section.nothingYet'))).toBeTruthy();
+  });
+
+  it('says an amount is not a number instead of storing it', () => {
+    const onChange = vi.fn();
+    render(<Section spec={loadSection('salary')} values={{}} onChange={onChange} onNext={vi.fn()} />);
+
+    fireEvent.change(field('grossSalary').querySelector('input') as HTMLInputElement, {
+      target: { value: '4o' },
+    });
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText(copy('section.badAmount'))).toBeTruthy();
+  });
+});

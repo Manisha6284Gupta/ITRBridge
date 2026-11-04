@@ -1,0 +1,31 @@
+{
+  "id": "details",
+  "titleKey": "section.details.title",
+  "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "fields": [
+    { "id": "pan", "labelKey": "q.pan", "kind": "text", "required": true },
+    { "id": "firstName", "labelKey": "q.firstName", "kind": "text", "required": true },
+    { "id": "lastName", "labelKey": "q.lastName", "kind": "text", "required": true },
+    { "id": "dob", "labelKey": "q.dob", "kind": "date", "required": true },
+    { "id": "email", "labelKey": "q.email", "kind": "text", "required": true },
+    { "id": "residenceNo", "labelKey": "q.residenceNo", "kind": "text", "required": true },
+    { "id": "localityOrArea", "labelKey": "q.localityOrArea", "kind": "text", "required": true },
+    { "id": "cityOrTownOrDistrict", "labelKey": "q.cityOrTownOrDistrict", "kind": "text", "required": true },
+    { "id": "stateCode", "labelKey": "q.stateCode", "kind": "text", "required": true },
+    { "id": "fatherName", "labelKey": "q.fatherName", "kind": "text", "required": true },
+    {
+      "id": "capacity",
+      "labelKey": "q.capacity",
+      "kind": "choice",
+      "required": true,
+      "options": [
+        { "value": "S", "labelKey": "q.capacity.self" },
+        { "value": "R", "labelKey": "q.capacity.representative" },
+        { "value": "K", "labelKey": "q.capacity.karta" },
+        { "value": "A", "labelKey": "q.capacity.authorised" },
+        { "value": "P", "labelKey": "q.capacity.partner" }
+      ]
+    },
+    { "id": "place", "labelKey": "q.place", "kind": "text", "required": true }
+  ]
+}

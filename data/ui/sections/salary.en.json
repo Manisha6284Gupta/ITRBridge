@@ -1,0 +1,33 @@
+{
+  "id": "salary",
+  "titleKey": "section.salary.title",
+  "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "fields": [
+    { "id": "employerName", "labelKey": "q.employerName", "kind": "text", "required": true },
+    {
+      "id": "grossSalary",
+      "labelKey": "q.grossSalary",
+      "kind": "money",
+      "required": true,
+      "helpKey": "section.salary.grossHelp"
+    },
+    { "id": "exemptions", "labelKey": "q.exemptions", "kind": "money" },
+    {
+      "id": "retirementExemptions",
+      "labelKey": "q.retirementExemptions",
+      "kind": "money",
+      "helpKey": "section.salary.retirementHelp"
+    },
+    { "id": "basicPlusDa", "labelKey": "q.basicPlusDa", "kind": "money" },
+    {
+      "id": "tenIea",
+      "labelKey": "q.tenIea",
+      "kind": "choice",
+      "options": [
+        { "value": "Y", "labelKey": "q.tenIea.yes" },
+        { "value": "N", "labelKey": "q.tenIea.no" },
+        { "value": "NA", "labelKey": "q.tenIea.na" }
+      ]
+    }
+  ]
+}

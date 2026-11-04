@@ -1,0 +1,10 @@
+{
+  "id": "paid",
+  "titleKey": "section.paid.title",
+  "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+  "fields": [
+    { "id": "advanceTax", "labelKey": "q.advanceTax", "kind": "money" },
+    { "id": "selfAssessmentTax", "labelKey": "q.selfAssessmentTax", "kind": "money" },
+    { "id": "otherTds", "labelKey": "q.otherTds", "kind": "money" }
+  ]
+}
