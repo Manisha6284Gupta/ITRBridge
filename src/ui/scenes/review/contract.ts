@@ -1,4 +1,5 @@
 import type { FormKey } from '../_contract';
+import type { FormReasonCode } from '../../../modules/engine/gates';
 import { headsFor } from '../../session/heads';
 import type { ReviewLedgerVM } from '../../session/vm';
 
@@ -19,8 +20,8 @@ export function orderChapters(form: FormKey, chapters: ReviewLedgerVM[]): Review
 export interface ReviewProps {
   form: FormKey;
   chapters: ReviewLedgerVM[];
-  /** The engine's own reasons for this form. Optional so existing callers compile unchanged. */
-  reasons?: string[];
+  /** The engine's own reason codes for this form. Optional so existing callers compile unchanged. */
+  reasons?: FormReasonCode[];
   /** The runner owns the fix path; the row id is all it needs. */
   onEdit: (rowId: string) => void;
 }

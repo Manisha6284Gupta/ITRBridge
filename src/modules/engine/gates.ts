@@ -22,8 +22,32 @@ export interface GateInput extends NormalizedIncome {
   disqualifiers?: string[];
 }
 
+/**
+ * Why a form was chosen, as stable codes. The sentence lives in the copy deck (`form.reason.*`),
+ * so a person never reads an engine name or a section number (§1 principle 4). A code that has no
+ * sentence is a loud failure in the screen, never a fallback printed verbatim.
+ */
+export type FormReasonCode =
+  | 'stcg111a'
+  | 'ltcg112'
+  | 'slabRateGain'
+  | 'ltcg112aAboveExempt'
+  | 'capitalLossThisYear'
+  | 'capitalLossBroughtForward'
+  | 'businessLossBroughtForward'
+  | 'vda'
+  | 'winnings'
+  | 'housesAboveTwo'
+  | 'intraday'
+  | 'incomeAbove50L'
+  | 'manualDisqualifier'
+  | 'presumptiveWithinItr4'
+  | 'presumptiveBlocked'
+  | 'businessHead'
+  | 'noDisqualifiers';
+
 export type FormChoice =
-  | { form: 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4'; reasons: string[] }
+  | { form: 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4'; reasons: FormReasonCode[] }
   | { error: string[] };
 
 export function selectForm(input: GateInput): FormChoice {
@@ -58,7 +82,7 @@ export function selectForm(input: GateInput): FormChoice {
     return { error: ['agricultural income above ₹5,000 requires partial integration - out of scope for this engine'] };
   }
 
-  const reasons: string[] = [];
+  const reasons: FormReasonCode[] = [];
   const rows = input.capitalGains.breakup;
   const business = input.presumptive.applicable || input.fnoTurnover > 0 || input.intradayTurnover > 0;
 
@@ -87,21 +111,21 @@ export function selectForm(input: GateInput): FormChoice {
   // ITR-1/4's ₹50L cap excludes positive 112A up to the ₹1.25L exemption
   // (ITR-4 rule #267). A negative 112A is never added back.
   const gateIncome = input.totalIncome - Math.min(Math.max(0, sum112a), CG.LTCG112A_EXEMPT);
-  if (rows.some((r) => r.kind === '111a' && r.net !== 0)) reasons.push('any 111A STCG');
-  if (rows.some((r) => r.kind === '112' && r.net !== 0)) reasons.push('s.112 LTCG');
-  if ((input.stcgSlab ?? 0) !== 0) reasons.push('slab-rate capital gains or loss');
-  if (sum112a > CG.LTCG112A_EXEMPT) reasons.push('112A gains above ₹1,25,000');
-  if (rows.some((r) => r.net < 0)) reasons.push('current-year capital loss');
-  if (input.capitalLossBf > 0) reasons.push('brought-forward capital loss');
-  if (input.bflLoss > 0) reasons.push('brought-forward business loss');
-  if ((input.specialPlus.vda ?? 0) > 0) reasons.push('VDA (crypto) income');
-  if ((input.specialPlus.winnings ?? 0) > 0) reasons.push('lottery/game-show winnings');
-  if (input.hpCount > 2) reasons.push('more than two house properties');
+  if (rows.some((r) => r.kind === '111a' && r.net !== 0)) reasons.push('stcg111a');
+  if (rows.some((r) => r.kind === '112' && r.net !== 0)) reasons.push('ltcg112');
+  if ((input.stcgSlab ?? 0) !== 0) reasons.push('slabRateGain');
+  if (sum112a > CG.LTCG112A_EXEMPT) reasons.push('ltcg112aAboveExempt');
+  if (rows.some((r) => r.net < 0)) reasons.push('capitalLossThisYear');
+  if (input.capitalLossBf > 0) reasons.push('capitalLossBroughtForward');
+  if (input.bflLoss > 0) reasons.push('businessLossBroughtForward');
+  if ((input.specialPlus.vda ?? 0) > 0) reasons.push('vda');
+  if ((input.specialPlus.winnings ?? 0) > 0) reasons.push('winnings');
+  if (input.hpCount > 2) reasons.push('housesAboveTwo');
   // Intraday (speculative) income has no ITR-4 schedule; ITR-3 only
   // (form-selector.md "common mistakes": ITR-4 filed by an intraday trader).
-  if (input.intradayTurnover > 0) reasons.push('intraday (speculative) business - ITR-4 has no speculation schedule');
-  if (gateIncome > GATE_LIMITS.income50L) reasons.push('total income above ₹50,00,000');
-  if ((input.disqualifiers ?? []).length > 0) reasons.push(`manual disqualifier(s): ${input.disqualifiers!.join(', ')}`);
+  if (input.intradayTurnover > 0) reasons.push('intraday');
+  if (gateIncome > GATE_LIMITS.income50L) reasons.push('incomeAbove50L');
+  if ((input.disqualifiers ?? []).length > 0) reasons.push('manualDisqualifier');
 
   // ITR-4 presumptive eligibility: 44AD within ₹3 Cr when cash receipts are
   // ≤5% of turnover else ₹2 Cr; 44ADA within ₹75 L when cash ≤5% else ₹50 L;
@@ -122,10 +146,10 @@ export function selectForm(input: GateInput): FormChoice {
 
   if (business) {
     if (presumptiveOk && reasons.length === 0) {
-      return { form: 'ITR-4', reasons: ['presumptive business within ITR-4 limits'] };
+      return { form: 'ITR-4', reasons: ['presumptiveWithinItr4'] };
     }
-    return { form: 'ITR-3', reasons: [...reasons, presumptiveOk ? 'presumptive but ITR-4 is blocked' : 'business head'] };
+    return { form: 'ITR-3', reasons: [...reasons, presumptiveOk ? 'presumptiveBlocked' : 'businessHead'] };
   }
   if (reasons.length > 0) return { form: 'ITR-2', reasons };
-  return { form: 'ITR-1', reasons: ['no disqualifiers'] };
+  return { form: 'ITR-1', reasons: ['noDisqualifiers'] };
 }

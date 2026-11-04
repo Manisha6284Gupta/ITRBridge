@@ -267,7 +267,8 @@ describe('selectForm — business head', () => {
 
   it('records the reasons behind its verdict', () => {
     const r = selectForm(gate({ capitalLossBf: 1 }));
-    expect('form' in r && r.form === 'ITR-2' ? r.reasons : []).toContain('brought-forward capital loss');
+    // A stable code, not a sentence: the screen turns it into words (`form.reason.*`).
+    expect('form' in r && r.form === 'ITR-2' ? r.reasons : []).toContain('capitalLossBroughtForward');
     const e = selectForm(gate({ fnoTurnover: 1_000_000_000 }));
     expect('error' in e ? e.error.join(' ') : '').toMatch(/audit/i);
   });

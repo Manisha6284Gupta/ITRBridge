@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { copy } from '../../session/copy';
 import type { FormKey } from '../../scenes/_contract';
-import type { VerdictProps } from './contract';
+import { reasonKey, type VerdictProps } from './contract';
 
 export function verdictLine(form: FormKey): string {
   return copy('verdict.line', { form });
@@ -22,7 +22,7 @@ export function Verdict({ form, reasons }: VerdictProps) {
           {open ? (
             <ul className="verdict__reasons">
               {reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
+                <li key={reason}>{copy(reasonKey(reason))}</li>
               ))}
             </ul>
           ) : null}

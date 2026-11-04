@@ -44,6 +44,7 @@ import { computeBothRegimes } from '../modules/engine/compute';
 import { computeCG } from '../modules/engine/capitalGains';
 import { classifyCG } from '../modules/engine/classifyCG';
 import { selectForm } from '../modules/engine/gates';
+import type { FormReasonCode } from '../modules/engine/gates';
 import { computeInterest } from '../modules/engine/interest';
 import {
   NEW_REGIME_SLABS_AY26,
@@ -117,7 +118,8 @@ export interface RegimeSide {
   regime: 'old' | 'new';
   form: FormKey;
   json: object;
-  reasons: string[];
+  /** Why this form, as stable codes; the screen turns each into a sentence (`form.reason.*`). */
+  reasons: FormReasonCode[];
   totals: TaxResult;
   runs: { L1: LayerResult; L2: LayerResult; L3: LayerResult };
   warnings: string[];

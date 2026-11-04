@@ -53,6 +53,23 @@ export type CopyKey =
   | "facts.title"
   | "facts.unsure"
   | "facts.yes"
+  | "form.reason.businessHead"
+  | "form.reason.businessLossBroughtForward"
+  | "form.reason.capitalLossBroughtForward"
+  | "form.reason.capitalLossThisYear"
+  | "form.reason.housesAboveTwo"
+  | "form.reason.incomeAbove50L"
+  | "form.reason.intraday"
+  | "form.reason.ltcg112"
+  | "form.reason.ltcg112aAboveExempt"
+  | "form.reason.manualDisqualifier"
+  | "form.reason.noDisqualifiers"
+  | "form.reason.presumptiveBlocked"
+  | "form.reason.presumptiveWithinItr4"
+  | "form.reason.slabRateGain"
+  | "form.reason.stcg111a"
+  | "form.reason.vda"
+  | "form.reason.winnings"
   | "guide.badge"
   | "guide.delete"
   | "guide.deleted"
@@ -666,6 +683,23 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.title",
   "facts.unsure",
   "facts.yes",
+  "form.reason.businessHead",
+  "form.reason.businessLossBroughtForward",
+  "form.reason.capitalLossBroughtForward",
+  "form.reason.capitalLossThisYear",
+  "form.reason.housesAboveTwo",
+  "form.reason.incomeAbove50L",
+  "form.reason.intraday",
+  "form.reason.ltcg112",
+  "form.reason.ltcg112aAboveExempt",
+  "form.reason.manualDisqualifier",
+  "form.reason.noDisqualifiers",
+  "form.reason.presumptiveBlocked",
+  "form.reason.presumptiveWithinItr4",
+  "form.reason.slabRateGain",
+  "form.reason.stcg111a",
+  "form.reason.vda",
+  "form.reason.winnings",
   "guide.badge",
   "guide.delete",
   "guide.deleted",
