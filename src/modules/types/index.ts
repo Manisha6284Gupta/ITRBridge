@@ -155,11 +155,12 @@ export interface HpLossSetOffByHead {
   ltcg112: number;
 }
 
-/** One Schedule SI line: the section, the income it taxed, the rate, and the tax — all paise. */
+/** One Schedule SI line: the section, the income it taxed, the rate, and the exact tax in paise. */
 export interface SpecialRateRow {
   key: '111a' | '112a' | '112' | 'vda' | 'winnings';
   income: number;
   rateBp: number;
+  /** Exact paise, before the rupee-grid rounding the written form applies. */
   tax: number;
 }
 

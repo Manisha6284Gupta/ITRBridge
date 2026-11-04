@@ -694,7 +694,9 @@ function computeRegime(
         key: bucket.key,
         income: bucket.inTi,
         rateBp: bucket.rateBp,
-        tax: rupeeRound(bucket.tax),
+        // Exact paise: ScheduleSI rounds the rows to the rupee and must make them add up, so the
+        // rounding cannot be done before it.
+        tax: bucket.tax,
       })),
     hpSetOffApplied,
     hpCurLoss,

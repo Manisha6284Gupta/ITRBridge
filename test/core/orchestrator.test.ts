@@ -138,6 +138,55 @@ describe('special-rate income is written to ScheduleSI, and a return above 50 la
     expect(result.checks.leftOut).toEqual([]);
   });
 
+  it('makes the ScheduleSI rows add up to the tax the file states', async () => {
+    // Rupees with paise: ₹1,00,001 of 111A gain (₹20,000.20 tax) and ₹1,25,003 of 112A gain
+    // (₹3 taxable, ₹0.375 tax). Rounded apart, the rows lose a rupee that Part B keeps, and the
+    // file would state two different totals for the same tax.
+    const result = await compileSample({
+      form16: [
+        form16Summary({
+          grossSalary: 100_000_000,
+          salary17_1: 100_000_000,
+          basicSalary: 100_000_000,
+        }),
+      ],
+      brokerRows: [
+        {
+          symbol: 'INFY',
+          segment: 'EQ_DELIVERY' as const,
+          qty: '10',
+          buy_value: '100000.00',
+          sell_value: '200001.00',
+          brokerage: '0.00',
+          taxes: '0.00',
+          pnl: '100001.00',
+          isin: 'INE009A01021',
+          buyDate: '2025-01-10',
+          sellDate: '2025-08-10',
+        },
+        {
+          symbol: 'TCS',
+          segment: 'EQ_DELIVERY' as const,
+          qty: '10',
+          buy_value: '100000.00',
+          sell_value: '225003.00',
+          brokerage: '0.00',
+          taxes: '0.00',
+          pnl: '125003.00',
+          isin: 'INE467B01029',
+          buyDate: '2024-01-01',
+          sellDate: '2025-09-10',
+        },
+      ],
+    });
+    const itr2 = (result.forms.new.json as { ITR: { ITR2: Record<string, any> } }).ITR.ITR2;
+    const rows = itr2.ScheduleSI.SplCodeRateTax as Array<{ SplRateIncTax: number }>;
+    const stated = itr2.PartB_TTI.ComputationOfTaxLiability.TaxPayableOnTI.TaxAtSpecialRates;
+
+    expect(rows.reduce((sum, row) => sum + row.SplRateIncTax, 0)).toBe(stated);
+    expect(itr2.ScheduleSI.TotSplRateIncTax).toBe(stated);
+  });
+
   it('refuses a return above ₹50 lakh that has no asset disclosure', async () => {
     // E2: ScheduleAL needs assets and liabilities this app never asks for. Building the file
     // without it produces one the utility is expected to reject, with both checks green.

@@ -154,6 +154,29 @@ const check80gLimit = (
 };
 
 /**
+ * Rounds each part to the rupee so the parts add up to `totalPaise`, which the rest of the file
+ * already states. Rounding each part on its own can miss the total by a rupee — ₹1,00,001 at 20%
+ * plus ₹3 at 12.5% is the case that found it. The rupee goes to the parts with the largest
+ * remaining paise, so no part moves by more than a rupee and the smallest move wins.
+ */
+function allocateRupees(totalPaise: number, parts: number[]): number[] {
+  const base = parts.map((part) => Math.floor(part / 100) * 100);
+  const missing = (totalPaise - base.reduce((sum, part) => sum + part, 0)) / 100;
+  if (!Number.isInteger(missing) || missing < 0 || missing > parts.length) {
+    throw new SummaryError(
+      'SUMMARY_MISMATCH',
+      'ScheduleSI rows cannot be made to add up to the tax the return states.',
+    );
+  }
+  const out = [...base];
+  const order = parts
+    .map((part, index) => ({ index, paise: part - base[index] }))
+    .sort((a, b) => b.paise - a.paise || a.index - b.index);
+  for (let given = 0; given < missing; given += 1) out[order[given].index] += 100;
+  return out;
+}
+
+/**
  * Write the shared computed blocks. `formRoot` is the plugin target (the ITR
  * envelope child), not the outer `{ ITR: { … } }` wrapper. The input is
  * cloned; the caller gets the populated copy.
@@ -666,6 +689,7 @@ export function applySummaries(
   if (form === 'ITR-2' || form === 'ITR-3') {
     const rows = (engine.specialRows ?? []).filter((row) => row.income > 0);
     if (rows.length > 0) {
+      const amounts = allocateRupees(engine.tax.specialTaxTotal, rows.map((row) => row.tax));
       const SEC_CODE: Record<string, string> = {
         '111a': '1A',
         '112a': '2A',
@@ -674,7 +698,7 @@ export function applySummaries(
         winnings: '5BB',
       };
       root.ScheduleSI = {
-        SplCodeRateTax: rows.map((row) => {
+        SplCodeRateTax: rows.map((row, index) => {
           const code = SEC_CODE[row.key];
           if (code === undefined) {
             throw new SummaryError('SUMMARY_MISMATCH', `ScheduleSI has no section code for "${row.key}".`);
@@ -683,11 +707,11 @@ export function applySummaries(
             SecCode: code,
             SplRatePercent: row.rateBp / 100,
             SplRateInc: toRupees(row.income),
-            SplRateIncTax: toRupees(row.tax),
+            SplRateIncTax: toRupees(amounts[index]),
           };
         }),
         TotSplRateInc: toRupees(rows.reduce((sum, row) => sum + row.income, 0)),
-        TotSplRateIncTax: toRupees(rows.reduce((sum, row) => sum + row.tax, 0)),
+        TotSplRateIncTax: toRupees(engine.tax.specialTaxTotal),
       };
     }
   }
