@@ -133,14 +133,15 @@ budget was withdrawn by the founder on 2026-10-30, along with the check that enf
   breath, a journey gleam, a CSS-free stage entry (`chapterTransition`), the seal press ring, keyed figure
   rewrites and a gold shiver on a failed layer. Reduced motion renders the static page and is gated by four
   baselines; `test/ui/motion/motion.test.ts` now scans CSS `@keyframes` too. No `src/{modules,sections,forms,core}`
-  file changed. Still absent: the final §3.3 validation stamp and the salary/deductions ledger chapters.
+  file changed. Still absent: the final §3.3 validation stamp.
 - **What keeps the pilot gate closed:** D46 (AY-2026 key-trees; L3 renders no verdict) and the D1 citation (no
   screen may present a final payable/refund figure while D1 is PARTIAL). Also open on the UI surface: D8's manual
   browser check (a real PDF must parse through the worker), D47 (`/app`'s own weight is ungated; the deferred
   `runFiling` chunk carries xlsx + pdf.js), D48 (the manual path never asks for a mobile), the PDF-drop leg of the
   smoke (needs a real AY 2025-26 Form 16), and the price card's `unlocked: false` (wedge §5 gates checkout on
-  payments that do not exist). The ledger currently renders the **taxes chapter only** — salary and deductions
-  rows need per-form path readers the sections own; that is absent, not deferred under a D-number.
+  payments that do not exist). The ledger reads seven chapters back from the written form — salary, house, other
+  income, shares, savings, tax already paid and tax this year — with the share chapter per-share only where the form
+  stores shares, and a capped claim flagged in plain words.
 - **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new
   `PipelineInputs.revisedReturn` drives 234-I and `ReturnFileSec=17`; `RATE_80G_BP` is the single 80G rate table;
   `HraFrag.commission` is included in the worksheet base with the Rule 2A warning.

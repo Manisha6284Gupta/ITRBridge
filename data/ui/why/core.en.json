@@ -8,6 +8,8 @@
     "curious": []
   },
   "flags": {
+    "deduction_cap_applied":
+      "Your claim was more than the law allows for this section, so the amount allowed is shown.",
     "fee234i_unaudited":
       "This figure can include the late-filing fee under 234-I, taken from an unaudited reading of the rule — check it against the portal before you file."
   },

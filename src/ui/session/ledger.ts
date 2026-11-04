@@ -1,21 +1,15 @@
 import type { PipelineResult } from '../../core/orchestrator';
-import { UNAUDITED_234I } from '../../core/explain';
 import { FormTotalsError, readTotals } from '../../core/readTotals';
+import { CHAPTERS } from './chapters';
 import { copy } from './copy';
-import type { CopyKey } from './copy.types';
 import { headsFor } from './heads';
-import type { Regime, ReviewLedgerVM, ReviewRow, WhyRef } from './vm';
-
-const CHAPTER_KEYS: Record<string, CopyKey> = {
-  salary: 'chapter.salary',
-  deductions: 'chapter.deductions',
-  taxes: 'chapter.taxes',
-};
+import type { Regime, ReviewLedgerVM } from './vm';
 
 /**
- * The ledger is built from the written form's own totals (`readTotals`), never recomputed from
- * the engine, so a row cannot drift from the file that ships. Heads the form does not compose
- * never appear; a form whose totals cannot be read throws rather than showing an empty ledger.
+ * The ledger is built from the written form itself, never recomputed from the engine, so a row
+ * cannot drift from the file that ships. Each chapter owns the paths it reads and its own title.
+ * Heads the form does not compose never appear; a form whose totals cannot be read throws rather
+ * than showing an empty ledger.
  */
 export function toReviewLedger(result: PipelineResult, regime: Regime): ReviewLedgerVM[] {
   const side = result.forms[regime];
@@ -29,50 +23,14 @@ export function toReviewLedger(result: PipelineResult, regime: Regime): ReviewLe
   }
   const totals = readTotals(side.form, root);
   const heads = headsFor(side.form);
+  const ctx = {
+    totals,
+    refFor: (ruleId: string) => side.explain?.find((ref) => ref.ruleId === ruleId),
+  };
 
-  const refFor = (ruleId: string): WhyRef | undefined =>
-    side.explain?.find((ref) => ref.ruleId === ruleId);
-
-  type TaxRowSeed = Pick<ReviewRow, 'id' | 'labelKey' | 'paise'> &
-    Partial<Pick<ReviewRow, 'flags' | 'explanation'>>;
-
-  // shortcut: the tax row has no interest-inclusive ref yet; the flag line carries the
-  // unaudited 234-I caveat until core emits one.
-  // shortcut: the tds ref labels aggregate TDS with the salary source; split the source in
-  // core before claiming per-source credit.
-  const taxes: ReviewRow[] = (
-    [
-      {
-        id: 'taxes.taxAndInterest',
-        labelKey: 'ledger.taxAndInterest',
-        paise: totals.taxAndInterest,
-        flags: [UNAUDITED_234I],
-      },
-      {
-        id: 'taxes.tds',
-        labelKey: 'ledger.tds',
-        paise: totals.tds,
-        explanation: refFor('tdsCredit'),
-      },
-      { id: 'taxes.tcs', labelKey: 'ledger.tcs', paise: totals.tcs },
-      { id: 'taxes.advance', labelKey: 'ledger.advance', paise: totals.advance },
-      { id: 'taxes.selfAssessment', labelKey: 'ledger.selfAssessment', paise: totals.selfAssessment },
-      {
-        id: 'taxes.refundOrPayable',
-        labelKey: 'ledger.refundOrPayable',
-        paise: totals.refundOrPayable,
-        explanation: refFor('refundOrPayable'),
-      },
-    ] satisfies TaxRowSeed[]
-  ).map((row) => ({ ...row, state: 'unsealed' as const }));
-
-  const chapters: Array<{ head: string; rows: ReviewRow[] }> = [{ head: 'taxes', rows: taxes }];
-
-  return chapters
-    .filter((chapter) => chapter.rows.length > 0 && heads.includes(chapter.head))
-    .map((chapter) => ({
-      head: chapter.head,
-      chapter: copy(CHAPTER_KEYS[chapter.head]),
-      rows: chapter.rows,
-    }));
+  return CHAPTERS.map((chapter) => ({
+    head: chapter.head,
+    chapter: copy(chapter.titleKey),
+    rows: chapter.read(root, side.form, ctx),
+  })).filter((chapter) => chapter.rows.length > 0 && heads.includes(chapter.head));
 }

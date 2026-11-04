@@ -36,19 +36,22 @@ describe('toReviewLedger', () => {
     const totals = readTotals('ITR-1', root);
     const ledger = toReviewLedger(result, 'new');
 
-    const taxes = ledger.find((chapter) => chapter.head === 'taxes');
-    const row = (id: string) => taxes?.rows.find((entry) => entry.id === `taxes.${id}`);
+    const tax = ledger.find((chapter) => chapter.head === 'taxes');
+    const paid = ledger.find((chapter) => chapter.head === 'tdsTcs');
+    const taxRow = (id: string) => tax?.rows.find((entry) => entry.id === `tax.${id}`);
+    const paidRow = (id: string) => paid?.rows.find((entry) => entry.id === `paid.${id}`);
 
-    expect(row('tds')?.paise).toBe(totals.tds);
-    expect(row('advance')?.paise).toBe(totals.advance);
-    expect(row('taxAndInterest')?.paise).toBe(totals.taxAndInterest);
-    expect(row('refundOrPayable')?.paise).toBe(totals.refundOrPayable);
-    expect(row('tds')?.explanation?.ruleId).toBe('tdsCredit');
-    expect(row('refundOrPayable')?.explanation?.ruleId).toBe('refundOrPayable');
-    expect(row('refundOrPayable')?.explanation?.flags).toContain('fee234i_unaudited');
-    expect(row('refundOrPayable')?.flags).toBeUndefined();
-    expect(row('taxAndInterest')?.explanation).toBeUndefined();
-    expect(row('taxAndInterest')?.flags).toEqual(['fee234i_unaudited']);
+    expect(paidRow('tds')?.paise).toBe(totals.tds);
+    expect(paidRow('advance')?.paise).toBe(totals.advance);
+    expect(paidRow('total')?.paise).toBe(totals.totalPaid);
+    expect(taxRow('total')?.paise).toBe(totals.taxAndInterest);
+    expect(taxRow('refundOrPayable')?.paise).toBe(totals.refundOrPayable);
+    expect(paidRow('tds')?.explanation?.ruleId).toBe('tdsCredit');
+    expect(taxRow('refundOrPayable')?.explanation?.ruleId).toBe('refundOrPayable');
+    expect(taxRow('refundOrPayable')?.explanation?.flags).toContain('fee234i_unaudited');
+    expect(taxRow('refundOrPayable')?.flags).toBeUndefined();
+    expect(taxRow('total')?.explanation).toBeUndefined();
+    expect(taxRow('total')?.flags).toEqual(['fee234i_unaudited']);
   });
 
   it('only builds chapters for heads the form actually composes', async () => {
@@ -67,6 +70,7 @@ describe('toReviewLedger', () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
       expect(row.state).toBe('unsealed');
+      expect(row.source).toBe('summary');
       expect(copy(row.labelKey).trim().length).toBeGreaterThan(0);
     }
     for (const chapter of ledger) expect(chapter.chapter.trim().length).toBeGreaterThan(0);

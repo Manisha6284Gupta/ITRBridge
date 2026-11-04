@@ -10,8 +10,12 @@ export type CopyKey =
   | "app.name"
   | "app.tagline"
   | "chapter.deductions"
+  | "chapter.house"
+  | "chapter.other"
+  | "chapter.paid"
   | "chapter.salary"
-  | "chapter.taxes"
+  | "chapter.shares"
+  | "chapter.tax"
   | "documents.absent"
   | "documents.charges"
   | "documents.read"
@@ -498,13 +502,60 @@ export type CopyKey =
   | "landing.walls.title"
   | "ledger.acquired"
   | "ledger.advance"
+  | "ledger.cess"
+  | "ledger.dividend"
+  | "ledger.employer"
+  | "ledger.employerNps"
   | "ledger.equityProceeds"
+  | "ledger.exemptions"
+  | "ledger.familyPension"
+  | "ledger.familyPensionDeduction"
+  | "ledger.fdInterest"
   | "ledger.grossSalary"
+  | "ledger.houseNet"
+  | "ledger.incomeFromSalary"
+  | "ledger.interest"
+  | "ledger.interestOnTax"
+  | "ledger.municipalTaxes"
+  | "ledger.otherIncome"
+  | "ledger.professionalTax"
+  | "ledger.property"
+  | "ledger.rebate87a"
   | "ledger.refundOrPayable"
+  | "ledger.rent"
+  | "ledger.savingsInterest"
+  | "ledger.sec80c"
+  | "ledger.sec80ccd1"
+  | "ledger.sec80ccd1b"
+  | "ledger.sec80ccd2"
+  | "ledger.sec80d"
+  | "ledger.sec80dd"
+  | "ledger.sec80ddb"
+  | "ledger.sec80e"
+  | "ledger.sec80ee"
+  | "ledger.sec80eea"
+  | "ledger.sec80eeb"
+  | "ledger.sec80g"
+  | "ledger.sec80gga"
+  | "ledger.sec80ggc"
+  | "ledger.sec80tta"
+  | "ledger.sec80ttb"
+  | "ledger.sec80u"
   | "ledger.selfAssessment"
+  | "ledger.share"
+  | "ledger.shareCost"
+  | "ledger.shareGain"
+  | "ledger.sharesOnlyTotal"
+  | "ledger.shortTermShareGain"
+  | "ledger.standardDeduction"
   | "ledger.taxAndInterest"
+  | "ledger.taxBeforeRebate"
+  | "ledger.taxRefundInterest"
   | "ledger.tcs"
   | "ledger.tds"
+  | "ledger.totalDeductions"
+  | "ledger.totalPaid"
+  | "ledger.totalTax"
   | "ledger.transferred"
   | "price.perReturn"
   | "price.rule.cardFirst"
@@ -786,8 +837,12 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "app.name",
   "app.tagline",
   "chapter.deductions",
+  "chapter.house",
+  "chapter.other",
+  "chapter.paid",
   "chapter.salary",
-  "chapter.taxes",
+  "chapter.shares",
+  "chapter.tax",
   "documents.absent",
   "documents.charges",
   "documents.read",
@@ -1274,13 +1329,60 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "landing.walls.title",
   "ledger.acquired",
   "ledger.advance",
+  "ledger.cess",
+  "ledger.dividend",
+  "ledger.employer",
+  "ledger.employerNps",
   "ledger.equityProceeds",
+  "ledger.exemptions",
+  "ledger.familyPension",
+  "ledger.familyPensionDeduction",
+  "ledger.fdInterest",
   "ledger.grossSalary",
+  "ledger.houseNet",
+  "ledger.incomeFromSalary",
+  "ledger.interest",
+  "ledger.interestOnTax",
+  "ledger.municipalTaxes",
+  "ledger.otherIncome",
+  "ledger.professionalTax",
+  "ledger.property",
+  "ledger.rebate87a",
   "ledger.refundOrPayable",
+  "ledger.rent",
+  "ledger.savingsInterest",
+  "ledger.sec80c",
+  "ledger.sec80ccd1",
+  "ledger.sec80ccd1b",
+  "ledger.sec80ccd2",
+  "ledger.sec80d",
+  "ledger.sec80dd",
+  "ledger.sec80ddb",
+  "ledger.sec80e",
+  "ledger.sec80ee",
+  "ledger.sec80eea",
+  "ledger.sec80eeb",
+  "ledger.sec80g",
+  "ledger.sec80gga",
+  "ledger.sec80ggc",
+  "ledger.sec80tta",
+  "ledger.sec80ttb",
+  "ledger.sec80u",
   "ledger.selfAssessment",
+  "ledger.share",
+  "ledger.shareCost",
+  "ledger.shareGain",
+  "ledger.sharesOnlyTotal",
+  "ledger.shortTermShareGain",
+  "ledger.standardDeduction",
   "ledger.taxAndInterest",
+  "ledger.taxBeforeRebate",
+  "ledger.taxRefundInterest",
   "ledger.tcs",
   "ledger.tds",
+  "ledger.totalDeductions",
+  "ledger.totalPaid",
+  "ledger.totalTax",
   "ledger.transferred",
   "price.perReturn",
   "price.rule.cardFirst",
