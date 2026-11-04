@@ -371,31 +371,6 @@ function capitalGainsFromRows(rows: BrokerRow[]): { specialPlus: NormalizedIncom
  * Read one broker workbook into rows. Exported so the drop box can accept a workbook per broker:
  * each file is parsed on its own, and the rows are handed to the pipeline together.
  */
-export function brokerRowsFromWorkbook(workbook: WorkBook): BrokerRow[] {
-  const tables = tableFromWorkbook(workbook);
-  const detected = detectFormat(tables.table);
-  if (detected.bridge !== 'broker') {
-    throw new PipelineError('manual_review_needed', [
-      'broker workbook: the profile was not recognized - confirm the file format or enter the rows manually.',
-    ]);
-  }
-  const profile = loadProfile(detected.profile_id);
-  // A statement profile declares its columns per block, and its trades do not start at row one.
-  // Reading one with the flat reader finds whatever block sits at the top and fails on the symbol
-  // column; the statement reader walks the blocks the profile declares (R9).
-  if (profile.shape === 'broker_statement') {
-    return normalizeBrokerStatement({ tables: tables.tables }, profile).filter(
-      (row): row is BrokerRow => 'symbol' in row,
-    );
-  }
-  return normalizeBroker(tables.table, profile);
-}
-
-/**
- * The same read, keeping the period charges. `brokerRowsFromWorkbook` returns trades only because
- * `capitalGainsFromRows` would classify a charge row as a trade and refuse; this variant is for the
- * document loop, which stores the charges beside the rows instead of dropping them.
- */
 export function brokerReadFromWorkbook(workbook: WorkBook): {
   rows: BrokerRow[];
   charges: StatementChargeRow[];
@@ -408,16 +383,21 @@ export function brokerReadFromWorkbook(workbook: WorkBook): {
     ]);
   }
   const profile = loadProfile(detected.profile_id);
-  if (profile.shape === 'broker_statement') {
-    const all = normalizeBrokerStatement({ tables: tables.tables }, profile);
-    return {
-      rows: all.filter((row): row is BrokerRow => 'symbol' in row),
-      charges: all.filter(
-        (row): row is StatementChargeRow => 'kind' in row && row.kind === 'charge',
-      ),
-    };
+  if (profile.shape !== 'broker_statement') {
+    return { rows: normalizeBroker(tables.table, profile), charges: [] };
   }
-  return { rows: normalizeBroker(tables.table, profile), charges: [] };
+  const all = normalizeBrokerStatement({ tables: tables.tables }, profile);
+  return {
+    rows: all.filter((row): row is BrokerRow => 'symbol' in row),
+    charges: all.filter(
+      (row): row is StatementChargeRow => 'kind' in row && row.kind === 'charge',
+    ),
+  };
+}
+
+/** Trades from one broker workbook. One owner for the read; `brokerReadFromWorkbook` adds the charges. */
+export function brokerRowsFromWorkbook(workbook: WorkBook): BrokerRow[] {
+  return brokerReadFromWorkbook(workbook).rows;
 }
 
 function lossTotals(loss: LossFrag | undefined): { bflLoss: number; capitalLossBf: number } {

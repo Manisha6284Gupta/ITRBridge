@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import factsJson from '../../../../data/ui/facts.en.json';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import type { FilingFacts } from '../../session/record';
-import { formHints, type FactsProps } from './contract';
+import { factsStop, formHints, type FactsProps } from './contract';
 
 /** The four questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
@@ -46,12 +47,15 @@ const STOP_IDS: readonly string[] = [
   'debtFund',
 ];
 
-/** Checked at import rather than remembered: a refusal the record cannot hold is a build error. */
+/** Checked at import rather than remembered: a typo is a load error, not a crash on render. */
 for (const stop of STOPS) {
   if (!STOP_IDS.includes(stop.id)) {
     throw new Error(`facts.en.json names a refusal the record cannot hold: ${stop.id}`);
   }
+  copy(stop.labelKey);
 }
+for (const question of QUESTIONS) copy(question.labelKey);
+for (const row of HOUSE) copy(row.labelKey);
 
 const BASE: FilingFacts = {
   business: false,
@@ -75,8 +79,22 @@ function truthValue(value: boolean | 'unsure'): string {
 export function Facts({ facts, onChange, onNext }: FactsProps) {
   const current = facts ?? BASE;
   const hints = formHints(current);
+  const stopped = factsStop(current);
+  // Which questions the person has actually answered. A screen that was never touched must not
+  // write its display defaults into the record: `false` and `0` are real answers, and the record
+  // cannot tell them from "not asked yet". A record that already exists counts as answered.
+  const [answered, setAnswered] = useState<Set<string>>(
+    () => new Set(facts === null ? [] : QUESTIONS.map((question) => question.field)),
+  );
+  const complete = answered.size === QUESTIONS.length;
 
-  const set = (patch: Partial<FilingFacts>): void => onChange({ ...current, ...patch });
+  const set = (patch: Partial<FilingFacts>, field: string): void => {
+    setAnswered((previous) => {
+      if (!QUESTIONS.some((question) => question.field === field)) return previous;
+      return new Set(previous).add(field);
+    });
+    onChange({ ...current, ...patch });
+  };
 
   return (
     <section className="facts">
@@ -88,11 +106,16 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
           <select
             className="facts__select"
             aria-label={copy(question.labelKey)}
-            value={truthValue(current[question.field] as boolean | 'unsure')}
+            value={answered.has(question.field) ? truthValue(current[question.field] as boolean | 'unsure') : ''}
             onChange={(event) =>
-              set({ [question.field]: truth(event.target.value) } as Partial<FilingFacts>)
+              set({ [question.field]: truth(event.target.value) } as Partial<FilingFacts>, question.field)
             }
           >
+            {answered.has(question.field) ? null : (
+              <option value="" disabled>
+                {copy('facts.choice')}
+              </option>
+            )}
             <option value="yes">{copy('facts.yes')}</option>
             <option value="no">{copy('facts.no')}</option>
             <option value="unsure">{copy('facts.unsure')}</option>
@@ -106,12 +129,17 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
           <select
             className="facts__select"
             aria-label={copy(question.labelKey)}
-            value={HOUSE.find((row) => row.count === current.house)?.value ?? 'more'}
+            value={answered.has(question.field) ? (HOUSE.find((row) => row.count === current.house)?.value ?? 'more') : ''}
             onChange={(event) => {
               const chosen = HOUSE.find((row) => row.value === event.target.value);
-              set({ house: chosen?.count ?? 0 });
+              set({ house: chosen?.count ?? 0 }, question.field);
             }}
           >
+            {answered.has(question.field) ? null : (
+              <option value="" disabled>
+                {copy('facts.choice')}
+              </option>
+            )}
             {HOUSE.map((row) => (
               <option key={row.value} value={row.value}>
                 {copy(row.labelKey)}
@@ -133,7 +161,7 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
                 const next = event.target.checked
                   ? [...current.stops, stop.id]
                   : current.stops.filter((id) => id !== stop.id);
-                set({ stops: next });
+                set({ stops: next }, 'skip');
               }}
             />
             <span>{copy(stop.labelKey)}</span>
@@ -147,9 +175,19 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
         </p>
       ))}
 
-      <button type="button" className="facts__next" onClick={onNext}>
-        {copy('action.continue')}
-      </button>
+      {stopped === null ? (
+        complete ? (
+          <button type="button" className="facts__next" onClick={onNext}>
+            {copy('action.continue')}
+          </button>
+        ) : (
+          <p className="facts__hint">{copy('facts.needAnswers')}</p>
+        )
+      ) : (
+        <p className="facts__stop" data-stop={stopped}>
+          {copy(stopped)}
+        </p>
+      )}
     </section>
   );
 }

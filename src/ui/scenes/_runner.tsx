@@ -124,6 +124,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
   const booted = useRef(false);
+  const moved = useRef(false);
   const spine = useRef<HTMLDivElement>(null);
 
   const door = session.door;
@@ -134,7 +135,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     if (booted.current) return;
     booted.current = true;
     void loadSession().then((loaded) => {
-      setScene(openOn(loaded));
+      // F15: if the person has already answered before the read resolves, the read must not drag
+      // them back to whatever the stored record says. `go` records every move they make.
+      if (!moved.current) setScene(openOn(loaded));
       // §5.5's one exception: a result is stored but nothing behind it is, so it cannot be rebuilt
       // and the papers have to be asked for again. A manual return keeps its answers and a document
       // return keeps its slots, so neither reaches this line. `fragments` is not the test: nothing in
@@ -152,6 +155,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
    * `setScene`, because it erases the record and must not write a screen back into it.
    */
   function go(next: SceneId): void {
+    moved.current = true;
     setScene(next);
     void saveSession({ screen: next });
   }
@@ -306,19 +310,30 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 onStored={(slot) => {
                   // Form 16 and broker files accumulate (several employers, several brokers). A
                   // prefill is one file, so it replaces rather than grows: an array there would be
-                  // stored under a type that says it is a single object.
-                  const documents =
-                    kind === 'prefill'
-                      ? { ...session.documents, prefill: slot as PrefillSlot }
-                      : kind === 'form16'
-                        ? {
-                            ...session.documents,
-                            form16: [...(session.documents.form16 ?? []), slot as Form16Slot],
-                          }
-                        : {
-                            ...session.documents,
-                            broker: [...(session.documents.broker ?? []), slot as BrokerSlot],
-                          };
+                  // stored under a type that says it is a single object. The switch matters: when
+                  // batch 2 adds a new kind, it must not fall through into the broker slot.
+                  let documents;
+                  switch (kind) {
+                    case 'prefill':
+                      documents = { ...session.documents, prefill: slot as PrefillSlot };
+                      break;
+                    case 'form16':
+                      documents = {
+                        ...session.documents,
+                        form16: [...(session.documents.form16 ?? []), slot as Form16Slot],
+                      };
+                      break;
+                    case 'broker':
+                      documents = {
+                        ...session.documents,
+                        broker: [...(session.documents.broker ?? []), slot as BrokerSlot],
+                      };
+                      break;
+                    default: {
+                      const unreachable: never = kind;
+                      throw new Error(`unknown document kind ${String(unreachable)}`);
+                    }
+                  }
                   void saveSession({ documents });
                 }}
                 onSkip={(how) => {

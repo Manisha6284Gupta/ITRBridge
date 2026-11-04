@@ -15,6 +15,15 @@ export interface FactsProps {
 export function formHints(facts: FilingFacts): CopyKey[] {
   const hints: CopyKey[] = [];
   if (facts.house > 2) hints.push('facts.limit.houses');
-  if (facts.carriedLoss === true) hints.push('facts.limit.loss');
   return hints;
+}
+
+/**
+ * The answers that stop this filing here. A carried-forward loss is one: ITR-1 and ITR-4 cannot
+ * record it, and the ITR-2 that can is not built in this app yet. Warning and then compiling anyway
+ * would name a form the law does not allow, so the screen stops instead of guessing.
+ */
+export function factsStop(facts: FilingFacts): CopyKey | null {
+  if (facts.carriedLoss === true) return 'facts.stop.loss';
+  return null;
 }

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Facts } from '../../../../src/ui/scenes/facts';
-import { formHints } from '../../../../src/ui/scenes/facts/contract';
+import { factsStop, formHints } from '../../../../src/ui/scenes/facts/contract';
 import type { FilingFacts } from '../../../../src/ui/session/record';
 
 afterEach(cleanup);
@@ -38,6 +38,31 @@ describe('facts — what is asked', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ house: 3 }));
   });
 
+  it('does not offer Continue until all four are answered', () => {
+    render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
+    expect(screen.getByText(/answer all four/i)).toBeTruthy();
+  });
+
+  it('offers Continue once all four are answered', () => {
+    const answered: FilingFacts = {
+      ...empty,
+      business: false,
+      house: 0,
+      shares: false,
+      carriedLoss: false,
+    };
+    render(<Facts facts={answered} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
+  });
+
+  it('never shows both the stop and Continue', () => {
+    const loss: FilingFacts = { ...empty, carriedLoss: true };
+    render(<Facts facts={loss} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
+    expect(screen.getByText(/cannot build the ITR-2/i)).toBeTruthy();
+  });
+
   it('ticks a refusal into the list, and unticks it out again', () => {
     const onChange = vi.fn();
     const { rerender } = render(<Facts facts={null} onChange={onChange} onNext={vi.fn()} />);
@@ -65,7 +90,14 @@ describe('formHints', () => {
     expect(formHints({ ...empty, carriedLoss: 'unsure' })).toEqual([]);
   });
 
-  it('rules out the short forms when a loss is carried forward', () => {
-    expect(formHints({ ...empty, carriedLoss: true })).toContain('facts.limit.loss');
+  it('stops the filing, and says why plainly, on a carried-forward loss', () => {
+    expect(factsStop({ ...empty, carriedLoss: true })).toBe('facts.stop.loss');
+    expect(factsStop({ ...empty, carriedLoss: 'unsure' })).toBeNull();
+    expect(factsStop(empty)).toBeNull();
+  });
+
+  it('does not guess a form when the person is not sure', () => {
+    expect(formHints({ ...empty, carriedLoss: 'unsure' })).toEqual([]);
+    expect(factsStop({ ...empty, carriedLoss: 'unsure' })).toBeNull();
   });
 });

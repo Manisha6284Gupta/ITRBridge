@@ -51,10 +51,19 @@ beforeAll(async () => {
 const committed = (): FilingOutcome => ({ status: 'committed', result: real, warnings: [] });
 
 /**
- * The facts screen now sits after either door, so reaching the next screen means answering it.
- * It has its own tests; here it is only the step between the door and the thing under test.
+ * The facts screen asks four questions before it offers Continue. These answer them all: none is a
+ * default, because the app must not invent answers. Straight choices, no refusals.
  */
 const pastFacts = async (): Promise<void> => {
+  await waitFor(() => expect(screen.getByLabelText(/business, freelance or professional/i)).toBeTruthy());
+  fireEvent.change(screen.getByLabelText(/business, freelance or professional/i), {
+    target: { value: 'no' },
+  });
+  fireEvent.change(screen.getByLabelText(/how many houses or flats/i), { target: { value: '0' } });
+  fireEvent.change(screen.getByLabelText(/sell any shares or mutual funds/i), {
+    target: { value: 'no' },
+  });
+  fireEvent.change(screen.getByLabelText(/loss carried forward/i), { target: { value: 'no' } });
   await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };

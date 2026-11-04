@@ -13,6 +13,15 @@ afterEach(async () => {
 
 /** The facts screen sits after either door; it has its own tests and is only a step here. */
 const pastFacts = async (): Promise<void> => {
+  await waitFor(() => expect(screen.getByLabelText(/business, freelance or professional/i)).toBeTruthy());
+  fireEvent.change(screen.getByLabelText(/business, freelance or professional/i), {
+    target: { value: 'no' },
+  });
+  fireEvent.change(screen.getByLabelText(/how many houses or flats/i), { target: { value: '0' } });
+  fireEvent.change(screen.getByLabelText(/sell any shares or mutual funds/i), {
+    target: { value: 'no' },
+  });
+  fireEvent.change(screen.getByLabelText(/loss carried forward/i), { target: { value: 'no' } });
   await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };
@@ -56,6 +65,16 @@ describe('where the empty-handed answer lands', () => {
     await waitFor(() => expect(screen.getByLabelText(/how many houses/i)).toBeTruthy());
 
     fireEvent.change(screen.getByLabelText(/how many houses/i), { target: { value: 'more' } });
+    fireEvent.change(screen.getByLabelText(/business, freelance or professional/i), {
+      target: { value: 'no' },
+    });
+    fireEvent.change(screen.getByLabelText(/sell any shares or mutual funds/i), {
+      target: { value: 'no' },
+    });
+    fireEvent.change(screen.getByLabelText(/loss carried forward/i), { target: { value: 'no' } });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy(),
+    );
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     // `hpCount` is read from `answers.houseProperties`; the facts count must land there, or the

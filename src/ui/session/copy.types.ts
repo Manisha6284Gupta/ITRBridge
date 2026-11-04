@@ -21,6 +21,7 @@ export type CopyKey =
   | "drop.hint"
   | "drop.title"
   | "facts.business"
+  | "facts.choice"
   | "facts.crypto"
   | "facts.debtFund"
   | "facts.farm"
@@ -32,12 +33,13 @@ export type CopyKey =
   | "facts.house.two"
   | "facts.huf"
   | "facts.limit.houses"
-  | "facts.limit.loss"
   | "facts.loss"
   | "facts.lottery"
+  | "facts.needAnswers"
   | "facts.no"
   | "facts.residence"
   | "facts.shares"
+  | "facts.stop.loss"
   | "facts.stops"
   | "facts.title"
   | "facts.unsure"
@@ -623,6 +625,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "drop.hint",
   "drop.title",
   "facts.business",
+  "facts.choice",
   "facts.crypto",
   "facts.debtFund",
   "facts.farm",
@@ -634,12 +637,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.house.two",
   "facts.huf",
   "facts.limit.houses",
-  "facts.limit.loss",
   "facts.loss",
   "facts.lottery",
+  "facts.needAnswers",
   "facts.no",
   "facts.residence",
   "facts.shares",
+  "facts.stop.loss",
   "facts.stops",
   "facts.title",
   "facts.unsure",
