@@ -534,6 +534,8 @@ export type CopyKey =
   | "q.basicPlusDa"
   | "q.bsrCode"
   | "q.build"
+  | "q.buyDate"
+  | "q.buyValue"
   | "q.capacity"
   | "q.capacity.authorised"
   | "q.capacity.karta"
@@ -541,6 +543,7 @@ export type CopyKey =
   | "q.capacity.representative"
   | "q.capacity.self"
   | "q.challanSerial"
+  | "q.charges"
   | "q.city"
   | "q.cityOrTownOrDistrict"
   | "q.declaration.title"
@@ -585,6 +588,7 @@ export type CopyKey =
   | "q.pinCode"
   | "q.place"
   | "q.profitInLieu"
+  | "q.qty"
   | "q.rent"
   | "q.residenceNo"
   | "q.retirementExemptions"
@@ -593,7 +597,10 @@ export type CopyKey =
   | "q.savings80Ccd1b"
   | "q.savingsInterest"
   | "q.selfAssessmentTax"
+  | "q.sellDate"
+  | "q.sellValue"
   | "q.share"
+  | "q.shareName"
   | "q.state"
   | "q.tcs"
   | "q.tenIea"
@@ -667,6 +674,9 @@ export type CopyKey =
   | "section.savings.interestHelp"
   | "section.savings.npsHelp"
   | "section.savings.title"
+  | "section.shares.another"
+  | "section.shares.help"
+  | "section.shares.sales"
   | "section.shares.title"
   | "source.26as"
   | "source.ais"
@@ -1235,6 +1245,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.basicPlusDa",
   "q.bsrCode",
   "q.build",
+  "q.buyDate",
+  "q.buyValue",
   "q.capacity",
   "q.capacity.authorised",
   "q.capacity.karta",
@@ -1242,6 +1254,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.capacity.representative",
   "q.capacity.self",
   "q.challanSerial",
+  "q.charges",
   "q.city",
   "q.cityOrTownOrDistrict",
   "q.declaration.title",
@@ -1286,6 +1299,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.pinCode",
   "q.place",
   "q.profitInLieu",
+  "q.qty",
   "q.rent",
   "q.residenceNo",
   "q.retirementExemptions",
@@ -1294,7 +1308,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.savings80Ccd1b",
   "q.savingsInterest",
   "q.selfAssessmentTax",
+  "q.sellDate",
+  "q.sellValue",
   "q.share",
+  "q.shareName",
   "q.state",
   "q.tcs",
   "q.tenIea",
@@ -1368,6 +1385,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.savings.interestHelp",
   "section.savings.npsHelp",
   "section.savings.title",
+  "section.shares.another",
+  "section.shares.help",
+  "section.shares.sales",
   "section.shares.title",
   "source.26as",
   "source.ais",

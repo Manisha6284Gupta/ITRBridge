@@ -59,9 +59,9 @@ describe('the one section screen', () => {
   });
 
   it('offers no Continue when the section has nothing to ask', () => {
-    // Shows/losses/business have no hand-typed field yet. A Continue here would mark them done
-    // without asking anything, which is the silent empty this app refuses.
-    render(<Section spec={loadSection('shares')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    // Losses and business have no hand-typed field yet. A Continue there would mark a section
+    // done without asking anything, which is the silent empty this app refuses.
+    render(<Section spec={loadSection('losses')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
 
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
     expect(screen.getByText(copy('section.nothingYet'))).toBeTruthy();

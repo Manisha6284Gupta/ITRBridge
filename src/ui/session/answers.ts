@@ -1,6 +1,7 @@
 import type { PipelineInputs } from '../../core/orchestrator';
 import type { BrokerRow, Form16Summary } from '../../modules/types';
 import type { DocumentSlots } from './record';
+import { lookupSecurity } from './securities';
 import { stateCode } from './states';
 
 /**
@@ -19,6 +20,17 @@ export interface HouseAnswer {
   city?: string;
   state?: string;
   share?: number;
+}
+
+/** One sale, hand-typed. The ISIN is looked up from the name, never asked. */
+export interface ShareSaleAnswer {
+  name?: string;
+  qty?: string;
+  buyDate?: string;
+  sellDate?: string;
+  buyValue?: number;
+  sellValue?: number;
+  charges?: number;
 }
 
 export interface ManualAnswers {
@@ -83,6 +95,8 @@ export interface ManualAnswers {
   savingsInterest?: number;
   /** One entry per property; the rows replace the count as the source of truth. */
   house?: HouseAnswer[];
+  /** One entry per sale; the code is looked up from the name. */
+  shareSales?: ShareSaleAnswer[];
   houseProperties?: number;
 }
 
@@ -141,6 +155,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   savings80Ccd1b: true,
   savingsInterest: true,
   house: true,
+  shareSales: true,
   houseProperties: true,
 };
 
@@ -313,6 +328,41 @@ function positive(value: number | undefined): number | undefined {
     otherRows.push({ nature: 'DIV', amount: dividend, source: 'manual' });
   }
   if (otherRows.length > 0) inputs.otherSources = { rows: otherRows };
+
+  if (answers.shareSales !== undefined && answers.shareSales.length > 0) {
+    const manualRows = answers.shareSales.map((row, index) => {
+      const name = row.name?.trim();
+      if (name === undefined || name === '') {
+        throw new Error(`Share sale ${index + 1} needs the share or fund name.`);
+      }
+      const security = lookupSecurity(name);
+      if (security === undefined) {
+        // The schedule needs a code, the app may not ask for one, and a guess would be worse
+        // than a refusal: name the row and stop.
+        throw new Error(
+          `Share sale ${index + 1}: "${name}" is not in the securities list, so its ISIN cannot be looked up. Correct the name or remove the row.`,
+        );
+      }
+      const rupees = (paise: number): string => (paise / 100).toFixed(2);
+      const buy = row.buyValue ?? 0;
+      const sell = row.sellValue ?? 0;
+      const charges = row.charges ?? 0;
+      return {
+        symbol: security.symbol,
+        segment: 'EQ_DELIVERY' as const,
+        qty: row.qty ?? '0',
+        buy_value: rupees(buy),
+        sell_value: rupees(sell),
+        brokerage: rupees(charges),
+        taxes: '0.00',
+        pnl: rupees(sell - buy - charges),
+        isin: security.isin,
+        ...(row.buyDate === undefined ? {} : { buyDate: row.buyDate }),
+        ...(row.sellDate === undefined ? {} : { sellDate: row.sellDate }),
+      };
+    });
+    inputs.brokerRows = [...(inputs.brokerRows ?? []), ...manualRows];
+  }
   const nps = positive(answers.nps);
   const basicPlusDa = positive(answers.basicPlusDa);
   const deductionsOld: Record<string, number> = {};

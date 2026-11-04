@@ -2,5 +2,22 @@
   "id": "shares",
   "titleKey": "section.shares.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
-  "fields": []
+  "fields": [
+    {
+      "id": "shareSales",
+      "labelKey": "section.shares.sales",
+      "kind": "rows",
+      "rowTitleKey": "section.shares.another",
+      "helpKey": "section.shares.help",
+      "fields": [
+        { "id": "name", "labelKey": "q.shareName", "kind": "text", "required": true },
+        { "id": "qty", "labelKey": "q.qty", "kind": "text" },
+        { "id": "buyDate", "labelKey": "q.buyDate", "kind": "date" },
+        { "id": "sellDate", "labelKey": "q.sellDate", "kind": "date" },
+        { "id": "buyValue", "labelKey": "q.buyValue", "kind": "money" },
+        { "id": "sellValue", "labelKey": "q.sellValue", "kind": "money" },
+        { "id": "charges", "labelKey": "q.charges", "kind": "money" }
+      ]
+    }
+  ]
 }

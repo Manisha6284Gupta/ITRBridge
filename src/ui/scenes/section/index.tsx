@@ -53,6 +53,9 @@ export function Section({ spec, values, onChange, onNext }: SectionProps) {
       return (
         <fieldset className="section__rows" key={field.id} data-field={field.id}>
           <legend className="section__label">{copy(field.labelKey)}</legend>
+          {field.helpKey === undefined ? null : (
+            <span className="section__help">{copy(field.helpKey)}</span>
+          )}
           {rows.map((row, index) => (
             <div className="section__row" key={index}>
               <div className="section__row-grid">

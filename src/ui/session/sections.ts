@@ -119,6 +119,7 @@ const ROW_KEYS: Partial<Record<string, readonly string[]>> = {
     'state',
     'share',
   ],
+  shareSales: ['name', 'qty', 'buyDate', 'sellDate', 'buyValue', 'sellValue', 'charges'],
 };
 
 function parseField(
