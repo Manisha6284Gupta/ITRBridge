@@ -18,6 +18,16 @@ export interface GateInput extends NormalizedIncome {
   hpCount: number;
   /** The selected regime's total income (paise) — the engine's `taxableTotal`. */
   totalIncome: number;
+  /**
+   * Losses of earlier years still carried forward (`LossFrag.cfl`), paise. ITR-1 and ITR-4 have no
+   * ScheduleCFL, so any amount here rules them out (E5).
+   */
+  carriedForward: number;
+  /**
+   * This year's house-property loss that could not be set off, paise — the part that must be
+   * carried forward (E6). Not the whole loss: a loss fully set off leaves nothing to record.
+   */
+  hpCurrentLoss: number;
   /** Manual ITR-1/4 blockers: foreign assets/RSU held, directorship, unlisted shares, 194N. */
   disqualifiers?: string[];
 }
@@ -35,6 +45,7 @@ export type FormReasonCode =
   | 'capitalLossThisYear'
   | 'capitalLossBroughtForward'
   | 'businessLossBroughtForward'
+  | 'lossCarriedForward'
   | 'vda'
   | 'winnings'
   | 'housesAboveTwo'
@@ -59,6 +70,8 @@ export function selectForm(input: GateInput): FormChoice {
   assertMoney(input.agricultural, 'agricultural');
   assertMoney(input.bflLoss, 'bflLoss');
   assertMoney(input.capitalLossBf, 'capitalLossBf');
+  assertMoney(input.carriedForward, 'carriedForward');
+  assertMoney(input.hpCurrentLoss, 'hpCurrentLoss');
   assertMoney(input.stcgSlab ?? 0, 'stcgSlab');
   assertMoney(input.specialPlus.vda ?? 0, 'vda');
   assertMoney(input.specialPlus.winnings ?? 0, 'winnings');
@@ -118,6 +131,9 @@ export function selectForm(input: GateInput): FormChoice {
   if (rows.some((r) => r.net < 0)) reasons.push('capitalLossThisYear');
   if (input.capitalLossBf > 0) reasons.push('capitalLossBroughtForward');
   if (input.bflLoss > 0) reasons.push('businessLossBroughtForward');
+  // A carried-forward loss, or this year's unabsorbed house-property loss, has to be written in
+  // ScheduleCFL. ITR-1 and ITR-4 have no such schedule, so either one rules them out (E5, E6).
+  if (input.carriedForward + input.hpCurrentLoss > 0) reasons.push('lossCarriedForward');
   if ((input.specialPlus.vda ?? 0) > 0) reasons.push('vda');
   if ((input.specialPlus.winnings ?? 0) > 0) reasons.push('winnings');
   if (input.hpCount > 2) reasons.push('housesAboveTwo');

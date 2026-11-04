@@ -53,6 +53,7 @@ describe('reasonKey', () => {
       'capitalLossThisYear',
       'capitalLossBroughtForward',
       'businessLossBroughtForward',
+      'lossCarriedForward',
       'vda',
       'winnings',
       'housesAboveTwo',

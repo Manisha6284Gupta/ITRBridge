@@ -17,6 +17,8 @@ const base: Omit<GateInput, 'capitalGains'> = {
   agricultural: 0,
   bflLoss: 0,
   capitalLossBf: 0,
+  carriedForward: 0,
+  hpCurrentLoss: 0,
   presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
   fnoTurnover: 0,
   intradayTurnover: 0,
@@ -271,6 +273,24 @@ describe('selectForm — business head', () => {
     expect('form' in r && r.form === 'ITR-2' ? r.reasons : []).toContain('capitalLossBroughtForward');
     const e = selectForm(gate({ fnoTurnover: 1_000_000_000 }));
     expect('error' in e ? e.error.join(' ') : '').toMatch(/audit/i);
+  });
+
+  it('refuses ITR-1 for a loss carried forward, even with no brought-forward loss (E5)', () => {
+    // `cfl` is the losses of earlier years still being carried forward. ITR-1 has no ScheduleCFL,
+    // so choosing it would drop them without an error.
+    expect(formOf(gate({ carriedForward: 25_000_000 }))).not.toBe('ITR-1');
+  });
+
+  it('refuses ITR-1 only for the part of a house-property loss left unabsorbed (E6)', () => {
+    // The s.71(3A) ₹2L cap decides the form, not the size of the loss: a loss fully set off this
+    // year leaves nothing to record, and ITR-1 stays right.
+    expect(formOf(gate({ hpCurrentLoss: 1_320_000 }))).not.toBe('ITR-1');
+    expect(formOf(gate({ hpCurrentLoss: 0 }))).toBe('ITR-1');
+  });
+
+  it('records the carry-forward as its own reason code', () => {
+    const choice = selectForm(gate({ carriedForward: 1_000 }));
+    expect(choice).toMatchObject({ reasons: ['lossCarriedForward'] });
   });
 
   it('44AD below the 6% digital minimum profit → ITR-3', () => {

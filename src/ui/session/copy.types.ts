@@ -60,6 +60,7 @@ export type CopyKey =
   | "form.reason.housesAboveTwo"
   | "form.reason.incomeAbove50L"
   | "form.reason.intraday"
+  | "form.reason.lossCarriedForward"
   | "form.reason.ltcg112"
   | "form.reason.ltcg112aAboveExempt"
   | "form.reason.manualDisqualifier"
@@ -690,6 +691,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "form.reason.housesAboveTwo",
   "form.reason.incomeAbove50L",
   "form.reason.intraday",
+  "form.reason.lossCarriedForward",
   "form.reason.ltcg112",
   "form.reason.ltcg112aAboveExempt",
   "form.reason.manualDisqualifier",

@@ -61,6 +61,7 @@
   "form.reason.intraday": "You traded intraday, and the shortest form for business income has nowhere to record it.",
   "form.reason.ltcg112": "You have a long-term gain on shares or property taxed at the special rate.",
   "form.reason.ltcg112aAboveExempt": "Your long-term share gains are above the amount the shortest forms can carry.",
+  "form.reason.lossCarriedForward": "You have a loss to carry forward, from an earlier year or from this one, and the shortest forms have no place to record it.",
   "form.reason.manualDisqualifier": "One of the answers you gave needs a longer form.",
   "form.reason.noDisqualifiers": "Nothing you entered rules out the shortest form.",
   "form.reason.presumptiveBlocked": "You have presumptive business income, but another answer rules out the shortest business form.",

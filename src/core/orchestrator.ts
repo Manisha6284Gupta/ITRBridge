@@ -14,6 +14,7 @@ import template2 from '../../data/cbdt/templates/uploaditr2_2024.json';
 import template3 from '../../data/cbdt/templates/uploaditr3_2024.json';
 import template4 from '../../data/cbdt/templates/uploaditr4_2024.json';
 import { assembleIncome, IncomeError } from './income';
+import { normalizeHouseProperty } from './houseProperty';
 import { ageFromDob } from './age';
 import { mapForm16Set, type Form16Income } from './form16Income';
 import { aggregateForm16 } from './form16Set';
@@ -402,14 +403,21 @@ export function brokerRowsFromWorkbook(workbook: WorkBook): BrokerRow[] {
   return brokerReadFromWorkbook(workbook).rows;
 }
 
-function lossTotals(loss: LossFrag | undefined): { bflLoss: number; capitalLossBf: number } {
-  if (!loss) return { bflLoss: 0, capitalLossBf: 0 };
+function lossTotals(loss: LossFrag | undefined): {
+  bflLoss: number;
+  capitalLossBf: number;
+  carriedForward: number;
+} {
+  if (!loss) return { bflLoss: 0, capitalLossBf: 0, carriedForward: 0 };
   const capital = new Set(['STCG20Per', 'STCG30Per', 'STCGAppRate', 'LTCG12_5Per']);
   return {
     bflLoss: loss.bfla.reduce((sum, row) => sum + row.amount, 0),
     capitalLossBf: loss.bfla
       .filter((row) => capital.has(row.head))
       .reduce((sum, row) => sum + row.amount, 0),
+    // Losses of earlier years still being carried forward. ITR-1 has no ScheduleCFL, so these
+    // have to reach the form rule even when no `bfla` row accompanies them (E5).
+    carriedForward: loss.cfl.reduce((sum, row) => sum + row.amount, 0),
   };
 }
 
@@ -644,6 +652,12 @@ export async function compilePipeline(
     if (inputs.manual?.presumptive) resolved.presumptive = inputs.manual.presumptive;
 
     const resolvedLoss = inputs.loss ?? prefillLoss;
+    // s.71(3A) clamps the old-regime house-property net at -2L, so the loss above the cap survives
+    // only in the pre-clamp figure. Derive it from the property rows: without this the ScheduleCFL
+    // carry-forward and the form rule both see a loss ₹2L smaller than it is (E6).
+    if (inputs.houseProperty !== undefined && resolved.hpPreClampNet === undefined) {
+      resolved.hpPreClampNet = normalizeHouseProperty(inputs.houseProperty).preClampOld;
+    }
     const income = assembleIncome(resolved as Partial<NormalizedIncome>);
     const resolvedIdentity = identityFromUse(use, inputs.manualIdentity ?? prefill.fragments.identity);
     if (resolvedIdentity?.status !== undefined && resolvedIdentity.status !== 'I') {
@@ -703,6 +717,15 @@ export async function compilePipeline(
       capitalGains: computeCG(cgRows),
       hpCount: inputs.hpCount ?? 0,
       totalIncome: selected.taxableTotal,
+      // E5: every `cfl` row is a loss this return must carry forward, whatever `bfla` says.
+      carriedForward: lossTotals(resolvedLoss).carriedForward,
+      // E6: the part of this year's house-property loss that no head absorbed. The clamped net is
+      // all the engine taxes, so the remainder comes from the pre-clamp figure. The new regime
+      // never carries a house-property loss, so the old-regime set-off is the one that matters.
+      hpCurrentLoss: Math.max(
+        0,
+        -(income.hpPreClampNet ?? income.houseProperty) - (outcome.hpCurLossSetOff?.old ?? 0),
+      ),
       disqualifiers: inputs.disqualifiers,
     });
     if ('error' in choice) throw new PipelineError('manual_review_needed', choice.error);
@@ -871,7 +894,9 @@ export async function compilePipeline(
         interest: { a234: taxes.a234, b234: taxes.b234, c234: taxes.c234, f234: taxes.f234, i234: taxes.i234 },
         lossSetOff: finalOutcome.lossSetOff,
         hpCurLoss: finalOutcome.hpCurLoss?.[regime],
-        hpPreClampNet: income.hpPreClampNet,
+        // The pre-clamp figure is an old-regime fact: under the new regime a house-property loss
+        // lapses, so the clamped figure is the whole story and must not borrow old's number (E6).
+        hpPreClampNet: regime === 'old' ? income.hpPreClampNet : undefined,
         hpCurLossSetOff: finalOutcome.hpCurLossSetOff?.[regime],
         hpCurLossSetOffByHead: finalOutcome.hpCurLossSetOffByHead?.[regime],
       }, root) as AnyRec;

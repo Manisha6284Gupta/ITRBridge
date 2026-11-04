@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import { brokerReadFromWorkbook, brokerRowsFromWorkbook } from '../../src/core/orchestrator';
+import type { HousePropertyFrag } from '../../src/modules/types';
+import { compileSample } from '../fixtures/compile';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/broker');
 
@@ -47,5 +49,69 @@ describe('the charges the statement declares are kept, never dropped', () => {
     const read = brokerReadFromWorkbook(fixtureWorkbook('zerodha_pnl.xlsx'));
     expect(read.rows).toHaveLength(12);
     expect(read.charges).toEqual([]);
+  });
+});
+
+/** One let-out flat with no rent and a loan interest, so the head is a loss. */
+const letOutLoss = (interestPaid: number): HousePropertyFrag => ({
+  properties: [
+    {
+      type: 'let_out',
+      address: {
+        addrDetail: 'FLAT 2',
+        cityOrTownOrDistrict: 'PUNE',
+        stateCode: '27',
+        countryCode: '91',
+        pinCode: 411001,
+      },
+      owner: 'SE',
+      sharePercent: 100,
+      rentReceived: 0,
+      municipalTaxes: 0,
+      interestPaid,
+    },
+  ],
+});
+
+describe('the form rule sees every loss the return must record', () => {
+  it('refuses ITR-1 for a carried-forward loss supplied on its own (E5)', async () => {
+    // `lossTotals` read only `bfla`, so a `cfl` row reached neither the form rule nor the file.
+    const result = await compileSample({
+      loss: {
+        cylaBuckets: [],
+        bfla: [],
+        cfl: [{ head: 'LTCG12_5Per', fromAY: '2025-26', amount: 25_000_000, dateOfFiling: '2025-07-31' }],
+      },
+    });
+
+    expect(result.forms[result.recommended.regime].form).not.toBe('ITR-1');
+  });
+
+  it('refuses ITR-1 for the let-out loss left above the ₹2 lakh set-off cap (E6)', async () => {
+    // ₹3,32,000 of loss, ₹2,00,000 allowed against salary, ₹1,32,000 must carry forward.
+    // `hpCurLoss` is already clamped to ₹2L, so the gate has to see the pre-clamp figure.
+    const result = await compileSample({
+      houseProperty: letOutLoss(33_200_000),
+      manual: { houseProperty: -20_000_000, housePropertyNew: 0 },
+      hpCount: 1,
+    });
+
+    expect(result.forms[result.recommended.regime].form).not.toBe('ITR-1');
+
+    // And the loss is written, not merely accommodated: ₹1,32,000 above the ₹2L set-off cap.
+    const itr2 = (result.forms.old.json as { ITR: { ITR2: Record<string, any> } }).ITR.ITR2;
+    expect(itr2.ScheduleCFL.CurrentAYloss.LossSummaryDetail.TotalHPPTILossCF).toBe(132_000);
+  });
+
+  it('keeps ITR-1 when the whole let-out loss is set off this year', async () => {
+    // The guard against over-refusing: ₹2,00,000 fully absorbed by salary leaves nothing to
+    // carry forward, and ITR-1 can record the loss it did set off.
+    const result = await compileSample({
+      houseProperty: letOutLoss(20_000_000),
+      manual: { houseProperty: -20_000_000, housePropertyNew: 0 },
+      hpCount: 1,
+    });
+
+    expect(result.forms[result.recommended.regime].form).toBe('ITR-1');
   });
 });

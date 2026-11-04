@@ -15,6 +15,7 @@ const REASON_KEYS: Record<FormReasonCode, CopyKey> = {
   capitalLossThisYear: 'form.reason.capitalLossThisYear',
   capitalLossBroughtForward: 'form.reason.capitalLossBroughtForward',
   businessLossBroughtForward: 'form.reason.businessLossBroughtForward',
+  lossCarriedForward: 'form.reason.lossCarriedForward',
   vda: 'form.reason.vda',
   winnings: 'form.reason.winnings',
   housesAboveTwo: 'form.reason.housesAboveTwo',
