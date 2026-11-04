@@ -60,6 +60,45 @@ describe('documents — one at a time', () => {
     expect(screen.getByRole('button', { name: /^skip$/i })).toBeTruthy();
   });
 
+  it('reports a broker statement by its trades, not as zero figures', async () => {
+    const read = vi.fn(async () => ({
+      ok: true as const,
+      slot: {
+        name: 'upstox.xlsx',
+        rows: [{}, {}, {}],
+        charges: [
+          { kind: 'charge' as const, label: 'Brokerage', amount: '100.00' },
+          { kind: 'charge' as const, label: 'GST', amount: '18.00' },
+        ],
+        warnings: [],
+      },
+      warnings: [],
+    }));
+    render(
+      <Documents kind="broker" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
+    );
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'upstox.xlsx')] } });
+
+    expect(await screen.findByText(/read 3 figures/i)).toBeTruthy();
+    expect(screen.getByText(/2 period charges/i)).toBeTruthy();
+  });
+
+  it('shows the warnings a reader reported, under the receipt', async () => {
+    const read = vi.fn(async () => ({
+      ok: true as const,
+      slot: { name: 'form16.pdf', figures: 14, summary: {} },
+      warnings: ['The professional tax could not be read.'],
+    }));
+    render(
+      <Documents kind="form16" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
+    );
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'form16.pdf')] } });
+
+    expect(await screen.findByText(/professional tax could not be read/i)).toBeTruthy();
+  });
+
   it('tells skip apart from "I don\'t have this"', () => {
     const onSkip = vi.fn();
     render(

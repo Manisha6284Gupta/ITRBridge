@@ -83,6 +83,10 @@ export async function loadSession(): Promise<SessionState> {
   if (stored === null) return publish(withStorage(current));
 
   const merged: SessionState = { ...current, ...stored };
+  // "Not now" is for this pass only. A deferral persisted from a previous visit is dropped here, so
+  // a document the person put off is offered again next time — that is the whole difference between
+  // it and "I do not have this".
+  merged.confirmed = { ...merged.confirmed, documentsDeferred: [] };
   // Only the fields a person can change while a read is in flight; `idb` and `warnings` belong to
   // the store itself, and the rest are written alongside the screen rather than by hand.
   const live: Array<keyof SessionState> = [

@@ -11,7 +11,7 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument } from '../session/documents';
 import { markDeferred, markSkipped } from '../session/record';
-import type { BrokerSlot, Form16Slot, PrefillSlot } from '../session/record';
+import type { BrokerSlot, DocumentKind, Form16Slot, PrefillSlot } from '../session/record';
 import type { FilingOutcome } from '../session/runFiling';
 import {
   clearSession,
@@ -159,6 +159,13 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     setScene(next);
     void saveSession({ screen: next });
   }
+
+  /**
+   * Kinds already answered in this pass. A double press in the same position would otherwise land
+   * on the next document — which sits in exactly the same place on screen — and mark it absent
+   * without the person having seen it.
+   */
+  const answeredDocument = useRef<Set<DocumentKind>>(new Set());
 
   const regime: Regime = session.chosenRegime ?? session.result?.recommended.regime ?? 'new';
 
@@ -337,9 +344,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   void saveSession({ documents });
                 }}
                 onSkip={(how) => {
-                  // "I don't have this" is an answer and is remembered. "Not now" is not an
-                  // answer, so it is remembered separately and only for this pass — otherwise the
-                  // two are indistinguishable on a return visit.
+                  // "I don't have this" is remembered for good; "not now" only for this pass and
+                  // is dropped on reload. Judging this document again is in the person's hands.
+                  if (answeredDocument.current.has(kind)) return;
+                  answeredDocument.current.add(kind);
                   const next =
                     how === 'absent' ? markSkipped(session, kind) : markDeferred(session, kind);
                   void saveSession({ confirmed: next.confirmed }).then(() => {

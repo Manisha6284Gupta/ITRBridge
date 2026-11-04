@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { copy } from '../../session/copy';
 import type { DocumentRead } from '../../session/documents';
+import { figuresIn } from '../../session/documents';
 import { DOCUMENTS } from '../../session/record';
 import type { DocumentKind } from '../../session/record';
 import type { FilingFile } from '../../session/runFiling';
@@ -20,7 +21,9 @@ export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsPro
     receipt: null,
   });
   if (shown.kind !== kind) setShown({ kind, receipt: null });
-  const receipt = shown.receipt;
+  // The state write above only lands on the next render, so this pass must also ignore a receipt
+  // that belongs to another document — otherwise the count is read from the wrong kind of slot.
+  const receipt = shown.kind === kind ? shown.receipt : null;
   const [busy, setBusy] = useState(false);
   // The screen is told which document it is showing, and reads its words and its file filter from
   // the data entry. It knows nothing about what a Form 16 or a broker file is.
@@ -55,8 +58,25 @@ export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsPro
       {receipt === null ? null : receipt.ok ? (
         <div className="document__receipt" data-receipt="yes">
           <p className="document__read">
-            {copy('documents.read', { count: (receipt.slot as { figures?: number }).figures ?? 0 })}
+            {copy('documents.read', { count: figuresIn(kind, receipt.slot) })}
           </p>
+          {(kind === 'broker' &&
+            ((receipt.slot as { charges?: unknown[] }).charges?.length ?? 0) > 0 && (
+              <p className="document__read">
+                {copy('documents.charges', {
+                  count: (receipt.slot as { charges: unknown[] }).charges.length,
+                })}
+              </p>
+            )) || null}
+          {receipt.warnings.length === 0 ? null : (
+            <ul className="document__warnings">
+              {receipt.warnings.map((warning) => (
+                <li key={warning} className="document__reason">
+                  {warning}
+                </li>
+              ))}
+            </ul>
+          )}
           <button
             type="button"
             className="document__forward"

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { nextDocument, readDocument } from '../../../src/ui/session/documents';
+import { figuresIn, nextDocument, readDocument } from '../../../src/ui/session/documents';
 import { markDeferred, markSkipped } from '../../../src/ui/session/record';
 import { clearSession, emptySession } from '../../../src/ui/session/store';
 
@@ -80,7 +80,7 @@ describe('readDocument', () => {
     expect(read.reasons[0]).toContain('notes.xlsx');
   });
 
-  it('refuses a JSON file that is not valid JSON', async () => {
+  it('refuses a JSON file that is not valid JSON, in plain words', async () => {
     const read = await readDocument('prefill', {
       name: 'prefill.json',
       bytes: new TextEncoder().encode('{oops').buffer as ArrayBuffer,
@@ -88,6 +88,20 @@ describe('readDocument', () => {
 
     expect(read.ok).toBe(false);
     if (read.ok) return;
+    // §6.2: a sentence a person can act on, never the parser's own message.
     expect(read.reasons[0]).toContain('prefill.json');
+    expect(read.reasons[0]).toMatch(/does not look like/i);
+    expect(read.reasons[0]).not.toMatch(/position 1|JSON at|SyntaxError/);
+  });
+
+  it('counts a broker statement by its trades, not zero figures', async () => {
+    const read = await readDocument('broker', {
+      name: 'upstox_pnl.xlsx',
+      bytes: bytesOf(join(FIXTURES, 'upstox_pnl.xlsx')),
+    });
+
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(figuresIn('broker', read.slot)).toBe(10);
   });
 });

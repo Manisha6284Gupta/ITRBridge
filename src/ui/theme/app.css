@@ -234,6 +234,13 @@
   color: var(--ledger-ink);
 }
 
+.document__warnings {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 6px;
+}
+
 .document__forward {
   justify-self: start;
   padding: 12px 22px;

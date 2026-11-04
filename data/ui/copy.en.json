@@ -17,6 +17,7 @@
   "drop.hint": "Form 16 PDF, the portal's prefill file, or your broker's file",
   "drop.title": "Drop your papers here",
   "documents.absent": "I don't have this",
+  "documents.charges": "{count} period charges on this statement are kept with it.",
   "documents.read": "Read {count} figures.",
   "documents.skip": "Skip",
   "facts.business": "Do you have business, freelance or professional income?",

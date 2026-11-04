@@ -3,6 +3,21 @@ import type { BrokerSlot, DocumentKind, DocumentSlots, Form16Slot, PrefillSlot }
 import type { FilingFile } from './runFiling';
 import type { SessionState } from './store';
 
+/**
+ * What a slot reports as figures. A Form 16 counts the fields it carried, a broker statement counts
+ * trades, a prefill counts mapped fields. Showing 0 for a successful read was never honest (§6.2).
+ */
+export function figuresIn(kind: DocumentKind, slot: SlotValue): number {
+  switch (kind) {
+    case 'form16':
+      return (slot as Form16Slot).figures;
+    case 'broker':
+      return (slot as BrokerSlot).rows.length;
+    case 'prefill':
+      return Object.keys((slot as PrefillSlot).mapped as object).length;
+  }
+}
+
 /** What one read file produces. The caller appends it to a list, or replaces a single slot. */
 export type SlotValue = Form16Slot | PrefillSlot | BrokerSlot;
 
@@ -42,7 +57,11 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
     // Count the fields the certificate actually carries, not the shape's own keys: a blank PDF
     // would otherwise report the same number as a complete one (§6.2's "read 14 figures").
     const present = Object.values(summary).filter((value) => value !== undefined && value !== null);
-    return { ok: true, slot: { name: file.name, figures: present.length, summary }, warnings: [] };
+    return {
+      ok: true,
+      slot: { name: file.name, figures: present.length, summary },
+      warnings: summary.warnings,
+    };
   },
 
   prefill: async (file): Promise<DocumentRead> => {
@@ -75,6 +94,22 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
   },
 };
 
+/** §6.2's three cases — close enough to separate detection from unreadability honestly. */
+const PLAIN_NOT_RIGHT: Record<DocumentKind, string> = {
+  form16: 'This does not look like a Form 16. It may be a different document, or one from another year.',
+  prefill: 'This does not look like a portal prefill file. It may be a different document, or one from another year.',
+  broker: 'This does not look like a broker statement. It may be a different document, or one from another broker.',
+};
+const PLAIN_UNREADABLE =
+  'We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures.';
+
+function refusalSentence(kind: DocumentKind, fileName: string, error: Error): string {
+  const raw = (error as Error & { name?: string }).message ?? '';
+  const name = (error as Error & { name?: string }).name ?? '';
+  const isSyntax = name === 'SyntaxError' || raw.includes('notRecognized') || raw.includes('was not recognized');
+  return `${fileName}: ${isSyntax ? PLAIN_NOT_RIGHT[kind] : PLAIN_UNREADABLE}`;
+}
+
 /** The one place a refusal is shaped, so every document fails the same way (§6.2). */
 export async function readDocument(kind: DocumentKind, file: FilingFile): Promise<DocumentRead> {
   try {
@@ -83,7 +118,7 @@ export async function readDocument(kind: DocumentKind, file: FilingFile): Promis
     return {
       ok: false,
       code: 'unreadable_document',
-      reasons: [`${file.name}: ${(error as Error).message}`],
+      reasons: [refusalSentence(kind, file.name, error as Error)],
     };
   }
 }

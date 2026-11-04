@@ -87,6 +87,22 @@ describe('session store', () => {
     expect(getSession().screen).toBe('extraction');
   });
 
+  it('drops a "not now" on reload, so the document is offered again next time', async () => {
+    // F6: documentsDeferred was persisted and never cleared, so "not now" behaved exactly like
+    // "I do not have this" on the next visit.
+    await saveSession({
+      door: 'papers',
+      confirmed: { skipped: [], documentsSkipped: [], documentsDeferred: ['form16'] },
+    });
+    const reloaded = await loadSession();
+    expect(reloaded.confirmed.documentsDeferred).toEqual([]);
+    // A real "I do not have this" is still remembered.
+    await saveSession({
+      confirmed: { skipped: [], documentsSkipped: ['broker'], documentsDeferred: [] },
+    });
+    expect((await loadSession()).confirmed.documentsSkipped).toEqual(['broker']);
+  });
+
   it('exports parseable JSON', async () => {
     await saveSession({ door: 'empty' });
     const parsed = JSON.parse(exportSession());
