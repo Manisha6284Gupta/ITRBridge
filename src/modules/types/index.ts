@@ -337,6 +337,8 @@ export interface HousePropertyFrag {
     owner: 'SE' | 'MI' | 'SP' | 'OT';
     /** v1 supports 100 only; any other value is refused, never prorated silently. */
     sharePercent: number;
+    /** The user's answer to "was the loan for buying or building?" — decides ₹2L or ₹30,000. */
+    loanPurpose?: 'buy' | 'other';
     rentReceived: number;
     municipalTaxes: number;
     interestPaid: number;

@@ -7,6 +7,20 @@ import { stateCode } from './states';
  * What the user typed. Money is integer paise; nothing here is inferred, and an unanswered
  * field stays absent rather than defaulting to zero.
  */
+export interface HouseAnswer {
+  /** Which property: the home lived in, or one let out. */
+  type?: 'self_occupied' | 'let_out';
+  rent?: number;
+  municipalTaxes?: number;
+  interestPaid?: number;
+  /** The answer to "was the loan for buying or building?" — it decides the ₹2L / ₹30,000 cap. */
+  loanPurpose?: 'buy' | 'other';
+  addrDetail?: string;
+  city?: string;
+  state?: string;
+  share?: number;
+}
+
 export interface ManualAnswers {
   pan?: string;
   firstName?: string;
@@ -67,6 +81,8 @@ export interface ManualAnswers {
   savings80C?: number;
   savings80Ccd1b?: number;
   savingsInterest?: number;
+  /** One entry per property; the rows replace the count as the source of truth. */
+  house?: HouseAnswer[];
   houseProperties?: number;
 }
 
@@ -124,6 +140,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   savings80C: true,
   savings80Ccd1b: true,
   savingsInterest: true,
+  house: true,
   houseProperties: true,
 };
 
@@ -359,7 +376,31 @@ function positive(value: number | undefined): number | undefined {
   }
   if (credits.length > 0) inputs.tdsTcs = { rows: credits };
 
-  if (answers.houseProperties !== undefined) inputs.hpCount = answers.houseProperties;
+  if (answers.house !== undefined && answers.house.length > 0) {
+    inputs.houseProperty = {
+      properties: answers.house.map((row) => ({
+        type: row.type ?? 'let_out',
+        address: {
+          addrDetail: row.addrDetail ?? '',
+          cityOrTownOrDistrict: row.city ?? '',
+          stateCode: row.state === undefined ? '' : stateCode(row.state),
+          countryCode: '91',
+        },
+        owner: 'SE',
+        sharePercent: row.share ?? 100,
+        rentReceived: row.rent ?? 0,
+        municipalTaxes: row.municipalTaxes ?? 0,
+        interestPaid: row.interestPaid ?? 0,
+        ...(row.type === 'self_occupied' && row.loanPurpose !== undefined
+          ? { loanPurpose: row.loanPurpose }
+          : {}),
+      })),
+    };
+    // The rows are the source of truth once they exist; the facts-screen count cannot disagree.
+    inputs.hpCount = answers.house.length;
+  } else if (answers.houseProperties !== undefined) {
+    inputs.hpCount = answers.houseProperties;
+  }
 
   return inputs;
 }

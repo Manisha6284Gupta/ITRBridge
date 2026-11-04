@@ -94,25 +94,27 @@ export function normalizeHouseProperty(frag: HousePropertyFrag): HousePropertyCo
   const sopWithInterest = rows.filter(
     (row) => row.input.type === 'self_occupied' && row.input.interestPaid > 0,
   );
+  /** The loan details carry the answer for a Form 16 file; the screen supplies it directly. */
+  const qualifies = (row: PreparedRow): boolean | undefined =>
+    row.input.loan?.qualifiesFor2L
+    ?? (row.input.loanPurpose === 'buy' ? true : row.input.loanPurpose === 'other' ? false : undefined);
   let sopCap = 0;
   if (sopWithInterest.length > 0) {
-    const missing = sopWithInterest.find((row) => row.input.loan?.qualifiesFor2L === undefined);
+    const missing = sopWithInterest.find((row) => qualifies(row) === undefined);
     if (missing) {
       throw new HousePropertyError(
         'HP_LOAN_QUALIFICATION_MISSING',
         `${missing.label}: self-occupied home-loan interest needs a user-confirmed loan purpose (qualifiesFor2L true = purchase/construction ₹2,00,000 cap; false = repair/pre-1999/over-5-years ₹30,000 cap) - never default to ₹2,00,000.`,
       );
     }
-    const categories = new Set(sopWithInterest.map((row) => row.input.loan!.qualifiesFor2L));
+    const categories = new Set(sopWithInterest.map((row) => qualifies(row)));
     if (categories.size > 1) {
       throw new HousePropertyError(
         'HP_LOAN_CATEGORY_MIXED',
         'House property: self-occupied loans mix the ₹2,00,000 purchase/construction category with the ₹30,000 repair/pre-1999 category - one aggregate cap cannot apply; split the rows or use the utility/CA.',
       );
     }
-    sopCap = sopWithInterest[0].input.loan!.qualifiesFor2L
-      ? HP_SELF_OCCUPIED_INTEREST_CAP
-      : HP_SELF_OCCUPIED_INTEREST_CAP_30K;
+    sopCap = qualifies(sopWithInterest[0]) ? HP_SELF_OCCUPIED_INTEREST_CAP : HP_SELF_OCCUPIED_INTEREST_CAP_30K;
     const totalInterest = sopWithInterest.reduce((total, row) => total + row.input.interestPaid, 0);
     if (totalInterest > sopCap) {
       const capLabel = sopCap === HP_SELF_OCCUPIED_INTEREST_CAP ? '₹2,00,000' : '₹30,000';

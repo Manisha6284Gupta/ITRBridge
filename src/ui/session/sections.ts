@@ -40,7 +40,7 @@ export const SECTION_IDS: readonly SectionId[] = [
   'business',
 ];
 
-export type SectionFieldKind = 'text' | 'money' | 'number' | 'date' | 'choice';
+export type SectionFieldKind = 'text' | 'money' | 'number' | 'date' | 'choice' | 'rows';
 
 export interface SectionOption {
   value: string;
@@ -57,6 +57,10 @@ export interface SectionField {
   options?: SectionOption[];
   /** A list that already exists in data, expanded at load; only "states" today. */
   optionsFrom?: 'states';
+  /** For `rows`: the fields of one row. A row cannot contain another row. */
+  fields?: SectionField[];
+  /** For `rows`: the words on the add button's row, e.g. "another property". */
+  rowTitleKey?: CopyKey;
   appliesTo?: FormKey[];
   required?: boolean;
 }
@@ -69,7 +73,7 @@ export interface SectionSpec {
 }
 
 const FORMS: readonly FormKey[] = ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'];
-const KINDS: readonly SectionFieldKind[] = ['text', 'money', 'number', 'date', 'choice'];
+const KINDS: readonly SectionFieldKind[] = ['text', 'money', 'number', 'date', 'choice', 'rows'];
 
 function record(value: unknown, what: string): Record<string, unknown> {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -102,11 +106,36 @@ function formList(value: unknown, what: string): FormKey[] {
   });
 }
 
-function parseField(raw: unknown, section: string, seen: Set<string>): SectionField {
+/** The field names one row of each repeatable answer may use. Nothing else can be stored. */
+const ROW_KEYS: Partial<Record<string, readonly string[]>> = {
+  house: [
+    'type',
+    'rent',
+    'municipalTaxes',
+    'interestPaid',
+    'loanPurpose',
+    'addrDetail',
+    'city',
+    'state',
+    'share',
+  ],
+};
+
+function parseField(
+  raw: unknown,
+  section: string,
+  seen: Set<string>,
+  rowKeys?: readonly string[],
+): SectionField {
   const field = record(raw, `${section} field`);
   const id = word(field.id, `${section} field id`);
-  if (!(ANSWER_KEYS as string[]).includes(id)) {
-    throw new Error(`unknown field "${id}" in section "${section}"`);
+  const known = rowKeys ?? (ANSWER_KEYS as string[]);
+  if (!known.includes(id)) {
+    throw new Error(
+      rowKeys === undefined
+        ? `unknown field "${id}" in section "${section}"`
+        : `unknown row field "${id}" in section "${section}"`,
+    );
   }
   if (seen.has(id)) throw new Error(`section "${section}" names "${id}" twice`);
   seen.add(id);
@@ -114,6 +143,31 @@ function parseField(raw: unknown, section: string, seen: Set<string>): SectionFi
   const kind = word(field.kind, `${section}.${id} kind`);
   if (!KINDS.includes(kind as SectionFieldKind)) {
     throw new Error(`${section}.${id} has an unknown kind "${kind}"`);
+  }
+
+  if (kind === 'rows') {
+    if (rowKeys !== undefined) throw new Error(`${section}.${id}: a row cannot hold rows`);
+    const shape = ROW_KEYS[id];
+    if (shape === undefined) throw new Error(`${section}.${id} has no row shape`);
+    if (!Array.isArray(field.fields) || field.fields.length === 0) {
+      throw new Error(`${section}.${id} is a row with no fields`);
+    }
+    const rowSeen = new Set<string>();
+    return {
+      id: id as keyof ManualAnswers,
+      labelKey: copyKey(field.labelKey, `${section}.${id} label`),
+      ...(field.helpKey === undefined
+        ? {}
+        : { helpKey: copyKey(field.helpKey, `${section}.${id} help`) }),
+      kind: 'rows',
+      rowTitleKey: copyKey(field.rowTitleKey, `${section}.${id} row title`),
+      fields: (field.fields as unknown[]).map((nested) =>
+        parseField(nested, `${section}.${id}`, rowSeen, shape),
+      ),
+    };
+  }
+  if (field.fields !== undefined) {
+    throw new Error(`${section}.${id} holds row fields but is not a row`);
   }
 
   const source = field.optionsFrom;

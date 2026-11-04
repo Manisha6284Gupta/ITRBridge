@@ -3,6 +3,45 @@
   "titleKey": "section.house.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
   "fields": [
-    { "id": "houseProperties", "labelKey": "q.houseProperties", "kind": "number" }
+    {
+      "id": "house",
+      "labelKey": "section.house.properties",
+      "kind": "rows",
+      "rowTitleKey": "section.house.another",
+      "fields": [
+        {
+          "id": "type",
+          "labelKey": "section.house.type",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "self_occupied", "labelKey": "section.house.self" },
+            { "value": "let_out", "labelKey": "section.house.letOut" }
+          ]
+        },
+        { "id": "rent", "labelKey": "q.rent", "kind": "money" },
+        { "id": "municipalTaxes", "labelKey": "q.municipalTaxes", "kind": "money" },
+        { "id": "interestPaid", "labelKey": "q.interestPaid", "kind": "money" },
+        {
+          "id": "loanPurpose",
+          "labelKey": "q.loanPurpose",
+          "kind": "choice",
+          "options": [
+            { "value": "buy", "labelKey": "q.loanPurpose.buy" },
+            { "value": "other", "labelKey": "q.loanPurpose.other" }
+          ]
+        },
+        { "id": "addrDetail", "labelKey": "q.addrDetail", "kind": "text", "required": true },
+        { "id": "city", "labelKey": "q.city", "kind": "text", "required": true },
+        {
+          "id": "state",
+          "labelKey": "q.state",
+          "kind": "choice",
+          "optionsFrom": "states",
+          "required": true
+        },
+        { "id": "share", "labelKey": "q.share", "kind": "number" }
+      ]
+    }
   ]
 }

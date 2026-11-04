@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import { copy } from '../../session/copy';
 import type { SectionField } from '../../session/sections';
-import type { SectionProps } from './contract';
+import type { SectionProps, SectionValue } from './contract';
 
 function asText(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -12,17 +12,11 @@ function asText(value: unknown): string {
 export function Section({ spec, values, onChange, onNext }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
 
-  function shown(field: SectionField): string {
-    const value = values[field.id];
-    if (field.kind !== 'money') return asText(value);
-    return typeof value === 'number' ? rupeesText(value) : '';
-  }
-
-  function change(field: SectionField, raw: string): void {
+  function change(field: SectionField, raw: string, set: (value: SectionValue) => void): void {
     setError(null);
     if (field.kind === 'money') {
       if (raw.trim() === '') {
-        onChange(field.id, undefined);
+        set(undefined);
         return;
       }
       const paise = parseRupeesToPaise(raw);
@@ -30,22 +24,111 @@ export function Section({ spec, values, onChange, onNext }: SectionProps) {
         setError(copy('section.badAmount'));
         return;
       }
-      onChange(field.id, paise);
+      set(paise);
       return;
     }
     if (field.kind === 'number') {
       if (raw.trim() === '') {
-        onChange(field.id, undefined);
+        set(undefined);
         return;
       }
       if (!/^\d+$/.test(raw.trim())) {
         setError(copy('section.badNumber'));
         return;
       }
-      onChange(field.id, Number(raw.trim()));
+      set(Number(raw.trim()));
       return;
     }
-    onChange(field.id, raw === '' ? undefined : raw);
+    set(raw === '' ? undefined : raw);
+  }
+
+  function renderField(
+    field: SectionField,
+    value: unknown,
+    set: (value: SectionValue) => void,
+    prefix: string,
+  ): ReactNode {
+    if (field.kind === 'rows') {
+      const rows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
+      return (
+        <fieldset className="section__rows" key={field.id} data-field={field.id}>
+          <legend className="section__label">{copy(field.labelKey)}</legend>
+          {rows.map((row, index) => (
+            <div className="section__row" key={index}>
+              <div className="section__row-grid">
+                {(field.fields ?? []).map((nested) =>
+                  renderField(
+                    nested,
+                    row[nested.id],
+                    (next) => {
+                      const updated = rows.map((entry, at) =>
+                        at === index ? { ...entry, [nested.id]: next } : entry,
+                      );
+                      set(updated);
+                    },
+                    `${prefix}-${index}`,
+                  ),
+                )}
+              </div>
+              <button
+                type="button"
+                className="section__remove"
+                onClick={() => set(rows.filter((_, at) => at !== index))}
+              >
+                {copy('section.removeRow')}
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="section__add"
+            onClick={() => set([...rows, {}])}
+          >
+            {copy('section.addRow', { what: copy(field.rowTitleKey ?? field.labelKey) })}
+          </button>
+        </fieldset>
+      );
+    }
+
+    const id = `${prefix}-${field.id}`;
+    const shown =
+      field.kind === 'money' && typeof value === 'number' ? rupeesText(value) : asText(value);
+
+    return (
+      <label className="section__field" key={field.id} htmlFor={id} data-field={field.id}>
+        <span className="section__label">{copy(field.labelKey)}</span>
+        {field.helpKey === undefined ? null : (
+          <span className="section__help">{copy(field.helpKey)}</span>
+        )}
+        {field.kind === 'choice' ? (
+          <select
+            id={id}
+            className="section__input"
+            value={asText(value)}
+            aria-required={field.required}
+            onChange={(event) => change(field, event.target.value, set)}
+          >
+            <option value="" />
+            {(field.options ?? []).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label ??
+                  (option.labelKey === undefined ? option.value : copy(option.labelKey))}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            id={id}
+            className="section__input"
+            type={field.kind === 'date' ? 'date' : 'text'}
+            inputMode={field.kind === 'money' || field.kind === 'number' ? 'numeric' : undefined}
+            value={shown}
+            aria-required={field.required}
+            onChange={(event) => change(field, event.target.value, set)}
+          />
+        )}
+      </label>
+    );
   }
 
   return (
@@ -57,48 +140,9 @@ export function Section({ spec, values, onChange, onNext }: SectionProps) {
         <p className="section__hint">{copy('section.nothingYet')}</p>
       ) : (
         <>
-          {spec.fields.map((field) => (
-            <label
-              className="section__field"
-              key={field.id}
-              htmlFor={`section-${field.id}`}
-              data-field={field.id}
-            >
-              <span className="section__label">{copy(field.labelKey)}</span>
-              {field.helpKey === undefined ? null : (
-                <span className="section__help">{copy(field.helpKey)}</span>
-              )}
-              {field.kind === 'choice' ? (
-                <select
-                  id={`section-${field.id}`}
-                  className="section__input"
-                  value={asText(values[field.id])}
-                  aria-required={field.required}
-                  onChange={(event) => change(field, event.target.value)}
-                >
-                  <option value="" />
-                  {(field.options ?? []).map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label ??
-                        (option.labelKey === undefined ? option.value : copy(option.labelKey))}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id={`section-${field.id}`}
-                  className="section__input"
-                  type={field.kind === 'date' ? 'date' : 'text'}
-                  inputMode={
-                    field.kind === 'money' || field.kind === 'number' ? 'numeric' : undefined
-                  }
-                  value={shown(field)}
-                  aria-required={field.required}
-                  onChange={(event) => change(field, event.target.value)}
-                />
-              )}
-            </label>
-          ))}
+          {spec.fields.map((field) =>
+            renderField(field, values[field.id], (value) => onChange(field.id, value), 'section'),
+          )}
 
           {error === null ? null : <p className="section__hint">{error}</p>}
 

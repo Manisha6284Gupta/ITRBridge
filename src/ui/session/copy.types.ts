@@ -519,6 +519,7 @@ export type CopyKey =
   | "price.why.itr2"
   | "price.why.itr3"
   | "price.why.itr4"
+  | "q.addrDetail"
   | "q.advanceTax"
   | "q.bankAccountNumber"
   | "q.bankAccountType"
@@ -540,6 +541,7 @@ export type CopyKey =
   | "q.capacity.representative"
   | "q.capacity.self"
   | "q.challanSerial"
+  | "q.city"
   | "q.cityOrTownOrDistrict"
   | "q.declaration.title"
   | "q.dividend"
@@ -554,12 +556,17 @@ export type CopyKey =
   | "q.firstName"
   | "q.grossSalary"
   | "q.houseProperties"
+  | "q.interestPaid"
   | "q.invalidAmount"
   | "q.invalidNumber"
   | "q.lastName"
+  | "q.loanPurpose"
+  | "q.loanPurpose.buy"
+  | "q.loanPurpose.other"
   | "q.localityOrArea"
   | "q.middleName"
   | "q.mobile"
+  | "q.municipalTaxes"
   | "q.nature.cgov"
   | "q.nature.oth"
   | "q.nature.pe"
@@ -578,6 +585,7 @@ export type CopyKey =
   | "q.pinCode"
   | "q.place"
   | "q.profitInLieu"
+  | "q.rent"
   | "q.residenceNo"
   | "q.retirementExemptions"
   | "q.salaryBeforeBenefits"
@@ -585,6 +593,7 @@ export type CopyKey =
   | "q.savings80Ccd1b"
   | "q.savingsInterest"
   | "q.selfAssessmentTax"
+  | "q.share"
   | "q.state"
   | "q.tcs"
   | "q.tenIea"
@@ -634,15 +643,22 @@ export type CopyKey =
   | "scene.review"
   | "scene.section"
   | "scene.start"
+  | "section.addRow"
   | "section.badAmount"
   | "section.badNumber"
   | "section.business.title"
   | "section.details.title"
+  | "section.house.another"
+  | "section.house.letOut"
+  | "section.house.properties"
+  | "section.house.self"
   | "section.house.title"
+  | "section.house.type"
   | "section.losses.title"
   | "section.nothingYet"
   | "section.other.title"
   | "section.paid.title"
+  | "section.removeRow"
   | "section.salary.grossHelp"
   | "section.salary.retirementHelp"
   | "section.salary.title"
@@ -1204,6 +1220,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "price.why.itr2",
   "price.why.itr3",
   "price.why.itr4",
+  "q.addrDetail",
   "q.advanceTax",
   "q.bankAccountNumber",
   "q.bankAccountType",
@@ -1225,6 +1242,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.capacity.representative",
   "q.capacity.self",
   "q.challanSerial",
+  "q.city",
   "q.cityOrTownOrDistrict",
   "q.declaration.title",
   "q.dividend",
@@ -1239,12 +1257,17 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.firstName",
   "q.grossSalary",
   "q.houseProperties",
+  "q.interestPaid",
   "q.invalidAmount",
   "q.invalidNumber",
   "q.lastName",
+  "q.loanPurpose",
+  "q.loanPurpose.buy",
+  "q.loanPurpose.other",
   "q.localityOrArea",
   "q.middleName",
   "q.mobile",
+  "q.municipalTaxes",
   "q.nature.cgov",
   "q.nature.oth",
   "q.nature.pe",
@@ -1263,6 +1286,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.pinCode",
   "q.place",
   "q.profitInLieu",
+  "q.rent",
   "q.residenceNo",
   "q.retirementExemptions",
   "q.salaryBeforeBenefits",
@@ -1270,6 +1294,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.savings80Ccd1b",
   "q.savingsInterest",
   "q.selfAssessmentTax",
+  "q.share",
   "q.state",
   "q.tcs",
   "q.tenIea",
@@ -1319,15 +1344,22 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "scene.review",
   "scene.section",
   "scene.start",
+  "section.addRow",
   "section.badAmount",
   "section.badNumber",
   "section.business.title",
   "section.details.title",
+  "section.house.another",
+  "section.house.letOut",
+  "section.house.properties",
+  "section.house.self",
   "section.house.title",
+  "section.house.type",
   "section.losses.title",
   "section.nothingYet",
   "section.other.title",
   "section.paid.title",
+  "section.removeRow",
   "section.salary.grossHelp",
   "section.salary.retirementHelp",
   "section.salary.title",
