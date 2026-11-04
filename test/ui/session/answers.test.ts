@@ -62,16 +62,66 @@ describe('buildManualInputs', () => {
     expect(inputs.manual?.basicPlusDa).toBe(60000000);
   });
 
-  it('maps credits to the payment and TDS carriers', () => {
+  it('maps a typed challan with the three fields the writer needs', () => {
     const inputs = buildManualInputs(
-      answers({ advanceTax: 1000000, selfAssessmentTax: 50000, otherTds: 200000 }),
+      answers({
+        advanceTax: 1000000,
+        advanceTaxBsr: '0012345',
+        advanceTaxSerial: '12345',
+        advanceTaxDate: '2026-03-31',
+        selfAssessmentTax: 50000,
+        selfAssessmentTaxBsr: '0012345',
+        selfAssessmentTaxSerial: '54321',
+        selfAssessmentTaxDate: '2026-07-01',
+        otherTds: 200000,
+        tcs: 30000,
+      }),
       TODAY,
     );
+
     expect(inputs.taxPayments?.rows).toEqual([
-      { kind: 'advance', date: TODAY, amount: 1000000, source: 'manual' },
-      { kind: 'selfAssessment', date: TODAY, amount: 50000, source: 'manual' },
+      {
+        kind: 'advance',
+        date: '2026-03-31',
+        amount: 1000000,
+        bsrCode: '0012345',
+        serial: '12345',
+        source: 'manual',
+      },
+      {
+        kind: 'selfAssessment',
+        date: '2026-07-01',
+        amount: 50000,
+        bsrCode: '0012345',
+        serial: '54321',
+        source: 'manual',
+      },
     ]);
-    expect(inputs.tdsTcs?.rows[0]).toMatchObject({ kind: 'tds', amount: 200000, source: 'manual' });
+    expect(inputs.tdsTcs?.rows).toEqual([
+      { kind: 'tds', head: 'other', amount: 200000, source: 'manual' },
+      { kind: 'tcs', head: 'other', amount: 30000, source: 'manual' },
+    ]);
+  });
+
+  it('refuses a typed payment without its challan fields', () => {
+    expect(() => buildManualInputs(answers({ advanceTax: 1000 }), TODAY)).toThrow(/BSR code/i);
+  });
+
+  it('maps the savings boxes to the keys the caps live on', () => {
+    const inputs = buildManualInputs(
+      answers({
+        savings80C: 18000000,
+        savings80Ccd1b: 5000000,
+        savingsInterest: 1000000,
+      }),
+      TODAY,
+    );
+
+    expect(inputs.manual?.deductionsOld).toEqual({
+      '80c': 18000000,
+      '80ccd_1b': 5000000,
+      '80tta_ttb': 1000000,
+    });
   });
 
   it('maps the property count and pins today', () => {
@@ -113,6 +163,18 @@ describe('buildManualInputs', () => {
 });
 
 describe('a full manual answer set', () => {
+  it('caps 80C at ₹1,50,000 in the old regime', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(answers({ savings80C: 18000000 }), TODAY),
+      ALL_PLUGINS,
+    );
+
+    const root = (result.forms.old.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
+    // The claim stays as typed; the allowed block carries the cap.
+    expect(root.ITR1_IncomeDeductions.UsrDeductUndChapVIA.Section80C).toBe(180_000);
+    expect(root.ITR1_IncomeDeductions.DeductUndChapVIA.Section80C).toBe(150_000);
+  });
+
   it('compiles to a return that passes L2 on both sides', async () => {
     const result = await compilePipeline(buildManualInputs(answers(), TODAY), ALL_PLUGINS);
 

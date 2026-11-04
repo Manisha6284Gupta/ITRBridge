@@ -531,6 +531,7 @@ export type CopyKey =
   | "q.bankIfsc"
   | "q.bankName"
   | "q.basicPlusDa"
+  | "q.bsrCode"
   | "q.build"
   | "q.capacity"
   | "q.capacity.authorised"
@@ -538,6 +539,7 @@ export type CopyKey =
   | "q.capacity.partner"
   | "q.capacity.representative"
   | "q.capacity.self"
+  | "q.challanSerial"
   | "q.cityOrTownOrDistrict"
   | "q.declaration.title"
   | "q.dividend"
@@ -571,6 +573,7 @@ export type CopyKey =
   | "q.otherIncome"
   | "q.otherTds"
   | "q.pan"
+  | "q.paymentDate"
   | "q.perquisites"
   | "q.pinCode"
   | "q.place"
@@ -578,8 +581,12 @@ export type CopyKey =
   | "q.residenceNo"
   | "q.retirementExemptions"
   | "q.salaryBeforeBenefits"
+  | "q.savings80C"
+  | "q.savings80Ccd1b"
+  | "q.savingsInterest"
   | "q.selfAssessmentTax"
   | "q.state"
+  | "q.tcs"
   | "q.tenIea"
   | "q.tenIea.na"
   | "q.tenIea.no"
@@ -639,6 +646,9 @@ export type CopyKey =
   | "section.salary.grossHelp"
   | "section.salary.retirementHelp"
   | "section.salary.title"
+  | "section.savings.cHelp"
+  | "section.savings.ccd1bHelp"
+  | "section.savings.interestHelp"
   | "section.savings.npsHelp"
   | "section.savings.title"
   | "section.shares.title"
@@ -1206,6 +1216,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.bankIfsc",
   "q.bankName",
   "q.basicPlusDa",
+  "q.bsrCode",
   "q.build",
   "q.capacity",
   "q.capacity.authorised",
@@ -1213,6 +1224,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.capacity.partner",
   "q.capacity.representative",
   "q.capacity.self",
+  "q.challanSerial",
   "q.cityOrTownOrDistrict",
   "q.declaration.title",
   "q.dividend",
@@ -1246,6 +1258,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.otherIncome",
   "q.otherTds",
   "q.pan",
+  "q.paymentDate",
   "q.perquisites",
   "q.pinCode",
   "q.place",
@@ -1253,8 +1266,12 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.residenceNo",
   "q.retirementExemptions",
   "q.salaryBeforeBenefits",
+  "q.savings80C",
+  "q.savings80Ccd1b",
+  "q.savingsInterest",
   "q.selfAssessmentTax",
   "q.state",
+  "q.tcs",
   "q.tenIea",
   "q.tenIea.na",
   "q.tenIea.no",
@@ -1314,6 +1331,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.salary.grossHelp",
   "section.salary.retirementHelp",
   "section.salary.title",
+  "section.savings.cHelp",
+  "section.savings.ccd1bHelp",
+  "section.savings.interestHelp",
   "section.savings.npsHelp",
   "section.savings.title",
   "section.shares.title",

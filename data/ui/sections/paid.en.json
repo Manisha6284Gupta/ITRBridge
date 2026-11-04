@@ -3,8 +3,15 @@
   "titleKey": "section.paid.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
   "fields": [
+    { "id": "otherTds", "labelKey": "q.otherTds", "kind": "money" },
+    { "id": "tcs", "labelKey": "q.tcs", "kind": "money" },
     { "id": "advanceTax", "labelKey": "q.advanceTax", "kind": "money" },
+    { "id": "advanceTaxBsr", "labelKey": "q.bsrCode", "kind": "text" },
+    { "id": "advanceTaxSerial", "labelKey": "q.challanSerial", "kind": "text" },
+    { "id": "advanceTaxDate", "labelKey": "q.paymentDate", "kind": "date" },
     { "id": "selfAssessmentTax", "labelKey": "q.selfAssessmentTax", "kind": "money" },
-    { "id": "otherTds", "labelKey": "q.otherTds", "kind": "money" }
+    { "id": "selfAssessmentTaxBsr", "labelKey": "q.bsrCode", "kind": "text" },
+    { "id": "selfAssessmentTaxSerial", "labelKey": "q.challanSerial", "kind": "text" },
+    { "id": "selfAssessmentTaxDate", "labelKey": "q.paymentDate", "kind": "date" }
   ]
 }

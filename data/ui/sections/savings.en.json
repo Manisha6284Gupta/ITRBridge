@@ -4,6 +4,24 @@
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
   "fields": [
     {
+      "id": "savings80C",
+      "labelKey": "q.savings80C",
+      "kind": "money",
+      "helpKey": "section.savings.cHelp"
+    },
+    {
+      "id": "savings80Ccd1b",
+      "labelKey": "q.savings80Ccd1b",
+      "kind": "money",
+      "helpKey": "section.savings.ccd1bHelp"
+    },
+    {
+      "id": "savingsInterest",
+      "labelKey": "q.savingsInterest",
+      "kind": "money",
+      "helpKey": "section.savings.interestHelp"
+    },
+    {
       "id": "nps",
       "labelKey": "q.nps",
       "kind": "money",

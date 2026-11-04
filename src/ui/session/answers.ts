@@ -53,8 +53,20 @@ export interface ManualAnswers {
   nps?: number;
   basicPlusDa?: number;
   advanceTax?: number;
+  /** A typed challan needs all three, or the payment cannot be written (the writer skips it). */
+  advanceTaxBsr?: string;
+  advanceTaxSerial?: string;
+  advanceTaxDate?: string;
   selfAssessmentTax?: number;
+  selfAssessmentTaxBsr?: string;
+  selfAssessmentTaxSerial?: string;
+  selfAssessmentTaxDate?: string;
   otherTds?: number;
+  tcs?: number;
+  /** The old-regime savings the engine caps today: 80C, 80CCD(1B), 80TTA/80TTB. */
+  savings80C?: number;
+  savings80Ccd1b?: number;
+  savingsInterest?: number;
   houseProperties?: number;
 }
 
@@ -100,8 +112,18 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   nps: true,
   basicPlusDa: true,
   advanceTax: true,
+  advanceTaxBsr: true,
+  advanceTaxSerial: true,
+  advanceTaxDate: true,
   selfAssessmentTax: true,
+  selfAssessmentTaxBsr: true,
+  selfAssessmentTaxSerial: true,
+  selfAssessmentTaxDate: true,
   otherTds: true,
+  tcs: true,
+  savings80C: true,
+  savings80Ccd1b: true,
+  savingsInterest: true,
   houseProperties: true,
 };
 
@@ -276,36 +298,66 @@ function positive(value: number | undefined): number | undefined {
   if (otherRows.length > 0) inputs.otherSources = { rows: otherRows };
   const nps = positive(answers.nps);
   const basicPlusDa = positive(answers.basicPlusDa);
+  const deductionsOld: Record<string, number> = {};
   if (nps !== undefined) {
     if (basicPlusDa === undefined) {
       // The engine caps 80CCD(1) at a share of basic+DA; without the base it refuses loudly.
       throw new Error('NPS answered without basicPlusDa: the engine needs the base to cap it.');
     }
-    manual.deductionsOld = { '80ccd_1': nps };
+    deductionsOld['80ccd_1'] = nps;
     manual.basicPlusDa = basicPlusDa;
   }
+  const savings80C = positive(answers.savings80C);
+  if (savings80C !== undefined) deductionsOld['80c'] = savings80C;
+  const savings80Ccd1b = positive(answers.savings80Ccd1b);
+  if (savings80Ccd1b !== undefined) deductionsOld['80ccd_1b'] = savings80Ccd1b;
+  const savingsInterest = positive(answers.savingsInterest);
+  if (savingsInterest !== undefined) deductionsOld['80tta_ttb'] = savingsInterest;
+  if (Object.keys(deductionsOld).length > 0) manual.deductionsOld = deductionsOld;
 
   if (Object.keys(manual).length > 0) inputs.manual = manual;
 
-  const payments: NonNullable<NonNullable<PipelineInputs['taxPayments']>['rows']> = [];
-  if (answers.advanceTax !== undefined) {
-    payments.push({ kind: 'advance', date: today, amount: answers.advanceTax, source: 'manual' });
-  }
-  if (answers.selfAssessmentTax !== undefined) {
-    payments.push({
-      kind: 'selfAssessment',
-      date: today,
-      amount: answers.selfAssessmentTax,
-      source: 'manual',
-    });
-  }
+  const payments: NonNullable<NonNullable<PipelineInputs>['taxPayments']>['rows'] = [];
+  /** A typed payment is a challan: without its three identifiers it cannot be written. */
+  const payment = (
+    kind: 'advance' | 'selfAssessment',
+    amount: number | undefined,
+    bsrCode: string | undefined,
+    serial: string | undefined,
+    date: string | undefined,
+  ): void => {
+    if (amount === undefined) return;
+    if (bsrCode === undefined || serial === undefined || date === undefined) {
+      throw new Error(
+        `A ${kind === 'advance' ? 'advance tax' : 'self-assessment tax'} payment needs its BSR code, challan serial and payment date.`,
+      );
+    }
+    payments.push({ kind, date, amount, bsrCode, serial, source: 'manual' });
+  };
+  payment(
+    'advance',
+    answers.advanceTax,
+    answers.advanceTaxBsr,
+    answers.advanceTaxSerial,
+    answers.advanceTaxDate,
+  );
+  payment(
+    'selfAssessment',
+    answers.selfAssessmentTax,
+    answers.selfAssessmentTaxBsr,
+    answers.selfAssessmentTaxSerial,
+    answers.selfAssessmentTaxDate,
+  );
   if (payments.length > 0) inputs.taxPayments = { rows: payments };
 
+  const credits: NonNullable<NonNullable<PipelineInputs>['tdsTcs']>['rows'] = [];
   if (answers.otherTds !== undefined) {
-    inputs.tdsTcs = {
-      rows: [{ kind: 'tds', head: 'other', amount: answers.otherTds, source: 'manual' }],
-    };
+    credits.push({ kind: 'tds', head: 'other', amount: answers.otherTds, source: 'manual' });
   }
+  if (answers.tcs !== undefined) {
+    credits.push({ kind: 'tcs', head: 'other', amount: answers.tcs, source: 'manual' });
+  }
+  if (credits.length > 0) inputs.tdsTcs = { rows: credits };
 
   if (answers.houseProperties !== undefined) inputs.hpCount = answers.houseProperties;
 
