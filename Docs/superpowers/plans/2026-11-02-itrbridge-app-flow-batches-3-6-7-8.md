@@ -238,6 +238,17 @@ function lossTotals(loss: LossFrag | undefined): { bflLoss: number; capitalLossB
 }
 ```
 
+Before the call site, the pre-clamp figure has to exist. `hpCurLoss` is the clamped ₹2,00,000 figure,
+so it cannot carry the loss above the cap; derive the pre-clamp net from the property rows:
+
+```ts
+    // s.71(3A) clamps the old-regime house-property net at -2L; the loss above the cap survives
+    // only in the pre-clamp figure. Derive it from the property rows (E6).
+    if (inputs.houseProperty !== undefined && resolved.hpPreClampNet === undefined) {
+      resolved.hpPreClampNet = normalizeHouseProperty(inputs.houseProperty).preClampOld;
+    }
+```
+
 the call site (same object, `orchestrator.ts:677`):
 
 ```ts
@@ -249,21 +260,30 @@ the call site (same object, `orchestrator.ts:677`):
       hpCount: inputs.hpCount ?? 0,
       totalIncome: selected.taxableTotal,
       disqualifiers: inputs.disqualifiers,
-      // A loss the return must record rules out the short forms (E5, E6). The larger side wins:
-      // a loss unavailable under either regime is a fact about the filer, not about the regime.
-      carriedForward,
-      hpCurrentLoss: Math.max(outcome.hpCurLoss?.old ?? 0, outcome.hpCurLoss?.new ?? 0),
+      // E5: every `cfl` row is a loss this return must carry forward, whatever `bfla` says.
+      carriedForward: lossTotals(resolvedLoss).carriedForward,
+      // E6: the part of this year's house-property loss that no head absorbed. `hpCurLoss` is
+      // already clamped at 2,00,000, so the remainder comes from the pre-clamp figure. The new
+      // regime never carries a house-property loss, so the old-regime set-off is the one that counts.
+      hpCurrentLoss: Math.max(
+        0,
+        -(income.hpPreClampNet ?? income.houseProperty) - (outcome.hpCurLossSetOff?.old ?? 0),
+      ),
     });
 ```
 
-and the gate:
+and the gate (`lossCarriedForward` needs its sentence in the copy deck, `form.reason.lossCarriedForward`,
+because the rule returns codes, not sentences, since `9de2e4e`):
 
 ```ts
-// The current year's unabsorbed house-property loss and any carried-forward loss both make the
-// short forms unavailable: ITR-1 has no schedule to record either (E5, E6).
-const carriedForward = input.carriedForward + (input.hpCurrentLoss ?? 0);
-if (carriedForward > 0) reasons.push('a loss carried forward');
+// A carried-forward loss, or this year's unabsorbed house-property loss, has to be written in
+// ScheduleCFL. ITR-1 and ITR-4 have no such schedule, so either one rules them out (E5, E6).
+if (input.carriedForward + input.hpCurrentLoss > 0) reasons.push('lossCarriedForward');
 ```
+
+**Do not pass `outcome.hpCurLoss`.** It is clamped at ₹2,00,000, so it refuses ITR-1 for a ₹2,00,000 loss
+that was fully set off, and it still misses the ₹1,32,000 above the cap in a ₹3,32,000 case. The
+regression guard is a test that a fully set-off loss keeps ITR-1.
 
 - [ ] **Step 4: Run the full suite, because the rule changed**
 
@@ -284,7 +304,8 @@ git commit -m "fix(engine): a carried-forward loss, from either source, rules ou
 
 **Files:**
 - Modify: `src/core/orchestrator.ts` (the manual path refuses a special-rate figure it cannot write)
-- Modify: `src/ui/session/answers.ts` (surface the figure the person typed)
+- Not `src/ui/session/answers.ts`: nothing in the app can type a crypto or winnings figure -- the facts screen
+  refuses both before the work -- so there is no value to show there. The refusal guards the interface.
 - Test: `test/core/orchestrator.test.ts`
 
 **Interfaces:**
@@ -306,11 +327,12 @@ it('refuses a manual crypto figure instead of dropping it', async () => {
 });
 ```
 
-- [ ] **Step 2: Run it and watch it pass for the wrong reason**
+- [ ] **Step 2: Run it and watch it fail**
 
 Run: `npx vitest run test/core/orchestrator.test.ts -t crypto`
-Expected: currently **passes**, because `flattenIncome(..., false)` drops the field and nothing refuses. That is
-the bug: the test must assert the *refusal names the figure*, not merely that something throws.
+Expected: **FAIL** — the promise resolves and the return is built, because `flattenIncome(..., false)` drops
+the field and nothing refuses. The message reads "promise resolved ... instead of rejecting". A test that
+expects a throw cannot pass while nothing throws; the note that it "currently passes" was backwards.
 
 - [ ] **Step 3: Refuse loudly**
 
@@ -346,8 +368,10 @@ git commit -m "fix(engine): a manual crypto or winnings figure refuses the retur
 - Test: `test/core/orchestrator.test.ts`, golden cases
 
 **Interfaces:**
-- Produces: `ScheduleAL` present and complete above ₹50 lakh; `ScheduleSI` present whenever a special rate
-  applies.
+- Produces: `ScheduleSI` present whenever a special rate applies.
+- Produces: **above ₹50,00,000 the return is refused**, not built. `ScheduleAL` needs a statement of assets
+  and liabilities this batch never asks for, so it is never written; a blank schedule would be worse than an
+  honest refusal.
 
 **What AL needs and where it comes from.** `ScheduleAL` requires `MovableAsset` and `LiabilityInRelatAssets`. The
 app has no asset questions and this plan does not invent them: so **above ₹50 lakh the return is refused**, with
@@ -366,9 +390,13 @@ it('writes ScheduleSI whenever a special rate applies', async () => {
   // The envelope is { ITR: { ITR2: <root> } }. `skeletonKey` is a local const in orchestrator.ts:754
   // and is not exported, so the test writes the key out rather than importing it.
   const root = (result.forms.new.json as any).ITR.ITR2;
-  expect(root.ScheduleSI).toBeDefined();
-  const rows = root.ScheduleSI?.ScheduleSIDtls ?? root.ScheduleSI?.ScheduleSIDtls?.ScheduleSIDtls;
-  expect(Array.isArray(rows) ? rows.length : 0).toBeGreaterThan(0);
+  // Read from data/cbdt/ITR-2_2026_Main_V1.2: ScheduleSI is an object and SplCodeRateTax is the row list.
+  expect(root.ScheduleSI.SplCodeRateTax[0]).toMatchObject({
+    SecCode: '2A',
+    SplRatePercent: 12.5,
+    SplRateInc: 300_000,
+    SplRateIncTax: 21_875,
+  });
 });
 
 it('refuses a return above 50 lakh that has no asset disclosure', async () => {
@@ -378,10 +406,9 @@ it('refuses a return above 50 lakh that has no asset disclosure', async () => {
 });
 ```
 
-Read the ITR-2 schema for the exact `ScheduleSI` node names before writing this; do not guess a key. The
-node above is deliberately tolerant of the two plausible shapes, because the schema has not been read yet — and
-**a tolerant assertion is a smell**. Replace it with the real path once read, and if the schedule turns out to
-be a flat object rather than a list, the test changes with it.
+The node names above are read from the schema, not guessed. `2A` is s.112A, and the tax is 12.5% of
+₹3,00,000 less the ₹1,25,000 exemption. If the schema ever changes, the test changes with it; never loosen it
+to "some array with rows".
 
 - [ ] **Step 2: Run them and watch them fail**
 
