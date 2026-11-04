@@ -5,13 +5,13 @@ import { JourneyLine } from '../components/JourneyLine';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useMotionPrefs } from '../motion/reduced';
 import { chapterTransition } from '../motion/variants';
-import { buildManualInputs, readyToCompile, type ManualAnswers } from '../session/answers';
+import { buildManualInputs, type ManualAnswers } from '../session/answers';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument } from '../session/documents';
 import { markDeferred, markSkipped } from '../session/record';
-import { loadSection } from '../session/sections';
+import { loadSection, SECTION_IDS, type SectionId } from '../session/sections';
 import type { BrokerSlot, DocumentKind, Form16Slot, PrefillSlot } from '../session/record';
 import type { FilingOutcome } from '../session/runFiling';
 import {
@@ -32,15 +32,11 @@ import { Documents } from './documents';
 import { Extraction } from './extraction';
 import { Facts } from './facts';
 import { ManualReview } from './manualReview';
-import { Questions } from './questions';
 import { RegimeCompare } from './regimeCompare';
 import { Resume, summarise } from './resume';
 import { Review } from './review';
 import { Section } from './section';
 import { Start } from './start';
-
-/** Answers arriving in a burst (keystrokes) compile once, after the typing stops. */
-const RERUN_DELAY_MS = 300;
 
 const STOP_KEYS: Record<SceneId, CopyKey> = {
   start: 'scene.start',
@@ -91,15 +87,35 @@ export interface RunnerProps {
 const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'downloadGuide'];
 
 /**
+ * The section screens this filing needs, in the order the spec lists them. The facts decide whether
+ * a home or a share sale has anything to ask. A section with no fields is left out until it has a
+ * question — showing an empty screen would mark it done without asking anything.
+ */
+export function sectionPlan(session: SessionState): SectionId[] {
+  const facts = session.facts;
+  return SECTION_IDS.filter((id) => {
+    if (loadSection(id).fields.length === 0) return false;
+    if (facts === null) return true;
+    if (id === 'house') return facts.house > 0;
+    if (id === 'shares') return facts.shares !== false;
+    if (id === 'losses') return facts.carriedLoss !== false;
+    if (id === 'business') return facts.business !== false;
+    return true;
+  });
+}
+
+/**
  * The screen to actually open, once the person has chosen to continue. A screen that needs a result
  * falls back to the sections when the record holds none: showing an empty ledger would be a claim
- * about a return that was never built.
+ * about a return that was never built. The old one-page form is the sections now; a record saved on
+ * it still holds its answers, so it opens there.
  */
 export function nextAfterRestore(screen: SceneId, session: SessionState): SceneId {
-  if (NEEDS_RESULT.includes(screen) && session.result === null) return 'questions';
+  if (screen === 'questions') return 'section';
+  if (NEEDS_RESULT.includes(screen) && session.result === null) return 'section';
   // F9: the document loop with nothing left to ask for renders an empty stage with no way out.
   // Both entry paths — first paint and Continue — go through this function.
-  if (screen === 'documents' && nextDocument(session) === null) return 'questions';
+  if (screen === 'documents' && nextDocument(session) === null) return 'section';
   return screen;
 }
 
@@ -164,6 +180,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   }
 
   /**
+   * Opens the section screens at a chosen one. The index is published before the screen moves, and
+   * both writes are queued in that order, so the section render never reads a stale index.
+   */
+  function openSections(index = 0): void {
+    void saveSession({ sectionIndex: index }).then(() => go('section'));
+  }
+
+  /**
    * Kinds already answered in this pass. A double press in the same position would otherwise land
    * on the next document — which sits in exactly the same place on screen — and mark it absent
    * without the person having seen it.
@@ -197,28 +221,26 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   }
 
   async function compileAnswers() {
-    const answers = getSession().answers as ManualAnswers;
-    await apply(await run([], buildManualInputs(answers, undefined, session.documents)));
+    try {
+      const live = getSession();
+      await apply(
+        await run([], buildManualInputs(live.answers as ManualAnswers, undefined, live.documents)),
+      );
+    } catch (error) {
+      // `buildManualInputs` refuses a row it cannot map — a share name the list does not have, a
+      // donation with no address. That is a reason the person can act on, not a crash.
+      setReasons([(error as Error).message]);
+      go('manualReview');
+    }
   }
-
-  const answersKey = JSON.stringify(session.answers);
-  useEffect(() => {
-    if (scene !== 'questions' || door !== 'empty') return;
-    const answers = getSession().answers as ManualAnswers;
-    // A half-typed form can only refuse; the compile waits until the required facts are in.
-    if (!readyToCompile(answers)) return;
-    const handle = setTimeout(() => void compileAnswers(), RERUN_DELAY_MS);
-    return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answersKey, scene, door]);
 
   const view: SceneId = ledger.error === null ? scene : 'manualReview';
 
-  // A new scene starts at its own top: the questions form is long, so a compile would
-  // otherwise land in the middle of the ledger.
+  // A new scene starts at its own top, and so does the next section: the savings screen is long
+  // enough that a Continue would otherwise land the next screen halfway down.
   useEffect(() => {
     spine.current?.scrollIntoView?.({ block: 'start' });
-  }, [view]);
+  }, [view, session.sectionIndex]);
 
   const shownReasons = ledger.error === null ? reasons : [ledger.error];
   const form = session.result?.forms[regime].form ?? 'ITR-1';
@@ -302,7 +324,8 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 const house = (session.facts ?? { house: 0 }).house;
                 void saveSession({
                   answers: { ...session.answers, houseProperties: house },
-                }).then(() => go(session.door === 'papers' ? 'dropHero' : 'questions'));
+                  sectionIndex: 0,
+                }).then(() => go(session.door === 'papers' ? 'dropHero' : 'section'));
               }}
             />
           ) : null}
@@ -354,10 +377,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   const next =
                     how === 'absent' ? markSkipped(session, kind) : markDeferred(session, kind);
                   void saveSession({ confirmed: next.confirmed }).then(() => {
-                    go(nextDocument(next) === null ? 'questions' : 'documents');
+                    if (nextDocument(next) === null) openSections();
+                    else go('documents');
                   });
                 }}
-                onDone={() => go(nextDocument(getSession()) === null ? 'questions' : 'documents')}
+                onDone={() => {
+                  if (nextDocument(getSession()) === null) openSections();
+                  else go('documents');
+                }}
               />
             );
           })() : null}
@@ -365,7 +392,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'dropHero' ? (
             <DropHero
               run={(files) => run(files)}
-              onNext={() => go(getSession().door === 'empty' ? 'questions' : 'extraction')}
+              onNext={() => {
+                if (getSession().door === 'empty') openSections();
+                else go('extraction');
+              }}
             />
           ) : null}
 
@@ -380,23 +410,31 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               form={form}
               reasons={session.result?.forms[regime].reasons ?? []}
               chapters={ledger.chapters}
-              onEdit={() => go('questions')}
+              onEdit={() => openSections()}
             />
           ) : null}
 
-          {view === 'questions' ? <Questions onCompile={() => void compileAnswers()} /> : null}
-
-          {view === 'section' ? (
-            <Section
-              spec={loadSection('details')}
-              values={session.answers as ManualAnswers}
-              onChange={(id, value) => {
-                const live = getSession().answers as ManualAnswers;
-                void saveSession({ answers: { ...live, [id]: value } });
-              }}
-              onNext={() => go('questions')}
-            />
-          ) : null}
+          {view === 'section' ? (() => {
+            const plan = sectionPlan(session);
+            const index = Math.min(Math.max(session.sectionIndex, 0), Math.max(plan.length - 1, 0));
+            return (
+              <Section
+                spec={loadSection(plan[index] ?? 'details')}
+                values={session.answers as ManualAnswers}
+                onChange={(id, value) => {
+                  const live = getSession().answers as ManualAnswers;
+                  void saveSession({ answers: { ...live, [id]: value } });
+                }}
+                onNext={() => {
+                  if (index + 1 < plan.length) {
+                    void saveSession({ sectionIndex: index + 1 });
+                    return;
+                  }
+                  void compileAnswers();
+                }}
+              />
+            );
+          })() : null}
 
           {view === 'regimeCompare' ? <RegimeCompare onNext={() => go('downloadGuide')} /> : null}
 
@@ -405,7 +443,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'manualReview' ? (
             <ManualReview
               reasons={shownReasons}
-              onBack={() => go('questions')}
+              onBack={() => openSections()}
               onRestart={() => void restart()}
             />
           ) : null}

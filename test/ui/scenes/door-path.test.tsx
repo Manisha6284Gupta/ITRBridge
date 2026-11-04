@@ -37,8 +37,9 @@ describe('where the empty-handed answer lands', () => {
     await pastFacts();
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
+    expect(container.querySelector('.section')).toBeTruthy();
   });
 
   it('from the dropzone with a record already present', async () => {
@@ -51,7 +52,7 @@ describe('where the empty-handed answer lands', () => {
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
   });
 

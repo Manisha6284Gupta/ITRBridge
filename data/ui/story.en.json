@@ -16,12 +16,12 @@
       "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
     },
     {
-      "id": "review",
+      "id": "section",
       "doors": ["papers", "empty"],
       "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
     },
     {
-      "id": "questions",
+      "id": "review",
       "doors": ["papers", "empty"],
       "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
     },

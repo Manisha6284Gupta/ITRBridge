@@ -5,7 +5,7 @@ import { compilePipeline } from '../../../src/core/orchestrator';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { formatRupees } from '../../../src/ui/components/MoneyFig/format';
-import { Runner, nextAfterRestore, openOn } from '../../../src/ui/scenes/_runner';
+import { Runner, nextAfterRestore, openOn, sectionPlan } from '../../../src/ui/scenes/_runner';
 import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
 import { markSkipped } from '../../../src/ui/session/record';
@@ -162,14 +162,27 @@ describe('runner — the spine', () => {
   // data-view is set from the scene state, so it would read 'facts' even with no screen rendered.
   // This asserts the screen itself, which is what the task is for.
   it('opens on the screen the record says, not on the start screen', async () => {
+    await saveSession({ door: 'empty', screen: 'section' });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
+    );
+    expect(container.querySelector('.section')).toBeTruthy();
+    expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
+  });
+
+  it('opens a record saved on the old one-page questions screen at the sections', async () => {
+    // A record written before the sections shipped still says 'questions'. That screen is no
+    // longer in the journey, so opening it would paint a blank stage. The work lives in the
+    // sections now, and the saved answers are already there.
     await saveSession({ door: 'empty', screen: 'questions' });
     const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
-    expect(container.querySelector('.questions')).toBeTruthy();
-    expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
+    expect(container.querySelector('.section')).toBeTruthy();
   });
 
   it('falls back to the start screen when no screen was saved', async () => {
@@ -189,7 +202,7 @@ describe('runner — the spine', () => {
     await pastFacts();
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
     expect(container.querySelector('.spine__stage')).not.toBe(first);
   });
@@ -239,7 +252,7 @@ describe('runner — the chrome', () => {
     await pastFacts();
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
     expect(scrollIntoView).toHaveBeenCalled();
   });
@@ -277,7 +290,7 @@ describe('runner — the chrome', () => {
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
   });
 
@@ -288,7 +301,7 @@ describe('runner — the chrome', () => {
     await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
-    await waitFor(() => expect(container.querySelector('.questions')).toBeTruthy());
+    await waitFor(() => expect(container.querySelector('.section')).toBeTruthy());
   });
 
   it('restores a document screen to the list, never to a receipt', async () => {
@@ -314,9 +327,9 @@ describe('runner — the chrome', () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
-    expect(container.querySelector('.questions')).toBeTruthy();
+    expect(container.querySelector('.section')).toBeTruthy();
   });
 
   it('names the form on the review screen, with the engine’s own reasons', async () => {
@@ -358,14 +371,14 @@ describe('runner — the chrome', () => {
 });
 
 describe('runner — the doors', () => {
-  it('takes the empty-handed door straight to the questions', async () => {
+  it('takes the empty-handed door straight to the sections', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     await pastFacts();
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
   });
 
@@ -412,49 +425,74 @@ describe('runner — the doors', () => {
   });
 });
 
-describe('runner — one re-run per answer burst', () => {
-  it('coalesces a burst of answers into a single compile', async () => {
+/** The five sections the `pastFacts` answers call for, in the journey's order. */
+const SECTION_TITLES = [
+  /your details/i,
+  /your salary/i,
+  /your other income/i,
+  /your savings/i,
+  /tax already paid/i,
+];
+
+async function clickContinue(): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+}
+
+/** Walks the section screens until the named one, which stays open. */
+async function walkTo(title: RegExp): Promise<void> {
+  for (const current of SECTION_TITLES) {
+    await waitFor(() => expect(screen.getByRole('heading', { name: current })).toBeTruthy());
+    if (current.source === title.source) return;
+    await clickContinue();
+  }
+  throw new Error('the section was not in the journey');
+}
+
+describe('runner — the sections are the manual journey', () => {
+  it('asks only the sections the facts call for, in the spec order', () => {
+    expect(
+      sectionPlan({
+        ...emptySession(),
+        facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      }),
+    ).toEqual(['details', 'salary', 'other', 'savings', 'paid']);
+
+    // One home and a share sale add their two screens. The empty losses and business lists stay
+    // out until they have something to ask (Task 9).
+    expect(
+      sectionPlan({
+        ...emptySession(),
+        facts: { business: false, house: 1, shares: true, carriedLoss: false, stops: [] },
+      }),
+    ).toEqual(['details', 'salary', 'house', 'other', 'shares', 'savings', 'paid']);
+  });
+
+  it('compiles once, and only when the last section is done', async () => {
     const run = vi.fn().mockResolvedValue(committed());
     render(<Runner run={run} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     await pastFacts();
-    // Only now: the compile delay is what the fake clock is for, and the facts step needs a real one.
-    vi.useFakeTimers();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
-      await saveSession({ answers: { ...COMPLETE, otherIncome: 500000 } });
-    });
-    await act(async () => {
-      vi.advanceTimersByTime(600);
     });
 
-    expect(run).toHaveBeenCalledTimes(1);
+    await walkTo(/your savings/i);
+    expect(run).not.toHaveBeenCalled();
+
+    await clickContinue();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /tax already paid/i })).toBeTruthy(),
+    );
+    expect(run).not.toHaveBeenCalled();
+
+    await clickContinue();
+    await waitFor(() => expect(run).toHaveBeenCalledTimes(1));
     expect(run.mock.calls[0][0]).toEqual([]);
     expect(run.mock.calls[0][1]).toMatchObject({ manualIdentity: { pan: 'ABCPE1234F' } });
   });
 
-  it('never compiles a half-typed form at the error scene', async () => {
-    const run = vi.fn().mockResolvedValue(committed());
-    const { container } = render(<Runner run={run} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
-    await pastFacts();
-    vi.useFakeTimers();
-    await act(async () => {
-      await saveSession({ answers: { pan: 'ABCPE1234F' } });
-    });
-    await act(async () => {
-      vi.advanceTimersByTime(600);
-    });
-
-    expect(run).not.toHaveBeenCalled();
-    expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('questions');
-  });
-});
-
-describe('runner — the error path', () => {
-  it('switches to the review scene when the compile refuses', async () => {
+  it('switches to the error scene when the last section’s compile refuses', async () => {
     const run = vi.fn().mockResolvedValue({
       status: 'error',
       code: 'manual_review_needed',
@@ -465,15 +503,16 @@ describe('runner — the error path', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     await pastFacts();
-    vi.useFakeTimers();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
-    await act(async () => {
-      vi.advanceTimersByTime(600);
-    });
 
-    expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview');
+    await walkTo(/tax already paid/i);
+    await clickContinue();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
     expect(screen.getByText('Form 16: the assessment year is not 2025-26.')).toBeTruthy();
   });
 });
@@ -497,13 +536,17 @@ describe('runner — the injected story', () => {
 
 describe('runner — which screen opens', () => {
   it('uses the saved screen when it is safe to show', () => {
-    expect(openOn({ ...emptySession(), door: 'empty', screen: 'questions' })).toBe('questions');
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'section' })).toBe('section');
+  });
+
+  it('opens an old questions record at the sections', () => {
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'questions' })).toBe('section');
   });
 
   it('sends a result screen back to the sections when there is no result', () => {
-    expect(openOn({ ...emptySession(), door: 'empty', screen: 'downloadGuide' })).toBe('questions');
-    expect(openOn({ ...emptySession(), door: 'empty', screen: 'regimeCompare' })).toBe('questions');
-    expect(openOn({ ...emptySession(), door: 'empty', screen: 'review' })).toBe('questions');
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'downloadGuide' })).toBe('section');
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'regimeCompare' })).toBe('section');
+    expect(openOn({ ...emptySession(), door: 'empty', screen: 'review' })).toBe('section');
   });
 
   it('shows a result screen when a result is stored', () => {

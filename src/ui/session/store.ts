@@ -15,6 +15,8 @@ export interface SessionState {
   screen: SceneId | null;
   /** The four facts no document contains, and the two that decide the form. */
   facts: FilingFacts | null;
+  /** Which of the manual section screens is open. Lost on a reload without this. */
+  sectionIndex: number;
   /** One slot per document kind; a slot holds parsed results, never bytes. */
   documents: DocumentSlots;
   /** What the person has told the app, including what they said is empty. */
@@ -33,6 +35,7 @@ export function emptySession(): SessionState {
     chosenRegime: null,
     screen: null,
     facts: null,
+    sectionIndex: 0,
     documents: {},
     confirmed: { skipped: [], documentsSkipped: [], documentsDeferred: [] },
     sealedRows: [],
@@ -95,6 +98,7 @@ export async function loadSession(): Promise<SessionState> {
     'screen',
     'answers',
     'facts',
+    'sectionIndex',
     'documents',
     'confirmed',
     'sealedRows',

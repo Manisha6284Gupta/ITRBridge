@@ -16,8 +16,8 @@ const EXPECTED: SceneId[] = [
   'dropHero',
   'docGuides',
   'extraction',
+  'section',
   'review',
-  'questions',
   'regimeCompare',
   'downloadGuide',
   // The error branch: a refused or unreadable filing lands here, never on a blank screen.
@@ -32,10 +32,12 @@ function sceneFolders(): string[] {
 }
 
 /**
- * Screens the runner renders but never shows as a stop: before a door, or beside a result.
+ * Screens the runner can render but never shows as a stop: before a door, or beside a result.
  * The list names only folders that exist — the equality below compares it to the folders on disk.
+ * `questions` is the old one-page form. The sections replaced it in the journey; the runner maps a
+ * record saved on it to the sections, so the folder stays until those records are long gone.
  */
-const NOT_A_STOP: SceneId[] = ['start', 'resume', 'facts', 'documents', 'section'];
+const NOT_A_STOP: SceneId[] = ['start', 'resume', 'facts', 'documents', 'questions'];
 
 function builtScenes(): string[] {
   return story.scenes

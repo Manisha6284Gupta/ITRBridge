@@ -117,8 +117,8 @@ budget was withdrawn by the founder on 2026-10-30, along with the check that enf
   charter, scene-runner + data manifest; linked from architecture §3) and its implementation plan
   `Docs/superpowers/plans/2026-10-28-itrbridge-ui.md` (v2) is **executed end to end, Tasks 0–24**. What exists:
   the landing at `/` (six trailer scenes, four-form price card from `data/ui/pricing.en.json`, five honest walls,
-  0-bytes badge) and the app at `/app` (door → papers or questions → ledger → regime compare → download guide),
-  a lazy `_runner` with a manifest-filtered journey line, a 300 ms re-run gated on `readyToCompile`, and a
+  0-bytes badge) and the app at `/app` (door → facts → papers, or the section screens in order → ledger → regime
+  compare → download guide), a lazy `_runner` with a manifest-filtered journey line and a saved section step, and a
   `toReviewLedger` mapper that reads figures back from the written form. Gates that exist: `npx vitest run`
   (including the class-coverage gate in `test/ui/theme/app-css.test.ts`), `npx playwright test` (journey,
   reduced motion, zero cross-origin requests, visual baselines for `/app`), `tsc --noEmit`. UI imports `core`
