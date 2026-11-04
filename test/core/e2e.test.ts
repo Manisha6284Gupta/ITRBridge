@@ -367,8 +367,23 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
   });
 
   it('builds an ITR-3 presumptive return when ITR-4 is blocked', async () => {
+    // The short-term gain blocks ITR-4. The salary is kept below ₹50,00,000 because at or above
+    // that a statement of assets is required and the pipeline refuses (E2).
     const result = await compilePipeline({
-      form16: [summary({ grossSalary: 600_000_000, salary17_1: 600_000_000, basicSalary: 600_000_000, tds: 30_000_000 })],
+      form16: [summary({ grossSalary: 400_000_000, salary17_1: 400_000_000, basicSalary: 400_000_000, tds: 30_000_000 })],
+      brokerRows: [{
+        symbol: 'INFY',
+        segment: 'EQ_DELIVERY' as const,
+        qty: '10',
+        buy_value: '200000.00',
+        sell_value: '250000.00',
+        brokerage: '0.00',
+        taxes: '0.00',
+        pnl: '50000.00',
+        isin: 'INE009A01021',
+        buyDate: '2025-01-10',
+        sellDate: '2025-09-10',
+      }],
       manual: {
         presumptive: {
           applicable: true,

@@ -48,6 +48,7 @@ import { selectForm } from '../modules/engine/gates';
 import type { FormReasonCode } from '../modules/engine/gates';
 import { computeInterest } from '../modules/engine/interest';
 import {
+  GATE_LIMITS,
   NEW_REGIME_SLABS_AY26,
   OLD_REGIME_SLABS,
   PREVIOUS_YEAR_END,
@@ -724,6 +725,13 @@ export async function compilePipeline(
       ? { loss: resolvedLoss, form: lossForm }
       : {};
     const outcome = computeBothRegimes(income, { age, ...lossOptions });
+    // Schedule AL is required above ₹50 lakh and this version asks no asset questions, so a file
+    // at that level cannot be completed. Refuse before building one the utility would reject (E2).
+    if (outcome.old.taxableTotal > GATE_LIMITS.income50L || outcome.new.taxableTotal > GATE_LIMITS.income50L) {
+      throw new PipelineError('manual_review_needed', [
+        'Total income above ₹50,00,000 needs a statement of assets and liabilities, and this version does not ask for one. Nothing was built.',
+      ]);
+    }
     const selected = outcome[outcome.selected];
     const choice = selectForm({
       ...income,
@@ -914,6 +922,7 @@ export async function compilePipeline(
         hpPreClampNet: regime === 'old' ? income.hpPreClampNet : undefined,
         hpCurLossSetOff: finalOutcome.hpCurLossSetOff?.[regime],
         hpCurLossSetOffByHead: finalOutcome.hpCurLossSetOffByHead?.[regime],
+        specialRows: finalOutcome.specialRows?.[regime],
       }, root) as AnyRec;
       warnings.push(...finalOutcome[regime].warnings, ...taxes.assumptions);
 

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import { brokerReadFromWorkbook, brokerRowsFromWorkbook } from '../../src/core/orchestrator';
 import type { HousePropertyFrag } from '../../src/modules/types';
-import { compileSample } from '../fixtures/compile';
+import { compileSample, form16Summary } from '../fixtures/compile';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../fixtures/broker');
 
@@ -94,6 +94,56 @@ describe('a special-rate figure the manual path cannot write is refused, never d
 
   it('does not refuse a return with no such figure', async () => {
     await expect(compileSample({})).resolves.toBeTruthy();
+  });
+});
+
+describe('special-rate income is written to ScheduleSI, and a return above 50 lakh is refused', () => {
+  /** Long-term delivery sale: ₹2,00,000 cost, ₹5,00,000 sale, so a ₹3,00,000 112A gain. */
+  const longTermGain = () => ({
+    symbol: 'INFY',
+    segment: 'EQ_DELIVERY' as const,
+    qty: '10',
+    buy_value: '200000.00',
+    sell_value: '500000.00',
+    brokerage: '0.00',
+    taxes: '0.00',
+    pnl: '300000.00',
+    isin: 'INE009A01021',
+    buyDate: '2024-01-01',
+    sellDate: '2025-09-10',
+  });
+
+  it('writes ScheduleSI whenever a special rate applies', async () => {
+    // E3: the tax and PartB-TI figures were right, but the table saying which section was taxed
+    // was absent, and L1 passed because the schedule is optional at the root.
+    const result = await compileSample({ brokerRows: [longTermGain()] });
+    const root = (result.forms.new.json as { ITR: { ITR2: Record<string, any> } }).ITR.ITR2;
+
+    expect(root.ScheduleSI.SplCodeRateTax).toHaveLength(1);
+    expect(root.ScheduleSI.SplCodeRateTax[0]).toMatchObject({
+      SecCode: '2A',
+      SplRatePercent: 12.5,
+      SplRateInc: 300_000,
+      SplRateIncTax: 21_875,
+    });
+    expect(root.ScheduleSI.TotSplRateInc).toBe(300_000);
+    expect(root.ScheduleSI.TotSplRateIncTax).toBe(21_875);
+  });
+
+  it('refuses a return above ₹50 lakh that has no asset disclosure', async () => {
+    // E2: ScheduleAL needs assets and liabilities this app never asks for. Building the file
+    // without it produces one the utility is expected to reject, with both checks green.
+    await expect(
+      compileSample({
+        form16: [
+          form16Summary({
+            grossSalary: 600_000_000,
+            salary17_1: 600_000_000,
+            basicSalary: 600_000_000,
+          }),
+        ],
+      }),
+    ).rejects.toThrow(/asset/i);
   });
 });
 

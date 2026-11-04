@@ -4,7 +4,7 @@
 // Integer math only: paise amounts, basis-point rates; s.288A/288B rounding is
 // nearest ₹10 (= 1,000 paise), half up. The committed golden snapshot proves
 // the port; on conflict the oracle wins, never a hand value.
-import type { HpLossSetOffByHead, LossFrag, NormalizedIncome, RegimeOutcome, TaxResult } from '../types';
+import type { HpLossSetOffByHead, LossFrag, NormalizedIncome, RegimeOutcome, SpecialRateRow, TaxResult } from '../types';
 import { EngineError } from './errors';
 import { applyLossSetOff, placeBFLossesBucketed } from './losses';
 
@@ -305,6 +305,7 @@ function computeRegime(
   hpCurLoss: number;
   hpCurLossSetOff: number;
   hpSetOffByHead: HpLossSetOffByHead;
+  specialRows: SpecialRateRow[];
 } {
   const isNew = regime === 'new';
   const slabs = isNew ? NEW_REGIME_SLABS_AY26 : OLD_REGIME_SLABS[age];
@@ -685,6 +686,16 @@ function computeRegime(
       ccd1Allowed: ccd1AllowedOut,
       warnings,
     },
+    // The engine's own buckets, so Schedule SI states the section each figure was taxed under
+    // without recomputing a rate or an exemption anywhere else (E3).
+    specialRows: chosen.buckets
+      .filter((bucket) => bucket.inTi > 0)
+      .map((bucket) => ({
+        key: bucket.key,
+        income: bucket.inTi,
+        rateBp: bucket.rateBp,
+        tax: rupeeRound(bucket.tax),
+      })),
     hpSetOffApplied,
     hpCurLoss,
     hpCurLossSetOff: hpCurLoss - Math.max(0, hpResidual - setoff),
@@ -764,6 +775,7 @@ export function computeBothRegimes(
     new: nw,
     selected,
     reasonCode,
+    specialRows: { old: oldResult.specialRows, new: newResult.specialRows },
     ...(lossSetOff === undefined ? {} : { lossSetOff }),
     ...(hpSetOff === 0 ? {} : {
       hpBfLossSetOff: { old: oldResult.hpSetOffApplied, new: newResult.hpSetOffApplied },

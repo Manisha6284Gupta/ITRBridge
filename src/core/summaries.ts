@@ -9,6 +9,7 @@ import type {
   HpLossSetOffByHead,
   LossSetOffSummary,
   SectionTotals,
+  SpecialRateRow,
   TaxResult,
 } from '../modules/types';
 import { assertMoney, toRupees } from '../modules/money/money';
@@ -41,6 +42,8 @@ export interface SummaryEngine {
   hpPreClampNet?: number;
   /** Selected-regime HP set-off split, for the Table F tie. */
   hpCurLossSetOffByHead?: HpLossSetOffByHead;
+  /** Special-rate rows the engine actually taxed, for Schedule SI (E3). */
+  specialRows?: SpecialRateRow[];
 }
 
 type AnyRec = Record<string, any>;
@@ -654,6 +657,38 @@ export function applySummaries(
         ltcgQuarters + toRupees(tableF.ltcg12_5 ?? 0),
         cg.LongTermCapGain23?.TotalLTCG ?? 0,
       );
+    }
+  }
+
+  // Schedule SI: which section each special-rate figure was taxed under (E3). The engine's own
+  // buckets are the source. The schedule is optional at the root, which is why its absence passed
+  // L1, so every return with special-rate income gets one written here.
+  if (form === 'ITR-2' || form === 'ITR-3') {
+    const rows = (engine.specialRows ?? []).filter((row) => row.income > 0);
+    if (rows.length > 0) {
+      const SEC_CODE: Record<string, string> = {
+        '111a': '1A',
+        '112a': '2A',
+        '112': '21',
+        vda: '5BBH',
+        winnings: '5BB',
+      };
+      root.ScheduleSI = {
+        SplCodeRateTax: rows.map((row) => {
+          const code = SEC_CODE[row.key];
+          if (code === undefined) {
+            throw new SummaryError('SUMMARY_MISMATCH', `ScheduleSI has no section code for "${row.key}".`);
+          }
+          return {
+            SecCode: code,
+            SplRatePercent: row.rateBp / 100,
+            SplRateInc: toRupees(row.income),
+            SplRateIncTax: toRupees(row.tax),
+          };
+        }),
+        TotSplRateInc: toRupees(rows.reduce((sum, row) => sum + row.income, 0)),
+        TotSplRateIncTax: toRupees(rows.reduce((sum, row) => sum + row.tax, 0)),
+      };
     }
   }
 

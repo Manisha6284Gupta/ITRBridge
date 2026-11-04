@@ -133,7 +133,7 @@ describe('applyLossSetOff', () => {
       { ...applyLossSetOff(income, loss, 'ITR-2'), capitalLossBf: 0 },
       { age: 18 },
     );
-    expect({ old: withLoss.old, new: withLoss.new, selected: withLoss.selected, reasonCode: withLoss.reasonCode })
+    expect({ old: withLoss.old, new: withLoss.new, selected: withLoss.selected, reasonCode: withLoss.reasonCode, specialRows: withLoss.specialRows })
       .toEqual(preAdjusted);
     expect(withLoss.lossSetOff?.total).toBe(10_000_000);
     expect(withLoss.new.total).toBeLessThan(noLoss.new.total);

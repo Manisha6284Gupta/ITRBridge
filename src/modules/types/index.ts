@@ -155,12 +155,22 @@ export interface HpLossSetOffByHead {
   ltcg112: number;
 }
 
+/** One Schedule SI line: the section, the income it taxed, the rate, and the tax — all paise. */
+export interface SpecialRateRow {
+  key: '111a' | '112a' | '112' | 'vda' | 'winnings';
+  income: number;
+  rateBp: number;
+  tax: number;
+}
+
 export type RegimeOutcome = {
   old: TaxResult;
   new: TaxResult;
   selected: 'old' | 'new';
   /** 'belated_locked' | 'lower_total' | 'tie_default_new' — selection only; never asserted vs golden. */
   reasonCode: string;
+  /** One line per special-rate section the engine taxed, per regime; Schedule SI is its reader. */
+  specialRows: { old: SpecialRateRow[]; new: SpecialRateRow[] };
   /** BF set-off actually fed into the tax computation; Task 20 reconciles it. */
   lossSetOff?: LossSetOffSummary;
   /** BF house-property loss set off against current-year HP income (Schedule BFLA), per regime. */
