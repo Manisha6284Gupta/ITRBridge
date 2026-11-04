@@ -130,6 +130,14 @@ describe('special-rate income is written to ScheduleSI, and a return above 50 la
     expect(root.ScheduleSI.TotSplRateIncTax).toBe(21_875);
   });
 
+  it('records the checks that ran and what was dropped', async () => {
+    // §6.5: the screen may say what was checked only if the return carries it. The three layers
+    // ran on both sides; nothing that was written was removed before the file was built.
+    const result = await compileSample({ brokerRows: [longTermGain()] });
+    expect(result.checks.ran).toEqual(['L1', 'L2', 'L3']);
+    expect(result.checks.leftOut).toEqual([]);
+  });
+
   it('refuses a return above ₹50 lakh that has no asset disclosure', async () => {
     // E2: ScheduleAL needs assets and liabilities this app never asks for. Building the file
     // without it produces one the utility is expected to reject, with both checks green.

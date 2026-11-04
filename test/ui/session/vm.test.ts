@@ -102,6 +102,9 @@ describe('toGuideVM', () => {
     expect(vm.l3).toBe(result.forms.new.runs.L3);
     expect(vm.l3Pending).toBe(true);
     expect(vm.fileName).toBe('ITR1_ABCPE1234F_2026-27.json');
+    // §6.5: the screen may say what was checked only if the view carries it.
+    expect(vm.checks).toBe(result.checks);
+    expect(vm.checks.ran).toContain('L1');
   });
 
   it('carries the D12 alerts and the prefill refusals, so neither can go unseen', () => {

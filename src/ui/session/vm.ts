@@ -1,4 +1,5 @@
 import type { LayerResult, PipelineResult } from '../../core/orchestrator';
+import type { CheckReport } from '../../core/checks';
 import type { SourceAlert } from '../../core/sourceReconciliation';
 import type { ExplanationRef, ExplainSource } from '../../modules/types';
 import type { CopyKey } from './copy.types';
@@ -34,6 +35,8 @@ export interface GuideVM {
   l2: LayerResult;
   l3: LayerResult;
   l3Pending: true;
+  /** What the engine actually checked, and what it wrote then dropped (§6.5). */
+  checks: CheckReport;
   warnings: string[];
   /** D12 cross-source mismatches: both values with their sources, never a block. */
   alerts: SourceAlert[];
@@ -95,6 +98,7 @@ export function toGuideVM(result: PipelineResult, regime: Regime, fileName: stri
     l2: side.runs.L2,
     l3: side.runs.L3,
     l3Pending: true,
+    checks: result.checks,
     warnings: [...new Set([...side.warnings, ...result.warnings])],
     alerts: result.alerts,
     prefillErrors: result.prefill.errors,

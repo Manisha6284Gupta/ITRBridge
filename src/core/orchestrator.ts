@@ -15,6 +15,7 @@ import template3 from '../../data/cbdt/templates/uploaditr3_2024.json';
 import template4 from '../../data/cbdt/templates/uploaditr4_2024.json';
 import { assembleIncome, IncomeError } from './income';
 import { normalizeHouseProperty } from './houseProperty';
+import { leftOutSchedules, type CheckReport } from './checks';
 import { ageFromDob } from './age';
 import { mapForm16Set, type Form16Income } from './form16Income';
 import { aggregateForm16 } from './form16Set';
@@ -133,6 +134,8 @@ export interface RegimeSide {
 
 export interface PipelineResult {
   forms: { old: RegimeSide; new: RegimeSide };
+  /** What ran and what was written then dropped, so the file screen can state it (§6.5). */
+  checks: CheckReport;
   recommended: { regime: 'old' | 'new'; reasonCode: string };
   warnings: string[];
   alerts: SourceAlert[];
@@ -817,6 +820,10 @@ export async function compilePipeline(
       return slab.upto;
     };
 
+    // Schedules that had content before pruning and are gone from the written file, across both
+    // sides. §6.5: the screen may say nothing was left out only if the return can prove it.
+    const dropped = new Set<string>();
+
     const buildSide = (regime: 'old' | 'new'): RegimeSide => {
       const skeleton = buildSkeleton(SCHEMAS[form] as Record<string, unknown>, form);
       const skeletonKey = form.replace('-', '');
@@ -932,6 +939,7 @@ export async function compilePipeline(
         (SCHEMAS[form] as AnyRec).definitions?.[skeletonKey],
         SCHEMAS[form],
       );
+      for (const key of leftOutSchedules(summarized, pruned as object, pristine)) dropped.add(key);
       const compiled = sanitizeForUtility({ ITR: { [skeletonKey]: pruned } });
       const l1 = validateSchemaL1(compiled, SCHEMAS[form]);
       const l2 = runL2(form, compiled, registry.pluginsFor(form));
@@ -969,6 +977,12 @@ export async function compilePipeline(
 
     return {
       forms: { old: oldSide, new: newSide },
+      checks: {
+        ran: (['L1', 'L2', 'L3'] as const).filter(
+          (layer) => oldSide.runs[layer] !== undefined && newSide.runs[layer] !== undefined,
+        ),
+        leftOut: [...dropped].sort(),
+      },
       recommended: { regime: finalOutcome.selected, reasonCode: finalOutcome.reasonCode },
       warnings,
       alerts: [...alerts, ...paymentAlerts, ...manualCgChecks],
