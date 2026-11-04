@@ -26,6 +26,131 @@
       "labelKey": "q.nps",
       "kind": "money",
       "helpKey": "section.savings.npsHelp"
+    },
+    { "id": "savings80D", "labelKey": "q.savings80D", "kind": "money" },
+    {
+      "id": "savings80DSenior",
+      "labelKey": "q.savings80DSenior",
+      "kind": "choice",
+      "options": [
+        { "value": "Y", "labelKey": "q.senior.yes" },
+        { "value": "N", "labelKey": "q.senior.no" }
+      ]
+    },
+    { "id": "savings80DParents", "labelKey": "q.savings80DParents", "kind": "money" },
+    {
+      "id": "savings80DParentsSenior",
+      "labelKey": "q.savings80DParentsSenior",
+      "kind": "choice",
+      "options": [
+        { "value": "Y", "labelKey": "q.senior.yes" },
+        { "value": "N", "labelKey": "q.senior.no" }
+      ]
+    },
+    { "id": "savings80DD", "labelKey": "q.savings80DD", "kind": "money" },
+    {
+      "id": "savings80DDSeverity",
+      "labelKey": "q.severity",
+      "kind": "choice",
+      "options": [
+        { "value": "1", "labelKey": "q.severity.disability" },
+        { "value": "2", "labelKey": "q.severity.severe" }
+      ]
+    },
+    {
+      "id": "savings80DDType",
+      "labelKey": "q.disabilityType",
+      "kind": "choice",
+      "options": [
+        { "value": "1", "labelKey": "q.disabilityType.autism" },
+        { "value": "2", "labelKey": "q.disabilityType.other" }
+      ]
+    },
+    {
+      "id": "savings80DDRelation",
+      "labelKey": "q.relation",
+      "kind": "choice",
+      "options": [
+        { "value": "1", "labelKey": "q.relation.spouse" },
+        { "value": "2", "labelKey": "q.relation.son" },
+        { "value": "3", "labelKey": "q.relation.daughter" },
+        { "value": "4", "labelKey": "q.relation.father" },
+        { "value": "5", "labelKey": "q.relation.mother" },
+        { "value": "6", "labelKey": "q.relation.brother" },
+        { "value": "7", "labelKey": "q.relation.sister" },
+        { "value": "8", "labelKey": "q.relation.huf" }
+      ]
+    },
+    { "id": "savings80DDPan", "labelKey": "q.dependentPan", "kind": "text" },
+    { "id": "savings80DDUdid", "labelKey": "q.udid", "kind": "text" },
+    { "id": "savings80U", "labelKey": "q.savings80U", "kind": "money" },
+    {
+      "id": "savings80USeverity",
+      "labelKey": "q.severity",
+      "kind": "choice",
+      "options": [
+        { "value": "1", "labelKey": "q.severity.disability" },
+        { "value": "2", "labelKey": "q.severity.severe" }
+      ]
+    },
+    {
+      "id": "savings80UType",
+      "labelKey": "q.disabilityType",
+      "kind": "choice",
+      "options": [
+        { "value": "1", "labelKey": "q.disabilityType.autism" },
+        { "value": "2", "labelKey": "q.disabilityType.other" }
+      ]
+    },
+    { "id": "savings80UUdid", "labelKey": "q.udid", "kind": "text" },
+    { "id": "savings80E", "labelKey": "q.savings80E", "kind": "money" },
+    {
+      "id": "savings80EType",
+      "labelKey": "q.lenderType",
+      "kind": "choice",
+      "options": [
+        { "value": "B", "labelKey": "q.lenderType.bank" },
+        { "value": "I", "labelKey": "q.lenderType.institution" }
+      ]
+    },
+    { "id": "savings80ELender", "labelKey": "q.lenderName", "kind": "text" },
+    { "id": "savings80EAccount", "labelKey": "q.loanAccount", "kind": "text" },
+    { "id": "savings80EDate", "labelKey": "q.loanDate", "kind": "date" },
+    { "id": "savings80ETotal", "labelKey": "q.loanTotal", "kind": "money" },
+    { "id": "savings80EOutstanding", "labelKey": "q.loanOutstanding", "kind": "money" },
+    {
+      "id": "donations",
+      "labelKey": "q.donations",
+      "kind": "rows",
+      "rowTitleKey": "q.donationAnother",
+      "fields": [
+        { "id": "doneeName", "labelKey": "q.donationName", "kind": "text", "required": true },
+        { "id": "doneePan", "labelKey": "q.donationPan", "kind": "text", "required": true },
+        { "id": "addrDetail", "labelKey": "q.addrDetail", "kind": "text", "required": true },
+        { "id": "city", "labelKey": "q.city", "kind": "text", "required": true },
+        {
+          "id": "state",
+          "labelKey": "q.state",
+          "kind": "choice",
+          "optionsFrom": "states",
+          "required": true
+        },
+        { "id": "pinCode", "labelKey": "q.pinCode", "kind": "text", "required": true },
+        {
+          "id": "category",
+          "labelKey": "q.donationCategory",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "100", "labelKey": "q.donationCategory.100" },
+            { "value": "50_no_appr", "labelKey": "q.donationCategory.50" },
+            { "value": "100_appr", "labelKey": "q.donationCategory.100a" },
+            { "value": "50_appr", "labelKey": "q.donationCategory.50a" }
+          ]
+        },
+        { "id": "cash", "labelKey": "q.donationCash", "kind": "money" },
+        { "id": "other", "labelKey": "q.donationOther", "kind": "money" }
+      ]
     }
   ]
 }

@@ -547,8 +547,23 @@ export type CopyKey =
   | "q.city"
   | "q.cityOrTownOrDistrict"
   | "q.declaration.title"
+  | "q.dependentPan"
+  | "q.disabilityType"
+  | "q.disabilityType.autism"
+  | "q.disabilityType.other"
   | "q.dividend"
   | "q.dob"
+  | "q.donationAnother"
+  | "q.donationCash"
+  | "q.donationCategory"
+  | "q.donationCategory.100"
+  | "q.donationCategory.100a"
+  | "q.donationCategory.50"
+  | "q.donationCategory.50a"
+  | "q.donationName"
+  | "q.donationOther"
+  | "q.donationPan"
+  | "q.donations"
   | "q.email"
   | "q.employerAddress"
   | "q.employerCity"
@@ -563,9 +578,17 @@ export type CopyKey =
   | "q.invalidAmount"
   | "q.invalidNumber"
   | "q.lastName"
+  | "q.lenderName"
+  | "q.lenderType"
+  | "q.lenderType.bank"
+  | "q.lenderType.institution"
+  | "q.loanAccount"
+  | "q.loanDate"
+  | "q.loanOutstanding"
   | "q.loanPurpose"
   | "q.loanPurpose.buy"
   | "q.loanPurpose.other"
+  | "q.loanTotal"
   | "q.localityOrArea"
   | "q.middleName"
   | "q.mobile"
@@ -589,16 +612,37 @@ export type CopyKey =
   | "q.place"
   | "q.profitInLieu"
   | "q.qty"
+  | "q.relation"
+  | "q.relation.brother"
+  | "q.relation.daughter"
+  | "q.relation.father"
+  | "q.relation.huf"
+  | "q.relation.mother"
+  | "q.relation.sister"
+  | "q.relation.son"
+  | "q.relation.spouse"
   | "q.rent"
   | "q.residenceNo"
   | "q.retirementExemptions"
   | "q.salaryBeforeBenefits"
   | "q.savings80C"
   | "q.savings80Ccd1b"
+  | "q.savings80D"
+  | "q.savings80DD"
+  | "q.savings80DParents"
+  | "q.savings80DParentsSenior"
+  | "q.savings80DSenior"
+  | "q.savings80E"
+  | "q.savings80U"
   | "q.savingsInterest"
   | "q.selfAssessmentTax"
   | "q.sellDate"
   | "q.sellValue"
+  | "q.senior.no"
+  | "q.senior.yes"
+  | "q.severity"
+  | "q.severity.disability"
+  | "q.severity.severe"
   | "q.share"
   | "q.shareName"
   | "q.state"
@@ -607,6 +651,7 @@ export type CopyKey =
   | "q.tenIea.na"
   | "q.tenIea.no"
   | "q.tenIea.yes"
+  | "q.udid"
   | "receipt.clean"
   | "receipt.conflicts"
   | "receipt.empty.body"
@@ -1258,8 +1303,23 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.city",
   "q.cityOrTownOrDistrict",
   "q.declaration.title",
+  "q.dependentPan",
+  "q.disabilityType",
+  "q.disabilityType.autism",
+  "q.disabilityType.other",
   "q.dividend",
   "q.dob",
+  "q.donationAnother",
+  "q.donationCash",
+  "q.donationCategory",
+  "q.donationCategory.100",
+  "q.donationCategory.100a",
+  "q.donationCategory.50",
+  "q.donationCategory.50a",
+  "q.donationName",
+  "q.donationOther",
+  "q.donationPan",
+  "q.donations",
   "q.email",
   "q.employerAddress",
   "q.employerCity",
@@ -1274,9 +1334,17 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.invalidAmount",
   "q.invalidNumber",
   "q.lastName",
+  "q.lenderName",
+  "q.lenderType",
+  "q.lenderType.bank",
+  "q.lenderType.institution",
+  "q.loanAccount",
+  "q.loanDate",
+  "q.loanOutstanding",
   "q.loanPurpose",
   "q.loanPurpose.buy",
   "q.loanPurpose.other",
+  "q.loanTotal",
   "q.localityOrArea",
   "q.middleName",
   "q.mobile",
@@ -1300,16 +1368,37 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.place",
   "q.profitInLieu",
   "q.qty",
+  "q.relation",
+  "q.relation.brother",
+  "q.relation.daughter",
+  "q.relation.father",
+  "q.relation.huf",
+  "q.relation.mother",
+  "q.relation.sister",
+  "q.relation.son",
+  "q.relation.spouse",
   "q.rent",
   "q.residenceNo",
   "q.retirementExemptions",
   "q.salaryBeforeBenefits",
   "q.savings80C",
   "q.savings80Ccd1b",
+  "q.savings80D",
+  "q.savings80DD",
+  "q.savings80DParents",
+  "q.savings80DParentsSenior",
+  "q.savings80DSenior",
+  "q.savings80E",
+  "q.savings80U",
   "q.savingsInterest",
   "q.selfAssessmentTax",
   "q.sellDate",
   "q.sellValue",
+  "q.senior.no",
+  "q.senior.yes",
+  "q.severity",
+  "q.severity.disability",
+  "q.severity.severe",
   "q.share",
   "q.shareName",
   "q.state",
@@ -1318,6 +1407,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.tenIea.na",
   "q.tenIea.no",
   "q.tenIea.yes",
+  "q.udid",
   "receipt.clean",
   "receipt.conflicts",
   "receipt.empty.body",

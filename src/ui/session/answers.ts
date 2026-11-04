@@ -1,5 +1,5 @@
 import type { PipelineInputs } from '../../core/orchestrator';
-import type { BrokerRow, Form16Summary } from '../../modules/types';
+import type { BrokerRow, DeductionsFrag, Form16Summary } from '../../modules/types';
 import type { DocumentSlots } from './record';
 import { lookupSecurity } from './securities';
 import { stateCode } from './states';
@@ -31,6 +31,19 @@ export interface ShareSaleAnswer {
   buyValue?: number;
   sellValue?: number;
   charges?: number;
+}
+
+/** One 80G donation. */
+export interface DonationAnswer {
+  doneeName?: string;
+  doneePan?: string;
+  addrDetail?: string;
+  city?: string;
+  state?: string;
+  pinCode?: string;
+  category?: '100' | '50_no_appr' | '100_appr' | '50_appr';
+  cash?: number;
+  other?: number;
 }
 
 export interface ManualAnswers {
@@ -93,6 +106,33 @@ export interface ManualAnswers {
   savings80C?: number;
   savings80Ccd1b?: number;
   savingsInterest?: number;
+  /** 80D: self/family premium, parents premium, and the senior flags that set the caps. */
+  savings80D?: number;
+  savings80DSenior?: 'Y' | 'N';
+  savings80DParents?: number;
+  savings80DParentsSenior?: 'Y' | 'N';
+  /** 80DD: dependent with disability. */
+  savings80DD?: number;
+  savings80DDSeverity?: '1' | '2';
+  savings80DDType?: '1' | '2';
+  savings80DDRelation?: '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8';
+  savings80DDPan?: string;
+  savings80DDUdid?: string;
+  /** 80U: the person's own disability. */
+  savings80U?: number;
+  savings80USeverity?: '1' | '2';
+  savings80UType?: '1' | '2';
+  savings80UUdid?: string;
+  /** 80E: education-loan interest. */
+  savings80E?: number;
+  savings80ELender?: string;
+  savings80EAccount?: string;
+  savings80EDate?: string;
+  savings80ETotal?: number;
+  savings80EOutstanding?: number;
+  savings80EType?: 'B' | 'I';
+  /** 80G: one entry per donation. */
+  donations?: DonationAnswer[];
   /** One entry per property; the rows replace the count as the source of truth. */
   house?: HouseAnswer[];
   /** One entry per sale; the code is looked up from the name. */
@@ -154,6 +194,28 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   savings80C: true,
   savings80Ccd1b: true,
   savingsInterest: true,
+  savings80D: true,
+  savings80DSenior: true,
+  savings80DParents: true,
+  savings80DParentsSenior: true,
+  savings80DD: true,
+  savings80DDSeverity: true,
+  savings80DDType: true,
+  savings80DDRelation: true,
+  savings80DDPan: true,
+  savings80DDUdid: true,
+  savings80U: true,
+  savings80USeverity: true,
+  savings80UType: true,
+  savings80UUdid: true,
+  savings80E: true,
+  savings80ELender: true,
+  savings80EAccount: true,
+  savings80EDate: true,
+  savings80ETotal: true,
+  savings80EOutstanding: true,
+  savings80EType: true,
+  donations: true,
   house: true,
   shareSales: true,
   houseProperties: true,
@@ -380,7 +442,120 @@ function positive(value: number | undefined): number | undefined {
   if (savings80Ccd1b !== undefined) deductionsOld['80ccd_1b'] = savings80Ccd1b;
   const savingsInterest = positive(answers.savingsInterest);
   if (savingsInterest !== undefined) deductionsOld['80tta_ttb'] = savingsInterest;
+
+  const detail: DeductionsFrag = {};
+
+  const d80 = positive(answers.savings80D) ?? 0;
+  const d80Parents = positive(answers.savings80DParents) ?? 0;
+  if (answers.savings80D !== undefined || answers.savings80DParents !== undefined) {
+    deductionsOld['80d'] = d80 + d80Parents;
+    const selfCap = answers.savings80DSenior === 'Y' ? 5_000_000 : 2_500_000;
+    const parentsCap = answers.savings80DParentsSenior === 'Y' ? 5_000_000 : 2_500_000;
+    detail.section80D = {
+      seniorSelfFamily: answers.savings80DSenior ?? 'N',
+      parentsSenior: answers.savings80DParentsSenior ?? 'N',
+      eligibleAmount: Math.min(d80, selfCap) + Math.min(d80Parents, parentsCap),
+      ...(answers.savings80D === undefined ? {} : { selfFamilyPremium: d80 }),
+      ...(answers.savings80DParents === undefined ? {} : { parentsPremium: d80Parents }),
+    };
+  }
+
+  if (answers.savings80DD !== undefined) {
+    deductionsOld['80dd'] = answers.savings80DD;
+    if (
+      answers.savings80DDSeverity !== undefined
+      && answers.savings80DDType !== undefined
+      && answers.savings80DDRelation !== undefined
+    ) {
+      detail.section80DD = {
+        nature: answers.savings80DDSeverity,
+        type: answers.savings80DDType,
+        dependentType: answers.savings80DDRelation,
+        ...(answers.savings80DDPan === undefined ? {} : { dependentPan: answers.savings80DDPan }),
+        ...(answers.savings80DDUdid === undefined ? {} : { udid: answers.savings80DDUdid }),
+      };
+    }
+  }
+
+  if (answers.savings80U !== undefined) {
+    deductionsOld['80u'] = answers.savings80U;
+    if (answers.savings80USeverity !== undefined && answers.savings80UType !== undefined) {
+      detail.section80U = {
+        nature: answers.savings80USeverity,
+        type: answers.savings80UType,
+        ...(answers.savings80UUdid === undefined ? {} : { udid: answers.savings80UUdid }),
+      };
+    }
+  }
+
+  if (answers.savings80E !== undefined) {
+    deductionsOld['80e'] = answers.savings80E;
+    if (
+      answers.savings80ELender !== undefined
+      && answers.savings80EAccount !== undefined
+      && answers.savings80EDate !== undefined
+      && answers.savings80ETotal !== undefined
+      && answers.savings80EOutstanding !== undefined
+    ) {
+      detail.section80E = [
+        {
+          lenderType: answers.savings80EType ?? 'B',
+          lenderName: answers.savings80ELender,
+          accountNo: answers.savings80EAccount,
+          date: answers.savings80EDate,
+          totalLoan: answers.savings80ETotal,
+          outstanding: answers.savings80EOutstanding,
+          interest: answers.savings80E,
+        },
+      ];
+    }
+  }
+
+  if (answers.donations !== undefined && answers.donations.length > 0) {
+    const gifts = answers.donations.filter(
+      (row) => (row.cash ?? 0) + (row.other ?? 0) > 0,
+    );
+    if (gifts.length > 0) {
+      deductionsOld['80g'] = gifts.reduce(
+        (sum, row) => sum + (row.cash ?? 0) + (row.other ?? 0),
+        0,
+      );
+      detail.section80G = gifts.map((row, index) => {
+        if (
+          row.doneeName === undefined
+          || row.doneePan === undefined
+          || row.addrDetail === undefined
+          || row.city === undefined
+          || row.state === undefined
+          || row.pinCode === undefined
+          || row.category === undefined
+        ) {
+          throw new Error(
+            `Donation ${index + 1} needs the donee name, PAN, address, city, state, PIN and category.`,
+          );
+        }
+        if (!/^\d{6}$/.test(row.pinCode)) {
+          throw new Error(`Donation ${index + 1}: the PIN "${row.pinCode}" is not six digits.`);
+        }
+        return {
+          doneeName: row.doneeName,
+          doneePan: row.doneePan,
+          address: {
+            addrDetail: row.addrDetail,
+            cityOrTownOrDistrict: row.city,
+            stateCode: stateCode(row.state),
+            pinCode: Number(row.pinCode),
+          },
+          category: row.category,
+          donationCash: row.cash ?? 0,
+          donationOther: row.other ?? 0,
+        };
+      });
+    }
+  }
+
   if (Object.keys(deductionsOld).length > 0) manual.deductionsOld = deductionsOld;
+  if (Object.keys(detail).length > 0) inputs.deductionsDetail = detail;
 
   if (Object.keys(manual).length > 0) inputs.manual = manual;
 
