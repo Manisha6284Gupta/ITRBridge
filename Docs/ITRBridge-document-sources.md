@@ -39,6 +39,20 @@ sample/masking policy. It is evidence, not law; the plan owns behaviour.
   - https://www.hdfc.bank.in/xpressway/insta-services/interest-certificate
   - https://apps.indianbank.in/ibintcer
 
+## NSE equity names and ISINs (2026-11-05)
+
+- Purpose: the ITR-2 share schedule needs an ISIN per row, and the app may **never ask a person for
+  one** (`Docs/ITRBridge-deferred.md` D1/D53). This list is the lookup source.
+- Source: https://raw.githubusercontent.com/bhavansh/isin-database/main/csv-data/equity.csv — a
+  third-party mirror of NSE's "Securities available for Equity segment" file.
+- Fetched: 2026-11-05. Raw copy kept at `Research/securities/nse-equity-2026-11-05.csv`.
+  SHA-256: `3cada1088344cf16b9de178435ff0c277ea34e9de83cc48a9b968bc77b7eac19`.
+  1,950 lines (header + 1,949 securities with a valid 12-character ISIN).
+- Derived app data: `data/ui/securities.en.json` — `symbol`, `name`, `isin`, sorted by name.
+- **Licence not stated by the mirror.** NSE's own terms govern the underlying list. Treat this as
+  unverified for redistribution until the founder confirms it; the app must keep the file local like
+  the other data, never fetch it at runtime.
+
 ## Sample policy
 
 1. Prefer real, publicly hosted samples (like the two Form 16 fixtures); record URL + SHA-256.
