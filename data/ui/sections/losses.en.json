@@ -1,6 +1,52 @@
 {
   "id": "losses",
   "titleKey": "section.losses.title",
-  "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
-  "fields": []
+  "appliesTo": ["ITR-2", "ITR-3"],
+  "fields": [
+    {
+      "id": "losses",
+      "labelKey": "section.losses.rows",
+      "kind": "rows",
+      "rowTitleKey": "section.losses.another",
+      "helpKey": "section.losses.help",
+      "fields": [
+        {
+          "id": "head",
+          "labelKey": "q.lossHead",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "HP", "labelKey": "q.lossHead.hp" },
+            { "value": "STCG20Per", "labelKey": "q.lossHead.stcg" },
+            { "value": "LTCG12_5Per", "labelKey": "q.lossHead.ltcg" },
+            { "value": "BusProfExclSpecProf", "labelKey": "q.lossHead.business" }
+          ]
+        },
+        {
+          "id": "fromAy",
+          "labelKey": "q.lossFromAy",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "2025-26", "label": "2025-26" },
+            { "value": "2024-25", "label": "2024-25" },
+            { "value": "2023-24", "label": "2023-24" },
+            { "value": "2022-23", "label": "2022-23" },
+            { "value": "2021-22", "label": "2021-22" },
+            { "value": "2020-21", "label": "2020-21" },
+            { "value": "2019-20", "label": "2019-20" },
+            { "value": "2018-19", "label": "2018-19" }
+          ]
+        },
+        { "id": "amount", "labelKey": "q.lossAmount", "kind": "money", "required": true },
+        {
+          "id": "filedOn",
+          "labelKey": "q.lossFiledOn",
+          "kind": "date",
+          "required": true,
+          "helpKey": "section.losses.dateHelp"
+        }
+      ]
+    }
+  ]
 }

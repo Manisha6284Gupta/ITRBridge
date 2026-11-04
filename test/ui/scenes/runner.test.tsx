@@ -54,16 +54,20 @@ const committed = (): FilingOutcome => ({ status: 'committed', result: real, war
  * The facts screen asks four questions before it offers Continue. These answer them all: none is a
  * default, because the app must not invent answers. Straight choices, no refusals.
  */
-const pastFacts = async (): Promise<void> => {
+const pastFacts = async (
+  answers: { business?: 'yes' | 'no'; carriedLoss?: 'yes' | 'no' } = {},
+): Promise<void> => {
   await waitFor(() => expect(screen.getByLabelText(/business, freelance or professional/i)).toBeTruthy());
   fireEvent.change(screen.getByLabelText(/business, freelance or professional/i), {
-    target: { value: 'no' },
+    target: { value: answers.business ?? 'no' },
   });
   fireEvent.change(screen.getByLabelText(/how many houses or flats/i), { target: { value: '0' } });
   fireEvent.change(screen.getByLabelText(/sell any shares or mutual funds/i), {
     target: { value: 'no' },
   });
-  fireEvent.change(screen.getByLabelText(/loss carried forward/i), { target: { value: 'no' } });
+  fireEvent.change(screen.getByLabelText(/loss carried forward/i), {
+    target: { value: answers.carriedLoss ?? 'no' },
+  });
   await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };
@@ -465,6 +469,14 @@ describe('runner — the sections are the manual journey', () => {
         facts: { business: false, house: 1, shares: true, carriedLoss: false, stops: [] },
       }),
     ).toEqual(['details', 'salary', 'house', 'other', 'shares', 'savings', 'paid']);
+
+    // A business and a loss carried forward add the two screens that ask for them.
+    expect(
+      sectionPlan({
+        ...emptySession(),
+        facts: { business: true, house: 0, shares: false, carriedLoss: true, stops: [] },
+      }),
+    ).toEqual(['details', 'salary', 'other', 'savings', 'paid', 'losses', 'business']);
   });
 
   it('compiles once, and only when the last section is done', async () => {
@@ -533,6 +545,50 @@ describe('runner — the sections are the manual journey', () => {
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
     );
+  });
+
+  it('refuses when the facts say business but the business screen was left empty', async () => {
+    const run = vi.fn();
+    const { container } = render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts({ business: 'yes' });
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+
+    await walkTo(/tax already paid/i);
+    await clickContinue();
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^business$/i })).toBeTruthy());
+    await clickContinue();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
+    expect(screen.getByText(/business screen has no answer/i)).toBeTruthy();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the facts say a loss but the losses screen has no row', async () => {
+    const run = vi.fn();
+    const { container } = render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts({ carriedLoss: 'yes' });
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+
+    await walkTo(/tax already paid/i);
+    await clickContinue();
+    await waitFor(() => expect(screen.getByRole('heading', { name: /^losses$/i })).toBeTruthy());
+    await clickContinue();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
+    expect(screen.getByText(/losses screen has no row/i)).toBeTruthy();
+    expect(run).not.toHaveBeenCalled();
   });
 });
 

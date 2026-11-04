@@ -96,6 +96,36 @@ describe('lossoffset — ITR-2', () => {
     expect(result.leftovers).toEqual([]);
   });
 
+  it('writes a carried-forward loss with no set-off and asks for no CYLA rows', () => {
+    const form = formRoot('ITR-2');
+    const result = registry.apply(
+      'lossoffset',
+      'ITR-2',
+      withLoss(
+        {
+          cylaBuckets: [],
+          bfla: [],
+          cfl: [
+            {
+              head: 'LTCG12_5Per',
+              fromAY: '2025-26',
+              amount: 25_000_000,
+              dateOfFiling: '2025-08-01',
+            },
+          ],
+        },
+        10_000_000,
+      ),
+      form,
+      { regime: 'old' },
+    );
+
+    expect(result.leftovers).toEqual([]);
+    expect(form.ScheduleCFL.LossCFFromPrevYrToAY.CarryFwdLossDetail.TotalLTCGPTILossCF).toBe(
+      toRupees(25_000_000),
+    );
+  });
+
   it('writes each CFL AY column with its own filing date', () => {
     const form = formRoot('ITR-2');
     const loss = base();

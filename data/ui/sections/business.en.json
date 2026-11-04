@@ -2,5 +2,33 @@
   "id": "business",
   "titleKey": "section.business.title",
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
-  "fields": []
+  "fields": [
+    {
+      "id": "businessKind",
+      "labelKey": "q.businessKind",
+      "kind": "choice",
+      "required": true,
+      "helpKey": "section.business.kindHelp",
+      "options": [
+        { "value": "44AD", "labelKey": "q.businessKind.ad" },
+        { "value": "44ADA", "labelKey": "q.businessKind.ada" },
+        { "value": "books", "labelKey": "q.businessKind.books" }
+      ]
+    },
+    {
+      "id": "businessTurnover",
+      "labelKey": "q.businessTurnover",
+      "kind": "money",
+      "required": true,
+      "helpKey": "section.business.turnoverHelp"
+    },
+    { "id": "businessCash", "labelKey": "q.businessCash", "kind": "money" },
+    {
+      "id": "businessProfit",
+      "labelKey": "q.businessProfit",
+      "kind": "money",
+      "required": true,
+      "helpKey": "section.business.profitHelp"
+    }
+  ]
 }

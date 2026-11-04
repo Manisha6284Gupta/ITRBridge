@@ -1,5 +1,10 @@
 import type { PipelineInputs } from '../../core/orchestrator';
 import type { BrokerRow, DeductionsFrag, Form16Summary } from '../../modules/types';
+import {
+  CASH_SHARE_MAX_BP,
+  PRESUMPTIVE_CAPS,
+  PRESUMPTIVE_MIN_BP,
+} from '../../modules/engine/constants';
 import type { DocumentSlots } from './record';
 import { lookupSecurity } from './securities';
 import { stateCode } from './states';
@@ -44,6 +49,17 @@ export interface DonationAnswer {
   category?: '100' | '50_no_appr' | '100_appr' | '50_appr';
   cash?: number;
   other?: number;
+}
+
+/** One carried-forward loss. The head is the engine's own bucket, shown as plain words. */
+export interface LossAnswer {
+  head?: 'HP' | 'STCG20Per' | 'LTCG12_5Per' | 'BusProfExclSpecProf';
+  /** The assessment year the loss was made in, e.g. "2024-25". */
+  fromAy?: string;
+  /** The amount still left to carry forward, after anything used this year. */
+  amount?: number;
+  /** The date that year's return was filed; ScheduleCFL demands it. */
+  filedOn?: string;
 }
 
 export interface ManualAnswers {
@@ -133,6 +149,13 @@ export interface ManualAnswers {
   savings80EType?: 'B' | 'I';
   /** 80G: one entry per donation. */
   donations?: DonationAnswer[];
+  /** 44AD/44ADA presumptive business; `books` is refused in plain words. */
+  businessKind?: '44AD' | '44ADA' | 'books';
+  businessTurnover?: number;
+  businessCash?: number;
+  businessProfit?: number;
+  /** One carried-forward loss from an earlier year. */
+  losses?: LossAnswer[];
   /** One entry per property; the rows replace the count as the source of truth. */
   house?: HouseAnswer[];
   /** One entry per sale; the code is looked up from the name. */
@@ -216,6 +239,11 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   savings80EOutstanding: true,
   savings80EType: true,
   donations: true,
+  businessKind: true,
+  businessTurnover: true,
+  businessCash: true,
+  businessProfit: true,
+  losses: true,
   house: true,
   shareSales: true,
   houseProperties: true,
@@ -554,10 +582,91 @@ function positive(value: number | undefined): number | undefined {
     }
   }
 
+  if (answers.businessKind !== undefined) {
+    if (answers.businessKind === 'books') {
+      throw new Error(
+        'This version cannot build a return for a business that keeps account books. Nothing was built.',
+      );
+    }
+    if (answers.businessTurnover === undefined || answers.businessProfit === undefined) {
+      throw new Error(
+        'The presumptive business needs the money received and the profit you are declaring.',
+      );
+    }
+    const cash = answers.businessCash ?? 0;
+    if (cash > answers.businessTurnover) {
+      throw new Error('Cash receipts cannot be more than the money received in total.');
+    }
+    if (answers.businessTurnover === 0 && answers.businessProfit === 0) {
+      throw new Error(
+        'The facts say there is business income, but the receipts and profit are both zero. Enter the figures or change that fact.',
+      );
+    }
+    // The engine would refuse E8's case with a statutory-floor sentence. The screen says the same
+    // thing in plain words first, using the engine's own rates so the two cannot drift apart.
+    const isAd = answers.businessKind === '44AD';
+    const cashOk = cash * 10_000 <= answers.businessTurnover * CASH_SHARE_MAX_BP;
+    const floorOk = isAd
+      ? answers.businessProfit * 10_000
+        >= cash * PRESUMPTIVE_MIN_BP.ad44Cash
+        + (answers.businessTurnover - cash) * PRESUMPTIVE_MIN_BP.ad44Digital
+      : answers.businessProfit * 10_000 >= answers.businessTurnover * PRESUMPTIVE_MIN_BP.ada44;
+    if (!floorOk) {
+      throw new Error(
+        'The profit you declared is below the 44AD/44ADA minimum. That case needs the full business return, and this version does not build it yet. Nothing was built.',
+      );
+    }
+    const cap = isAd
+      ? (cashOk ? PRESUMPTIVE_CAPS.ad3cr : PRESUMPTIVE_CAPS.ad2cr)
+      : (cashOk ? PRESUMPTIVE_CAPS.ada75l : PRESUMPTIVE_CAPS.ada50l);
+    if (answers.businessTurnover > cap) {
+      throw new Error(
+        'The receipts you entered are above the 44AD/44ADA presumptive limit. That case needs the full business return, and this version does not build it yet. Nothing was built.',
+      );
+    }
+    manual.presumptive = {
+      applicable: true,
+      section: answers.businessKind,
+      turnover: answers.businessTurnover,
+      profit: answers.businessProfit,
+      cashShare: cash,
+    };
+  }
+
   if (Object.keys(deductionsOld).length > 0) manual.deductionsOld = deductionsOld;
   if (Object.keys(detail).length > 0) inputs.deductionsDetail = detail;
 
   if (Object.keys(manual).length > 0) inputs.manual = manual;
+
+  if (answers.losses !== undefined && answers.losses.length > 0) {
+    const rows = answers.losses.map((row, index) => {
+      if (
+        row.head === undefined
+        || row.fromAy === undefined
+        || row.amount === undefined
+        || row.filedOn === undefined
+      ) {
+        throw new Error(
+          `Loss ${index + 1} needs its head, the year it was made, the amount and the date that year's return was filed.`,
+        );
+      }
+      if (row.amount <= 0) {
+        throw new Error(`Loss ${index + 1}: the amount must be more than zero.`);
+      }
+      if (row.head === 'BusProfExclSpecProf' && answers.businessKind === undefined) {
+        throw new Error(
+          `Loss ${index + 1}: a business loss carried forward needs a business entered on the business screen.`,
+        );
+      }
+      return {
+        head: row.head,
+        fromAY: row.fromAy,
+        amount: row.amount,
+        dateOfFiling: row.filedOn,
+      };
+    });
+    inputs.loss = { cylaBuckets: [], bfla: [], cfl: rows };
+  }
 
   const payments: NonNullable<NonNullable<PipelineInputs>['taxPayments']>['rows'] = [];
   /** A typed payment is a challan: without its three identifiers it cannot be written. */

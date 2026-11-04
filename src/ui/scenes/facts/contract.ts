@@ -21,8 +21,9 @@ export function formHints(facts: FilingFacts): CopyKey[] {
 /**
  * The answers that stop this filing here, each with the sentence §6.1 gives. The seven ticked
  * refusals come first: they cannot be decided from any document, and a refusal that arrives after
- * the work is the failure §6.1 exists to prevent. `business` follows, because a business with
- * regular account books needs a full business return this app does not build.
+ * the work is the failure §6.1 exists to prevent. Business income and a carried-forward loss no
+ * longer stop here: the business and losses screens ask for their figures. A business that keeps
+ * account books is refused there, in plain words.
  *
  * An `unsure` answer stops nothing: a guess dressed as a refusal would be worse than the question.
  */
@@ -31,8 +32,6 @@ export function factsStop(facts: FilingFacts): { key: CopyKey; stop: string } | 
     const sentence = STOP_SENTENCES[id];
     if (sentence !== undefined) return { key: sentence, stop: id };
   }
-  if (facts.business === true) return { key: 'facts.stop.business', stop: 'business' };
-  if (facts.carriedLoss === true) return { key: 'facts.stop.loss', stop: 'carriedLoss' };
   return null;
 }
 

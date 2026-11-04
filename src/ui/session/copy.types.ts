@@ -40,13 +40,11 @@ export type CopyKey =
   | "facts.no"
   | "facts.residence"
   | "facts.shares"
-  | "facts.stop.business"
   | "facts.stop.crypto"
   | "facts.stop.debtFund"
   | "facts.stop.farm"
   | "facts.stop.foreign"
   | "facts.stop.huf"
-  | "facts.stop.loss"
   | "facts.stop.lottery"
   | "facts.stop.residence"
   | "facts.stops"
@@ -534,6 +532,13 @@ export type CopyKey =
   | "q.basicPlusDa"
   | "q.bsrCode"
   | "q.build"
+  | "q.businessCash"
+  | "q.businessKind"
+  | "q.businessKind.ad"
+  | "q.businessKind.ada"
+  | "q.businessKind.books"
+  | "q.businessProfit"
+  | "q.businessTurnover"
   | "q.buyDate"
   | "q.buyValue"
   | "q.capacity"
@@ -590,6 +595,14 @@ export type CopyKey =
   | "q.loanPurpose.other"
   | "q.loanTotal"
   | "q.localityOrArea"
+  | "q.lossAmount"
+  | "q.lossFiledOn"
+  | "q.lossFromAy"
+  | "q.lossHead"
+  | "q.lossHead.business"
+  | "q.lossHead.hp"
+  | "q.lossHead.ltcg"
+  | "q.lossHead.stcg"
   | "q.middleName"
   | "q.mobile"
   | "q.municipalTaxes"
@@ -698,7 +711,10 @@ export type CopyKey =
   | "section.addRow"
   | "section.badAmount"
   | "section.badNumber"
+  | "section.business.kindHelp"
+  | "section.business.profitHelp"
   | "section.business.title"
+  | "section.business.turnoverHelp"
   | "section.details.title"
   | "section.house.another"
   | "section.house.letOut"
@@ -706,6 +722,10 @@ export type CopyKey =
   | "section.house.self"
   | "section.house.title"
   | "section.house.type"
+  | "section.losses.another"
+  | "section.losses.dateHelp"
+  | "section.losses.help"
+  | "section.losses.rows"
   | "section.losses.title"
   | "section.nothingYet"
   | "section.other.title"
@@ -796,13 +816,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.no",
   "facts.residence",
   "facts.shares",
-  "facts.stop.business",
   "facts.stop.crypto",
   "facts.stop.debtFund",
   "facts.stop.farm",
   "facts.stop.foreign",
   "facts.stop.huf",
-  "facts.stop.loss",
   "facts.stop.lottery",
   "facts.stop.residence",
   "facts.stops",
@@ -1290,6 +1308,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.basicPlusDa",
   "q.bsrCode",
   "q.build",
+  "q.businessCash",
+  "q.businessKind",
+  "q.businessKind.ad",
+  "q.businessKind.ada",
+  "q.businessKind.books",
+  "q.businessProfit",
+  "q.businessTurnover",
   "q.buyDate",
   "q.buyValue",
   "q.capacity",
@@ -1346,6 +1371,14 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.loanPurpose.other",
   "q.loanTotal",
   "q.localityOrArea",
+  "q.lossAmount",
+  "q.lossFiledOn",
+  "q.lossFromAy",
+  "q.lossHead",
+  "q.lossHead.business",
+  "q.lossHead.hp",
+  "q.lossHead.ltcg",
+  "q.lossHead.stcg",
   "q.middleName",
   "q.mobile",
   "q.municipalTaxes",
@@ -1454,7 +1487,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.addRow",
   "section.badAmount",
   "section.badNumber",
+  "section.business.kindHelp",
+  "section.business.profitHelp",
   "section.business.title",
+  "section.business.turnoverHelp",
   "section.details.title",
   "section.house.another",
   "section.house.letOut",
@@ -1462,6 +1498,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.house.self",
   "section.house.title",
   "section.house.type",
+  "section.losses.another",
+  "section.losses.dateHelp",
+  "section.losses.help",
+  "section.losses.rows",
   "section.losses.title",
   "section.nothingYet",
   "section.other.title",

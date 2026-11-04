@@ -57,10 +57,10 @@ describe('facts — what is asked', () => {
   });
 
   it('never shows both the stop and Continue', () => {
-    const loss: FilingFacts = { ...empty, carriedLoss: true };
-    render(<Facts facts={loss} onChange={vi.fn()} onNext={vi.fn()} />);
+    const stopped: FilingFacts = { ...empty, stops: ['crypto'] };
+    render(<Facts facts={stopped} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
-    expect(screen.getByText(/cannot build the ITR-2/i)).toBeTruthy();
+    expect(screen.getByText(/needs its own schedule/i)).toBeTruthy();
   });
 
   it('ticks a refusal into the list, and unticks it out again', () => {
@@ -90,11 +90,8 @@ describe('formHints', () => {
     expect(formHints({ ...empty, carriedLoss: 'unsure' })).toEqual([]);
   });
 
-  it('stops the filing, and says why plainly, on a carried-forward loss', () => {
-    expect(factsStop({ ...empty, carriedLoss: true })).toEqual({
-      key: 'facts.stop.loss',
-      stop: 'carriedLoss',
-    });
+  it('lets a carried-forward loss through to the losses screen', () => {
+    expect(factsStop({ ...empty, carriedLoss: true })).toBeNull();
     expect(factsStop({ ...empty, carriedLoss: 'unsure' })).toBeNull();
     expect(factsStop(empty)).toBeNull();
   });
@@ -114,11 +111,8 @@ describe('formHints', () => {
     }
   });
 
-  it('stops on business income, which has nowhere to be entered yet', () => {
-    expect(factsStop({ ...empty, business: true })).toEqual({
-      key: 'facts.stop.business',
-      stop: 'business',
-    });
+  it('lets business income through to the business screen', () => {
+    expect(factsStop({ ...empty, business: true })).toBeNull();
     // "Not sure" refuses nothing: it is a reason to explain, not an answer.
     expect(factsStop({ ...empty, business: 'unsure' })).toBeNull();
   });

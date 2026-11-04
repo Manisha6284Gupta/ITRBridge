@@ -223,12 +223,24 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   async function compileAnswers() {
     try {
       const live = getSession();
-      await apply(
-        await run([], buildManualInputs(live.answers as ManualAnswers, undefined, live.documents)),
-      );
+      const answers = live.answers as ManualAnswers;
+      // A "yes" on the facts screen is an answer, not a hint. If the section that asks for its
+      // figures was left empty, compiling anyway would silently drop the business or the loss.
+      if (live.facts?.business === true && answers.businessKind === undefined) {
+        throw new Error(
+          'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
+        );
+      }
+      if (live.facts?.carriedLoss === true && (answers.losses ?? []).length === 0) {
+        throw new Error(
+          'You said you have a loss carried forward, but the losses screen has no row. Add it, or go back and change that fact.',
+        );
+      }
+      await apply(await run([], buildManualInputs(answers, undefined, live.documents)));
     } catch (error) {
       // `buildManualInputs` refuses a row it cannot map — a share name the list does not have, a
-      // donation with no address. That is a reason the person can act on, not a crash.
+      // donation with no address, a presumptive profit outside 44AD/44ADA. That is a reason the
+      // person can act on, not a crash.
       setReasons([(error as Error).message]);
       go('manualReview');
     }

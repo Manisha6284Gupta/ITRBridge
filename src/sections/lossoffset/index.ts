@@ -171,13 +171,17 @@ export const lossoffset: SectionPlugin = {
     }
 
     assertCylaMatchesIncome(loss, income, ctx.regime);
-    const suppliedHeads = new Set(loss.cylaBuckets.map((row) => row.head));
-    for (const head of [
-      'Salary', 'HP', 'STCG20Per', 'STCGAppRate', 'LTCG12_5Per',
-      'OthSrcExclRaceHorse', 'BusProfExclSpecProf',
-    ] as const) {
-      if (expectedCyla(head, income, ctx.regime) > 0 && !suppliedHeads.has(head)) {
-        leftovers.push(`Loss schedule: ${head} income is present but has no Schedule CYLA row.`);
+    // A carried-forward loss with nothing set off this year needs no Schedule CYLA rows. The
+    // schedule matters when a brought-forward loss is used or a house-property loss is set off.
+    if (loss.bfla.length > 0 || hpLoss > 0) {
+      const suppliedHeads = new Set(loss.cylaBuckets.map((row) => row.head));
+      for (const head of [
+        'Salary', 'HP', 'STCG20Per', 'STCGAppRate', 'LTCG12_5Per',
+        'OthSrcExclRaceHorse', 'BusProfExclSpecProf',
+      ] as const) {
+        if (expectedCyla(head, income, ctx.regime) > 0 && !suppliedHeads.has(head)) {
+          leftovers.push(`Loss schedule: ${head} income is present but has no Schedule CYLA row.`);
+        }
       }
     }
     const placed = placeBFLossesBucketed(form as 'ITR-2' | 'ITR-3', loss);

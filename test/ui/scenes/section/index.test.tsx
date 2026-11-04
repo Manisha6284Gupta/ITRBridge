@@ -59,9 +59,10 @@ describe('the one section screen', () => {
   });
 
   it('offers no Continue when the section has nothing to ask', () => {
-    // Losses and business have no hand-typed field yet. A Continue there would mark a section
-    // done without asking anything, which is the silent empty this app refuses.
-    render(<Section spec={loadSection('losses')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    // A section with no fields must not mark itself done by showing a Continue. No shipped data
+    // file is empty now; the check keeps that rule for the next one that arrives empty.
+    const empty = { ...loadSection('losses'), fields: [] };
+    render(<Section spec={empty} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
 
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
     expect(screen.getByText(copy('section.nothingYet'))).toBeTruthy();

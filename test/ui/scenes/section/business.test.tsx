@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { compilePipeline } from '../../../../src/core/orchestrator';
+import { ALL_PLUGINS } from '../../../../src/forms/plugins';
+import { buildManualInputs } from '../../../../src/ui/session/answers';
+import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
+
+const TODAY = '2026-07-01';
+
+/** ₹20,00,000 received, none of it in cash, ₹1,60,000 declared (8%, the 44AD floor is 6%). */
+const BUSINESS = {
+  businessKind: '44AD' as const,
+  businessTurnover: 200_000_000,
+  businessCash: 0,
+  businessProfit: 16_000_000,
+  // ITR-4 asks for the Form 10-IEA answer; without it the form refuses.
+  tenIea: 'N' as const,
+};
+
+/** A long-term share sale above the ₹1,25,000 exemption, so ITR-4 is not available. */
+const SHARE_SALE = {
+  name: 'Infosys Limited',
+  qty: '10',
+  buyDate: '2024-01-01',
+  sellDate: '2025-09-10',
+  buyValue: 20_000_000,
+  sellValue: 50_000_000,
+  charges: 0,
+};
+
+describe('the business section', () => {
+  it('maps 44AD to the presumptive input the engine reads', () => {
+    const inputs = buildManualInputs({ ...COMPLETE_ANSWERS, ...BUSINESS }, TODAY);
+
+    expect(inputs.manual?.presumptive).toMatchObject({
+      applicable: true,
+      section: '44AD',
+      turnover: 200_000_000,
+      cashShare: 0,
+      profit: 16_000_000,
+    });
+  });
+
+  it('writes an ITR-4 for a presumptive business within the short-form limits', async () => {
+    const result = await compilePipeline(
+      buildManualInputs({ ...COMPLETE_ANSWERS, ...BUSINESS }, TODAY),
+      ALL_PLUGINS,
+    );
+
+    expect(result.forms.new.form).toBe('ITR-4');
+    expect(result.forms.new.runs.L2.pass).toBe(true);
+    const itr4 = (result.forms.new.json as { ITR: { ITR4: Record<string, any> } }).ITR.ITR4;
+    expect(itr4.ScheduleBP.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(160_000);
+  });
+
+  it('reaches an ITR-3 when a share sale rules out the short form', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(
+        { ...COMPLETE_ANSWERS, ...BUSINESS, shareSales: [SHARE_SALE] },
+        TODAY,
+      ),
+      ALL_PLUGINS,
+    );
+
+    expect(result.forms.new.form).toBe('ITR-3');
+    expect(result.forms.new.runs.L2.pass).toBe(true);
+    const itr3 = (result.forms.new.json as { ITR: { ITR3: Record<string, any> } }).ITR.ITR3;
+    expect(itr3.PARTA_PL.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(160_000);
+  });
+
+  it('refuses a profit below the floor in plain words', () => {
+    expect(() =>
+      buildManualInputs(
+        {
+          ...COMPLETE_ANSWERS,
+          ...BUSINESS,
+          // ₹1,000 on ₹20,00,000 is below the 6% floor; the engine would say "statutory floor".
+          businessProfit: 100_000,
+        },
+        TODAY,
+      ),
+    ).toThrow(/full business return/i);
+  });
+
+  it('refuses a business that keeps account books in plain words', () => {
+    expect(() =>
+      buildManualInputs({ ...COMPLETE_ANSWERS, businessKind: 'books' }, TODAY),
+    ).toThrow(/account books/i);
+  });
+});

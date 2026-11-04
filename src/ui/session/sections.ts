@@ -131,6 +131,7 @@ const ROW_KEYS: Partial<Record<string, readonly string[]>> = {
     'cash',
     'other',
   ],
+  losses: ['head', 'fromAy', 'amount', 'filedOn'],
 };
 
 function parseField(
