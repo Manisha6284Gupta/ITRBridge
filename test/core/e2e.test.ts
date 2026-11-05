@@ -232,6 +232,37 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
     expect(itr1.ITR1_IncomeDeductions.UsrDeductUndChapVIA.Section80C).toBe(20_000);
   });
 
+  it('builds an ITR-1 with 80G details and passes L3', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      manualIdentity: identityFrag(),
+      verification,
+      deductionsDetail: {
+        section80G: [{
+          doneeName: 'HELP FOUNDATION',
+          doneePan: 'ABCDE1234F',
+          address: {
+            addrDetail: '1 Charity Road',
+            cityOrTownOrDistrict: 'PUNE',
+            stateCode: '27',
+            pinCode: 411001,
+          },
+          category: '100',
+          donationCash: 100_000,
+          donationOther: 0,
+        }],
+      },
+      manual: { deductionsOld: { '80g': 100_000 } },
+      today: '2026-07-01',
+    }, plugins);
+
+    expect(result.forms.old.form).toBe('ITR-1');
+    expect(result.forms.old.runs.L3.pass).toBe(true);
+    expect(result.forms.old.runs.L3.errors).toEqual([]);
+    const itr1 = (result.forms.old.json as any).ITR.ITR1;
+    expect(itr1.Schedule80G.Don100Percent.DoneeWithPan[0].DoneePAN).toBe('ABCDE1234F');
+  });
+
   it('surfaces invalid prefill values but still builds from the valid sources', async () => {
     const result = await compilePipeline({
       form16: [summary()],

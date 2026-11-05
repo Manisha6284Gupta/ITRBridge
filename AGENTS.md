@@ -88,7 +88,7 @@ replace any such word. Messages between agents (prompts, briefs, agent-to-agent 
 
 **Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
 register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
-and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1326/1326, `tsc --noEmit` is clean.
+and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1327/1327, `tsc --noEmit` is clean.
 The Playwright journey smoke passes; the two D55 picture checks still fail. There is no page weight limit: the
 400 KB landing budget was withdrawn by the founder on 2026-10-30, along with the check that enforced it.
 
