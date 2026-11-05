@@ -84,13 +84,13 @@ replace any such word. Messages between agents (prompts, briefs, agent-to-agent 
 - Founder-gated human inputs Form 16 fixtures (Task 10), golden reviews (Tasks 4/12/20) — never substitute with
   generated fixtures.
 
-## Current status (2026-10-28)
+## Current status (2026-11-06)
 
 **Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
 register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
-and unpushed; at the time of writing `HEAD` is `6dc9cd3`, `npx vitest run` is 1030/1030, `npx playwright test` is
-5 passed + 1 founder-gated skip, `tsc --noEmit` is clean. There is no page weight limit: the 400 KB landing
-budget was withdrawn by the founder on 2026-10-30, along with the check that enforced it.
+and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1326/1326, `tsc --noEmit` is clean.
+The Playwright journey smoke passes; the two D55 picture checks still fail. There is no page weight limit: the
+400 KB landing budget was withdrawn by the founder on 2026-10-30, along with the check that enforced it.
 
 - **Execution plans:** the 2026-10-22 core-pipeline plan (24 tasks) is complete. The reviewer-verified
   `Docs/superpowers/plans/2026-10-27-itrbridge-pending-fixes.md` is the follow-up; it is subordinate to this file
@@ -106,10 +106,15 @@ budget was withdrawn by the founder on 2026-10-30, along with the check that enf
   browser manual check passes.
 - **Standing founder directive (2026-10-27):** statutory/tax rules require an official government source (Act
   text or a CBDT document) before an item is marked DONE; an unaudited reading stays PARTIAL.
-- **Hard blockers:** D46 — the AY-2026 `uploaditr{1..4}_2026.json` key-trees are not on disk (the 1.2.5
-  zip/MSI/install expose only setup/app exes). `src/core/orchestrator.ts` `TEMPLATES` therefore still imports the
-  AY-2024 maps; L3 is a mechanism smoke test, never a conformance claim. D28/D29 are blocked on D46. D26 needs
-  real masked samples. Never hand-build the key-trees.
+- **D46 closed 2026-11-06 (`73ee650`):** the official Mac 1.2.5 package carries the AY-2026 field maps as
+  `staticMapITR1..4`; `scripts/build-utility-templates.mjs` wrote
+  `data/cbdt/templates/uploaditr{1..4}_2026.json` (source hashes in the templates MANIFEST). All four forms have
+  zero unmapped required leaves against their 2026 schemas; L3 is a real check and the file screen shows its
+  verdict. See `Docs/D46-extraction-notes.md`. A live import into the utility is still the pilot check, not a
+  template gap.
+- **Hard blockers:** D28/D29 are no longer blocked on the map, but still need utility evidence. D26 needs real
+  masked samples. Never hand-build the key-trees; regenerate them with `scripts/build-utility-templates.mjs` from
+  the official package.
 - **Product decisions:** D17 keeps the v1 refusal (no government source supports actual business profit);
   supporting it needs a new plan. D4/D5 remain roadmap until a second assessment year exists.
 - **Next phase — the UI is built, not piloted.** The UI architecture amendment is **APPROVED (2026-10-28)**
@@ -132,16 +137,15 @@ budget was withdrawn by the founder on 2026-10-30, along with the check that enf
   `useScroll`, each scene owns one `aria-hidden` beat, the theme toggle is on `/`, and `/app` gains an island
   breath, a journey gleam, a CSS-free stage entry (`chapterTransition`), the seal press ring, keyed figure
   rewrites and a gold shiver on a failed layer. Reduced motion renders the static page and is gated by four
-  baselines; `test/ui/motion/motion.test.ts` now scans CSS `@keyframes` too. No `src/{modules,sections,forms,core}`
-  file changed. Still absent: the final §3.3 validation stamp.
-- **What keeps the pilot gate closed:** D46 (AY-2026 key-trees; L3 renders no verdict) and the D1 citation (no
-  screen may present a final payable/refund figure while D1 is PARTIAL). Also open on the UI surface: D8's manual
-  browser check (a real PDF must parse through the worker), D47 (`/app`'s own weight is ungated; the deferred
-  `runFiling` chunk carries xlsx + pdf.js), D48 (the manual path never asks for a mobile), the PDF-drop leg of the
-  smoke (needs a real AY 2025-26 Form 16), and the price card's `unlocked: false` (wedge §5 gates checkout on
-  payments that do not exist). The ledger reads seven chapters back from the written form — salary, house, other
-  income, shares, savings, tax already paid and tax this year — with the share chapter per-share only where the form
-  stores shares, and a capped claim flagged in plain words.
+  baselines; `test/ui/motion/motion.test.ts` now scans CSS `@keyframes` too. That task changed no
+  `src/{modules,sections,forms,core}` file. Still absent: the final §3.3 validation stamp.
+- **What keeps the pilot gate closed:** the D1 citation (no screen may present a final payable/refund figure while
+  D1 is PARTIAL). Also open on the UI surface: D8's manual browser check (a real PDF must parse through the worker),
+  D47 (`/app`'s own weight is ungated; the deferred `runFiling` chunk carries xlsx + pdf.js), D48 (the manual path
+  never asks for a mobile), the PDF-drop leg of the smoke (needs a real AY 2025-26 Form 16), and the price card's
+  `unlocked: false` (wedge §5 gates checkout on payments that do not exist). The ledger reads seven chapters back
+  from the written form — salary, house, other income, shares, savings, tax already paid and tax this year — with
+  the share chapter per-share only where the form stores shares, and a capped claim flagged in plain words.
 - **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new
   `PipelineInputs.revisedReturn` drives 234-I and `ReturnFileSec=17`; `RATE_80G_BP` is the single 80G rate table;
   `HraFrag.commission` is included in the worksheet base with the Rule 2A warning.

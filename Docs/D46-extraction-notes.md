@@ -61,8 +61,8 @@ The utility map is not a one-to-one image of the schema:
   for ITR-1, ITR-2, ITR-3 and ITR-4.
 - `test/core/templateL3.test.ts` builds the full schema skeleton for each form
   and asserts zero unmapped leaves.
-- The four compiled-return tests in `test/core/e2e.test.ts` gate on L1, L2 and
-  L3.
+- The ITR-1 compiled-return test in `test/core/e2e.test.ts` gates on L1, L2 and
+  L3; the full-skeleton tests cover all four forms.
 - `npx playwright test test/e2e-ui/journey.spec.ts -g "empty-handed"` passes and
   the file screen shows all three layers passing.
 
