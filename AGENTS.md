@@ -88,7 +88,7 @@ replace any such word. Messages between agents (prompts, briefs, agent-to-agent 
 
 **Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
 register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
-and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1327/1327, `tsc --noEmit` is clean.
+and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1333/1333, `tsc --noEmit` is clean.
 The Playwright journey smoke passes; the two D55 picture checks still fail. There is no page weight limit: the
 400 KB landing budget was withdrawn by the founder on 2026-10-30, along with the check that enforced it.
 
@@ -112,6 +112,9 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
   zero unmapped required leaves against their 2026 schemas; L3 is a real check and the file screen shows its
   verdict. See `Docs/D46-extraction-notes.md`. A live import into the utility is still the pilot check, not a
   template gap.
+- **D58 closed 2026-11-06 (`e743a24`):** the paid screen asks one row per deductor — name, TAN, a plain-word
+  payment type (the section code is stored behind it), gross, tax deducted and year. The row reaches the TDS
+  schedule and the paid chapter reads the real total. TCS has the same gap and is now D60.
 - **Hard blockers:** D28/D29 are no longer blocked on the map, but still need utility evidence. D26 needs real
   masked samples. Never hand-build the key-trees; regenerate them with `scripts/build-utility-templates.mjs` from
   the official package.
@@ -142,10 +145,11 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
 - **What keeps the pilot gate closed:** the D1 citation (no screen may present a final payable/refund figure while
   D1 is PARTIAL). Also open on the UI surface: D8's manual browser check (a real PDF must parse through the worker),
   D47 (`/app`'s own weight is ungated; the deferred `runFiling` chunk carries xlsx + pdf.js), D48 (the manual path
-  never asks for a mobile), the PDF-drop leg of the smoke (needs a real AY 2025-26 Form 16), and the price card's
-  `unlocked: false` (wedge §5 gates checkout on payments that do not exist). The ledger reads seven chapters back
-  from the written form — salary, house, other income, shares, savings, tax already paid and tax this year — with
-  the share chapter per-share only where the form stores shares, and a capped claim flagged in plain words.
+  never asks for a mobile), D60 (a typed TCS amount is still dropped with a warning), the PDF-drop leg of the
+  smoke (needs a real AY 2025-26 Form 16), and the price card's `unlocked: false` (wedge §5 gates checkout on
+  payments that do not exist). The ledger reads seven chapters back from the written form — salary, house, other
+  income, shares, savings, tax already paid and tax this year — with the share chapter per-share only where the form
+  stores shares, and a capped claim flagged in plain words.
 - **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new
   `PipelineInputs.revisedReturn` drives 234-I and `ReturnFileSec=17`; `RATE_80G_BP` is the single 80G rate table;
   `HraFrag.commission` is included in the worksheet base with the Rule 2A warning.
