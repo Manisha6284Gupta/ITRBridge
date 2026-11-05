@@ -35,7 +35,14 @@ const ANSWERS = {
   advanceTaxBsr: '0001234',
   advanceTaxSerial: '1',
   advanceTaxDate: '2025-03-01',
-  otherTds: 20_000,
+  tdsRows: [{
+    deductorName: 'HDFC Bank',
+    deductorTan: 'MUMA12345B',
+    section: '94A',
+    grossAmount: 2_000_000,
+    tdsAmount: 20_000,
+    year: '2025-26',
+  }],
   house: [
     {
       type: 'let_out' as const,
@@ -136,7 +143,7 @@ describe('the ledger chapters', () => {
     for (const result of [one, two]) {
       const rows = chapter(result, 'tdsTcs');
       const totals = readTotals(result.forms.old.form, root(result));
-      expect(byId(rows, 'paid.tds')?.paise).toBe(totals.tds);
+      expect(byId(rows, 'paid.tds')?.paise).toBe(20_000);
       expect(byId(rows, 'paid.advance')?.paise).toBe(50_000);
       expect(byId(rows, 'paid.total')?.paise).toBe(totals.totalPaid);
       expect(byId(rows, 'paid.tds')?.explanation?.ruleId).toBe('tdsCredit');

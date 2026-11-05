@@ -605,6 +605,8 @@ export type CopyKey =
   | "q.cityOrTownOrDistrict"
   | "q.declaration.title"
   | "q.declarationDate"
+  | "q.deductorName"
+  | "q.deductorTan"
   | "q.dependentPan"
   | "q.disabilityType"
   | "q.disabilityType.autism"
@@ -713,6 +715,22 @@ export type CopyKey =
   | "q.shareName"
   | "q.state"
   | "q.tcs"
+  | "q.tdsAmount"
+  | "q.tdsGross"
+  | "q.tdsSection"
+  | "q.tdsSection.bankInterest"
+  | "q.tdsSection.commission"
+  | "q.tdsSection.contract"
+  | "q.tdsSection.dividend"
+  | "q.tdsSection.insurance"
+  | "q.tdsSection.lottery"
+  | "q.tdsSection.plantRent"
+  | "q.tdsSection.professional"
+  | "q.tdsSection.property"
+  | "q.tdsSection.rent"
+  | "q.tdsSection.securities"
+  | "q.tdsSection.technical"
+  | "q.tdsYear"
   | "q.tenIea"
   | "q.tenIea.na"
   | "q.tenIea.no"
@@ -783,6 +801,9 @@ export type CopyKey =
   | "section.losses.title"
   | "section.nothingYet"
   | "section.other.title"
+  | "section.paid.anotherTds"
+  | "section.paid.tanHelp"
+  | "section.paid.tdsHelp"
   | "section.paid.title"
   | "section.removeRow"
   | "section.requiredMissing"
@@ -1436,6 +1457,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.cityOrTownOrDistrict",
   "q.declaration.title",
   "q.declarationDate",
+  "q.deductorName",
+  "q.deductorTan",
   "q.dependentPan",
   "q.disabilityType",
   "q.disabilityType.autism",
@@ -1544,6 +1567,22 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.shareName",
   "q.state",
   "q.tcs",
+  "q.tdsAmount",
+  "q.tdsGross",
+  "q.tdsSection",
+  "q.tdsSection.bankInterest",
+  "q.tdsSection.commission",
+  "q.tdsSection.contract",
+  "q.tdsSection.dividend",
+  "q.tdsSection.insurance",
+  "q.tdsSection.lottery",
+  "q.tdsSection.plantRent",
+  "q.tdsSection.professional",
+  "q.tdsSection.property",
+  "q.tdsSection.rent",
+  "q.tdsSection.securities",
+  "q.tdsSection.technical",
+  "q.tdsYear",
   "q.tenIea",
   "q.tenIea.na",
   "q.tenIea.no",
@@ -1614,6 +1653,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.losses.title",
   "section.nothingYet",
   "section.other.title",
+  "section.paid.anotherTds",
+  "section.paid.tanHelp",
+  "section.paid.tdsHelp",
   "section.paid.title",
   "section.removeRow",
   "section.requiredMissing",

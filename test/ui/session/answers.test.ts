@@ -73,7 +73,14 @@ describe('buildManualInputs', () => {
         selfAssessmentTaxBsr: '0012345',
         selfAssessmentTaxSerial: '54321',
         selfAssessmentTaxDate: '2026-07-01',
-        otherTds: 200000,
+        tdsRows: [{
+          deductorName: 'HDFC Bank',
+          deductorTan: 'MUMA12345B',
+          section: '94A',
+          grossAmount: 2_000_000,
+          tdsAmount: 200_000,
+          year: '2025-26',
+        }],
         tcs: 30000,
       }),
       TODAY,
@@ -98,9 +105,40 @@ describe('buildManualInputs', () => {
       },
     ]);
     expect(inputs.tdsTcs?.rows).toEqual([
-      { kind: 'tds', head: 'other', amount: 200000, source: 'manual' },
+      {
+        kind: 'tds',
+        head: 'other',
+        deductorTan: 'MUMA12345B',
+        deductorName: 'HDFC Bank',
+        grossAmount: 2_000_000,
+        amount: 200_000,
+        tdsSection: '94A',
+        deductedYear: '2025',
+        source: 'manual',
+      },
       { kind: 'tcs', head: 'other', amount: 30000, source: 'manual' },
     ]);
+  });
+
+  it('refuses an old bare TDS amount by name', () => {
+    expect(() => buildManualInputs(answers({ otherTds: 200000 }), TODAY)).toThrow(
+      /needs the deductor.*TAN.*section.*gross.*year/i,
+    );
+  });
+
+  it('refuses a TDS row that is missing one of the writer fields', () => {
+    expect(() => buildManualInputs(
+      answers({
+        tdsRows: [{
+          deductorName: 'HDFC Bank',
+          deductorTan: 'MUMA12345B',
+          section: '94A',
+          tdsAmount: 200_000,
+          year: '2025-26',
+        }],
+      }),
+      TODAY,
+    )).toThrow(/TDS entry 1.*gross amount/i);
   });
 
   it('refuses a typed payment without its challan fields', () => {

@@ -263,6 +263,43 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
     expect(itr1.Schedule80G.Don100Percent.DoneeWithPan[0].DoneePAN).toBe('ABCDE1234F');
   });
 
+  it('writes a typed TDS row into the TDS schedule', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      manualIdentity: identityFrag(),
+      verification,
+      tdsTcs: {
+        rows: [{
+          kind: 'tds',
+          head: 'other',
+          deductorTan: 'MUMA12345B',
+          deductorName: 'HDFC Bank',
+          grossAmount: 2_000_000,
+          amount: 200_000,
+          tdsSection: '94A',
+          deductedYear: '2025',
+          source: 'manual',
+        }],
+      },
+      today: '2026-07-01',
+    }, plugins);
+
+    expect(result.forms.old.form).toBe('ITR-1');
+    expect(result.forms.old.runs.L3.pass).toBe(true);
+    const itr1 = (result.forms.old.json as any).ITR.ITR1;
+    expect(itr1.TDSonOthThanSals.TDSonOthThanSal[0]).toMatchObject({
+      EmployerOrDeductorOrCollectDetl: {
+        TAN: 'MUMA12345B',
+        EmployerOrDeductorOrCollecterName: 'HDFC Bank',
+      },
+      TDSSection: '94A',
+      AmtForTaxDeduct: 20_000,
+      DeductedYr: '2025',
+      TotTDSOnAmtPaid: 2_000,
+      ClaimOutOfTotTDSOnAmtPaid: 2_000,
+    });
+  });
+
   it('surfaces invalid prefill values but still builds from the valid sources', async () => {
     const result = await compilePipeline({
       form16: [summary()],

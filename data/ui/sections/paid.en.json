@@ -4,7 +4,57 @@
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
   "canBeEmpty": true,
   "fields": [
-    { "id": "otherTds", "labelKey": "q.otherTds", "kind": "money" },
+    {
+      "id": "tdsRows",
+      "labelKey": "q.otherTds",
+      "kind": "rows",
+      "rowTitleKey": "section.paid.anotherTds",
+      "helpKey": "section.paid.tdsHelp",
+      "fields": [
+        { "id": "deductorName", "labelKey": "q.deductorName", "kind": "text", "required": true },
+        {
+          "id": "deductorTan",
+          "labelKey": "q.deductorTan",
+          "kind": "text",
+          "required": true,
+          "helpKey": "section.paid.tanHelp"
+        },
+        {
+          "id": "section",
+          "labelKey": "q.tdsSection",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "94A", "labelKey": "q.tdsSection.bankInterest" },
+            { "value": "194", "labelKey": "q.tdsSection.dividend" },
+            { "value": "193", "labelKey": "q.tdsSection.securities" },
+            { "value": "4-IB", "labelKey": "q.tdsSection.rent" },
+            { "value": "4-IA", "labelKey": "q.tdsSection.plantRent" },
+            { "value": "94C", "labelKey": "q.tdsSection.contract" },
+            { "value": "94J-B", "labelKey": "q.tdsSection.professional" },
+            { "value": "94J-A", "labelKey": "q.tdsSection.technical" },
+            { "value": "4H", "labelKey": "q.tdsSection.commission" },
+            { "value": "94D", "labelKey": "q.tdsSection.insurance" },
+            { "value": "94B", "labelKey": "q.tdsSection.lottery" },
+            { "value": "4IA", "labelKey": "q.tdsSection.property" }
+          ]
+        },
+        { "id": "grossAmount", "labelKey": "q.tdsGross", "kind": "money", "required": true },
+        { "id": "tdsAmount", "labelKey": "q.tdsAmount", "kind": "money", "required": true },
+        {
+          "id": "year",
+          "labelKey": "q.tdsYear",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "2025-26", "label": "2025-26" },
+            { "value": "2024-25", "label": "2024-25" },
+            { "value": "2023-24", "label": "2023-24" },
+            { "value": "2022-23", "label": "2022-23" }
+          ]
+        }
+      ]
+    },
     { "id": "tcs", "labelKey": "q.tcs", "kind": "money" },
     { "id": "advanceTax", "labelKey": "q.advanceTax", "kind": "money" },
     { "id": "advanceTaxBsr", "labelKey": "q.bsrCode", "kind": "text" },

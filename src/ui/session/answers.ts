@@ -51,6 +51,18 @@ export interface DonationAnswer {
   other?: number;
 }
 
+/** One TDS row from a deductor other than an employer. */
+export interface TdsRowAnswer {
+  deductorName?: string;
+  deductorTan?: string;
+  /** The schema section code, chosen from the plain-word list on the screen. */
+  section?: string;
+  grossAmount?: number;
+  tdsAmount?: number;
+  /** The year the tax was deducted, e.g. "2025-26". */
+  year?: string;
+}
+
 /** One carried-forward loss. The head is the engine's own bucket, shown as plain words. */
 export interface LossAnswer {
   head?: 'HP' | 'STCG20Per' | 'LTCG12_5Per' | 'BusProfExclSpecProf';
@@ -119,6 +131,8 @@ export interface ManualAnswers {
   selfAssessmentTaxSerial?: string;
   selfAssessmentTaxDate?: string;
   otherTds?: number;
+  /** TDS from deductor other than an employer; one entry per Form 16A. */
+  tdsRows?: TdsRowAnswer[];
   tcs?: number;
   /** The old-regime savings the engine caps today: 80C, 80CCD(1B), 80TTA/80TTB. */
   savings80C?: number;
@@ -216,6 +230,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   selfAssessmentTaxSerial: true,
   selfAssessmentTaxDate: true,
   otherTds: true,
+  tdsRows: true,
   tcs: true,
   savings80C: true,
   savings80Ccd1b: true,
@@ -706,8 +721,42 @@ function positive(value: number | undefined): number | undefined {
   if (payments.length > 0) inputs.taxPayments = { rows: payments };
 
   const credits: NonNullable<NonNullable<PipelineInputs>['tdsTcs']>['rows'] = [];
-  if (answers.otherTds !== undefined) {
-    credits.push({ kind: 'tds', head: 'other', amount: answers.otherTds, source: 'manual' });
+  if (answers.tdsRows !== undefined && answers.tdsRows.length > 0) {
+    answers.tdsRows.forEach((row, index) => {
+      const { deductorName, deductorTan, section, grossAmount, tdsAmount, year } = row;
+      if (
+        !deductorName
+        || !deductorTan
+        || !section
+        || grossAmount === undefined
+        || tdsAmount === undefined
+        || !year
+      ) {
+        const missing: string[] = [];
+        if (!deductorName) missing.push('deductor name');
+        if (!deductorTan) missing.push('TAN');
+        if (!section) missing.push('section');
+        if (grossAmount === undefined) missing.push('gross amount');
+        if (tdsAmount === undefined) missing.push('tax deducted');
+        if (!year) missing.push('year');
+        throw new Error(`TDS entry ${index + 1} needs the ${missing.join(', ')}.`);
+      }
+      credits.push({
+        kind: 'tds',
+        head: 'other',
+        deductorTan,
+        deductorName,
+        grossAmount,
+        amount: tdsAmount,
+        tdsSection: section,
+        deductedYear: year.slice(0, 4),
+        source: 'manual',
+      });
+    });
+  } else if (answers.otherTds !== undefined && answers.otherTds > 0) {
+    throw new Error(
+      'TDS from other sources needs the deductor’s name, TAN, section, gross amount and year. The amount alone cannot be recorded.',
+    );
   }
   if (answers.tcs !== undefined) {
     credits.push({ kind: 'tcs', head: 'other', amount: answers.tcs, source: 'manual' });
