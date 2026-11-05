@@ -34,7 +34,6 @@ export interface GuideVM {
   l1: LayerResult;
   l2: LayerResult;
   l3: LayerResult;
-  l3Pending: true;
   /** What the engine actually checked, and what it wrote then dropped (§6.5). */
   checks: CheckReport;
   warnings: string[];
@@ -89,7 +88,7 @@ export function toRegimeVM(result: PipelineResult): RegimeVM {
   };
 }
 
-/** L3 never renders a verdict while D46 is open: the raw run rides along as pending. */
+/** L3 now compares against the AY-2026 utility map; its verdict is shown like L1 and L2. */
 export function toGuideVM(result: PipelineResult, regime: Regime, fileName: string): GuideVM {
   const side = result.forms[regime];
   return {
@@ -97,7 +96,6 @@ export function toGuideVM(result: PipelineResult, regime: Regime, fileName: stri
     l1: side.runs.L1,
     l2: side.runs.L2,
     l3: side.runs.L3,
-    l3Pending: true,
     checks: result.checks,
     warnings: [...new Set([...side.warnings, ...result.warnings])],
     alerts: result.alerts,

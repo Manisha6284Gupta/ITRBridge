@@ -21,7 +21,7 @@ const side = (over: Partial<RegimeSide> = {}): RegimeSide =>
     runs: {
       L1: { pass: true, errors: [] },
       L2: { pass: true, errors: [] },
-      L3: { pass: false, errors: ['template kind ITR-1 does not match'] },
+      L3: { pass: true, errors: [] },
     },
     warnings: ['Only one employer certificate was read.'],
     ...over,
@@ -37,7 +37,7 @@ const result = (over: Partial<PipelineResult> = {}): PipelineResult =>
     warnings: ['Check the 80G aggregate claim.'],
     alerts: [],
     prefill: { unknownKeys: [], errors: [] },
-    checks: { ran: ['L1', 'L2'], leftOut: [] },
+    checks: { ran: ['L1', 'L2', 'L3'], leftOut: [] },
     ...over,
   }) as unknown as PipelineResult;
 
@@ -86,14 +86,29 @@ describe('downloadGuide — the checks', () => {
     expect(screen.getByText(/layer 2/i)).toBeTruthy();
   });
 
-  it('renders L3 as the fixed pending line and never as a verdict', async () => {
-    await saveSession({ result: result(), chosenRegime: 'new' });
+  it("renders L3's real verdict and its errors", async () => {
+    await saveSession({
+      result: result({
+        forms: {
+          old: side({ regime: 'old' }),
+          new: side({
+            runs: {
+              L1: { pass: true, errors: [] },
+              L2: { pass: true, errors: [] },
+              L3: { pass: false, errors: ['ITR.ITR1.NewField: not in the utility template key-tree'] },
+            },
+          }),
+        },
+      }),
+      chosenRegime: 'new',
+    });
     const { container } = render(<DownloadGuide />);
 
     const l3 = container.querySelector('[data-layer="L3"]');
-    expect(l3?.textContent).toContain('Utility template check pending (AY-2026)');
-    expect(l3?.textContent).not.toMatch(/\bpass\b|\bfail\b/i);
-    expect(l3?.querySelector('[data-verdict]')).toBeNull();
+    expect(l3?.textContent).toContain('Layer 3');
+    expect(l3?.textContent).toContain('failed');
+    expect(l3?.textContent).toContain('not in the utility template key-tree');
+    expect(l3?.querySelector('[data-verdict="fail"]')).toBeTruthy();
   });
 
   it('carries the estimate label and the 234-I caveat', async () => {
@@ -179,6 +194,28 @@ describe('downloadGuide — what it may claim', () => {
 
     expect(screen.queryByText(/passed our own checks/i)).toBeNull();
     // The scope of the checks is still stated even when they fail.
+    expect(screen.getByText(/do not replace the government utility/i)).toBeTruthy();
+  });
+
+  it('claims nothing when the utility map check failed', async () => {
+    await saveSession({
+      chosenRegime: 'new',
+      result: result({
+        forms: {
+          old: side({ regime: 'old' }),
+          new: side({
+            runs: {
+              L1: { pass: true, errors: [] },
+              L2: { pass: true, errors: [] },
+              L3: { pass: false, errors: ['ITR.ITR1.NewField: not in the utility template key-tree'] },
+            },
+          }),
+        },
+      }),
+    });
+    render(<DownloadGuide />);
+
+    expect(screen.queryByText(/passed our own checks/i)).toBeNull();
     expect(screen.getByText(/do not replace the government utility/i)).toBeTruthy();
   });
 

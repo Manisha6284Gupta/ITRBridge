@@ -3,16 +3,17 @@
 // reconcile -> engine -> gates -> form/due date -> interest -> plugins ->
 // summaries -> sanitize -> L1 -> L2 -> L3. Every validation channel reaches the
 // caller; hard failures are typed `manual_review_needed` exceptions, never a
-// silently partial return. L3 runs against the AY-2024 fallback maps (D46).
+// silently partial return. L3 runs against the AY-2026 map extracted from the
+// official 1.2.5 utility (D46).
 import type { WorkBook } from 'xlsx';
 import itr1Schema from '../../data/cbdt/ITR-1_2026_Main_V1.1.json';
 import itr2Schema from '../../data/cbdt/ITR-2_2026_Main_V1.2.json';
 import itr3Schema from '../../data/cbdt/ITR-3_2026_Main_V1.1.json';
 import itr4Schema from '../../data/cbdt/ITR-4_2026_Main_V1.1.json';
-import template1 from '../../data/cbdt/templates/uploaditr1_2024.json';
-import template2 from '../../data/cbdt/templates/uploaditr2_2024.json';
-import template3 from '../../data/cbdt/templates/uploaditr3_2024.json';
-import template4 from '../../data/cbdt/templates/uploaditr4_2024.json';
+import template1 from '../../data/cbdt/templates/uploaditr1_2026.json';
+import template2 from '../../data/cbdt/templates/uploaditr2_2026.json';
+import template3 from '../../data/cbdt/templates/uploaditr3_2026.json';
+import template4 from '../../data/cbdt/templates/uploaditr4_2026.json';
 import { assembleIncome, IncomeError } from './income';
 import { normalizeHouseProperty } from './houseProperty';
 import { leftOutSchedules, type CheckReport } from './checks';

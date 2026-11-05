@@ -46,15 +46,18 @@ export function DownloadGuide() {
       </a>
 
       <section className="guide__layers">
-        {(['L1', 'L2'] as const).map((layer) => {
-          const run = layer === 'L1' ? vm.l1 : vm.l2;
+        {([
+          ['L1', vm.l1, 'guide.layerL1'],
+          ['L2', vm.l2, 'guide.layerL2'],
+          ['L3', vm.l3, 'guide.layerL3'],
+        ] as const).map(([layer, run, label]) => {
           // Reduced motion removes the shiver, never the state: a failed layer keeps its gold edge.
           const failed = !run.pass;
           const shiver = failed && !reduced;
           const body = (
             <>
               <h3 className="guide__layer-title">
-                {copy(layer === 'L1' ? 'guide.layerL1' : 'guide.layerL2')}{' '}
+                {copy(label)}{' '}
                 <span data-verdict={run.pass ? 'pass' : 'fail'}>
                   {copy(run.pass ? 'guide.pass' : 'guide.fail')}
                 </span>
@@ -90,16 +93,10 @@ export function DownloadGuide() {
             </section>
           );
         })}
-
-        {/* L3 is a mechanism smoke test while D46 is open: no verdict may be rendered. */}
-        <section className="guide__layer" data-layer="L3">
-          <h3 className="guide__layer-title">{copy('guide.layerL3')}</h3>
-          <p className="guide__pending">{copy('guide.l3Pending')}</p>
-        </section>
       </section>
 
       {/* §6.5: a clean claim only when every check ran clean and nothing was removed. */}
-      {vm.l1.pass && vm.l2.pass && vm.checks.leftOut.length === 0 ? (
+      {vm.l1.pass && vm.l2.pass && vm.l3.pass && vm.checks.leftOut.length === 0 ? (
         <p className="guide__pending">{copy('guide.checked')}</p>
       ) : null}
       {/* shortcut: a left-out schedule is named only by withholding the claim, list it if leftOut stops being empty. */}

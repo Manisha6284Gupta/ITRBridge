@@ -1,7 +1,7 @@
 ﻿// Task 24: end-to-end pipeline. One return from confirmed inputs through the
 // engine, gates, plugin maps, summaries, sanitizer and the three validation
-// layers. L3 runs against the AY-2024 fallback maps (D46): it proves the
-// mechanism, not utility conformance, so only L1/L2 are pass gates here.
+// layers. L3 runs against the AY-2026 utility field map, so L1, L2 and L3 are
+// all pass gates here.
 import { describe, expect, it } from 'vitest';
 import { compilePipeline, PipelineError } from '../../src/core/orchestrator';
 import type { Form16Summary, IdentityFrag } from '../../src/modules/types';
@@ -119,9 +119,10 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       expect(side.runs.L1.pass).toBe(true);
       expect(side.runs.L2.errors).toEqual([]);
       expect(side.runs.L2.pass).toBe(true);
-      // D46: the AY-2024 fallback reports AY-2026-only leaves; the run is a
-      // mechanism smoke test, not a conformance pass gate.
-      expect(side.runs.L3.errors.every((error) => /key-tree/.test(error))).toBe(true);
+      // L3 now compares against the AY-2026 field map extracted from the
+      // official 1.2.5 utility.
+      expect(side.runs.L3.errors).toEqual([]);
+      expect(side.runs.L3.pass).toBe(true);
     }
     expect(result.recommended).toEqual(
       expect.objectContaining({ regime: expect.stringMatching(/old|new/) }),

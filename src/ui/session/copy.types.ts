@@ -80,7 +80,6 @@ export type CopyKey =
   | "guide.download"
   | "guide.empty"
   | "guide.fail"
-  | "guide.l3Pending"
   | "guide.layerL1"
   | "guide.layerL2"
   | "guide.layerL3"
@@ -912,7 +911,6 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "guide.download",
   "guide.empty",
   "guide.fail",
-  "guide.l3Pending",
   "guide.layerL1",
   "guide.layerL2",
   "guide.layerL3",

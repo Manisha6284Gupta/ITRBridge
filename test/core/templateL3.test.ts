@@ -1,9 +1,9 @@
 // Task 23: L3 conformance. The CBDT utility's own upload key map decides
 // whether a compiled leaf is understood by the utility. Computed totals are
 // exempt (the utility recalculates them); they live in the committed
-// data/cbdt/templates/totals-ok.json. The AY-2024 maps are the forced fallback
-// while the AY-2026 container is encrypted, so AY-2026-only leaves are
-// expected to be reported until a v1.2.5 unlock supplies the exact tree.
+// data/cbdt/templates/totals-ok.json. The pipeline uses the AY-2026 maps
+// extracted from the official 1.2.5 utility; the AY-2024 maps stay here as the
+// mechanism regression tests.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -179,6 +179,30 @@ describe('validateTemplateL3 - AY-2024 fallback smoke counts', () => {
       const result = validateTemplateL3(buildSkeleton(schema, item.form), parsed);
       expect(result.pass).toBe(false);
       expect(result.errors).toHaveLength(item.absent);
+    });
+  }
+});
+
+describe('validateTemplateL3 - real AY-2026 utility templates', () => {
+  for (const form of [1, 2, 3, 4] as const) {
+    it(`ITR-${form} skeleton has no unmapped leaves against AY-2026`, () => {
+      const schema = JSON.parse(
+        readFileSync(
+          join(HERE, `../../data/cbdt/ITR-${form}_2026_Main_V${form === 2 ? '1.2' : '1.1'}.json`),
+          'utf8',
+        ),
+      ) as Record<string, unknown>;
+      const parsed = JSON.parse(
+        readFileSync(
+          join(HERE, `../../data/cbdt/templates/uploaditr${form}_2026.json`),
+          'utf8',
+        ),
+      ) as Record<string, string>;
+
+      expect(validateTemplateL3(buildSkeleton(schema, `ITR-${form}`), parsed)).toEqual({
+        pass: true,
+        errors: [],
+      });
     });
   }
 });

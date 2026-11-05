@@ -90,7 +90,7 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await page.locator('.regime__confirm').click();
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'downloadGuide');
 
-  // L1 and L2 are verdicts; L3 is not, while D46 leaves the AY-2026 templates unavailable.
+  // All three layers are verdicts; L3 compares against the AY-2026 utility map.
   await expect(page.locator('[data-layer="L1"] [data-verdict]')).toHaveAttribute(
     'data-verdict',
     'pass',
@@ -99,8 +99,11 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
     'data-verdict',
     'pass',
   );
-  await expect(page.locator('[data-layer="L3"] [data-verdict]')).toHaveCount(0);
-  await expect(page.locator('[data-layer="L3"] .guide__pending')).toBeVisible();
+  await expect(page.locator('[data-layer="L3"] [data-verdict]')).toHaveAttribute(
+    'data-verdict',
+    'pass',
+  );
+  await expect(page.getByText(/passed our own checks/i)).toBeVisible();
 
   const download = page.waitForEvent('download');
   await page.locator('a.guide__download').click();

@@ -94,13 +94,12 @@ describe('toRegimeVM', () => {
 });
 
 describe('toGuideVM', () => {
-  it('copies L1 and L2 verbatim and leaves L3 pending', () => {
+  it('copies L1, L2 and L3 verbatim', () => {
     const vm = toGuideVM(result, 'new', 'ITR1_ABCPE1234F_2026-27.json');
 
     expect(vm.l1).toBe(result.forms.new.runs.L1);
     expect(vm.l2).toBe(result.forms.new.runs.L2);
     expect(vm.l3).toBe(result.forms.new.runs.L3);
-    expect(vm.l3Pending).toBe(true);
     expect(vm.fileName).toBe('ITR1_ABCPE1234F_2026-27.json');
     // §6.5: the screen may say what was checked only if the view carries it.
     expect(vm.checks).toBe(result.checks);
