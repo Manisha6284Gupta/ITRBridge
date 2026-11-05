@@ -88,7 +88,7 @@ replace any such word. Messages between agents (prompts, briefs, agent-to-agent 
 
 **Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
 register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
-and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1338/1338, `tsc --noEmit` is clean.
+and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1339/1339, `tsc --noEmit` is clean.
 The Playwright journey smoke passes; the two D55 picture checks still fail. There is no page weight limit: the
 400 KB landing budget was withdrawn by the founder on 2026-10-30, along with the check that enforced it.
 
@@ -116,6 +116,10 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
   row per collector — name, TAN, a plain-word payment type for TDS (the section code is stored behind it), gross,
   tax deducted or collected, and year. Both rows reach their schedules and the paid chapter reads the real
   totals.
+- **D50 closed 2026-11-06 (`bd7d456`):** the papers door opens the per-document loop — one file at a time, a
+  receipt for what was read, then the next paper. The stored slots reach the engine and the last paper hands
+  over to the detail screens; the manual door starts there directly. The old bulk-drop screen is no longer in
+  the flow.
 - **Hard blockers:** D28/D29 are no longer blocked on the map, but still need utility evidence. D26 needs real
   masked samples. Never hand-build the key-trees; regenerate them with `scripts/build-utility-templates.mjs` from
   the official package.
@@ -126,9 +130,10 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
   charter, scene-runner + data manifest; linked from architecture §3) and its implementation plan
   `Docs/superpowers/plans/2026-10-28-itrbridge-ui.md` (v2) is **executed end to end, Tasks 0–24**. What exists:
   the landing at `/` (six trailer scenes, four-form price card from `data/ui/pricing.en.json`, five honest walls,
-  0-bytes badge) and the app at `/app` (door → facts → papers, or the section screens in order → ledger → regime
-  compare → download guide), a lazy `_runner` with a manifest-filtered journey line and a saved section step, and a
-  `toReviewLedger` mapper that reads figures back from the written form. Gates that exist: `npx vitest run`
+  0-bytes badge) and the app at `/app` (two-option door → facts → the per-document loop, or the section screens in
+  order → ledger → regime compare → download guide), a lazy `_runner` with a manifest-filtered journey line and a
+  saved section step, and a `toReviewLedger` mapper that reads figures back from the written form. Gates that
+  exist: `npx vitest run`
   (including the class-coverage gate in `test/ui/theme/app-css.test.ts`), `npx playwright test` (journey,
   reduced motion, zero cross-origin requests, visual baselines for `/app`), `tsc --noEmit`. UI imports `core`
   only (via `src/ui/session/`); no auth, no server, no portal credentials, no compiled JSON on a server.
