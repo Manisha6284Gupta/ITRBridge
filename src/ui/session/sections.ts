@@ -135,6 +135,7 @@ const ROW_KEYS: Partial<Record<string, readonly string[]>> = {
   ],
   losses: ['head', 'fromAy', 'amount', 'filedOn'],
   tdsRows: ['deductorName', 'deductorTan', 'section', 'grossAmount', 'tdsAmount', 'year'],
+  tcsRows: ['collectorName', 'collectorTan', 'grossAmount', 'tcsAmount', 'year'],
 };
 
 function parseField(

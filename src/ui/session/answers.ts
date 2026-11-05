@@ -63,6 +63,16 @@ export interface TdsRowAnswer {
   year?: string;
 }
 
+/** One TCS row from a collector other than an employer. */
+export interface TcsRowAnswer {
+  collectorName?: string;
+  collectorTan?: string;
+  grossAmount?: number;
+  tcsAmount?: number;
+  /** The year the tax was collected, e.g. "2025-26". */
+  year?: string;
+}
+
 /** One carried-forward loss. The head is the engine's own bucket, shown as plain words. */
 export interface LossAnswer {
   head?: 'HP' | 'STCG20Per' | 'LTCG12_5Per' | 'BusProfExclSpecProf';
@@ -133,6 +143,8 @@ export interface ManualAnswers {
   otherTds?: number;
   /** TDS from deductor other than an employer; one entry per Form 16A. */
   tdsRows?: TdsRowAnswer[];
+  /** TCS from a collector; one entry per Form 27D. */
+  tcsRows?: TcsRowAnswer[];
   tcs?: number;
   /** The old-regime savings the engine caps today: 80C, 80CCD(1B), 80TTA/80TTB. */
   savings80C?: number;
@@ -231,6 +243,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   selfAssessmentTaxDate: true,
   otherTds: true,
   tdsRows: true,
+  tcsRows: true,
   tcs: true,
   savings80C: true,
   savings80Ccd1b: true,
@@ -758,8 +771,39 @@ function positive(value: number | undefined): number | undefined {
       'TDS from other sources needs the deductor’s name, TAN, section, gross amount and year. The amount alone cannot be recorded.',
     );
   }
-  if (answers.tcs !== undefined) {
-    credits.push({ kind: 'tcs', head: 'other', amount: answers.tcs, source: 'manual' });
+  if (answers.tcsRows !== undefined && answers.tcsRows.length > 0) {
+    answers.tcsRows.forEach((row, index) => {
+      const { collectorName, collectorTan, grossAmount, tcsAmount, year } = row;
+      if (
+        !collectorName
+        || !collectorTan
+        || grossAmount === undefined
+        || tcsAmount === undefined
+        || !year
+      ) {
+        const missing: string[] = [];
+        if (!collectorName) missing.push('collector name');
+        if (!collectorTan) missing.push('TAN');
+        if (grossAmount === undefined) missing.push('gross amount');
+        if (tcsAmount === undefined) missing.push('tax collected');
+        if (!year) missing.push('year');
+        throw new Error(`TCS entry ${index + 1} needs the ${missing.join(', ')}.`);
+      }
+      credits.push({
+        kind: 'tcs',
+        head: 'other',
+        deductorTan: collectorTan,
+        deductorName: collectorName,
+        grossAmount,
+        amount: tcsAmount,
+        collectedYear: year.slice(0, 4),
+        source: 'manual',
+      });
+    });
+  } else if (answers.tcs !== undefined && answers.tcs > 0) {
+    throw new Error(
+      'TCS needs the collector’s name, TAN, gross amount and year. The amount alone cannot be recorded.',
+    );
   }
   if (credits.length > 0) inputs.tdsTcs = { rows: credits };
 

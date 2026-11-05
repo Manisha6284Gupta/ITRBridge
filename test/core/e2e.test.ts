@@ -300,6 +300,41 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
     });
   });
 
+  it('writes a typed TCS row into the TCS schedule', async () => {
+    const result = await compilePipeline({
+      form16: [summary()],
+      manualIdentity: identityFrag(),
+      verification,
+      tdsTcs: {
+        rows: [{
+          kind: 'tcs',
+          head: 'other',
+          deductorTan: 'MUMA12345C',
+          deductorName: 'ABC Ltd',
+          grossAmount: 2_000_000,
+          amount: 30_000,
+          collectedYear: '2025',
+          source: 'manual',
+        }],
+      },
+      today: '2026-07-01',
+    }, plugins);
+
+    expect(result.forms.old.form).toBe('ITR-1');
+    expect(result.forms.old.runs.L3.pass).toBe(true);
+    const itr1 = (result.forms.old.json as any).ITR.ITR1;
+    expect(itr1.ScheduleTCS.TCS[0]).toMatchObject({
+      EmployerOrDeductorOrCollectDetl: {
+        TAN: 'MUMA12345C',
+        EmployerOrDeductorOrCollecterName: 'ABC Ltd',
+      },
+      AmtTaxCollected: 20_000,
+      CollectedYr: '2025',
+      TotalTCS: 300,
+      AmtTCSClaimedThisYear: 300,
+    });
+  });
+
   it('surfaces invalid prefill values but still builds from the valid sources', async () => {
     const result = await compilePipeline({
       form16: [summary()],

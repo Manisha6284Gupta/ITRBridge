@@ -603,6 +603,8 @@ export type CopyKey =
   | "q.charges"
   | "q.city"
   | "q.cityOrTownOrDistrict"
+  | "q.collectorName"
+  | "q.collectorTan"
   | "q.declaration.title"
   | "q.declarationDate"
   | "q.deductorName"
@@ -715,6 +717,9 @@ export type CopyKey =
   | "q.shareName"
   | "q.state"
   | "q.tcs"
+  | "q.tcsAmount"
+  | "q.tcsGross"
+  | "q.tcsYear"
   | "q.tdsAmount"
   | "q.tdsGross"
   | "q.tdsSection"
@@ -801,8 +806,11 @@ export type CopyKey =
   | "section.losses.title"
   | "section.nothingYet"
   | "section.other.title"
+  | "section.paid.anotherTcs"
   | "section.paid.anotherTds"
+  | "section.paid.collectorTanHelp"
   | "section.paid.tanHelp"
+  | "section.paid.tcsHelp"
   | "section.paid.tdsHelp"
   | "section.paid.title"
   | "section.removeRow"
@@ -1455,6 +1463,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.charges",
   "q.city",
   "q.cityOrTownOrDistrict",
+  "q.collectorName",
+  "q.collectorTan",
   "q.declaration.title",
   "q.declarationDate",
   "q.deductorName",
@@ -1567,6 +1577,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.shareName",
   "q.state",
   "q.tcs",
+  "q.tcsAmount",
+  "q.tcsGross",
+  "q.tcsYear",
   "q.tdsAmount",
   "q.tdsGross",
   "q.tdsSection",
@@ -1653,8 +1666,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.losses.title",
   "section.nothingYet",
   "section.other.title",
+  "section.paid.anotherTcs",
   "section.paid.anotherTds",
+  "section.paid.collectorTanHelp",
   "section.paid.tanHelp",
+  "section.paid.tcsHelp",
   "section.paid.tdsHelp",
   "section.paid.title",
   "section.removeRow",

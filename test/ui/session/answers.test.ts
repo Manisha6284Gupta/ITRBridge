@@ -81,7 +81,13 @@ describe('buildManualInputs', () => {
           tdsAmount: 200_000,
           year: '2025-26',
         }],
-        tcs: 30000,
+        tcsRows: [{
+          collectorName: 'ABC Ltd',
+          collectorTan: 'MUMA12345C',
+          grossAmount: 2_000_000,
+          tcsAmount: 30_000,
+          year: '2025-26',
+        }],
       }),
       TODAY,
     );
@@ -116,13 +122,28 @@ describe('buildManualInputs', () => {
         deductedYear: '2025',
         source: 'manual',
       },
-      { kind: 'tcs', head: 'other', amount: 30000, source: 'manual' },
+      {
+        kind: 'tcs',
+        head: 'other',
+        deductorTan: 'MUMA12345C',
+        deductorName: 'ABC Ltd',
+        grossAmount: 2_000_000,
+        amount: 30_000,
+        collectedYear: '2025',
+        source: 'manual',
+      },
     ]);
   });
 
   it('refuses an old bare TDS amount by name', () => {
     expect(() => buildManualInputs(answers({ otherTds: 200000 }), TODAY)).toThrow(
       /needs the deductor.*TAN.*section.*gross.*year/i,
+    );
+  });
+
+  it('refuses an old bare TCS amount by name', () => {
+    expect(() => buildManualInputs(answers({ tcs: 30000 }), TODAY)).toThrow(
+      /needs the collector.*TAN.*gross.*year/i,
     );
   });
 
@@ -139,6 +160,20 @@ describe('buildManualInputs', () => {
       }),
       TODAY,
     )).toThrow(/TDS entry 1.*gross amount/i);
+  });
+
+  it('refuses a TCS row that is missing one of the writer fields', () => {
+    expect(() => buildManualInputs(
+      answers({
+        tcsRows: [{
+          collectorName: 'ABC Ltd',
+          collectorTan: 'MUMA12345C',
+          tcsAmount: 30_000,
+          year: '2025-26',
+        }],
+      }),
+      TODAY,
+    )).toThrow(/TCS entry 1.*gross amount/i);
   });
 
   it('refuses a typed payment without its challan fields', () => {

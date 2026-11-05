@@ -55,7 +55,37 @@
         }
       ]
     },
-    { "id": "tcs", "labelKey": "q.tcs", "kind": "money" },
+    {
+      "id": "tcsRows",
+      "labelKey": "q.tcs",
+      "kind": "rows",
+      "rowTitleKey": "section.paid.anotherTcs",
+      "helpKey": "section.paid.tcsHelp",
+      "fields": [
+        { "id": "collectorName", "labelKey": "q.collectorName", "kind": "text", "required": true },
+        {
+          "id": "collectorTan",
+          "labelKey": "q.collectorTan",
+          "kind": "text",
+          "required": true,
+          "helpKey": "section.paid.collectorTanHelp"
+        },
+        { "id": "grossAmount", "labelKey": "q.tcsGross", "kind": "money", "required": true },
+        { "id": "tcsAmount", "labelKey": "q.tcsAmount", "kind": "money", "required": true },
+        {
+          "id": "year",
+          "labelKey": "q.tcsYear",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "2025-26", "label": "2025-26" },
+            { "value": "2024-25", "label": "2024-25" },
+            { "value": "2023-24", "label": "2023-24" },
+            { "value": "2022-23", "label": "2022-23" }
+          ]
+        }
+      ]
+    },
     { "id": "advanceTax", "labelKey": "q.advanceTax", "kind": "money" },
     { "id": "advanceTaxBsr", "labelKey": "q.bsrCode", "kind": "text" },
     { "id": "advanceTaxSerial", "labelKey": "q.challanSerial", "kind": "text" },

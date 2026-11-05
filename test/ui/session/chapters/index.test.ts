@@ -43,6 +43,13 @@ const ANSWERS = {
     tdsAmount: 20_000,
     year: '2025-26',
   }],
+  tcsRows: [{
+    collectorName: 'ABC Ltd',
+    collectorTan: 'MUMA12345C',
+    grossAmount: 2_000_000,
+    tcsAmount: 30_000,
+    year: '2025-26',
+  }],
   house: [
     {
       type: 'let_out' as const,
@@ -144,6 +151,7 @@ describe('the ledger chapters', () => {
       const rows = chapter(result, 'tdsTcs');
       const totals = readTotals(result.forms.old.form, root(result));
       expect(byId(rows, 'paid.tds')?.paise).toBe(20_000);
+      expect(byId(rows, 'paid.tcs')?.paise).toBe(30_000);
       expect(byId(rows, 'paid.advance')?.paise).toBe(50_000);
       expect(byId(rows, 'paid.total')?.paise).toBe(totals.totalPaid);
       expect(byId(rows, 'paid.tds')?.explanation?.ruleId).toBe('tdsCredit');
