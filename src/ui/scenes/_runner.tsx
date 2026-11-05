@@ -105,6 +105,17 @@ export function sectionPlan(session: SessionState): SectionId[] {
 }
 
 /**
+ * The first screen of the chosen branch: the one question, the facts, then the papers loop or the
+ * manual sections. Used for a fresh mount with no saved screen and for a record saved on a screen
+ * the two flows no longer open.
+ */
+function firstScreen(session: SessionState): SceneId {
+  if (session.door === null) return 'start';
+  if (session.facts === null) return 'facts';
+  return session.door === 'papers' ? 'documents' : 'section';
+}
+
+/**
  * The screen to actually open, once the person has chosen to continue. A screen that needs a result
  * falls back to the sections when the record holds none: showing an empty ledger would be a claim
  * about a return that was never built. The old one-page form is the sections now; a record saved on
@@ -112,6 +123,10 @@ export function sectionPlan(session: SessionState): SectionId[] {
  */
 export function nextAfterRestore(screen: SceneId, session: SessionState): SceneId {
   if (screen === 'questions') return 'section';
+  // The old drop and guide screens are not part of either flow now; a saved record opens at the
+  // branch's first screen instead of a screen no button can reach.
+  if (screen === 'dropHero' || screen === 'docGuides') return firstScreen(session);
+  if (screen === 'extraction') return session.result === null ? firstScreen(session) : 'review';
   if (NEEDS_RESULT.includes(screen) && session.result === null) return 'section';
   // F9: the document loop with nothing left to ask for renders an empty stage with no way out.
   // Both entry paths — first paint and Continue — go through this function.
@@ -132,7 +147,7 @@ export function openOn(session: SessionState): SceneId {
   if (summarise(session) !== null && known) return 'resume';
   // Nobody has chosen a door yet, or the saved screen cannot be trusted: ask the one question.
   // A person who did choose a door keeps the branch they were in rather than being asked again.
-  if (!known) return session.door === null ? 'start' : 'dropHero';
+  if (!known) return firstScreen(session);
   return nextAfterRestore(saved, session);
 }
 
@@ -307,7 +322,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'resume' && resume !== null ? (
             <Resume
               saved={resume}
-              onContinue={() => go(nextAfterRestore(session.screen ?? 'dropHero', session))}
+              onContinue={() => go(nextAfterRestore(session.screen ?? firstScreen(session), session))}
               onStartNew={() => void restart()}
             />
           ) : null}
@@ -337,7 +352,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 void saveSession({
                   answers: { ...session.answers, houseProperties: house },
                   sectionIndex: 0,
-                }).then(() => go(session.door === 'papers' ? 'dropHero' : 'section'));
+                }).then(() => go(session.door === 'papers' ? 'documents' : 'section'));
               }}
             />
           ) : null}
@@ -412,7 +427,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           ) : null}
 
           {view === 'docGuides' ? (
-            <DocGuides guide="prefill" onBack={() => go('dropHero')} />
+            <DocGuides guide="prefill" onBack={() => go(firstScreen(session))} />
           ) : null}
 
           {view === 'extraction' ? <Extraction onGuides={() => go('docGuides')} /> : null}

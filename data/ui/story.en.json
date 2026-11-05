@@ -1,17 +1,7 @@
 {
   "scenes": [
     {
-      "id": "dropHero",
-      "doors": ["papers", "empty"],
-      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
-    },
-    {
-      "id": "docGuides",
-      "doors": ["papers"],
-      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
-    },
-    {
-      "id": "extraction",
+      "id": "documents",
       "doors": ["papers"],
       "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
     },

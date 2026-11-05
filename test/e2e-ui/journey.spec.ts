@@ -110,6 +110,43 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^ITR-1-.*\.json$/);
 });
 
+test('the papers journey asks for each document and reaches the details', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /i have my papers/i }).click();
+  await answerFacts(page);
+
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'documents');
+  await expect(page.locator('.document')).toBeVisible();
+
+  // Form 16: the only real certificate in the repo is for an older year, so skip it by name.
+  await page.getByRole('button', { name: /i don't have this/i }).click();
+
+  // The portal prefill is readable; the screen must show what it read before moving on.
+  await expect(page.locator('.document')).toHaveAttribute('data-document', 'prefill');
+  await page.locator('.document__input').setInputFiles('test/fixtures/prefill/sample_itr1.json');
+  await expect(page.locator('[data-receipt="yes"]')).toBeVisible();
+  await page.locator('.document__forward').click();
+
+  // Broker: there is no broker file in this journey.
+  await expect(page.locator('.document')).toHaveAttribute('data-document', 'broker');
+  await page.getByRole('button', { name: /i don't have this/i }).click();
+
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'section');
+  await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
+});
+
+test('every landing start goes to the two-option page', async ({ page }) => {
+  await page.goto('/');
+
+  const starts = page.locator('a[href="/app"]');
+  await expect(starts.first()).toBeVisible();
+  await starts.first().click();
+
+  await expect(page).toHaveURL(/\/app/);
+  await expect(page.getByRole('button', { name: /i have my papers/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /i don't have them/i })).toBeVisible();
+});
+
 test('reduced motion reaches the DOM signal and unpins the stage', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

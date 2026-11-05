@@ -13,9 +13,7 @@ const CORE_FORMS = ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'] satisfies CoreFormKey[];
 const DOORS = ['papers', 'empty'];
 
 const EXPECTED: SceneId[] = [
-  'dropHero',
-  'docGuides',
-  'extraction',
+  'documents',
   'section',
   'review',
   'regimeCompare',
@@ -32,12 +30,21 @@ function sceneFolders(): string[] {
 }
 
 /**
- * Screens the runner can render but never shows as a stop: before a door, or beside a result.
- * The list names only folders that exist — the equality below compares it to the folders on disk.
+ * Screens the runner can render but never shows as a stop: before a door, or the legacy screens
+ * kept for records written before the two flows were connected. The list names only folders that
+ * exist — the equality below compares it to the folders on disk.
  * `questions` is the old one-page form. The sections replaced it in the journey; the runner maps a
  * record saved on it to the sections, so the folder stays until those records are long gone.
  */
-const NOT_A_STOP: SceneId[] = ['start', 'resume', 'facts', 'documents', 'questions'];
+const NOT_A_STOP: SceneId[] = [
+  'start',
+  'resume',
+  'facts',
+  'dropHero',
+  'docGuides',
+  'extraction',
+  'questions',
+];
 
 function builtScenes(): string[] {
   return story.scenes

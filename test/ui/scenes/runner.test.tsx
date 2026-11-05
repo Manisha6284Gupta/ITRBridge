@@ -101,10 +101,14 @@ const COMPLETE = {
 
 describe('runner — the spine', () => {
   it('follows the manifest order for the door the user chose', async () => {
-    await saveSession({ door: 'papers' });
     const { container } = render(<Runner run={vi.fn()} />);
 
-    // The record is read after mount, so the first paint is the start screen for one tick.
+    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    await pastFacts();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
+    );
     await waitFor(() =>
       expect(stops(container)).toEqual(
         loadStory()
@@ -115,10 +119,13 @@ describe('runner — the spine', () => {
   });
 
   it('hides what the empty-handed door never reaches', async () => {
-    await saveSession({ door: 'empty' });
     const { container } = render(<Runner run={vi.fn()} />);
 
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+
     await waitFor(() => expect(stops(container).length).toBeGreaterThan(0));
+    expect(stops(container)).not.toContain('documents');
     expect(stops(container)).not.toContain('docGuides');
     expect(stops(container)).not.toContain('extraction');
   });
@@ -127,14 +134,14 @@ describe('runner — the spine', () => {
     expect(loadStory().pending).toEqual([]);
   });
 
-  it('starts from the papers each time the device kept nothing', async () => {
+  it('starts the papers branch at the facts each time the device kept nothing', async () => {
     // A door was chosen but no screen was saved, so the person is in the papers branch already and
-    // goes back to the dropzone, not to the question they already answered.
+    // goes back to the facts, not to the question they already answered.
     await saveSession({ door: 'papers', result: real });
     const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
     );
     // The record is read after mount now, so the warning appears one tick later, not on first paint.
     await waitFor(() => expect(screen.getByText(/started again from the beginning/i)).toBeTruthy());
@@ -193,12 +200,38 @@ describe('runner — the spine', () => {
     expect(container.querySelector('.section')).toBeTruthy();
   });
 
-  it('falls back to the start screen when no screen was saved', async () => {
+  it('falls back to the facts when no screen was saved', async () => {
     await saveSession({ door: 'papers' });
     const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
+    );
+  });
+
+  it('opens the document loop when the papers facts are already answered', async () => {
+    await saveSession({
+      door: 'papers',
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
+    );
+    expect(container.querySelector('.document')).toBeTruthy();
+  });
+
+  it('maps a record saved on the old drop screen into the papers loop', async () => {
+    await saveSession({
+      door: 'papers',
+      screen: 'dropHero',
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
   });
 
@@ -213,6 +246,18 @@ describe('runner — the spine', () => {
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
     expect(container.querySelector('.spine__stage')).not.toBe(first);
+  });
+
+  it('opens the document loop after the papers facts', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    await pastFacts();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
+    );
+    expect(container.querySelector('.document')).toBeTruthy();
   });
 
   it('enters without a transition when the device asks for less motion', () => {
@@ -390,17 +435,16 @@ describe('runner — the doors', () => {
     );
   });
 
-  it('takes the papers door to the dropzone, the one path that reads a file', async () => {
-    // F1: the document loop stores parsed slots and nothing reads them yet, so the papers answer
-    // must reach the dropzone until plan 3 task 7 connects the slots to the engine.
+  it('takes the papers door to the document loop, one paper at a time', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
     await pastFacts();
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
+    expect(container.querySelector('.document')).toBeTruthy();
     expect(container.querySelector('input[type="file"]')).toBeTruthy();
   });
 
@@ -412,24 +456,6 @@ describe('runner — the doors', () => {
 
     await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
     expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
-  });
-
-  it('keeps the dropzone for a papers filing that arrives with files', async () => {
-    const run = vi.fn().mockResolvedValue(committed());
-    const { container } = render(<Runner run={run} />);
-
-    await saveSession({ door: 'papers', screen: 'dropHero' });
-    await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('dropHero'),
-    );
-
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    const file = new File(['%PDF-1.4'], 'form16.pdf', { type: 'application/pdf' });
-    fireEvent.change(input, { target: { files: [file] } });
-
-    await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('extraction'),
-    );
   });
 });
 
@@ -603,16 +629,19 @@ describe('runner — the injected story', () => {
   it('renders whatever spine it is handed', async () => {
     const story: Story = {
       scenes: [
-        { id: 'dropHero', doors: ['empty'], forms: ['ITR-1'] },
-        { id: 'review', doors: ['empty'], forms: ['ITR-1'] },
+        { id: 'documents', doors: ['papers'], forms: ['ITR-1'] },
+        { id: 'review', doors: ['papers'], forms: ['ITR-1'] },
       ],
       pending: [],
     };
-    await saveSession({ door: 'empty' });
+    await saveSession({
+      door: 'papers',
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+    });
     const { container } = render(<Runner run={vi.fn()} story={story} />);
 
     // The record is read after mount, so the journey line fills in one tick later.
-    await waitFor(() => expect(stops(container)).toEqual(['dropHero', 'review']));
+    await waitFor(() => expect(stops(container)).toEqual(['documents', 'review']));
   });
 });
 
