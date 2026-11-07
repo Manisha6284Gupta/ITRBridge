@@ -13,15 +13,18 @@ import {
   CAP_80EE,
   CAP_80EEA,
   CAP_80EEB,
+  CAP_80G_CASH,
   CAP_80TTA,
   CAP_80TTB,
   CAP_80U,
   CAP_57IIA,
+  DEDUCTION_80D,
   NPS_80CCD2_BP,
+  RATE_80G_BP,
 } from '../modules/engine/constants';
 import { EngineError } from '../modules/engine/errors';
 import { assertMoney } from '../modules/money/money';
-import type { NormalizedIncome } from '../modules/types';
+import type { DeductionsFrag, NormalizedIncome } from '../modules/types';
 
 export type DeductionRegime = 'old' | 'new';
 
@@ -101,6 +104,42 @@ const knownKeys = new Set([
 
 const pos = (value: number): number => Math.max(0, value);
 const bpOf = (amount: number, bp: number): number => Math.round((amount * bp) / 10_000);
+
+export interface Eligible80GRow {
+  eligible: number;
+  valid: boolean;
+}
+
+/**
+ * One 80G derivation for the tax math and the schedule writer. The first ₹2,000 of cash per donee
+ * PAN is eligible; the rest is not. The eligible donation is then 100% or 50% by category.
+ * Rows with no donee identity are not counted, so a missing PAN cannot reduce the tax.
+ */
+export function eligible80G(
+  rows: NonNullable<DeductionsFrag['section80G']>,
+): { rows: Eligible80GRow[]; total: number } {
+  const cashByPan = new Map<string, number>();
+  const out = rows.map((row) => {
+    const valid = Boolean(
+      row.doneeName
+      && row.doneePan
+      && row.address?.addrDetail
+      && row.address?.cityOrTownOrDistrict
+      && row.address?.stateCode
+      && row.address?.pinCode !== undefined,
+    );
+    if (!valid) return { eligible: 0, valid: false };
+    const left = cashByPan.get(row.doneePan) ?? CAP_80G_CASH;
+    const cashEligible = Math.max(0, Math.min(row.donationCash, left));
+    cashByPan.set(row.doneePan, Math.max(0, left - cashEligible));
+    const rateBp = RATE_80G_BP[row.category];
+    return {
+      eligible: Math.round(((cashEligible + row.donationOther) * rateBp) / 10_000),
+      valid: true,
+    };
+  });
+  return { rows: out, total: out.reduce((sum, row) => sum + row.eligible, 0) };
+}
 
 /** 80CCD(1) cap: 10% of basic+DA, or 20% of gross total income when there is no salary. */
 function ccd1Cap(income: NormalizedIncome, engineAllowed?: number): number {
@@ -211,8 +250,35 @@ export function normalizeDeductions(
     allowed.Section80CCD1B = Math.min(ccd1b, CAP_80CCD_1B);
 
     const d = income.deductionsOld['80d'] ?? 0;
-    claims.Section80D = d;
-    allowed.Section80D = Math.min(d, CAP_80D);
+    const dDetail = income.fragments?.deductions?.section80D;
+    if (dDetail) {
+      const selfCap = dDetail.seniorSelfFamily === 'Y'
+        ? DEDUCTION_80D.selfSenior
+        : DEDUCTION_80D.selfNormal;
+      const parentsCap = dDetail.parentsSenior === 'Y'
+        ? DEDUCTION_80D.parentsSenior
+        : DEDUCTION_80D.parentsNormal;
+      const selfAmount = (dDetail.selfFamilyPremium ?? dDetail.selfFamilyEligible ?? 0)
+        + (dDetail.selfFamilyPreventive ?? 0);
+      const parentsAmount = (dDetail.parentsPremium ?? dDetail.parentsEligible ?? 0)
+        + (dDetail.parentsPreventive ?? 0);
+      const derived = Math.min(selfAmount, selfCap) + Math.min(parentsAmount, parentsCap);
+      claims.Section80D = derived;
+      allowed.Section80D = Math.min(derived, DEDUCTION_80D.eligibleCap);
+      if (d !== derived) {
+        warnings.push(
+          `80D claim ${d} paise differs from the tier detail ${derived} paise - the tier-capped amount is used.`,
+        );
+      }
+    } else {
+      claims.Section80D = d;
+      allowed.Section80D = Math.min(d, CAP_80D);
+      if (d > 0) {
+        warnings.push(
+          '80D is claimed but the self/parents tier detail is missing - the aggregate is capped at ₹1,00,000; confirm the tiers.',
+        );
+      }
+    }
 
     const dd = income.deductionsOld['80dd'] ?? 0;
     claims.Section80DD = dd;
@@ -245,8 +311,29 @@ export function normalizeDeductions(
 
     claims.Section80E = income.deductionsOld['80e'] ?? 0;
     allowed.Section80E = claims.Section80E;
-    claims.Section80G = income.deductionsOld['80g'] ?? 0;
-    allowed.Section80G = claims.Section80G;
+    const g = income.deductionsOld['80g'] ?? 0;
+    const gDetail = income.fragments?.deductions?.section80G;
+    if (gDetail && gDetail.length > 0) {
+      const derived = eligible80G(gDetail);
+      claims.Section80G = derived.total;
+      allowed.Section80G = derived.total;
+      if (g !== derived.total) {
+        warnings.push(
+          `80G claim ${g} paise differs from the eligible donee detail ${derived.total} paise - the eligible amount is used.`,
+        );
+      }
+      if (derived.rows.some((row) => !row.valid)) {
+        warnings.push('80G detail has a row with missing donee details - that row is not counted.');
+      }
+    } else {
+      claims.Section80G = g;
+      allowed.Section80G = g;
+      if (g > 0) {
+        warnings.push(
+          '80G is claimed but the donee detail is missing - the aggregate is used as entered; add the donee rows before filing.',
+        );
+      }
+    }
 
     const ttaTtb = income.deductionsOld['80tta_ttb'] ?? 0;
     if (ttaTtb > 0) {

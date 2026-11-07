@@ -90,6 +90,9 @@ export interface NormalizedIncome {
   relief89?: number;
 
   presumptive: PresumptiveIncome;
+
+  /** The confirmed source rows that produced this income; core reads 80D/80G details from here. */
+  fragments?: Fragments;
 }
 
 export interface TaxResult {

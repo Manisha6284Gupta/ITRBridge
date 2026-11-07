@@ -19,11 +19,11 @@ describe('the savings details', () => {
       TODAY,
     );
 
-    expect(inputs.manual?.deductionsOld?.['80d']).toBe(7_000_000);
+    // ₹30,000 allowed for the senior self/family, ₹25,000 for the parents.
+    expect(inputs.manual?.deductionsOld?.['80d']).toBe(5_500_000);
     expect(inputs.deductionsDetail?.section80D).toMatchObject({
       seniorSelfFamily: 'Y',
       parentsSenior: 'N',
-      // ₹30,000 allowed for the senior self/family, ₹25,000 for the parents.
       eligibleAmount: 5_500_000,
     });
   });
@@ -49,7 +49,8 @@ describe('the savings details', () => {
       TODAY,
     );
 
-    expect(inputs.manual?.deductionsOld?.['80g']).toBe(1_000_000);
+    // ₹10,000 cash to one PAN: only ₹2,000 is eligible, and the 50% rate makes it ₹1,000.
+    expect(inputs.manual?.deductionsOld?.['80g']).toBe(100_000);
     expect(inputs.deductionsDetail?.section80G?.[0]).toMatchObject({
       doneeName: 'Help Trust',
       doneePan: 'AAATH1234A',
@@ -100,8 +101,8 @@ describe('the savings details', () => {
 
     expect(result.forms.old.runs.L1.pass).toBe(true);
     const itr1 = (result.forms.old.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
-    // The claim is ₹60,000; the law allows ₹50,000 for a senior.
-    expect(itr1.ITR1_IncomeDeductions.DeductUndChapVIA.Section80D).toBe(60_000);
+    // The claim is ₹60,000; the law allows ₹50,000 for a senior, and the tax math uses that cap.
+    expect(itr1.ITR1_IncomeDeductions.DeductUndChapVIA.Section80D).toBe(50_000);
     expect(itr1.Schedule80D.Sec80DSelfFamSrCtznHealth.EligibleAmountOfDedn).toBe(50_000);
   });
 });

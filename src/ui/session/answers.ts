@@ -5,6 +5,7 @@ import {
   PRESUMPTIVE_CAPS,
   PRESUMPTIVE_MIN_BP,
 } from '../../modules/engine/constants';
+import { eligible80G } from '../../core/deductions';
 import type { DocumentSlots } from './record';
 import { lookupSecurity } from './securities';
 import { stateCode } from './states';
@@ -508,13 +509,15 @@ function positive(value: number | undefined): number | undefined {
   const d80 = positive(answers.savings80D) ?? 0;
   const d80Parents = positive(answers.savings80DParents) ?? 0;
   if (answers.savings80D !== undefined || answers.savings80DParents !== undefined) {
-    deductionsOld['80d'] = d80 + d80Parents;
     const selfCap = answers.savings80DSenior === 'Y' ? 5_000_000 : 2_500_000;
     const parentsCap = answers.savings80DParentsSenior === 'Y' ? 5_000_000 : 2_500_000;
+    const eligible80D = Math.min(d80, selfCap) + Math.min(d80Parents, parentsCap);
+    // The tax math and the schedule use one number: the tier-capped eligible amount.
+    deductionsOld['80d'] = eligible80D;
     detail.section80D = {
       seniorSelfFamily: answers.savings80DSenior ?? 'N',
       parentsSenior: answers.savings80DParentsSenior ?? 'N',
-      eligibleAmount: Math.min(d80, selfCap) + Math.min(d80Parents, parentsCap),
+      eligibleAmount: eligible80D,
       ...(answers.savings80D === undefined ? {} : { selfFamilyPremium: d80 }),
       ...(answers.savings80DParents === undefined ? {} : { parentsPremium: d80Parents }),
     };
@@ -576,10 +579,6 @@ function positive(value: number | undefined): number | undefined {
       (row) => (row.cash ?? 0) + (row.other ?? 0) > 0,
     );
     if (gifts.length > 0) {
-      deductionsOld['80g'] = gifts.reduce(
-        (sum, row) => sum + (row.cash ?? 0) + (row.other ?? 0),
-        0,
-      );
       detail.section80G = gifts.map((row, index) => {
         if (
           row.doneeName === undefined
@@ -611,6 +610,8 @@ function positive(value: number | undefined): number | undefined {
           donationOther: row.other ?? 0,
         };
       });
+      // The tax math and the schedule use one number: the eligible donation after the cash cap.
+      deductionsOld['80g'] = eligible80G(detail.section80G).total;
     }
   }
 

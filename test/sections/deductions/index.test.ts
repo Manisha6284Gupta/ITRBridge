@@ -138,7 +138,7 @@ describe('deductions.map — ITR-1 family', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     const withDetails: NormalizedIncome & { fragments: Fragments } = {
       ...income(),
-      deductionsOld: { '80c': 20_000_000, '80d': 8_000_000, '80e': 3_000_000, '80g': 4_000_000 },
+      deductionsOld: { '80c': 20_000_000, '80d': 2_500_000, '80e': 3_000_000, '80g': 4_000_000 },
       employerNps: 1_000_000,
       fragments: {
         deductions: {
@@ -146,7 +146,7 @@ describe('deductions.map — ITR-1 family', () => {
           section80D: {
             seniorSelfFamily: 'N',
             parentsSenior: 'P',
-            eligibleAmount: 8_000_000,
+            eligibleAmount: 2_500_000,
             selfFamilyPremium: 8_000_000,
           },
           section80E: [
@@ -187,7 +187,7 @@ describe('deductions.map — ITR-1 family', () => {
     expect(form.Schedule80D.Sec80DSelfFamSrCtznHealth).toMatchObject({
       SeniorCitizenFlag: 'N',
       ParentsSeniorCitizenFlag: 'P',
-      EligibleAmountOfDedn: toRupees(8_000_000),
+      EligibleAmountOfDedn: toRupees(2_500_000),
     });
     expect(form.Schedule80E.Schedule80EDtls).toHaveLength(1);
     expect(form.Schedule80E.TotalInterest80E).toBe(toRupees(3_000_000));

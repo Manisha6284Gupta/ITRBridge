@@ -1,8 +1,8 @@
 // Task 15: deductions plugin. Writes the aggregate Chapter VI-A block for
 // the engine-supported keys, both regime sides. Itemized 80* schedules and
 // unsupported sections are D32/D33: loud leftovers, never fabricated rows.
-import { CAP_80EE, CAP_80EEA, CAP_80EEB, CAP_80G_CASH, DEDUCTION_TIERS, RATE_80G_BP } from '../../modules/engine/constants';
-import { normalizeDeductions } from '../../core/deductions';
+import { CAP_80EE, CAP_80EEA, CAP_80EEB, CAP_80G_CASH, DEDUCTION_TIERS } from '../../modules/engine/constants';
+import { eligible80G, normalizeDeductions } from '../../core/deductions';
 import { toRupees } from '../../modules/money/money';
 import type { DeductionsFrag } from '../../modules/types';
 import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
@@ -72,7 +72,8 @@ const writeDetails = (
     const target = formObject.Schedule80D.Sec80DSelfFamSrCtznHealth;
     target.SeniorCitizenFlag = d.seniorSelfFamily;
     target.ParentsSeniorCitizenFlag = d.parentsSenior;
-    target.EligibleAmountOfDedn = toRupees(d.eligibleAmount);
+    // The core owns the tier cap; the supplied eligible amount is only a cross-check.
+    target.EligibleAmountOfDedn = toRupees(claims.Section80D);
     const selfSenior = d.seniorSelfFamily === 'Y';
     const parentsSenior = d.parentsSenior === 'Y';
     if (d.selfFamilyPremium !== undefined) {
@@ -137,19 +138,14 @@ const writeDetails = (
       '100_appr': { cash: 0, other: 0, eligible: 0, rows: [] },
       '50_appr': { cash: 0, other: 0, eligible: 0, rows: [] },
     };
-    const cashBudget = new Map<string, number>();
+    const derived80G = eligible80G(details.section80G);
     details.section80G.forEach((row, index) => {
       if (!row.doneeName || !row.doneePan || !row.address) {
         leftovers.push(`80G donee ${index + 1}: name/PAN/address missing - row not written.`);
         return;
       }
-      // s.80G: only the first ₹2,000 of cash per donee PAN is eligible; the
-      // eligible donation is that post-cap amount times the category rate.
-      const budgetLeft = cashBudget.get(row.doneePan) ?? CAP_80G_CASH;
-      const cashEligible = Math.max(0, Math.min(row.donationCash, budgetLeft));
-      cashBudget.set(row.doneePan, Math.max(0, budgetLeft - cashEligible));
-      const rateBp = RATE_80G_BP[row.category];
-      const eligible = Math.round(((cashEligible + row.donationOther) * rateBp) / 10_000);
+      // s.80G: one shared derivation with the tax math (cash cap per donee PAN, then 100/50).
+      const eligible = derived80G.rows[index]?.eligible ?? 0;
       if (row.eligible !== undefined && row.eligible !== eligible) {
         leftovers.push(
           `80G donee ${index + 1}: supplied eligible ${row.eligible} paise differs from the derived ${eligible} paise (100%/50% of the eligible donation after the ₹2,000 cash cap) - the derived amount is written.`,
