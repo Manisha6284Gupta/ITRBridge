@@ -88,7 +88,7 @@ replace any such word. Messages between agents (prompts, briefs, agent-to-agent 
 
 **Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
 register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
-and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1351/1351, `tsc --noEmit` is clean.
+and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1361/1361, `tsc --noEmit` is clean.
 The Playwright journey smoke passes; the two D55 picture checks still fail. There is no page weight limit: the
 400 KB landing budget was withdrawn by the founder on 2026-10-30, along with the check that enforced it.
 
@@ -127,9 +127,9 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
   ordinary other income into the line 2d special-rate field and writes line 7 gross; the L2 rule repeats the
   wrong formula. D32's tax math still uses the gross 80G claim and the raw 80D sum, not the derived eligible
   amounts. Plan: `Docs/superpowers/plans/2026-11-07-itrbridge-issue-closure.md`, one task per approval.
-- **2026-11-08 fixes (7 items):** D28 (`65005a3`), D32 (`544b928`), D1 (`8de8a35`), D48 (`57b1b9a`),
-  D56 (`fc53d73`), D59 (`f45a046`), D47 (`2fc1e33`). D1's unaudited flag stays until a reviewer pass.
-  Still needing a machine run or founder input: D29, D7, D8, D26, D55. D4/D5/D17 stay outside this batch.
+- **2026-11-08 fixes (8 items):** D28 (`65005a3`), D32 (`544b928`), D1 (`8de8a35`), D48 (`57b1b9a`),
+  D56 (`fc53d73`), D59 (`f45a046`), D47 (`2fc1e33`), D24 (`720abdd`). D1's unaudited flag stays until a
+  reviewer pass. Still needing a machine run or founder input: D29, D7, D8, D26, D55. D4/D5/D17 stay outside.
 - **Hard blockers:** D29 needs the AY-2026 utility import. D7 needs one non-zero golden and your review. D8 needs a
   real AY 2025-26 Form 16. D26 needs real masked samples. D55 needs your look at the new screens. Never hand-build
   the key-trees; regenerate them with `scripts/build-utility-templates.mjs` from the official package.
@@ -162,8 +162,8 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
 - **What keeps the pilot gate closed:** D1's unaudited flag (the citation and the revised-return question are
   recorded, but a reviewer has not read the citation). Also open: D8's manual browser check (a real PDF must parse
   through the worker), D29's utility import, D55's pictures, the PDF-drop leg of the smoke (needs a real AY 2025-26
-  Form 16), and the price card's `unlocked: false` (wedge §5 gates checkout on payments that do not exist). D28,
-  D32, D47, D56 and D59 are fixed. The ledger reads seven chapters back
+  Form 16), and the price card's `unlocked: false` (wedge §5 gates checkout on payments that do not exist). D24,
+  D28, D32, D47, D56 and D59 are fixed. The ledger reads seven chapters back
   from the written form — salary, house, other income, shares, savings, tax already paid and tax this year — with
   the share chapter per-share only where the form stores shares, and a capped claim flagged in plain words.
 - **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new

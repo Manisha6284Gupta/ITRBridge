@@ -78,7 +78,7 @@ contradicts code or golden; **Not implemented** = no code; **Pending** = not sou
 | CG 112 | 12.5% (on/after 23-Jul-2024) | Section 112; ITD tax table | Verified |
 | VDA | 30%, no deductions/set-off | Section 115BBH | Verified |
 | Winnings | 30% (115BB/115BBJ) | ITD tax table; Notification 46/2026 | Verified |
-| HP 30% / ₹2L / ₹2L | 30% of NAV; ₹2L aggregate self-occupied interest (₹30k repair/pre-1999); self-occupied NAV nil; old HP loss set-off ₹2L | ITD HP page; s.24(b); s.71(3A) | Verified — Task 19E (D40) |
+| HP 30% / ₹2L / ₹2L | 30% of NAV; ₹2L aggregate self-occupied interest (₹30k repair/pre-1999); self-occupied NAV nil; old HP loss set-off ₹2L; co-owner shares add to 100 and the person's share is applied first | ITD HP page; s.24(b); s.71(3A) | Verified — Task 19E (D40); D24 co-owner share matches the 50% golden (`720abdd`) |
 | Family pension | 1/3, ₹25k new / ₹15k old | ITR-4 rule #261; ITR-2 rule #215 | Verified |
 | 80CCD(2) | 14% new; 14% old CG/SG, 10% others; basic+DA required | ITR-4 #263; ITR-1 #120/#4; ITR-2 #339/#345 | Verified — Task 19F (F6/F7/D14) |
 | 80CCD(1) | 10% salary / 20% GTI; inside ₹1.5L 80C aggregate | ITR-1 rules #3; instructions | Verified — Task 19F (F9/D42) |

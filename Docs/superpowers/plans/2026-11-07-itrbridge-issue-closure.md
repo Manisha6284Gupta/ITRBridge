@@ -626,8 +626,10 @@ which the new flow no longer renders.
 | 6 | D59 | `f45a046` | DONE — 1351 tests passed |
 | 11 | D47 | `2fc1e33` | DONE — `runFiling` 3.5 kB, no pdf.js; papers journey passed |
 
-Not started: D29 (utility import), D7 (golden review), D8 (real Form 16), D26 (samples), D55 (founder look).
-D4/D5 and D17 stay outside this plan. The full suite is 1351/1351 and `tsc --noEmit` is clean at `2fc1e33`.
+Outside the plan, added on the founder's instruction: **D24** (`720abdd`) — co-owner rows and several home
+loans; a 50% case matches the oracle golden. Not started: D29 (utility import), D7 (golden review), D8 (real
+Form 16), D26 (samples), D55 (founder look). D4/D5 and D17 stay outside this plan. The full suite is 1361/1361
+and `tsc --noEmit` is clean at `720abdd`.
 
 ## What "done" looks like
 
