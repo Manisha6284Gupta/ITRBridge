@@ -108,6 +108,10 @@ export interface ManualAnswers {
   fatherName?: string;
   capacity?: 'S' | 'R' | 'K' | 'A' | 'P';
   place?: string;
+  /** D1: a revised return needs the original acknowledgement and filing date. */
+  revised?: 'yes' | 'no';
+  originalAckNumber?: string;
+  originalFiledDate?: string;
   /** ITR-3 is the only form whose declaration carries a date; other forms ignore this answer. */
   declarationDate?: string;
   tenIea?: 'Y' | 'N' | 'NA';
@@ -217,6 +221,9 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   fatherName: true,
   capacity: true,
   place: true,
+  revised: true,
+  originalAckNumber: true,
+  originalFiledDate: true,
   declarationDate: true,
   tenIea: true,
   employerName: true,
@@ -310,6 +317,10 @@ const REQUIRED: Array<keyof ManualAnswers> = [
 ];
 
 export function readyToCompile(answers: ManualAnswers): boolean {
+  if (answers.revised === 'yes') {
+    if (answers.originalAckNumber === undefined || !/^\d{15}$/.test(answers.originalAckNumber)) return false;
+    if (answers.originalFiledDate === undefined || answers.originalFiledDate.trim() === '') return false;
+  }
   return REQUIRED.every((field) => {
     const value = answers[field];
     if (value === undefined || value === null) return false;
@@ -378,6 +389,19 @@ function positive(value: number | undefined): number | undefined {
     ];
   }
   if (Object.keys(identity).length > 0) inputs.manualIdentity = identity;
+
+  if (answers.revised === 'yes') {
+    if (answers.originalAckNumber === undefined || !/^\d{15}$/.test(answers.originalAckNumber)) {
+      throw new Error('A revised return needs the 15-digit acknowledgement number of the original return.');
+    }
+    if (answers.originalFiledDate === undefined) {
+      throw new Error('A revised return needs the date the original return was filed.');
+    }
+    inputs.revisedReturn = {
+      originalAckNumber: answers.originalAckNumber,
+      originalFiledOn: answers.originalFiledDate,
+    };
+  }
 
   if (answers.fatherName !== undefined && answers.capacity !== undefined && answers.place !== undefined) {
     inputs.verification = {

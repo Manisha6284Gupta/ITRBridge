@@ -33,7 +33,9 @@ function missingRequired(spec: SectionSpec, values: SectionProps['values']): str
       }
       continue;
     }
-    if (field.required === true && blank(values[field.id])) missing.push(copy(field.labelKey));
+    const required = field.required === true
+      || (field.requiredWhen !== undefined && values[field.requiredWhen.field] === field.requiredWhen.equals);
+    if (required && blank(values[field.id])) missing.push(copy(field.labelKey));
   }
   return [...new Set(missing)];
 }

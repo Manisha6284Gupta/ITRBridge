@@ -5,6 +5,28 @@
   "canBeEmpty": false,
   "fields": [
     { "id": "pan", "labelKey": "q.pan", "kind": "text", "required": true },
+    {
+      "id": "revised",
+      "labelKey": "q.revised",
+      "kind": "choice",
+      "required": true,
+      "options": [
+        { "value": "no", "labelKey": "q.revised.no" },
+        { "value": "yes", "labelKey": "q.revised.yes" }
+      ]
+    },
+    {
+      "id": "originalAckNumber",
+      "labelKey": "q.originalAckNumber",
+      "kind": "text",
+      "requiredWhen": { "field": "revised", "equals": "yes" }
+    },
+    {
+      "id": "originalFiledDate",
+      "labelKey": "q.originalFiledDate",
+      "kind": "date",
+      "requiredWhen": { "field": "revised", "equals": "yes" }
+    },
     { "id": "firstName", "labelKey": "q.firstName", "kind": "text", "required": true },
     { "id": "middleName", "labelKey": "q.middleName", "kind": "text" },
     { "id": "lastName", "labelKey": "q.lastName", "kind": "text", "required": true },

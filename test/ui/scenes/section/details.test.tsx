@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
@@ -15,6 +15,7 @@ afterEach(cleanup);
 
 const COMPLETE: ManualAnswers = {
   pan: 'ABCPE1234F',
+  revised: 'no',
   firstName: 'Ravi',
   middleName: 'K',
   lastName: 'Sharma',
@@ -111,5 +112,42 @@ describe('the details section', () => {
     expect(
       buildManualInputs({ ...COMPLETE, declarationDate: '2026-08-15' }).verification,
     ).toMatchObject({ date: '2026-08-15' });
+  });
+
+  it('blocks a revised return until the acknowledgement and date are given', () => {
+    expect(readyToCompile({ ...COMPLETE, revised: 'yes' })).toBe(false);
+    expect(readyToCompile({
+      ...COMPLETE,
+      revised: 'yes',
+      originalAckNumber: '123456789012345',
+      originalFiledDate: '2026-07-15',
+    })).toBe(true);
+    expect(readyToCompile({ ...COMPLETE, revised: 'yes', originalAckNumber: '123' })).toBe(false);
+  });
+
+  it('passes the revised-return facts to the engine', () => {
+    const inputs = buildManualInputs({
+      ...COMPLETE,
+      revised: 'yes',
+      originalAckNumber: '123456789012345',
+      originalFiledDate: '2026-07-15',
+    });
+    expect(inputs.revisedReturn).toEqual({
+      originalAckNumber: '123456789012345',
+      originalFiledOn: '2026-07-15',
+    });
+  });
+
+  it('names the missing revised-return facts on the screen', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ ...COMPLETE, revised: 'yes' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+    expect(container.querySelector('.section__hint')?.textContent).toMatch(/Acknowledgement number of the original return/i);
   });
 });

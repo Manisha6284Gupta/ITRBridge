@@ -673,6 +673,8 @@ export type CopyKey =
   | "q.nature.sgov"
   | "q.natureOfEmployment"
   | "q.nps"
+  | "q.originalAckNumber"
+  | "q.originalFiledDate"
   | "q.otherIncome"
   | "q.otherTds"
   | "q.pan"
@@ -694,6 +696,9 @@ export type CopyKey =
   | "q.rent"
   | "q.residenceNo"
   | "q.retirementExemptions"
+  | "q.revised"
+  | "q.revised.no"
+  | "q.revised.yes"
   | "q.salaryBeforeBenefits"
   | "q.savings80C"
   | "q.savings80Ccd1b"
@@ -1533,6 +1538,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.nature.sgov",
   "q.natureOfEmployment",
   "q.nps",
+  "q.originalAckNumber",
+  "q.originalFiledDate",
   "q.otherIncome",
   "q.otherTds",
   "q.pan",
@@ -1554,6 +1561,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.rent",
   "q.residenceNo",
   "q.retirementExemptions",
+  "q.revised",
+  "q.revised.no",
+  "q.revised.yes",
   "q.salaryBeforeBenefits",
   "q.savings80C",
   "q.savings80Ccd1b",

@@ -78,6 +78,7 @@ const stops = (container: HTMLElement): string[] =>
 /** Every fact the manual path needs before a compile can succeed. */
 const COMPLETE = {
   pan: 'ABCPE1234F',
+  revised: 'no',
   firstName: 'Ravi',
   lastName: 'Sharma',
   dob: '1990-01-15',

@@ -51,6 +51,7 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
 
   for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
+  await page.locator('#section-revised').selectOption('no');
   await page.locator('#section-state').selectOption('Maharashtra');
   await page.locator('#section-capacity').selectOption('S');
   await continueSection(page, /your details/i);

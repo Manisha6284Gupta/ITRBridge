@@ -63,6 +63,8 @@ export interface SectionField {
   rowTitleKey?: CopyKey;
   appliesTo?: FormKey[];
   required?: boolean;
+  /** Required only when another answer already on this screen has this value. */
+  requiredWhen?: { field: keyof ManualAnswers; equals: string };
 }
 
 export interface SectionSpec {
@@ -199,6 +201,19 @@ function parseField(
     throw new Error(`${section}.${id} offers options but is not a choice`);
   }
 
+  let requiredWhen: SectionField['requiredWhen'];
+  if (field.requiredWhen !== undefined) {
+    const condition = record(field.requiredWhen, `${section}.${id} requiredWhen`);
+    const name = word(condition.field, `${section}.${id} requiredWhen field`);
+    if (name === id || !seen.has(name)) {
+      throw new Error(`${section}.${id} requiredWhen must point to an earlier field`);
+    }
+    requiredWhen = {
+      field: name as keyof ManualAnswers,
+      equals: word(condition.equals, `${section}.${id} requiredWhen value`),
+    };
+  }
+
   return {
     id: id as keyof ManualAnswers,
     labelKey: copyKey(field.labelKey, `${section}.${id} label`),
@@ -225,6 +240,7 @@ function parseField(
       ? {}
       : { appliesTo: formList(field.appliesTo, `${section}.${id} appliesTo`) }),
     ...(field.required === undefined ? {} : { required: field.required === true }),
+    ...(requiredWhen === undefined ? {} : { requiredWhen }),
   };
 }
 

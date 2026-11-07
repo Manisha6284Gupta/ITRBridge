@@ -256,7 +256,12 @@ export const INTEREST_234 = {
   presumptiveInstalment: { yearOffset: 1, month: 2, day: 15, bp: 10_000, months: 1, safeBp: null },
   /** s.234F late-filing fee: ₹5,000, or ₹1,000 when total income ≤ ₹5,00,000. */
   fee234f: { high: 500_000, low: 100_000, incomeCutoff: 50_000_000 },
-  /** s.234-I revised-return fee window for AY 2026-27: 1 Jan – 31 Mar 2027. */
+  /**
+   * s.234-I revised-return fee for AY 2026-27: 1 Jan – 31 Mar 2027.
+   * CBDT AY 2026-27 validation rules (ITR-1 324/328, ITR-2 694/695, ITR-3 990/991,
+   * ITR-4 392/397): ₹1,000 if total income is up to ₹5L, else ₹5,000, when the
+   * return is filed after 31/12/2026 under s.139(5). The ITD FAQ sets 1 Jan 2027.
+   */
   fee234i: { windowStart: '2027-01-01', windowEnd: '2027-03-31', low: 100_000, high: 500_000, incomeCutoff: 50_000_000 },
 } as const;
 
