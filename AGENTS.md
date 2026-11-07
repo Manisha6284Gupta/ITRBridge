@@ -120,11 +120,19 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
   receipt for what was read, then the next paper. The stored slots reach the engine and the last paper hands
   over to the detail screens; the manual door starts there directly. The old bulk-drop screen is no longer in
   the flow.
-- **Hard blockers:** D28/D29 are no longer blocked on the map, but still need utility evidence. D26 needs real
-  masked samples. Never hand-build the key-trees; regenerate them with `scripts/build-utility-templates.mjs` from
-  the official package.
-- **Product decisions:** D17 keeps the v1 refusal (no government source supports actual business profit);
-  supporting it needs a new plan. D4/D5 remain roadmap until a second assessment year exists.
+- **2026-11-07 investigation (no code):** D48 is closed — the manual path asks a required mobile and the test
+  pins it; the register row was stale. D1's 234-I rule is now source-verified by the CBDT AY 2026-27 validation
+  rules (₹1,000/₹5,000 after 31/12/2026 under s.139(5)) and the ITD FAQ (1 Jan 2027), but no screen asks for the
+  revised-return facts, so the fee cannot fire in the app. D28 is a confirmed bug: the ITR-2/3 writer puts
+  ordinary other income into the line 2d special-rate field and writes line 7 gross; the L2 rule repeats the
+  wrong formula. D32's tax math still uses the gross 80G claim and the raw 80D sum, not the derived eligible
+  amounts. Plan: `Docs/superpowers/plans/2026-11-07-itrbridge-issue-closure.md`, one task per approval.
+- **Hard blockers:** D28 is a confirmed line bug, not a map gap. D29 needs the AY-2026 utility import, not the
+  key-trees. D26 needs real masked samples. Never hand-build the key-trees; regenerate them with
+  `scripts/build-utility-templates.mjs` from the official package.
+- **Product decisions:** D17 keeps the v1 refusal. Sections 28–44 and ITR-3 Schedule BP do define actual business
+  profit; the engine, contract and oracle do not model it, so supporting it needs a new plan. D4/D5 remain
+  roadmap until a second assessment year exists.
 - **Next phase — the UI is built, not piloted.** The UI architecture amendment is **APPROVED (2026-10-28)**
   (`Docs/superpowers/specs/2026-10-27-itrbridge-ui-design.md`: "The Ledger" art direction, "Living Ledger" motion
   charter, scene-runner + data manifest; linked from architecture §3) and its implementation plan
@@ -148,11 +156,12 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
   rewrites and a gold shiver on a failed layer. Reduced motion renders the static page and is gated by four
   baselines; `test/ui/motion/motion.test.ts` now scans CSS `@keyframes` too. That task changed no
   `src/{modules,sections,forms,core}` file. Still absent: the final §3.3 validation stamp.
-- **What keeps the pilot gate closed:** the D1 citation (no screen may present a final payable/refund figure while
-  D1 is PARTIAL). Also open on the UI surface: D8's manual browser check (a real PDF must parse through the worker),
-  D47 (`/app`'s own weight is ungated; the deferred `runFiling` chunk carries xlsx + pdf.js), D48 (the manual path
-  never asks for a mobile), the PDF-drop leg of the smoke (needs a real AY 2025-26 Form 16), and the price card's
-  `unlocked: false` (wedge §5 gates checkout on payments that do not exist). The ledger reads seven chapters back
+- **What keeps the pilot gate closed:** D1's revised-return question (no screen may present a final payable/refund
+  figure while D1 is PARTIAL; the citation is now recorded, but the app cannot ask for the s.139(5) facts). Also
+  open on the UI surface: D28/D32's tax-line fixes, D8's manual browser check (a real PDF must parse through the
+  worker), D47 (`/app`'s own weight is ungated; the deferred `runFiling` chunk carries xlsx + pdf.js), the PDF-drop
+  leg of the smoke (needs a real AY 2025-26 Form 16), and the price card's `unlocked: false` (wedge §5 gates
+  checkout on payments that do not exist). The ledger reads seven chapters back
   from the written form — salary, house, other income, shares, savings, tax already paid and tax this year — with
   the share chapter per-share only where the form stores shares, and a capped claim flagged in plain words.
 - **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new

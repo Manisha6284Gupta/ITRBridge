@@ -86,7 +86,7 @@ contradicts code or golden; **Not implemented** = no code; **Pending** = not sou
 | HRA worksheet | Least of actual HRA, rent−10% basic+DA, 50/40% | ITD salary/HRA instructions | Verified; commission included with the Rule 2A warning (`c71d079`); utility field verification pending (F13, D25) |
 | s.89 relief | Transcribed Form 10E amount, after cess, capped | Form 10E manual/FAQ; ITR-1 rules 27/140 | Verified — Task 19A (F16/D2) |
 | 234A/B/C | 1%/month or part; periods/bases | ITD interest page; Rule 119A | Verified; **Partial F12** |
-| 234F | ₹1,000 if TI ≤₹5L, else ₹5,000; nil at/below the exemption | Section 234F; ITD FAQ | Verified — fixed in the 2026-10-26 review (F11). 234-I code landed (`f684318`) but its fee rule still lacks an Act/CBDT citation |
+| 234F | ₹1,000 if TI ≤₹5L, else ₹5,000; nil at/below the exemption | Section 234F; ITD FAQ | Verified — fixed in the 2026-10-26 review (F11). 234-I code landed (`f684318`); its rule is now source-verified by the CBDT AY 2026-27 validation rules (ITR-1 324/328, ITR-2 694/695, ITR-3 990/991, ITR-4 392/397) and the ITD FAQ (1 Jan 2027). The app still cannot ask for the revised-return facts |
 | Due dates | 31-Jul-2026 (non-audit); 31-Aug-2026 (ITR-4/presumptive) | ITR-1/ITR-4 FAQs; returns FAQ | Verified; Task 24 mapping correct |
 
 ## B. Deductions and reliefs
@@ -120,7 +120,7 @@ status, not a second source register.
 | 234C | 1%/month; 15/45/75/100 instalments; 12%/36% Q1/Q2 safe harbours; 3/1 months; single 15-Mar presumptive; CG/dividend/winnings slice excluded when its tax is paid by FY-end | Verified — Task 19G (D43) |
 | Rule 119A | Base floored to ₹100, fraction ignored; part month = full month | Implemented |
 | Interest rounding | s.288B: each 234A/234B/234C component rounded to the nearest ₹10, half-up | Applied — Task 19G (D43) |
-| 234F | ₹1,000 / ₹5,000 | Implemented (audit F11); 234-I code landed (`f684318`) but the fee rule lacks a government-source citation — D1 PARTIAL |
+| 234F | ₹1,000 / ₹5,000 | Implemented (audit F11); 234-I code landed (`f684318`), and the rule now has a CBDT AY 2026-27 validation-rule citation. D1 stays PARTIAL because no screen asks for the revised-return facts |
 | Due dates | 31-Jul-2026; ITR-4 31-Aug-2026 | Task 24 mapping correct |
 
 ## D. Eligibility gates and presumptive rules
@@ -154,7 +154,7 @@ status, not a second source register.
 | **F19** | s.16(ii)'s 20% limb used 17(1) salary, which includes allowances. | Act s.16(ii) says “one-fifth of his salary (exclusive of any allowance, benefit or other perquisite)”; ITR-2/3/4 rules say “1/5th of basic salary”. The form now carries `basicSalary`; a claim without it is dropped with a loud leftover. Low impact because the ₹5,000 cap usually binds. | **Task 19H (fixed)** |
 | **F20** | 80CCD(1)'s 10% sub-cap used gross salary, which includes allowances/perquisites. | Act s.80CCD Explanation: salary includes DA but excludes all other allowances and perquisites. The cap now uses `basicPlusDa`; a salary-based claim without it throws `CCD1_BASIC_DA_REQUIRED`. | **Task 19H (fixed)** |
 | **F10** | 80G 10%-AGI fixed 2026-10-26 (Task 20); L2 cash gate added 2026-10-26 and corrected 2026-10-27 (Task 22 review); 100/50 derivation landed 2026-10-27; aggregate-claim ownership remains open. | 80G FAQ Q21-22: the limit is 10% of adjusted GTI (GTI before Chapter VI-A − all Chapter VI-A except 80G − LTCG − 111A STCG). `core/summaries.ts` refuses limited eligible donations above it (`SUMMARY_LIMIT_EXCEEDED`); `core/L2.ts` refuses an eligible 80G amount that still includes cash above ₹2,000 per donee PAN (ITR-1 Validation Rules AY 2026-27 rules 88/327; ITR-4 rule 108). The deductions plugin now derives `EligibleDonationAmt` as the post-₹2,000-cash-cap donation × the category's 100%/50% basis-point rate (`RATE_80G_BP`, `e2e4d3b`), and L2 reads the same table. A real ₹3,000 cash fixture pins the boundary; only the first ₹2,000 of cash per PAN counts as eligible. It is intentionally skipped when the deductions plugin wrote only the aggregate 80G block (no donee rows): that path stays a loud plugin leftover. 80GGC party name/PAN is enforced by the deductions plugin. Aggregate-claim ownership and the 80D tier input stay open (D32). | **Task 20/22 + D32 — 100/50 fixed; aggregate ownership open** |
-| **F11** | 234F fixed 2026-10-26 (oracle-pinned); 234-I code landed 2026-10-27 but its fee rule still lacks a government-source citation. | s.234F: ₹1,000 when total income ≤ ₹5L, else ₹5,000; nil at/below the basic exemption. `computeInterest` returns `f234`, and the form writes it. 234-I now accepts the s.139(5) revised-return facts and writes the fee/`ReturnFileSec=17`/`ReceiptNo`/`OrigRetFiledDate`; 234F and the s.115BAC(6) belated lock follow the ORIGINAL filing date, while 234A/B/C follow the revision date (`f684318`). The 1 Jan–31 Mar 2027 window and ₹1,000/₹5,000 split have NO Act/CBDT citation in the repo — do not treat them as audited; D1 stays PARTIAL. | **D1 — PARTIAL (code landed, source pending)** |
+| **F11** | 234F fixed 2026-10-26 (oracle-pinned); 234-I code landed 2026-10-27. | s.234F: ₹1,000 when total income ≤ ₹5L, else ₹5,000; nil at/below the basic exemption. `computeInterest` returns `f234`, and the form writes it. 234-I now accepts the s.139(5) revised-return facts and writes the fee/`ReturnFileSec=17`/`ReceiptNo`/`OrigRetFiledDate`; 234F and the s.115BAC(6) belated lock follow the ORIGINAL filing date, while 234A/B/C follow the revision date (`f684318`). The 1 Jan–31 Mar 2027 window and ₹1,000/₹5,000 split are now backed by the CBDT AY 2026-27 validation rules and the ITD FAQ. D1 stays PARTIAL because no UI path supplies the revised-return facts. | **D1 — PARTIAL (source verified, UI question missing)** |
 | **F12** | ~~234C special-income exception not modeled; interest ₹10 rounding not applied.~~ **Fixed 2026-10-26 (Task 19G).** | s.234C proviso: no interest on the CG/dividend/winnings shortfall when that tax is paid by the next instalment/31-Mar. `InterestArgs.specialRateTax` + `specialRateTaxPaidBy` remove the slice from the 234C base when paid by FY-end; absent/late timing keeps the loud caveat. Each 234A/234B/234C component is now s.288B-rounded to ₹10, half-up. | **Task 19G — D43 (fixed)** |
 | **F13** | ~~HRA worksheet excludes commission.~~ **Fixed 2026-10-27 (`c71d079`).** | HRA salary base includes commission as a fixed % of turnover (Rule 2A); the code now adds `commission` to basic+DA and emits a warning that the fixed-percentage condition is user-confirmed. Form 16 printed 10(13A) stays authoritative, so the worksheet remains a cross-check only. Utility field-description verification remains. | D25 — PARTIAL (worksheet fixed; utility check open) |
 | **F14** | Surcharge marginal relief/dividend 15% cap are approximations for mixed special-rate income. | Code emits warnings; official formula requires the actual income mix. The Task 20 form writer uses the net surcharge for both the before/after-marginal pair — utility comparison still needed. | Task 22/24 + utility |
@@ -197,9 +197,10 @@ status, not a second source register.
   oracle/engine and regenerated the golden, frozen 2026-10-26.
 - The NPS/salary findings from the 2026-10-24 audit, the 234C/₹10 interest finding, the 234F fee, and the 80G
   10%-AGI rule are fixed. On 2026-10-27 the 234-I code (revised-return facts + fee) and the 80G 100/50
-  derivation landed, but 234-I still lacks an Act/CBDT citation and the 80G aggregate-claim ownership / 80D
-  tier input remain open (D32). D46/D28/D29 stay blocked on the AY-2026 utility key-trees; L3 still runs on the
-  AY-2024 maps.
+  derivation landed. On 2026-11-07 the 234-I citation was verified in the CBDT AY 2026-27 rules, and D28 was
+  confirmed as a real bug: ordinary other income is written into the line 2d special-rate field and line 7 is
+  written gross. D32 remains partial because the tax math still uses the gross 80G claim and the raw 80D sum.
+  D46 is closed; D29 needs the utility import, not the key-trees. L3 now runs on the AY-2026 maps.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
   features added after 2026-10-24.
 
@@ -263,8 +264,9 @@ permits, manifest order, core-only cross-schedule reconciliation). Seven finding
 - **s.234F / s.234-I.** `computeInterest` applies the oracle's 234F rule (nil at/below the basic exemption,
   ₹1,000 up to ₹5L, else ₹5,000) and the form writes it into the interest block and the totals; the golden sweep
   pins every case. On 2026-10-27 (`f684318`) 234-I accepts the revised-return facts, writes the fee and
-  `ReturnFileSec=17`, and moves 234F/the belated lock to the ORIGINAL filing date; the fee window/amounts still
-  lack a government-source citation (D1 PARTIAL).
+  `ReturnFileSec=17`, and moves 234F/the belated lock to the ORIGINAL filing date. The fee window/amounts are
+  now backed by the CBDT AY 2026-27 validation rules and the ITD FAQ; D1 stays PARTIAL because no screen
+  supplies the revised-return facts.
 - **80G/80GGC.** Schedule 80G flags cash donations above ₹2,000 per donee PAN; 80GGC now requires the political
   party name and PAN on every form (ITR-1 rule 329, ITR-3 rule 669), not just ITR-3. On 2026-10-27 (`e2e4d3b`)
   the plugin derives the 100/50 eligible amount from the post-cash-cap donation and L2 reads the same
