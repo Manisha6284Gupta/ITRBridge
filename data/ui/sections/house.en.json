@@ -43,6 +43,53 @@
         },
         { "id": "share", "labelKey": "q.share", "kind": "number" }
       ]
+    },
+    {
+      "id": "houseCoOwners",
+      "labelKey": "section.house.coOwners",
+      "kind": "rows",
+      "rowTitleKey": "section.house.anotherCoOwner",
+      "fields": [
+        { "id": "property", "labelKey": "q.propertyNumber", "kind": "number", "required": true },
+        { "id": "name", "labelKey": "q.coOwnerName", "kind": "text", "required": true },
+        { "id": "pan", "labelKey": "q.coOwnerPan", "kind": "text" },
+        { "id": "share", "labelKey": "q.coOwnerShare", "kind": "number", "required": true }
+      ]
+    },
+    {
+      "id": "houseLoans",
+      "labelKey": "section.house.loans",
+      "kind": "rows",
+      "rowTitleKey": "section.house.anotherLoan",
+      "fields": [
+        { "id": "property", "labelKey": "q.propertyNumber", "kind": "number", "required": true },
+        {
+          "id": "lenderType",
+          "labelKey": "q.lenderType",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "B", "labelKey": "q.lenderType.bank" },
+            { "value": "I", "labelKey": "q.lenderType.institution" }
+          ]
+        },
+        { "id": "lenderName", "labelKey": "q.lenderName", "kind": "text", "required": true },
+        { "id": "accountNo", "labelKey": "q.loanAccount", "kind": "text", "required": true },
+        { "id": "date", "labelKey": "q.loanDate", "kind": "date", "required": true },
+        { "id": "totalLoan", "labelKey": "q.loanTotal", "kind": "money", "required": true },
+        { "id": "outstanding", "labelKey": "q.loanOutstanding", "kind": "money", "required": true },
+        { "id": "interest", "labelKey": "q.loanInterest", "kind": "money", "required": true },
+        {
+          "id": "qualifiesFor2L",
+          "labelKey": "q.loanPurpose2L",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "yes", "labelKey": "q.loanPurpose2L.yes" },
+            { "value": "no", "labelKey": "q.loanPurpose2L.no" }
+          ]
+        }
+      ]
     }
   ]
 }

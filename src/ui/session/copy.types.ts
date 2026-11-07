@@ -605,6 +605,9 @@ export type CopyKey =
   | "q.charges"
   | "q.city"
   | "q.cityOrTownOrDistrict"
+  | "q.coOwnerName"
+  | "q.coOwnerPan"
+  | "q.coOwnerShare"
   | "q.collectorName"
   | "q.collectorTan"
   | "q.declaration.title"
@@ -648,10 +651,14 @@ export type CopyKey =
   | "q.lenderType.institution"
   | "q.loanAccount"
   | "q.loanDate"
+  | "q.loanInterest"
   | "q.loanOutstanding"
   | "q.loanPurpose"
   | "q.loanPurpose.buy"
   | "q.loanPurpose.other"
+  | "q.loanPurpose2L"
+  | "q.loanPurpose2L.no"
+  | "q.loanPurpose2L.yes"
   | "q.loanTotal"
   | "q.localityOrArea"
   | "q.lossAmount"
@@ -685,6 +692,7 @@ export type CopyKey =
   | "q.pinCode"
   | "q.place"
   | "q.profitInLieu"
+  | "q.propertyNumber"
   | "q.qty"
   | "q.relation"
   | "q.relation.brother"
@@ -801,7 +809,11 @@ export type CopyKey =
   | "section.details.declarationDateHelp"
   | "section.details.title"
   | "section.house.another"
+  | "section.house.anotherCoOwner"
+  | "section.house.anotherLoan"
+  | "section.house.coOwners"
   | "section.house.letOut"
+  | "section.house.loans"
   | "section.house.properties"
   | "section.house.self"
   | "section.house.title"
@@ -1472,6 +1484,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.charges",
   "q.city",
   "q.cityOrTownOrDistrict",
+  "q.coOwnerName",
+  "q.coOwnerPan",
+  "q.coOwnerShare",
   "q.collectorName",
   "q.collectorTan",
   "q.declaration.title",
@@ -1515,10 +1530,14 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.lenderType.institution",
   "q.loanAccount",
   "q.loanDate",
+  "q.loanInterest",
   "q.loanOutstanding",
   "q.loanPurpose",
   "q.loanPurpose.buy",
   "q.loanPurpose.other",
+  "q.loanPurpose2L",
+  "q.loanPurpose2L.no",
+  "q.loanPurpose2L.yes",
   "q.loanTotal",
   "q.localityOrArea",
   "q.lossAmount",
@@ -1552,6 +1571,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.pinCode",
   "q.place",
   "q.profitInLieu",
+  "q.propertyNumber",
   "q.qty",
   "q.relation",
   "q.relation.brother",
@@ -1668,7 +1688,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.details.declarationDateHelp",
   "section.details.title",
   "section.house.another",
+  "section.house.anotherCoOwner",
+  "section.house.anotherLoan",
+  "section.house.coOwners",
   "section.house.letOut",
+  "section.house.loans",
   "section.house.properties",
   "section.house.self",
   "section.house.title",

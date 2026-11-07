@@ -124,6 +124,18 @@ const ROW_KEYS: Partial<Record<string, readonly string[]>> = {
     'state',
     'share',
   ],
+  houseCoOwners: ['property', 'name', 'pan', 'share'],
+  houseLoans: [
+    'property',
+    'lenderType',
+    'lenderName',
+    'accountNo',
+    'date',
+    'totalLoan',
+    'outstanding',
+    'interest',
+    'qualifiesFor2L',
+  ],
   shareSales: ['name', 'qty', 'buyDate', 'sellDate', 'buyValue', 'sellValue', 'charges'],
   donations: [
     'doneeName',

@@ -1,7 +1,7 @@
 // Task 14B: HP normalizer pinned to the oracle's house-property golden cases
 // and to the statutory edge branches (30% rounding, municipal-tax warning,
-// 100% ownership refusal). Task 19E adds the D40 rules: nil self-occupied NAV,
-// the aggregate s.24(b) cap, and the user-confirmed loan category.
+// D24 share scaling and loan rows). Task 19E adds the D40 rules: nil self-occupied
+// NAV, the aggregate s.24(b) cap, and the user-confirmed loan category.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,6 +71,17 @@ const selfOccupied = (
   return row;
 };
 
+const loan = (interest: number, qualifiesFor2L?: boolean) => ({
+  lenderType: 'B' as const,
+  lenderName: 'BANK',
+  accountNo: `HL-${interest}`,
+  date: '2020-04-01',
+  totalLoan: interest * 10 * 100,
+  outstanding: interest * 5 * 100,
+  interest: interest * 100,
+  ...(qualifiesFor2L === undefined ? {} : { qualifiesFor2L }),
+});
+
 const hpError = (fn: () => unknown): HousePropertyError => {
   try {
     fn();
@@ -102,6 +113,23 @@ describe('normalizeHouseProperty — oracle-pinned', () => {
     });
   }
 
+  it('matches the golden let-out case when a 50% share is applied to double the amounts', () => {
+    const entry = goldenCase('house_property_let_out');
+    const raw = entry.input.income.house_property[0];
+    const coOwned = property({
+      type: 'let_out',
+      rent_received: raw.rent_received * 2,
+      municipal_taxes: raw.municipal_taxes * 2,
+      interest_paid: raw.interest_paid * 2,
+    });
+    coOwned.sharePercent = 50;
+    coOwned.coOwners = [{ name: 'Spouse', sharePercent: 50 }];
+    const result = normalizeHouseProperty({ properties: [coOwned] });
+    const expected = entry.expected.old.heads.house_property;
+    expect(result.old).toBe(expected.income * 100);
+    expect(result.properties[0].netOld).toBe(expected.properties[0].income * 100);
+  });
+
   it('clamps the old head loss at ₹2L but keeps the pre-clamp figure', () => {
     const result = normalizeHouseProperty({
       properties: [property({ type: 'let_out', rent_received: 0, municipal_taxes: 0, interest_paid: 400_000 })],
@@ -130,10 +158,29 @@ describe('normalizeHouseProperty — statutory branches', () => {
     expect(result.properties[0].nav).toBe(0);
   });
 
-  it('refuses a co-owned share instead of prorating silently', () => {
+  it('scales rent, municipal tax and interest to the person’s share', () => {
+    const coOwned = property({ type: 'let_out', rent_received: 10_000, municipal_taxes: 1_000, interest_paid: 4_000 });
+    coOwned.sharePercent = 50;
+    coOwned.coOwners = [{ name: 'Spouse', sharePercent: 50 }];
+    const result = normalizeHouseProperty({ properties: [coOwned] });
+    // ₹5,000 rent − ₹500 municipal = ₹4,500 NAV; 30% = ₹1,350; ₹2,000 interest.
+    expect(result.properties[0].rentReceived).toBe(500_000);
+    expect(result.properties[0].municipalTaxes).toBe(50_000);
+    expect(result.properties[0].interestPaid).toBe(200_000);
+    expect(result.properties[0].netOld).toBe(115_000);
+  });
+
+  it('refuses a share below 100 with no co-owner rows', () => {
     const coOwned = property({ type: 'let_out', rent_received: 10_000, municipal_taxes: 0, interest_paid: 0 });
     coOwned.sharePercent = 50;
-    expect(() => normalizeHouseProperty({ properties: [coOwned] })).toThrow(/100%/);
+    expect(hpError(() => normalizeHouseProperty({ properties: [coOwned] })).code).toBe('HP_COOWNER_MISSING');
+  });
+
+  it('refuses co-owner shares that do not add to 100', () => {
+    const coOwned = property({ type: 'let_out', rent_received: 10_000, municipal_taxes: 0, interest_paid: 0 });
+    coOwned.sharePercent = 50;
+    coOwned.coOwners = [{ name: 'Spouse', sharePercent: 40 }];
+    expect(hpError(() => normalizeHouseProperty({ properties: [coOwned] })).code).toBe('HP_SHARE_TOTAL');
   });
 
   it('refuses rent not realized instead of dropping it', () => {
@@ -178,6 +225,32 @@ describe('normalizeHouseProperty — self-occupied D40 rules', () => {
   it('refuses interest with no confirmed loan purpose instead of defaulting to ₹2L', () => {
     expect(hpError(() => normalizeHouseProperty({ properties: [selfOccupied(100_000)] })).code).toBe(
       'HP_LOAN_QUALIFICATION_MISSING',
+    );
+  });
+
+  it('sums several self-occupied loans before applying the ₹2,00,000 cap', () => {
+    const row = property({ type: 'self_occupied', rent_received: 0, municipal_taxes: 0, interest_paid: 0 });
+    row.loans = [loan(150_000, true), loan(100_000, true)];
+    const result = normalizeHouseProperty({ properties: [row] });
+    expect(result.properties[0].interestPaid).toBe(25_000_000);
+    expect(result.properties[0].loans.map((entry) => entry.interest)).toEqual([15_000_000, 10_000_000]);
+    expect(result.properties[0].interestAllowedOld).toBe(20_000_000);
+    expect(result.properties[0].netOld).toBe(-20_000_000);
+  });
+
+  it('refuses loan rows whose interest does not match the typed total', () => {
+    const row = property({ type: 'let_out', rent_received: 10_000, municipal_taxes: 0, interest_paid: 1_000 });
+    row.loans = [loan(3_000)];
+    expect(hpError(() => normalizeHouseProperty({ properties: [row] })).code).toBe(
+      'HP_LOAN_INTEREST_MISMATCH',
+    );
+  });
+
+  it('refuses mixed loan categories inside one property', () => {
+    const row = property({ type: 'self_occupied', rent_received: 0, municipal_taxes: 0, interest_paid: 0 });
+    row.loans = [loan(100_000, true), loan(50_000, false)];
+    expect(hpError(() => normalizeHouseProperty({ properties: [row] })).code).toBe(
+      'HP_LOAN_CATEGORY_MIXED',
     );
   });
 

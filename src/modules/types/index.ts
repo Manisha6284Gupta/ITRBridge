@@ -327,10 +327,33 @@ export interface Form16Summary {
 }
 
 /**
- * House-property input as confirmed from the user/Form 12BB. v1 mirrors the
- * oracle model (type, rent, municipal tax, interest) and supports 100% single
- * ownership / one loan row; anything else is refused loudly (D24).
+ * House-property input as confirmed from the user/Form 12BB. The oracle model is
+ * still one type/rent/municipal/interest row; the person's share and the loan
+ * rows are applied before those values reach the oracle.
  */
+export interface HouseLoanFrag {
+  lenderType: 'B' | 'I';
+  lenderName: string;
+  accountNo: string;
+  date: string;
+  totalLoan: number;
+  outstanding: number;
+  interest: number;
+  /**
+   * Self-occupied only: true = purchase/construction loan (₹2L aggregate
+   * cap), false = repair/pre-1999/construction over 5 years (₹30k).
+   * Missing with self-occupied interest > 0 is refused, never defaulted.
+   */
+  qualifiesFor2L?: boolean;
+}
+
+export interface HouseCoOwnerFrag {
+  name: string;
+  /** Optional in the form; when present it must match the PAN pattern. */
+  pan?: string;
+  sharePercent: number;
+}
+
 export interface HousePropertyFrag {
   properties: Array<{
     type: 'self_occupied' | 'let_out' | 'deemed';
@@ -342,7 +365,7 @@ export interface HousePropertyFrag {
       pinCode?: number;
     };
     owner: 'SE' | 'MI' | 'SP' | 'OT';
-    /** v1 supports 100 only; any other value is refused, never prorated silently. */
+    /** The person's share. The other shares live in `coOwners` and must add to 100. */
     sharePercent: number;
     /** The user's answer to "was the loan for buying or building?" — decides ₹2L or ₹30,000. */
     loanPurpose?: 'buy' | 'other';
@@ -353,21 +376,12 @@ export interface HousePropertyFrag {
     rentNotRealized?: number;
     /** Not in the oracle model: v1 refuses a non-zero value (D24). */
     arrears?: number;
-    loan?: {
-      lenderType: 'B' | 'I';
-      lenderName: string;
-      accountNo: string;
-      date: string;
-      totalLoan: number;
-      outstanding: number;
-      interest: number;
-      /**
-       * Self-occupied only: true = purchase/construction loan (₹2L aggregate
-       * cap), false = repair/pre-1999/construction over 5 years (₹30k).
-       * Missing with self-occupied interest > 0 is refused, never defaulted.
-       */
-      qualifiesFor2L?: boolean;
-    };
+    /** The other owners and their shares; the tax math only uses `sharePercent`. */
+    coOwners?: HouseCoOwnerFrag[];
+    /** Loan-wise detail; the tax math uses the sum of `interest`. */
+    loans?: HouseLoanFrag[];
+    /** Form 16/prefill single loan; kept for the existing path. */
+    loan?: HouseLoanFrag;
   }>;
 }
 

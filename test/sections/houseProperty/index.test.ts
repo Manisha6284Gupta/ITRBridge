@@ -256,17 +256,64 @@ describe('houseProperty.map — ITR-2 family', () => {
     expect(result.leftovers.some((entry) => /property details/i.test(entry))).toBe(true);
   });
 
-  it('refuses a non-100% share instead of prorating', () => {
+  it('writes the person’s share and the other co-owner rows', () => {
     const form = formRoot(itr2Schema, 'ITR-2');
-    expect(() =>
-      registry.apply(
-        'houseProperty',
-        'ITR-2',
-        withHouse({ properties: [property({ sharePercent: 50 })] }),
-        form,
-        { regime: 'old' },
-      ),
-    ).toThrow(/100%/);
+    registry.apply(
+      'houseProperty',
+      'ITR-2',
+      withHouse({
+        properties: [
+          property({
+            sharePercent: 50,
+            coOwners: [{ name: 'SPOUSE', pan: 'ABCDE1234F', sharePercent: 50 }],
+          }),
+        ],
+      }),
+      form,
+      { regime: 'old' },
+    );
+
+    const row = form.ScheduleHP.PropertyDetails[0];
+    expect(row.PropCoOwnedFlg).toBe('YES');
+    expect(row.AsseseeShareProperty).toBe(50);
+    expect(row.CoOwners).toEqual([
+      {
+        CoOwnersSNo: 1,
+        NameCoOwner: 'SPOUSE',
+        PAN_CoOwner: 'ABCDE1234F',
+        PercentShareProperty: 50,
+      },
+    ]);
+    expect(row.Rentdetails).toMatchObject({
+      AnnualLetableValue: toRupees(30_000_000),
+      LocalTaxes: toRupees(1_000_000),
+      IntOnBorwCap: toRupees(7_500_000),
+      IncomeOfHP: toRupees(12_800_000),
+    });
+    expect(form.ScheduleHP.TotalIncomeChargeableUnHP).toBe(toRupees(12_800_000));
+  });
+
+  it('writes every loan row and their total interest', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply(
+      'houseProperty',
+      'ITR-2',
+      withHouse({
+        properties: [
+          property({
+            interestPaid: 15_000_000,
+            loans: [sopLoan(10_000_000), sopLoan(5_000_000)],
+          }),
+        ],
+      }),
+      form,
+      { regime: 'old' },
+    );
+
+    const rent = form.ScheduleHP.PropertyDetails[0].Rentdetails;
+    expect(rent.Section24B.Section24BDtls).toHaveLength(2);
+    expect(rent.Section24B.TotalInterestUs24B).toBe(toRupees(15_000_000));
+    expect(rent.IntOnBorwCap).toBe(toRupees(15_000_000));
   });
 
   it('refuses unsupported unrealized rent/arrears instead of silently zeroing them', () => {

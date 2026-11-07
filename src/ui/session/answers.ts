@@ -1,5 +1,10 @@
 import type { PipelineInputs } from '../../core/orchestrator';
-import type { BrokerRow, DeductionsFrag, Form16Summary } from '../../modules/types';
+import type {
+  BrokerRow,
+  DeductionsFrag,
+  Form16Summary,
+  HousePropertyFrag,
+} from '../../modules/types';
 import {
   CASH_SHARE_MAX_BP,
   PRESUMPTIVE_CAPS,
@@ -21,12 +26,33 @@ export interface HouseAnswer {
   rent?: number;
   municipalTaxes?: number;
   interestPaid?: number;
-  /** The answer to "was the loan for buying or building?" — it decides the ₹2L / ₹30,000 cap. */
+  /** The answer to "was the loan for buying or building?" - it decides the ₹2L / ₹30,000 cap. */
   loanPurpose?: 'buy' | 'other';
   addrDetail?: string;
   city?: string;
   state?: string;
   share?: number;
+}
+
+/** One other owner; the rows block handles one, two or more. */
+export interface HouseCoOwnerAnswer {
+  property?: number;
+  name?: string;
+  pan?: string;
+  share?: number;
+}
+
+/** One home loan; the rows block handles several accounts. */
+export interface HouseLoanAnswer {
+  property?: number;
+  lenderType?: 'B' | 'I';
+  lenderName?: string;
+  accountNo?: string;
+  date?: string;
+  totalLoan?: number;
+  outstanding?: number;
+  interest?: number;
+  qualifiesFor2L?: 'yes' | 'no';
 }
 
 /** One sale, hand-typed. The ISIN is looked up from the name, never asked. */
@@ -195,6 +221,10 @@ export interface ManualAnswers {
   losses?: LossAnswer[];
   /** One entry per property; the rows replace the count as the source of truth. */
   house?: HouseAnswer[];
+  /** The other owners of each property; an empty list means 100% yours. */
+  houseCoOwners?: HouseCoOwnerAnswer[];
+  /** Loan-wise detail for the house properties. */
+  houseLoans?: HouseLoanAnswer[];
   /** One entry per sale; the code is looked up from the name. */
   shareSales?: ShareSaleAnswer[];
   houseProperties?: number;
@@ -290,6 +320,8 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   businessProfit: true,
   losses: true,
   house: true,
+  houseCoOwners: true,
+  houseLoans: true,
   shareSales: true,
   houseProperties: true,
 };
@@ -336,6 +368,116 @@ export function readyToCompile(answers: ManualAnswers): boolean {
 
 function positive(value: number | undefined): number | undefined {
   return value === undefined ? undefined : value;
+}
+
+function groupByProperty<T extends { property?: number }>(
+  rows: T[],
+  count: number,
+  what: string,
+): Map<number, T[]> {
+  const grouped = new Map<number, T[]>();
+  rows.forEach((row, index) => {
+    const property = row.property;
+    if (property === undefined || !Number.isInteger(property) || property < 1 || property > count) {
+      throw new Error(`${what} ${index + 1}: choose a property number between 1 and ${count}.`);
+    }
+    grouped.set(property, [...(grouped.get(property) ?? []), row]);
+  });
+  return grouped;
+}
+
+function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
+  const house = answers.house ?? [];
+  const coByProperty = groupByProperty(answers.houseCoOwners ?? [], house.length, 'Co-owner row');
+  const loansByProperty = groupByProperty(answers.houseLoans ?? [], house.length, 'Loan row');
+
+  return {
+    properties: house.map((row, index) => {
+      const number = index + 1;
+      const coRows = coByProperty.get(number) ?? [];
+      const coOwners = coRows.map((co, coIndex) => {
+        const label = `Property ${number}, co-owner ${coIndex + 1}`;
+        const name = co.name?.trim();
+        if (!name) throw new Error(`${label}: enter the name.`);
+        if (co.share === undefined || !Number.isFinite(co.share) || co.share <= 0 || co.share >= 100) {
+          throw new Error(`${label}: the share must be more than 0 and less than 100.`);
+        }
+        const pan = co.pan?.trim().toUpperCase();
+        if (pan !== undefined && pan !== '' && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
+          throw new Error(`${label}: "${co.pan}" is not a PAN.`);
+        }
+        return {
+          name,
+          ...(pan === undefined || pan === '' ? {} : { pan }),
+          sharePercent: co.share,
+        };
+      });
+
+      if (coOwners.length > 0 && row.share === undefined) {
+        throw new Error(`Property ${number}: enter your own share as well as the co-owners' shares.`);
+      }
+      const sharePercent = row.share ?? 100;
+      if (!Number.isFinite(sharePercent) || sharePercent <= 0 || sharePercent > 100) {
+        throw new Error(`Property ${number}: your share must be more than 0 and at most 100.`);
+      }
+      if (sharePercent < 100 && coOwners.length === 0) {
+        throw new Error(`Property ${number}: your share is ${sharePercent}%, so add the other co-owner rows.`);
+      }
+      const coTotal = coOwners.reduce((sum, co) => sum + co.sharePercent, 0);
+      if (Math.abs(sharePercent + coTotal - 100) > 0.001) {
+        throw new Error(
+          `Property ${number}: your share ${sharePercent}% plus the co-owners' ${coTotal}% must add to 100%.`,
+        );
+      }
+
+      const loanRows = loansByProperty.get(number) ?? [];
+      const loans = loanRows.map((loan, loanIndex) => {
+        const label = `Property ${number}, loan ${loanIndex + 1}`;
+        if (!loan.lenderType || !loan.lenderName?.trim() || !loan.accountNo?.trim() || !loan.date) {
+          throw new Error(`${label}: enter the lender type, name, account number and loan date.`);
+        }
+        if (loan.totalLoan === undefined || loan.outstanding === undefined || loan.interest === undefined) {
+          throw new Error(`${label}: enter the total loan, the outstanding amount and the interest.`);
+        }
+        return {
+          lenderType: loan.lenderType,
+          lenderName: loan.lenderName.trim(),
+          accountNo: loan.accountNo.trim(),
+          date: loan.date,
+          totalLoan: loan.totalLoan,
+          outstanding: loan.outstanding,
+          interest: loan.interest,
+          ...(loan.qualifiesFor2L === undefined
+            ? {}
+            : { qualifiesFor2L: loan.qualifiesFor2L === 'yes' }),
+        };
+      });
+      const loanInterest = loans.reduce((sum, loan) => sum + loan.interest, 0);
+      if (loans.length > 0 && row.interestPaid !== undefined && row.interestPaid !== loanInterest) {
+        throw new Error(`Property ${number}: the total interest and the loan rows disagree - correct one of them.`);
+      }
+
+      return {
+        type: row.type ?? 'let_out',
+        address: {
+          addrDetail: row.addrDetail ?? '',
+          cityOrTownOrDistrict: row.city ?? '',
+          stateCode: row.state === undefined ? '' : stateCode(row.state),
+          countryCode: '91',
+        },
+        owner: 'SE',
+        sharePercent,
+        ...(coOwners.length === 0 ? {} : { coOwners }),
+        ...(loans.length === 0 ? {} : { loans }),
+        rentReceived: row.rent ?? 0,
+        municipalTaxes: row.municipalTaxes ?? 0,
+        interestPaid: loans.length > 0 ? loanInterest : (row.interestPaid ?? 0),
+        ...(row.type === 'self_occupied' && loans.length === 0 && row.loanPurpose !== undefined
+          ? { loanPurpose: row.loanPurpose }
+          : {}),
+      };
+    }),
+  };
 }
 
 /**
@@ -854,25 +996,7 @@ function positive(value: number | undefined): number | undefined {
   if (credits.length > 0) inputs.tdsTcs = { rows: credits };
 
   if (answers.house !== undefined && answers.house.length > 0) {
-    inputs.houseProperty = {
-      properties: answers.house.map((row) => ({
-        type: row.type ?? 'let_out',
-        address: {
-          addrDetail: row.addrDetail ?? '',
-          cityOrTownOrDistrict: row.city ?? '',
-          stateCode: row.state === undefined ? '' : stateCode(row.state),
-          countryCode: '91',
-        },
-        owner: 'SE',
-        sharePercent: row.share ?? 100,
-        rentReceived: row.rent ?? 0,
-        municipalTaxes: row.municipalTaxes ?? 0,
-        interestPaid: row.interestPaid ?? 0,
-        ...(row.type === 'self_occupied' && row.loanPurpose !== undefined
-          ? { loanPurpose: row.loanPurpose }
-          : {}),
-      })),
-    };
+    inputs.houseProperty = mapHouseProperty(answers);
     // The rows are the source of truth once they exist; the facts-screen count cannot disagree.
     inputs.hpCount = answers.house.length;
   } else if (answers.houseProperties !== undefined) {

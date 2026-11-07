@@ -3,7 +3,7 @@
 // regime side. The ITR-1/4 income-block total belongs to core summaries (S5).
 import { normalizeHouseProperty } from '../../core/houseProperty';
 import { toRupees } from '../../modules/money/money';
-import type { HousePropertyFrag } from '../../modules/types';
+import type { HouseLoanFrag, HousePropertyFrag } from '../../modules/types';
 import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
 import { rules } from './rules';
 
@@ -14,6 +14,16 @@ const itr2Family = (form: FormKey): boolean => form === 'ITR-2' || form === 'ITR
 const ifLetOut = (type: HousePropertyFrag['properties'][number]['type']): 'S' | 'L' | 'D' =>
   type === 'self_occupied' ? 'S' : type === 'deemed' ? 'D' : 'L';
 
+const loanRow = (loan: HouseLoanFrag, interest: number): AnyRec => ({
+  LoanTknFrom: loan.lenderType,
+  BankOrInstnName: loan.lenderName,
+  LoanAccNoOfBankOrInstnRefNo: loan.accountNo,
+  DateofLoan: loan.date,
+  TotalLoanAmt: toRupees(loan.totalLoan),
+  LoanOutstndngAmt: toRupees(loan.outstanding),
+  InterestUs24B: toRupees(interest),
+});
+
 const buildRow = (
   entry: ReturnType<typeof normalizeHouseProperty>['properties'][number],
   index: number,
@@ -23,9 +33,10 @@ const buildRow = (
   const interestAllowed = ctx.regime === 'old' ? entry.interestAllowedOld : entry.interestAllowedNew;
   // A self-occupied property has nil annual value; municipal taxes cannot be
   // deducted against it and must not break the row's ALV − tax arithmetic.
-  const localTaxes = property.type === 'self_occupied' ? 0 : property.municipalTaxes;
+  const localTaxes = property.type === 'self_occupied' ? 0 : entry.municipalTaxes;
   const rent: AnyRec = {
-    AnnualLetableValue: toRupees(property.rentReceived),
+    // The schedule reports the person's share, not the whole property.
+    AnnualLetableValue: toRupees(entry.rentReceived),
     RentNotRealized: 0,
     LocalTaxes: toRupees(localTaxes),
     TotalUnrealizedAndTax: toRupees(localTaxes),
@@ -38,20 +49,15 @@ const buildRow = (
     ArrearsUnrealizedRentRcvd: 0,
     IncomeOfHP: toRupees(ctx.regime === 'old' ? entry.netOld : entry.netNew),
   };
-  if (property.loan) {
+  const loanRows = entry.loans.length > 0
+    ? entry.loans.map((loan) => loanRow(loan, loan.interest))
+    : property.loan
+      ? [loanRow(property.loan, Math.round((property.loan.interest * property.sharePercent) / 100))]
+      : [];
+  if (loanRows.length > 0) {
     rent.Section24B = {
-      Section24BDtls: [
-        {
-          LoanTknFrom: property.loan.lenderType,
-          BankOrInstnName: property.loan.lenderName,
-          LoanAccNoOfBankOrInstnRefNo: property.loan.accountNo,
-          DateofLoan: property.loan.date,
-          TotalLoanAmt: toRupees(property.loan.totalLoan),
-          LoanOutstndngAmt: toRupees(property.loan.outstanding),
-          InterestUs24B: toRupees(property.loan.interest),
-        },
-      ],
-      TotalInterestUs24B: toRupees(property.loan.interest),
+      Section24BDtls: loanRows,
+      TotalInterestUs24B: loanRows.reduce((total, row) => total + row.InterestUs24B, 0),
     };
   }
   const address = property.address;
@@ -62,15 +68,25 @@ const buildRow = (
     CountryCode: address.countryCode,
   };
   if (address.pinCode !== undefined) addressNode.PinCode = address.pinCode;
-  return {
+  const coOwners = property.coOwners ?? [];
+  const row: AnyRec = {
     HPSNo: index + 1,
     AddressDetailWithZipCode: addressNode,
     PropertyOwner: property.owner,
-    PropCoOwnedFlg: 'NO',
+    PropCoOwnedFlg: coOwners.length > 0 ? 'YES' : 'NO',
     AsseseeShareProperty: property.sharePercent,
     ifLetOut: ifLetOut(property.type),
     Rentdetails: rent,
   };
+  if (coOwners.length > 0) {
+    row.CoOwners = coOwners.map((co, coIndex) => ({
+      CoOwnersSNo: coIndex + 1,
+      NameCoOwner: co.name,
+      ...(co.pan === undefined ? {} : { PAN_CoOwner: co.pan }),
+      PercentShareProperty: co.sharePercent,
+    }));
+  }
+  return row;
 };
 
 export const houseProperty: SectionPlugin = {
@@ -96,7 +112,7 @@ export const houseProperty: SectionPlugin = {
     const computed = normalizeHouseProperty(fragment);
     leftovers.push(...computed.warnings);
     const rows = computed.properties.map((entry, index) => {
-      if (entry.input.interestPaid > 0 && !entry.input.loan) {
+      if (entry.interestPaid > 0 && entry.loans.length === 0 && entry.input.loan === undefined) {
         leftovers.push(
           `Property ${index + 1}: home-loan interest is declared but loan-wise detail is missing - Section 24B not written; confirm.`,
         );
