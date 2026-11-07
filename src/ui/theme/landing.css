@@ -109,6 +109,13 @@
   text-wrap: nowrap;
 }
 
+/* On a phone the one-line rule would push the heading past the screen; let it wrap. */
+@media (max-width: 760px) {
+  .land-head--wide .land-h2 {
+    text-wrap: wrap;
+  }
+}
+
 .land-head--center .land-lead {
   margin-inline: auto;
 }
