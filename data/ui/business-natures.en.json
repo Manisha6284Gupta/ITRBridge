@@ -1,0 +1,2126 @@
+[
+  {
+    "code": "00001",
+    "description": "Share of Income from firm only",
+    "ad": false,
+    "ada": false
+  },
+  {
+    "code": "01001",
+    "description": "Growing and manufacturing of tea",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01002",
+    "description": "Growing and manufacturing of coffee",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01003",
+    "description": "Growing and manufacturing of rubber",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01004",
+    "description": "Market gardening and horticulture specialties",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01005",
+    "description": "Raising of silk worms and production of silk",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01006",
+    "description": "Raising of bees and production of honey",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01007",
+    "description": "Raising of poultry and production of eggs",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01008",
+    "description": "Rearing of sheep and production of wool",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01009",
+    "description": "Rearing of animals and production of animal products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01010",
+    "description": "Agricultural and animal husbandry services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01011",
+    "description": "Soil conservation, soil testing and soil desalination services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01012",
+    "description": "Hunting, trapping and game propagation services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01013",
+    "description": "Growing of timber, plantation, operation of tree nurseries and conserving of forest",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01014",
+    "description": "Gathering of tendu leaves",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01015",
+    "description": "Gathering of other wild growing materials",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01016",
+    "description": "Forestry service activities, timber cruising, afforestation and reforestation",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01017",
+    "description": "Logging service activities, transport of logs within the forest",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "01018",
+    "description": "Other agriculture, animal husbandry or forestry activity n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "02001",
+    "description": "Fishing on commercial basis in inland waters",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "02002",
+    "description": "Fishing on commercial basis in ocean and coastal areas",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "02003",
+    "description": "Fish farming",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "02004",
+    "description": "Gathering of marine materials such as natural pearls, sponges, coral etc",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "02005",
+    "description": "Services related to marine and fresh water fisheries, fish hatcheries and fish farms",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "02006",
+    "description": "Other Fish farming activity n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03001",
+    "description": "Mining and agglomeration of hard coal",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03002",
+    "description": "Mining and agglomeration of lignite",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03003",
+    "description": "Extraction and agglomeration of peat",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03004",
+    "description": "Extraction of crude petroleum and natural gas",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03005",
+    "description": "Service activities incidental to oil and gas extraction excluding surveying",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03006",
+    "description": "Mining of uranium and thorium ores",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03007",
+    "description": "Mining of iron ores",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03008",
+    "description": "Mining of non-ferrous metal ores, except uranium and thorium ores",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03009",
+    "description": "Mining of gemstones",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03010",
+    "description": "Mining of chemical and fertilizer minerals",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03011",
+    "description": "Mining of quarrying of abrasive materials",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03012",
+    "description": "Mining of mica, graphite and asbestos",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03013",
+    "description": "Quarrying of stones (marble/granite/dolomite), sand and clay",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03014",
+    "description": "Other mining and quarrying",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03015",
+    "description": "Mining and production of salt",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "03016",
+    "description": "Other mining and quarrying n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04001",
+    "description": "Production, processing and preservation of meat and meat products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04002",
+    "description": "Production, processing and preservation of fish and fish products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04003",
+    "description": "Manufacture of vegetable oil, animal oil and fats",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04004",
+    "description": "Processing of fruits, vegetables and edible nuts",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04005",
+    "description": "Manufacture of dairy products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04006",
+    "description": "Manufacture of sugar",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04007",
+    "description": "Manufacture of cocoa, chocolates and sugar confectionery",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04008",
+    "description": "Flour milling",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04009",
+    "description": "Rice milling",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04010",
+    "description": "Dal milling",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04011",
+    "description": "Manufacture of other grain mill products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04012",
+    "description": "Manufacture of bakery products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04013",
+    "description": "Manufacture of starch products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04014",
+    "description": "Manufacture of animal feeds",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04015",
+    "description": "Manufacture of other food products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04016",
+    "description": "Manufacturing of wines",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04017",
+    "description": "Manufacture of beer",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04018",
+    "description": "Manufacture of malt liquors",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04019",
+    "description": "Distilling and blending of spirits, production of ethyl alcohol",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04020",
+    "description": "Manufacture of mineral water",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04021",
+    "description": "Manufacture of soft drinks",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04022",
+    "description": "Manufacture of other non-alcoholic beverages",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04023",
+    "description": "Manufacture of tobacco products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04024",
+    "description": "Manufacture of textiles (other than by handloom)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04025",
+    "description": "Manufacture of textiles using handlooms (khadi)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04026",
+    "description": "Manufacture of carpet, rugs, blankets, shawls etc. (other than by hand)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04027",
+    "description": "Manufacture of carpet, rugs, blankets, shawls etc. by hand",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04028",
+    "description": "Manufacture of wearing apparel",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04029",
+    "description": "Tanning and dressing of leather",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04030",
+    "description": "Manufacture of luggage, handbags and the like saddler and harness",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04031",
+    "description": "Manufacture of footwear",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04032",
+    "description": "Manufacture of wood and wood products, cork, straw and plaiting material",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04033",
+    "description": "Manufacture of paper and paper products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04034",
+    "description": "Publishing, printing and reproduction of recorded media",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04035",
+    "description": "Manufacture of coke oven products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04036",
+    "description": "Manufacture of refined petroleum products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04037",
+    "description": "Processing of nuclear fuel",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04038",
+    "description": "Manufacture of fertilizers and nitrogen compounds",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04039",
+    "description": "Manufacture of plastics in primary forms and of synthetic rubber",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04040",
+    "description": "Manufacture of paints, varnishes and similar coatings",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04041",
+    "description": "Manufacture of pharmaceuticals, medicinal chemicals and botanical products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04042",
+    "description": "Manufacture of soap and detergents",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04043",
+    "description": "Manufacture of other chemical products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04044",
+    "description": "Manufacture of man-made fibers",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04045",
+    "description": "Manufacture of rubber products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04046",
+    "description": "Manufacture of plastic products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04047",
+    "description": "Manufacture of glass and glass products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04048",
+    "description": "Manufacture of cement, lime and plaster",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04049",
+    "description": "Manufacture of articles of concrete, cement and plaster",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04050",
+    "description": "Manufacture of Bricks",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04051",
+    "description": "Manufacture of other clay and ceramic products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04052",
+    "description": "Manufacture of other non-metallic mineral products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04053",
+    "description": "Manufacture of pig iron, sponge iron, Direct Reduced Iron etc",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04054",
+    "description": "Manufacture of Ferro alloys",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04055",
+    "description": "Manufacture of Ingots, billets, blooms and slabs etc",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04056",
+    "description": "Manufacture of steel products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04057",
+    "description": "Manufacture of basic precious and non-ferrous metals",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04058",
+    "description": "Manufacture of non-metallic mineral products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04059",
+    "description": "Casting of metals",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04060",
+    "description": "Manufacture of fabricated metal products",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04061",
+    "description": "Manufacture of engines and turbines",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04062",
+    "description": "Manufacture of pumps and compressors",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04063",
+    "description": "Manufacture of bearings and gears",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04064",
+    "description": "Manufacture of ovens and furnaces",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04065",
+    "description": "Manufacture of lifting and handling equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04066",
+    "description": "Manufacture of other general purpose machinery",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04067",
+    "description": "Manufacture of agricultural and forestry machinery",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04068",
+    "description": "Manufacture of Machine Tools",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04069",
+    "description": "Manufacture of machinery for metallurgy",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04070",
+    "description": "Manufacture of machinery for mining, quarrying and constructions",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04071",
+    "description": "Manufacture of machinery for processing of food and beverages",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04072",
+    "description": "Manufacture of machinery for leather and textile",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04073",
+    "description": "Manufacture of weapons and ammunition",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04074",
+    "description": "Manufacture of other special purpose machinery",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04075",
+    "description": "Manufacture of domestic appliances",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04076",
+    "description": "Manufacture of office, accounting and computing machinery",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04077",
+    "description": "Manufacture of electrical machinery and apparatus",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04078",
+    "description": "Manufacture of Radio, Television, communication equipment and apparatus",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04079",
+    "description": "Manufacture of medical and surgical equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04080",
+    "description": "Manufacture of industrial process control equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04081",
+    "description": "Manufacture of instruments and appliances for measurements and navigation",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04082",
+    "description": "Manufacture of optical instruments",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04083",
+    "description": "Manufacture of watches and clocks",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04084",
+    "description": "Manufacture of motor vehicles",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04085",
+    "description": "Manufacture of body of motor vehicles",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04086",
+    "description": "Manufacture of parts and accessories of motor vehicles and engines",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04087",
+    "description": "Building and repair of ships and boats",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04088",
+    "description": "Manufacture of railway locomotive and rolling stocks",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04089",
+    "description": "Manufacture of aircraft and spacecraft",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04090",
+    "description": "Manufacture of bicycles",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04091",
+    "description": "Manufacture of other transport equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04092",
+    "description": "Manufacture of furniture",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04093",
+    "description": "Manufacture of jewellery",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04094",
+    "description": "Manufacture of sports goods",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04095",
+    "description": "Manufacture of musical instruments",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04096",
+    "description": "Manufacture of games and toys",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04097",
+    "description": "Other manufacturing n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04098",
+    "description": "Recycling of metal waste and scrap",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "04099",
+    "description": "Recycling of non- metal waste and scrap",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "05001",
+    "description": "Production, collection and distribution of electricity",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "05002",
+    "description": "Manufacture and distribution of gas",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "05003",
+    "description": "Collection, purification and distribution of water",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "05004",
+    "description": "Other essential commodity service n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06001",
+    "description": "Site preparation works",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06002",
+    "description": "Building of complete constructions or parts- civil contractors",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06003",
+    "description": "Building installation",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06004",
+    "description": "Building completion",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06005",
+    "description": "Construction and maintenance of roads, rails, bridges, tunnels, ports, harbour, runways etc",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06006",
+    "description": "Construction and maintenance of power plants",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06007",
+    "description": "Construction and maintenance of industrial plants",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06008",
+    "description": "Construction and maintenance of power transmission and telecommunication lines",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06009",
+    "description": "Construction of water ways and water reservoirs",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "06010",
+    "description": "Other construction activity n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "07001",
+    "description": "Purchase, sale and letting of leased buildings (residential and non-residential)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "07002",
+    "description": "Operating of real estate of self-owned buildings (residential and non-residential)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "07003",
+    "description": "Developing and sub-dividing real estate into lots",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "07004",
+    "description": "Real estate activities on a fee or contract basis",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "07005",
+    "description": "Other real estate/renting services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08001",
+    "description": "Renting of land transport equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08002",
+    "description": "Renting of water transport equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08003",
+    "description": "Renting of air transport equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08004",
+    "description": "Renting of agricultural machinery and equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08005",
+    "description": "Renting of construction and civil engineering machinery",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08006",
+    "description": "Renting of office machinery and equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08007",
+    "description": "Renting of other machinery and equipment n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08008",
+    "description": "Renting of personal and household goods n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "08009",
+    "description": "Renting of other machinery n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09001",
+    "description": "Wholesale and retail sale of motor vehicles",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09002",
+    "description": "Repair and maintenance of motor vehicles",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09003",
+    "description": "Sale of motor parts and accessories- wholesale and retail",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09004",
+    "description": "Retail sale of automotive fuel",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09005",
+    "description": "General commission agents, commodity brokers and auctioneers",
+    "ad": false,
+    "ada": false
+  },
+  {
+    "code": "09006",
+    "description": "Wholesale of agricultural raw material",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09007",
+    "description": "Wholesale of food and beverages and tobacco",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09008",
+    "description": "Wholesale of household goods",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09009",
+    "description": "Wholesale of metals and metal ores",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09010",
+    "description": "Wholesale of household goods",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09011",
+    "description": "Wholesale of construction material",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09012",
+    "description": "Wholesale of hardware and sanitary fittings",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09013",
+    "description": "Wholesale of cotton and jute",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09014",
+    "description": "Wholesale of raw wool and raw silk",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09015",
+    "description": "Wholesale of other textile fibres",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09016",
+    "description": "Wholesale of industrial chemicals",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09017",
+    "description": "Wholesale of fertilizers and pesticides",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09018",
+    "description": "Wholesale of electronic parts and equipment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09019",
+    "description": "Wholesale of other machinery, equipment and supplies",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09020",
+    "description": "Wholesale of waste, scrap and materials for re-cycling",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09021",
+    "description": "Retail sale of food, beverages and tobacco in specialized stores",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09022",
+    "description": "Retail sale of other goods in specialized stores",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09023",
+    "description": "Retail sale in non-specialized stores",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09024",
+    "description": "Retail sale of textiles, apparel, footwear, leather goods",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09025",
+    "description": "Retail sale of other household appliances",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09026",
+    "description": "Retail sale of hardware, paint and glass",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09027",
+    "description": "Wholesale of other products n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09028",
+    "description": "Retail sale of other products n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "09029",
+    "description": "Commission agents - Kachcha Arahtia",
+    "ad": false,
+    "ada": false
+  },
+  {
+    "code": "10001",
+    "description": "Hotels – Star rated",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10002",
+    "description": "Hotels – Non-star rated",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10003",
+    "description": "Motels, Inns and Dharmshalas",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10004",
+    "description": "Guest houses and circuit houses",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10005",
+    "description": "Dormitories and hostels at educational institutions",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10006",
+    "description": "Short stay accommodations n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10007",
+    "description": "Restaurants – with bars",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10008",
+    "description": "Restaurants – without bars",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10009",
+    "description": "Canteens",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10010",
+    "description": "Independent caterers",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10011",
+    "description": "Casinos and other games of chance",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "10012",
+    "description": "Other hospitality services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11001",
+    "description": "Travel agencies and tour operators",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11002",
+    "description": "Packers and movers",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11003",
+    "description": "Passenger land transport",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11004",
+    "description": "Air transport",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11005",
+    "description": "Transport by urban/sub-urban railways",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11006",
+    "description": "Inland water transport",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11007",
+    "description": "Sea and coastal water transport",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11008",
+    "description": "Freight transport by road",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11009",
+    "description": "Freight transport by railways",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11010",
+    "description": "Forwarding of freight",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11011",
+    "description": "Receiving and acceptance of freight",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11012",
+    "description": "Cargo handling",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11013",
+    "description": "Storage and warehousing",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11014",
+    "description": "Transport via pipelines (transport of gases, liquids, slurry and other commodities)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "11015",
+    "description": "Other Transport and Logistics services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "12001",
+    "description": "Post and courier activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "12002",
+    "description": "Basic telecom services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "12003",
+    "description": "Value added telecom services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "12004",
+    "description": "Maintenance of telecom network",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "12005",
+    "description": "Activities of the cable operators",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "12006",
+    "description": "Other Post and Telecommunication services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13001",
+    "description": "Commercial banks, saving banks and discount houses",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13002",
+    "description": "Specialised institutions granting credit",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13003",
+    "description": "Financial leasing",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13004",
+    "description": "Hire-purchase financing",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13005",
+    "description": "Housing finance activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13006",
+    "description": "Commercial loan activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13007",
+    "description": "Credit cards",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13008",
+    "description": "Mutual funds",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13009",
+    "description": "Chit fund",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13010",
+    "description": "Investment activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13011",
+    "description": "Life insurance",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13012",
+    "description": "Pension funding",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13013",
+    "description": "Non-life insurance",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13014",
+    "description": "Administration of financial markets",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13015",
+    "description": "Stock brokers, sub-brokers and related activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13016",
+    "description": "Financial advisers, mortgage advisers and brokers",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13017",
+    "description": "Foreign exchange services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "13018",
+    "description": "Other financial intermediation services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "14001",
+    "description": "Software development",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "14002",
+    "description": "Other software consultancy",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "14003",
+    "description": "Data processing",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "14004",
+    "description": "Database activities and distribution of electronic content",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "14005",
+    "description": "Other IT enabled services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "14006",
+    "description": "BPO services",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "14007",
+    "description": "Cyber café",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "14008",
+    "description": "Maintenance and repair of office, accounting and computing machinery",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "14009",
+    "description": "Computer training and educational institutes",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "14010",
+    "description": "Other computation related services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "15001",
+    "description": "Natural sciences and engineering",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "15002",
+    "description": "Social sciences and humanities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "15003",
+    "description": "Other Research and Development activities n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16001",
+    "description": "Legal profession",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16002",
+    "description": "Accounting, book-keeping and auditing profession",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16003",
+    "description": "Tax consultancy",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16004",
+    "description": "Architectural profession",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16005",
+    "description": "Engineering and technical consultancy",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16006",
+    "description": "Advertising",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16007",
+    "description": "Fashion designing",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16008",
+    "description": "Interior decoration",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16009",
+    "description": "Photography",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16010",
+    "description": "Auctioneers",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16011",
+    "description": "Business brokerage",
+    "ad": false,
+    "ada": false
+  },
+  {
+    "code": "16012",
+    "description": "Market research and public opinion polling",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16013",
+    "description": "Business and management consultancy activities",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16014",
+    "description": "Labour recruitment and provision of personnel",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16015",
+    "description": "Investigation and security services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16016",
+    "description": "Building-cleaning and industrial cleaning activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16017",
+    "description": "Packaging activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16018",
+    "description": "Secretarial activities; 16019_1 - Medical Profession",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16019",
+    "description": "Other professional services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "16020",
+    "description": "Film Artist",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "16021",
+    "description": "Social Media Influencers",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "17001",
+    "description": "Primary education",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "17002",
+    "description": "Secondary/ senior secondary education",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "17003",
+    "description": "Technical and vocational secondary/ senior secondary education",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "17004",
+    "description": "Higher education",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "17005",
+    "description": "Education by correspondence",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "17006",
+    "description": "Coaching centres and tuitions",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "17007",
+    "description": "Other education services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "18001",
+    "description": "General hospitals",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18002",
+    "description": "Speciality and super speciality hospitals",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18003",
+    "description": "Nursing homes",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18004",
+    "description": "Diagnostic centres",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18005",
+    "description": "Pathological laboratories",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18006",
+    "description": "Independent blood banks",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "18007",
+    "description": "Medical transcription",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "18008",
+    "description": "Independent ambulance services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "18009",
+    "description": "Medical suppliers, agencies and stores",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "18010",
+    "description": "Medical clinics",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18011",
+    "description": "Dental practice",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18012",
+    "description": "Ayurveda practice",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18013",
+    "description": "Unani practice",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18014",
+    "description": "Homeopathy practice",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18015",
+    "description": "Nurses, physiotherapists or other para-medical practitioners",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18016",
+    "description": "Veterinary hospitals and practice",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18017",
+    "description": "Medical education",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18018",
+    "description": "Medical research",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18019",
+    "description": "Practice of other alternative medicine",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "18020",
+    "description": "Other healthcare services",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "19001",
+    "description": "Social work activities with accommodation (orphanages and old age homes)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "19002",
+    "description": "Social work activities without accommodation (Creches)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "19003",
+    "description": "Industry associations, chambers of commerce",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "19004",
+    "description": "Professional organisations",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "19005",
+    "description": "Trade unions",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "19006",
+    "description": "Religious organizations",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "19007",
+    "description": "Political organisations",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "19008",
+    "description": "Other membership organisations n.e.c. (rotary clubs, book clubs and philatelic clubs)",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "19009",
+    "description": "Other Social or community service n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20001",
+    "description": "Motion picture production",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20002",
+    "description": "Film distribution",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20003",
+    "description": "Film laboratories",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20004",
+    "description": "Television channel productions",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20005",
+    "description": "Television channels broadcast",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20006",
+    "description": "Video production and distribution",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20007",
+    "description": "Sound recording studios",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20008",
+    "description": "Radio - recording and distribution",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20009",
+    "description": "Stage production and related activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20010",
+    "description": "Individual artists excluding authors",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "20011",
+    "description": "Literary activities",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "20012",
+    "description": "Other cultural activities n.e.c",
+    "ad": false,
+    "ada": true
+  },
+  {
+    "code": "20013",
+    "description": "Circuses and race tracks",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20014",
+    "description": "Video Parlours",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20015",
+    "description": "News agency activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20016",
+    "description": "Library and archives activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20017",
+    "description": "Museum activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20018",
+    "description": "Preservation of historical sites and buildings",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20019",
+    "description": "Botanical and zoological gardens",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20020",
+    "description": "Operation and maintenance of sports facilities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20021",
+    "description": "Activities of sports and game schools",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20022",
+    "description": "Organisation and operation of indoor/outdoor sports and promotion and production of sporting events; 20023_1 - Sports Management",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20023",
+    "description": "Other sporting activities n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "20024",
+    "description": "Other recreational activities n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21001",
+    "description": "Hair dressing and other beauty treatment",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21002",
+    "description": "Funeral and related activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21003",
+    "description": "Marriage bureaus",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21004",
+    "description": "Pet care services",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21005",
+    "description": "Sauna and steam baths, massage salons etc",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21006",
+    "description": "Astrological and spiritualists’ activities",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21007",
+    "description": "Private households as employers of domestic staff; 21008_1 - Event Management",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21008",
+    "description": "Other services n.e.c",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21009",
+    "description": "Speculative trading",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21010",
+    "description": "Futures and Options trading",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "21011",
+    "description": "Buying and selling shares",
+    "ad": true,
+    "ada": false
+  },
+  {
+    "code": "22001",
+    "description": "Extra territorial organisations and bodies (IMF, World Bank, European Commission etc.)",
+    "ad": true,
+    "ada": false
+  }
+]

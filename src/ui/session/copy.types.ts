@@ -589,6 +589,8 @@ export type CopyKey =
   | "q.businessKind.ad"
   | "q.businessKind.ada"
   | "q.businessKind.books"
+  | "q.businessName"
+  | "q.businessNature"
   | "q.businessProfit"
   | "q.businessTurnover"
   | "q.buyDate"
@@ -1454,6 +1456,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.businessKind.ad",
   "q.businessKind.ada",
   "q.businessKind.books",
+  "q.businessName",
+  "q.businessNature",
   "q.businessProfit",
   "q.businessTurnover",
   "q.buyDate",

@@ -49,6 +49,8 @@ const AD44 = {
   turnover: 30_000_000,
   cashShare: 1_000_000,
   profit: 1_820_000,
+  businessName: 'Acme Traders',
+  businessNatureCode: '09022',
 };
 
 const ADA44 = {
@@ -57,6 +59,8 @@ const ADA44 = {
   turnover: 5_000_000,
   cashShare: 500_000,
   profit: 2_500_000,
+  businessName: 'Acme Software',
+  businessNatureCode: '14001',
 };
 
 describe('businessPresumptive.map — ITR-4', () => {
@@ -79,7 +83,10 @@ describe('businessPresumptive.map — ITR-4', () => {
     expect(form.ScheduleBP.GoodsDtlsUs44AE).toEqual([]);
     expect(result.sectionTotals).toEqual({ head: 'businessPresumptive', grossThisSection: 1_820_000 });
     expect(result.leftovers.some((entry) => /bank receipts/i.test(entry))).toBe(true);
-    expect(result.leftovers.some((entry) => /business name/i.test(entry))).toBe(true);
+    expect(result.leftovers.some((entry) => /business name/i.test(entry))).toBe(false);
+    expect(form.ScheduleBP.NatOfBus44AD).toEqual([
+      { NameOfBusiness: 'Acme Traders', CodeAD: '09022' },
+    ]);
   });
 
   it('fills the 44ADA block and leaves 44AD untouched', () => {
@@ -126,6 +133,12 @@ describe('businessPresumptive.map — ITR-3', () => {
     expect(form.PARTA_PL.TotalNumOfMonths).toBe(0);
     expect(form.PARTA_PL.TotalPrsumptvIncUs44E).toBe(0);
     expect(result.sectionTotals).toEqual({ head: 'businessPresumptive', grossThisSection: 1_820_000 });
+    expect(form.PARTA_PL.NatOfBus44AD).toEqual([
+      { NameOfBusiness: 'Acme Traders', CodeAD: '09022' },
+    ]);
+    expect(form.PartA_GEN2.NatOfBus.NatureOfBusiness).toEqual([
+      { Code: '09022', TradeName1: 'Acme Traders' },
+    ]);
   });
 
   it('fills the 44ADA columns in PARTA_PL and leaves 44AD untouched', () => {

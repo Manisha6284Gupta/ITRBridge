@@ -96,7 +96,7 @@ export const businessPresumptive: SectionPlugin = {
   id: 'businessPresumptive',
   forms: ['ITR-3', 'ITR-4'],
   schemaRef: {
-    'ITR-3': ['PARTA_PL', 'ITR3ScheduleBP'],
+    'ITR-3': ['PARTA_PL', 'ITR3ScheduleBP', 'PartA_GEN2'],
     'ITR-4': ['ScheduleBP'],
   },
   map(form, income, into, _ctx) {
@@ -124,6 +124,23 @@ export const businessPresumptive: SectionPlugin = {
       write44ADA(block.PersumptiveInc44ADA, p);
     }
 
+    const businessName = p.businessName?.trim();
+    const businessCode = p.businessNatureCode;
+    if (businessName && businessCode) {
+      const listKey = p.section === '44AD' ? 'NatOfBus44AD' : 'NatOfBus44ADA';
+      const codeKey = p.section === '44AD' ? 'CodeAD' : 'CodeADA';
+      block[listKey] = [{ NameOfBusiness: businessName, [codeKey]: businessCode }];
+      if (itr3) {
+        target.PartA_GEN2.NatOfBus.NatureOfBusiness = [
+          { Code: businessCode, TradeName1: businessName },
+        ];
+      }
+    } else {
+      leftovers.push(
+        'Business name and nature-of-business code are missing - the utility needs both before it will accept the return.',
+      );
+    }
+
     if (itr3) {
       const setOff = target.ITR3ScheduleBP.BusSetoffCurrYr;
       setOff.LossSetOffOnBusLoss = 0;
@@ -144,9 +161,6 @@ export const businessPresumptive: SectionPlugin = {
     if (p.turnover === 0 && p.profit > 0) {
       leftovers.push('Presumptive turnover is zero - confirm the business receipts before filing.');
     }
-    leftovers.push(
-      'Business name and nature-of-business code are not part of the input contract - add them in the utility before validating.',
-    );
 
     sectionTotals.grossThisSection = p.profit;
     return { sectionTotals, leftovers };

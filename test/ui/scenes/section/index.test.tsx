@@ -170,6 +170,8 @@ describe('required answers cannot be skipped', () => {
     const onNext = vi.fn();
     const answers = {
       businessKind: '44AD' as const,
+      businessName: 'Acme Traders',
+      businessNature: '09022',
       businessTurnover: 100_000,
       businessProfit: 8_000,
     };

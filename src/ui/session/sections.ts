@@ -15,6 +15,7 @@ import type { FormKey } from '../scenes/_contract';
 import { ANSWER_KEYS, type ManualAnswers } from './answers';
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
+import { BUSINESS_NATURE_OPTIONS } from './businessNatures';
 import { STATE_OPTIONS } from './states';
 
 export type SectionId =
@@ -55,16 +56,16 @@ export interface SectionField {
   helpKey?: CopyKey;
   kind: SectionFieldKind;
   options?: SectionOption[];
-  /** A list that already exists in data, expanded at load; only "states" today. */
-  optionsFrom?: 'states';
+  /** A list that already exists in data, expanded at load. */
+  optionsFrom?: 'states' | 'businessNatures';
   /** For `rows`: the fields of one row. A row cannot contain another row. */
   fields?: SectionField[];
   /** For `rows`: the words on the add button's row, e.g. "another property". */
   rowTitleKey?: CopyKey;
   appliesTo?: FormKey[];
   required?: boolean;
-  /** Required only when another answer already on this screen has this value. */
-  requiredWhen?: { field: keyof ManualAnswers; equals: string };
+  /** Required only when another answer already on this screen has this value (or one of them). */
+  requiredWhen?: { field: keyof ManualAnswers; equals: string | string[] };
 }
 
 export interface SectionSpec {
@@ -190,10 +191,14 @@ function parseField(
   }
 
   const source = field.optionsFrom;
-  if (source !== undefined && source !== 'states') {
+  if (source !== undefined && source !== 'states' && source !== 'businessNatures') {
     throw new Error(`${section}.${id} names an unknown options source "${String(source)}"`);
   }
-  const options = source === 'states' ? STATE_OPTIONS : field.options;
+  const options = source === 'states'
+    ? STATE_OPTIONS
+    : source === 'businessNatures'
+      ? BUSINESS_NATURE_OPTIONS
+      : field.options;
   if (kind === 'choice' && (!Array.isArray(options) || options.length === 0)) {
     throw new Error(`${section}.${id} is a choice with no options`);
   }
@@ -208,10 +213,10 @@ function parseField(
     if (name === id || !seen.has(name)) {
       throw new Error(`${section}.${id} requiredWhen must point to an earlier field`);
     }
-    requiredWhen = {
-      field: name as keyof ManualAnswers,
-      equals: word(condition.equals, `${section}.${id} requiredWhen value`),
-    };
+    const equals = Array.isArray(condition.equals)
+      ? condition.equals.map((entry) => word(entry, `${section}.${id} requiredWhen value`))
+      : word(condition.equals, `${section}.${id} requiredWhen value`);
+    requiredWhen = { field: name as keyof ManualAnswers, equals };
   }
 
   return {

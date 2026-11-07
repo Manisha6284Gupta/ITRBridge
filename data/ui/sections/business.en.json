@@ -17,6 +17,19 @@
       ]
     },
     {
+      "id": "businessName",
+      "labelKey": "q.businessName",
+      "kind": "text",
+      "requiredWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] }
+    },
+    {
+      "id": "businessNature",
+      "labelKey": "q.businessNature",
+      "kind": "choice",
+      "optionsFrom": "businessNatures",
+      "requiredWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] }
+    },
+    {
       "id": "businessTurnover",
       "labelKey": "q.businessTurnover",
       "kind": "money",

@@ -6,6 +6,7 @@ import {
   PRESUMPTIVE_MIN_BP,
 } from '../../modules/engine/constants';
 import { eligible80G } from '../../core/deductions';
+import { BUSINESS_NATURES } from './businessNatures';
 import type { DocumentSlots } from './record';
 import { lookupSecurity } from './securities';
 import { stateCode } from './states';
@@ -184,6 +185,9 @@ export interface ManualAnswers {
   donations?: DonationAnswer[];
   /** 44AD/44ADA presumptive business; `books` is refused in plain words. */
   businessKind?: '44AD' | '44ADA' | 'books';
+  /** The trade name and the official nature-of-business code (shown as a description). */
+  businessName?: string;
+  businessNature?: string;
   businessTurnover?: number;
   businessCash?: number;
   businessProfit?: number;
@@ -279,6 +283,8 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   savings80EType: true,
   donations: true,
   businessKind: true,
+  businessName: true,
+  businessNature: true,
   businessTurnover: true,
   businessCash: true,
   businessProfit: true,
@@ -659,9 +665,22 @@ function positive(value: number | undefined): number | undefined {
         'The facts say there is business income, but the receipts and profit are both zero. Enter the figures or change that fact.',
       );
     }
+    const name = answers.businessName?.trim();
+    if (name === undefined || name === '') {
+      throw new Error('The presumptive business needs its name.');
+    }
+    const nature = BUSINESS_NATURES.find((row) => row.code === answers.businessNature);
+    if (nature === undefined) {
+      throw new Error('Choose what the business does from the list.');
+    }
+    const isAd = answers.businessKind === '44AD';
+    if (isAd ? !nature.ad : !nature.ada) {
+      throw new Error(
+        `That work is not allowed under ${answers.businessKind}. Choose another description or use the full business return.`,
+      );
+    }
     // The engine would refuse E8's case with a statutory-floor sentence. The screen says the same
     // thing in plain words first, using the engine's own rates so the two cannot drift apart.
-    const isAd = answers.businessKind === '44AD';
     const cashOk = cash * 10_000 <= answers.businessTurnover * CASH_SHARE_MAX_BP;
     const floorOk = isAd
       ? answers.businessProfit * 10_000
@@ -687,6 +706,8 @@ function positive(value: number | undefined): number | undefined {
       turnover: answers.businessTurnover,
       profit: answers.businessProfit,
       cashShare: cash,
+      businessName: name,
+      businessNatureCode: nature.code,
     };
   }
 

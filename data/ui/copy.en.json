@@ -738,6 +738,8 @@
   "section.business.turnoverHelp": "Include cash and bank receipts.",
   "section.business.profitHelp": "44AD needs at least 8% of cash receipts and 6% of other receipts; 44ADA needs at least 50% of receipts.",
   "q.businessKind": "How do you declare your business income?",
+  "q.businessName": "Business name",
+  "q.businessNature": "What work does the business do?",
   "q.businessKind.ad": "Presumptive business (44AD)",
   "q.businessKind.ada": "Presumptive profession (44ADA)",
   "q.businessKind.books": "I keep regular account books",

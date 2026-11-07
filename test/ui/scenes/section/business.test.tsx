@@ -9,6 +9,8 @@ const TODAY = '2026-07-01';
 /** ₹20,00,000 received, none of it in cash, ₹1,60,000 declared (8%, the 44AD floor is 6%). */
 const BUSINESS = {
   businessKind: '44AD' as const,
+  businessName: 'Acme Traders',
+  businessNature: '09022',
   businessTurnover: 200_000_000,
   businessCash: 0,
   businessProfit: 16_000_000,
@@ -37,7 +39,21 @@ describe('the business section', () => {
       turnover: 200_000_000,
       cashShare: 0,
       profit: 16_000_000,
+      businessName: 'Acme Traders',
+      businessNatureCode: '09022',
     });
+  });
+
+  it('refuses a missing business name in plain words', () => {
+    expect(() =>
+      buildManualInputs({ ...COMPLETE_ANSWERS, ...BUSINESS, businessName: undefined }, TODAY),
+    ).toThrow(/business needs its name/i);
+  });
+
+  it('refuses a nature code that the chosen section does not allow', () => {
+    expect(() =>
+      buildManualInputs({ ...COMPLETE_ANSWERS, ...BUSINESS, businessNature: '14001' }, TODAY),
+    ).toThrow(/not allowed under 44AD/i);
   });
 
   it('writes an ITR-4 for a presumptive business within the short-form limits', async () => {
@@ -50,6 +66,9 @@ describe('the business section', () => {
     expect(result.forms.new.runs.L2.pass).toBe(true);
     const itr4 = (result.forms.new.json as { ITR: { ITR4: Record<string, any> } }).ITR.ITR4;
     expect(itr4.ScheduleBP.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(160_000);
+    expect(itr4.ScheduleBP.NatOfBus44AD).toEqual([
+      { NameOfBusiness: 'Acme Traders', CodeAD: '09022' },
+    ]);
   });
 
   it('reaches an ITR-3 when a share sale rules out the short form', async () => {
@@ -65,6 +84,12 @@ describe('the business section', () => {
     expect(result.forms.new.runs.L2.pass).toBe(true);
     const itr3 = (result.forms.new.json as { ITR: { ITR3: Record<string, any> } }).ITR.ITR3;
     expect(itr3.PARTA_PL.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(160_000);
+    expect(itr3.PARTA_PL.NatOfBus44AD).toEqual([
+      { NameOfBusiness: 'Acme Traders', CodeAD: '09022' },
+    ]);
+    expect(itr3.PartA_GEN2.NatOfBus.NatureOfBusiness).toEqual([
+      { Code: '09022', TradeName1: 'Acme Traders' },
+    ]);
   });
 
   it('writes the declaration date the person typed into the ITR-3 file', async () => {

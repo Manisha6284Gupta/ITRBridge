@@ -15,6 +15,8 @@ const SHARE_LOSS: LossAnswer = {
 
 const BUSINESS = {
   businessKind: '44AD' as const,
+  businessName: 'Acme Traders',
+  businessNature: '09022',
   businessTurnover: 200_000_000,
   businessCash: 0,
   businessProfit: 16_000_000,

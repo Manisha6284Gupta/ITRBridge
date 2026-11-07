@@ -14,6 +14,10 @@ export interface PresumptiveIncome {
   profit: number;
   /** Cash receipts, paise; >5% of turnover drops the 44AD cap ₹3Cr → ₹2Cr in Task 8. */
   cashShare: number;
+  /** Trade name for the utility's nature-of-business block. */
+  businessName?: string;
+  /** The official 5-digit nature-of-business code; the screen shows its description. */
+  businessNatureCode?: string;
 }
 
 export interface NormalizedIncome {

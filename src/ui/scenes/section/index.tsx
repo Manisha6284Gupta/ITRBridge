@@ -33,8 +33,12 @@ function missingRequired(spec: SectionSpec, values: SectionProps['values']): str
       }
       continue;
     }
-    const required = field.required === true
-      || (field.requiredWhen !== undefined && values[field.requiredWhen.field] === field.requiredWhen.equals);
+    const wanted = field.requiredWhen?.equals;
+    const current = field.requiredWhen === undefined ? undefined : values[field.requiredWhen.field];
+    const matches = Array.isArray(wanted)
+      ? wanted.includes(String(current ?? ''))
+      : current === wanted;
+    const required = field.required === true || (field.requiredWhen !== undefined && matches);
     if (required && blank(values[field.id])) missing.push(copy(field.labelKey));
   }
   return [...new Set(missing)];
