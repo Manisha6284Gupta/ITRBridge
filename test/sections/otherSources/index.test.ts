@@ -115,11 +115,27 @@ describe('otherSources.map — ITR-2 family', () => {
       IntrstFrmTermDeposit: toRupees(12_000_000),
       FamilyPension: toRupees(9_000_000),
       AnyOtherIncome: toRupees(1_000_000),
+      // Ordinary other income is line 1e. Line 2d is only for income taxed at special rates.
+      OthersGross: 0,
       BalanceNoRaceHorse: toRupees(28_500_000),
     });
     expect(os.IncOthThanOwnRaceHorse.Deductions.DeductionUs57iia).toBe(toRupees(1_500_000));
-    expect(os.TotOthSrcNoRaceHorse).toBe(toRupees(30_000_000));
+    // Line 7 is 2 + 6, so it is net of the s.57(iia) deduction.
+    expect(os.TotOthSrcNoRaceHorse).toBe(toRupees(28_500_000));
     expect(os.IncChargeable).toBe(toRupees(28_500_000));
+  });
+
+  it('puts a lone ordinary other income on line 1e, never on the special-rate line', () => {
+    const onlyOther: OtherSourcesFrag = {
+      rows: [{ nature: 'OTH', amount: 1_000_000, source: 'manual' }],
+    };
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(onlyOther), form, { regime: 'old' });
+    const os = form.ScheduleOS;
+    expect(os.IncOthThanOwnRaceHorse.AnyOtherIncome).toBe(toRupees(1_000_000));
+    expect(os.IncOthThanOwnRaceHorse.OthersGross).toBe(0);
+    expect(os.TotOthSrcNoRaceHorse).toBe(toRupees(1_000_000));
+    expect(os.IncChargeable).toBe(toRupees(1_000_000));
   });
 
   it('does nothing without rows', () => {

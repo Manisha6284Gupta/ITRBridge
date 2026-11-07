@@ -53,12 +53,14 @@ export const otherSources: SectionPlugin = {
       horse.IntrstFrmTermDeposit = toRupees(computed.fd);
       horse.IntrstFrmIncmTaxRefund = toRupees(computed.tax);
       horse.FamilyPension = toRupees(computed.familyPension);
+      // Line 1e is ordinary other income. Line 2d (`OthersGross`) is only for income taxed at
+      // special rates, which v1 does not model, so it stays zero.
       horse.AnyOtherIncome = toRupees(computed.other);
-      horse.OthersGross = toRupees(computed.other);
       horse.Deductions.DeductionUs57iia = toRupees(computed.familyPensionDeduction);
       horse.Deductions.TotDeductions = toRupees(computed.familyPensionDeduction);
       horse.BalanceNoRaceHorse = toRupees(computed.net);
-      os.TotOthSrcNoRaceHorse = toRupees(computed.gross);
+      // Line 7 is line 2 + line 6; v1 has no line 2, so it is the net normal income.
+      os.TotOthSrcNoRaceHorse = toRupees(computed.net);
       os.IncChargeable = toRupees(computed.net);
     } else {
       const block = form === 'ITR-1'

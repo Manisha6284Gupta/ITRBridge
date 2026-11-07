@@ -69,10 +69,24 @@ describe('otherSources rules', () => {
     expect(rule.check({ ITR: { ITR1: form } })).toMatch(/IncomeOthSrc|detail rows/i);
   });
 
-  it('flags a ScheduleOS net that does not equal gross minus deductions', () => {
+  it('flags a ScheduleOS line 9 that does not equal line 7 plus line 8e', () => {
     const form = formRoot(itr2Schema, 'ITR-2');
     registry.apply('otherSources', 'ITR-2', withOther(frag), form, { regime: 'old' });
     form.ScheduleOS.IncChargeable = 1;
-    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/IncChargeable|gross/i);
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/line 9/i);
+  });
+
+  it('flags line 7 when it is written gross instead of line 2 + line 6', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(frag), form, { regime: 'old' });
+    form.ScheduleOS.TotOthSrcNoRaceHorse += form.ScheduleOS.IncOthThanOwnRaceHorse.Deductions.TotDeductions;
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/line 7/i);
+  });
+
+  it('refuses ordinary income written into the line 2d special-rate field', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(frag), form, { regime: 'old' });
+    form.ScheduleOS.IncOthThanOwnRaceHorse.OthersGross = 1_000;
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/line 2d/i);
   });
 });
