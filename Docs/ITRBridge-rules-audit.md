@@ -198,9 +198,10 @@ status, not a second source register.
 - The NPS/salary findings from the 2026-10-24 audit, the 234C/₹10 interest finding, the 234F fee, and the 80G
   10%-AGI rule are fixed. On 2026-10-27 the 234-I code (revised-return facts + fee) and the 80G 100/50
   derivation landed. On 2026-11-07 the 234-I citation was verified in the CBDT AY 2026-27 rules, and D28 was
-  confirmed as a real bug: ordinary other income is written into the line 2d special-rate field and line 7 is
-  written gross. D32 remains partial because the tax math still uses the gross 80G claim and the raw 80D sum.
-  D46 is closed; D29 needs the utility import, not the key-trees. L3 now runs on the AY-2026 maps.
+  confirmed as a real bug: ordinary other income was written into the line 2d special-rate field and line 7 was
+  written gross. On 2026-11-08 D28 (`65005a3`) and D32 (`544b928`) were fixed: line 7 is net, line 1e carries
+  ordinary income, 80G uses the eligible amount, and 80D uses its tiers. D46 is closed; D29 needs the utility
+  import, not the key-trees. L3 now runs on the AY-2026 maps.
 - The 2026-10-24 audit itself changed no code; fixes land in their owning tasks. The next audit batch is only for
   features added after 2026-10-24.
 
@@ -270,7 +271,8 @@ permits, manifest order, core-only cross-schedule reconciliation). Seven finding
 - **80G/80GGC.** Schedule 80G flags cash donations above ₹2,000 per donee PAN; 80GGC now requires the political
   party name and PAN on every form (ITR-1 rule 329, ITR-3 rule 669), not just ITR-3. On 2026-10-27 (`e2e4d3b`)
   the plugin derives the 100/50 eligible amount from the post-cash-cap donation and L2 reads the same
-  basis-point table. Aggregate-claim ownership and the 80D tier input remain open (D32).
+  basis-point table. On 2026-11-08 (`544b928`) the tax math was moved onto the same derivation: 80G uses the
+  eligible amount, and 80D uses the self/parents tiers. A claim without detail still warns loudly.
 
 Net-tax form arithmetic (D29): the written fields follow the published ITR-1 rules 25/26/27/140 exactly — Tax
 after Rebate = Tax − 87A rebate, Total Tax & Cess = that + cess, Total Tax/Fees/Interest = Total Tax & Cess +
@@ -280,7 +282,7 @@ amount payable; it does not change those field identities. The utility compariso
 Still open from the same review: `parseForm16` has no basic-salary producer — verified against both bundled
 fixtures (`traces_partb_sample.pdf`, `cleartax_sample.pdf`), neither of which prints a basic-salary line, so a
 parser would guess; Task 24 must collect `basicSalary` at confirmation. The 80G 50%-split derivation and the
-aggregate-claim ownership remain Task 24 (D32); `DEDUCTION_LOAN_LIMITS` is renamed to `…Rupees` so the unit is
+aggregate-claim ownership were fixed on 2026-11-08 (`544b928`); `DEDUCTION_LOAN_LIMITS` is renamed to `…Rupees` so the unit is
 explicit. The 80G limit is now a named basis-point constant and the populated-golden test no longer bootstraps
 its own fixture. Remaining minors: duplicated cap labels in the presumptive plugin and the stale self-occupied
 HP warning (the warning text is golden-pinned, so changing it needs a golden review).

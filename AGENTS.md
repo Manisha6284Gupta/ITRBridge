@@ -88,7 +88,7 @@ replace any such word. Messages between agents (prompts, briefs, agent-to-agent 
 
 **Descriptive only — not law.** Item status is owned by `Docs/ITRBridge-deferred.md`; when this section and the
 register (or code/tests) disagree, the register + code/tests win and this section gets fixed. Commits are local
-and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1339/1339, `tsc --noEmit` is clean.
+and unpushed; the D46 code commit is `73ee650`, `npx vitest run` is 1351/1351, `tsc --noEmit` is clean.
 The Playwright journey smoke passes; the two D55 picture checks still fail. There is no page weight limit: the
 400 KB landing budget was withdrawn by the founder on 2026-10-30, along with the check that enforced it.
 
@@ -127,9 +127,12 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
   ordinary other income into the line 2d special-rate field and writes line 7 gross; the L2 rule repeats the
   wrong formula. D32's tax math still uses the gross 80G claim and the raw 80D sum, not the derived eligible
   amounts. Plan: `Docs/superpowers/plans/2026-11-07-itrbridge-issue-closure.md`, one task per approval.
-- **Hard blockers:** D28 is a confirmed line bug, not a map gap. D29 needs the AY-2026 utility import, not the
-  key-trees. D26 needs real masked samples. Never hand-build the key-trees; regenerate them with
-  `scripts/build-utility-templates.mjs` from the official package.
+- **2026-11-08 fixes (7 items):** D28 (`65005a3`), D32 (`544b928`), D1 (`8de8a35`), D48 (`57b1b9a`),
+  D56 (`fc53d73`), D59 (`f45a046`), D47 (`2fc1e33`). D1's unaudited flag stays until a reviewer pass.
+  Still needing a machine run or founder input: D29, D7, D8, D26, D55. D4/D5/D17 stay outside this batch.
+- **Hard blockers:** D29 needs the AY-2026 utility import. D7 needs one non-zero golden and your review. D8 needs a
+  real AY 2025-26 Form 16. D26 needs real masked samples. D55 needs your look at the new screens. Never hand-build
+  the key-trees; regenerate them with `scripts/build-utility-templates.mjs` from the official package.
 - **Product decisions:** D17 keeps the v1 refusal. Sections 28–44 and ITR-3 Schedule BP do define actual business
   profit; the engine, contract and oracle do not model it, so supporting it needs a new plan. D4/D5 remain
   roadmap until a second assessment year exists.
@@ -156,12 +159,11 @@ The Playwright journey smoke passes; the two D55 picture checks still fail. Ther
   rewrites and a gold shiver on a failed layer. Reduced motion renders the static page and is gated by four
   baselines; `test/ui/motion/motion.test.ts` now scans CSS `@keyframes` too. That task changed no
   `src/{modules,sections,forms,core}` file. Still absent: the final §3.3 validation stamp.
-- **What keeps the pilot gate closed:** D1's revised-return question (no screen may present a final payable/refund
-  figure while D1 is PARTIAL; the citation is now recorded, but the app cannot ask for the s.139(5) facts). Also
-  open on the UI surface: D28/D32's tax-line fixes, D8's manual browser check (a real PDF must parse through the
-  worker), D47 (`/app`'s own weight is ungated; the deferred `runFiling` chunk carries xlsx + pdf.js), the PDF-drop
-  leg of the smoke (needs a real AY 2025-26 Form 16), and the price card's `unlocked: false` (wedge §5 gates
-  checkout on payments that do not exist). The ledger reads seven chapters back
+- **What keeps the pilot gate closed:** D1's unaudited flag (the citation and the revised-return question are
+  recorded, but a reviewer has not read the citation). Also open: D8's manual browser check (a real PDF must parse
+  through the worker), D29's utility import, D55's pictures, the PDF-drop leg of the smoke (needs a real AY 2025-26
+  Form 16), and the price card's `unlocked: false` (wedge §5 gates checkout on payments that do not exist). D28,
+  D32, D47, D56 and D59 are fixed. The ledger reads seven chapters back
   from the written form — salary, house, other income, shares, savings, tax already paid and tax this year — with
   the share chapter per-share only where the form stores shares, and a capped claim flagged in plain words.
 - **Contract facts introduced:** `PipelineInputs.age` is gone (derived from `identity.dob`); a new

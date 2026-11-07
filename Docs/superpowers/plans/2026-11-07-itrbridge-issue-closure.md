@@ -614,6 +614,21 @@ which the new flow no longer renders.
 
 ---
 
+## Completion record (2026-11-08)
+
+| Task | Item | Commit | Status |
+|---|---|---|---|
+| 1 | D28 | `65005a3` | DONE — 1342 tests passed at this commit |
+| 2 | D32 | `544b928` | DONE — 1346 tests passed at this commit |
+| 3 | D1 | `8de8a35` | CODE DONE — citation and revised-return question; the unaudited flag waits for a reviewer |
+| 4 | D48 | `57b1b9a` | CLOSED — no code change |
+| 5 | D56 | `fc53d73` | DONE — 24 journey tests passed, 1 skipped |
+| 6 | D59 | `f45a046` | DONE — 1351 tests passed |
+| 11 | D47 | `2fc1e33` | DONE — `runFiling` 3.5 kB, no pdf.js; papers journey passed |
+
+Not started: D29 (utility import), D7 (golden review), D8 (real Form 16), D26 (samples), D55 (founder look).
+D4/D5 and D17 stay outside this plan. The full suite is 1351/1351 and `tsc --noEmit` is clean at `2fc1e33`.
+
 ## What "done" looks like
 
 - D28: ITR-2/3 line 7 is net; ordinary income is not in the special-rate line; the L2 rule matches the
