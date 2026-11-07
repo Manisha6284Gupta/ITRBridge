@@ -1,4 +1,5 @@
-import { compileFiling, type FilingReply, type FilingRequest } from './runFiling';
+import { compileFiling } from './compile';
+import type { FilingReply, FilingRequest } from './runFiling';
 
 const scope = globalThis as unknown as {
   onmessage: ((event: MessageEvent<FilingRequest>) => void) | null;

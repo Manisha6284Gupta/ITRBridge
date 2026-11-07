@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import * as orchestrator from '../../../src/core/orchestrator';
+import * as brokerWorkbook from '../../../src/core/brokerWorkbook';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import type { WorkBook } from 'xlsx';
 import { buildManualInputs } from '../../../src/ui/session/answers';
+import { compileFiling } from '../../../src/ui/session/compile';
 import {
   classifyFiles,
-  compileFiling,
   runFiling,
   transportFor,
   type FilingReply,
@@ -53,7 +53,7 @@ describe('classifyFiles', () => {
   it('reads every broker workbook, so several accounts become one return', () => {
     // The workbook parser has its own tests; here the question is only whether the loop reads
     // every file or stops at the first.
-    const rows = vi.spyOn(orchestrator, 'brokerRowsFromWorkbook').mockReturnValue([]);
+    const rows = vi.spyOn(brokerWorkbook, 'brokerRowsFromWorkbook').mockReturnValue([]);
     const read = vi.fn(() => sheet('rows'));
 
     try {
@@ -98,7 +98,6 @@ describe('transportFor', () => {
     vi.unstubAllGlobals();
 
     expect(transport.warning).toMatch(/main thread/i);
-    expect(transport.send).toBe(compileFiling);
   });
 
   it('stays quiet for an injected compile and for a real worker', () => {

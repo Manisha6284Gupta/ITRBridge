@@ -18,6 +18,8 @@ import { assembleIncome, IncomeError } from './income';
 import { normalizeHouseProperty } from './houseProperty';
 import { leftOutSchedules, type CheckReport } from './checks';
 import { ageFromDob } from './age';
+import { brokerRowsFromWorkbook } from './brokerWorkbook';
+import { PipelineError } from './pipelineError';
 import { mapForm16Set, type Form16Income } from './form16Income';
 import { aggregateForm16 } from './form16Set';
 import { applySummaries } from './summaries';
@@ -37,12 +39,7 @@ import {
 import { buildSkeleton } from './skeleton';
 import { mapPrefill } from '../modules/parsers/prefill';
 import { parseForm16 } from '../modules/parsers/form16';
-import { tableFromWorkbook } from '../modules/parsers/io/readFile';
-import { detectFormat } from '../modules/parsers/io/detect';
-import { loadProfile } from '../modules/parsers/io/profiles';
-import { deriveTurnover, normalizeBroker } from '../modules/parsers/broker';
-import { normalizeBrokerStatement } from '../modules/parsers/brokerStatement';
-import type { StatementChargeRow } from '../modules/parsers/brokerStatement';
+import { deriveTurnover } from '../modules/parsers/broker';
 import { computeBothRegimes } from '../modules/engine/compute';
 import { computeCG } from '../modules/engine/capitalGains';
 import { classifyCG } from '../modules/engine/classifyCG';
@@ -103,15 +100,7 @@ const TEMPLATES: Record<FormKey, object> = {
   'ITR-4': template4,
 };
 
-export class PipelineError extends Error {
-  constructor(
-    public code: 'manual_review_needed',
-    public reasons: string[],
-  ) {
-    super(reasons.join('; '));
-    this.name = 'PipelineError';
-  }
-}
+export { PipelineError } from './pipelineError';
 
 export interface LayerResult {
   pass: boolean;
@@ -375,38 +364,7 @@ function capitalGainsFromRows(rows: BrokerRow[]): { specialPlus: NormalizedIncom
   return { specialPlus, cgRows };
 }
 
-/**
- * Read one broker workbook into rows. Exported so the drop box can accept a workbook per broker:
- * each file is parsed on its own, and the rows are handed to the pipeline together.
- */
-export function brokerReadFromWorkbook(workbook: WorkBook): {
-  rows: BrokerRow[];
-  charges: StatementChargeRow[];
-} {
-  const tables = tableFromWorkbook(workbook);
-  const detected = detectFormat(tables.table);
-  if (detected.bridge !== 'broker') {
-    throw new PipelineError('manual_review_needed', [
-      'broker workbook: the profile was not recognized - confirm the file format or enter the rows manually.',
-    ]);
-  }
-  const profile = loadProfile(detected.profile_id);
-  if (profile.shape !== 'broker_statement') {
-    return { rows: normalizeBroker(tables.table, profile), charges: [] };
-  }
-  const all = normalizeBrokerStatement({ tables: tables.tables }, profile);
-  return {
-    rows: all.filter((row): row is BrokerRow => 'symbol' in row),
-    charges: all.filter(
-      (row): row is StatementChargeRow => 'kind' in row && row.kind === 'charge',
-    ),
-  };
-}
-
-/** Trades from one broker workbook. One owner for the read; `brokerReadFromWorkbook` adds the charges. */
-export function brokerRowsFromWorkbook(workbook: WorkBook): BrokerRow[] {
-  return brokerReadFromWorkbook(workbook).rows;
-}
+export { brokerReadFromWorkbook, brokerRowsFromWorkbook } from './brokerWorkbook';
 
 function lossTotals(loss: LossFrag | undefined): {
   bflLoss: number;

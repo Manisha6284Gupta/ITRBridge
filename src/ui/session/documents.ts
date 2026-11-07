@@ -84,7 +84,7 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
   broker: async (file): Promise<DocumentRead> => {
     const XLSX = await import('xlsx');
     const workbook = XLSX.read(new Uint8Array(file.bytes), { type: 'array' });
-    const { brokerReadFromWorkbook } = await import('../../core/orchestrator');
+    const { brokerReadFromWorkbook } = await import('../../core/brokerWorkbook');
     const read = brokerReadFromWorkbook(workbook);
     return {
       ok: true,

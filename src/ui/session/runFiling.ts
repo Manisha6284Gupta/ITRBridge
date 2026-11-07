@@ -1,6 +1,5 @@
 import * as XLSX from 'xlsx';
-import { brokerRowsFromWorkbook, compilePipeline, PipelineError } from '../../core/orchestrator';
-import { ALL_PLUGINS } from '../../forms/plugins';
+import { brokerRowsFromWorkbook } from '../../core/brokerWorkbook';
 import type { PipelineInputs, PipelineResult } from '../../core/orchestrator';
 import type { BrokerRow } from '../../modules/types';
 import type { WorkBook } from 'xlsx';
@@ -125,27 +124,6 @@ export function classifyFiles(files: FilingFile[], readWorkbook: ReadWorkbook): 
   return { inputs, warnings };
 }
 
-/** Compile one classified request. Runs in the worker, or inline when there is none. */
-export async function compileFiling(request: FilingRequest): Promise<FilingReply> {
-  try {
-    const result = await compilePipeline(request.inputs, ALL_PLUGINS);
-    return { seq: request.seq, status: 'committed', result };
-  } catch (error) {
-    if (error instanceof PipelineError) {
-      return {
-        seq: request.seq,
-        status: 'error',
-        error: { code: error.code, reasons: error.reasons },
-      };
-    }
-    return {
-      seq: request.seq,
-      status: 'error',
-      error: { code: 'compile_failed', reasons: [(error as Error).message] },
-    };
-  }
-}
-
 function readWorkbookWithXlsx(bytes: ArrayBuffer): WorkBook {
   return XLSX.read(new Uint8Array(bytes), { type: 'array' });
 }
@@ -183,7 +161,10 @@ export function transportFor(deps: RunnerDeps): Transport {
   if (deps.compile) return { send: deps.compile };
   if (typeof Worker === 'undefined') {
     return {
-      send: compileFiling,
+      send: async (request) => {
+        const { compileFiling } = await import('./compile');
+        return compileFiling(request);
+      },
       warning: 'Compiled on the main thread: this browser has no Web Worker support.',
     };
   }
