@@ -936,7 +936,19 @@ export type CopyKey =
   | "source.prefill"
   | "source.summary"
   | "start.hint"
+  | "start.how"
+  | "start.how.one"
+  | "start.how.steps"
+  | "start.how.three"
+  | "start.how.two"
+  | "start.need.bank"
+  | "start.need.form16"
+  | "start.need.pan"
+  | "start.need.prefill"
+  | "start.need.skip"
+  | "start.need.title"
   | "start.question"
+  | "start.trust"
   | "state.loading"
   | "state.manualReview"
   | "stuck.back"
@@ -1894,7 +1906,19 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "source.prefill",
   "source.summary",
   "start.hint",
+  "start.how",
+  "start.how.one",
+  "start.how.steps",
+  "start.how.three",
+  "start.how.two",
+  "start.need.bank",
+  "start.need.form16",
+  "start.need.pan",
+  "start.need.prefill",
+  "start.need.skip",
+  "start.need.title",
   "start.question",
+  "start.trust",
   "state.loading",
   "state.manualReview",
   "stuck.back",

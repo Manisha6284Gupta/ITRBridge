@@ -2258,3 +2258,71 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   align-items: center;
 }
 
+
+.start__strip {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ledger-hairline);
+}
+
+.start__needs {
+  display: grid;
+  gap: 8px;
+}
+
+.start__strip-title {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+}
+
+.start__need-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start__need {
+  padding: 4px 10px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 999px;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.start__need-skip {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.start__how {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.start__how summary {
+  cursor: pointer;
+  color: var(--app-seal-text);
+}
+
+.start__how-title {
+  margin: 8px 0 0;
+}
+
+.start__how-list {
+  margin: 4px 0 0;
+  padding-inline-start: 1.2rem;
+}
+
+.start__trust {
+  margin: 0;
+  color: var(--app-gold-text);
+  font-size: var(--ledger-text-sm);
+}
+

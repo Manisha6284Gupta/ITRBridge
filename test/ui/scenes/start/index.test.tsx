@@ -30,3 +30,14 @@ describe('start — one question, two answers', () => {
     expect(onEmpty).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('start — what you need', () => {
+  it('shows the needs, how it works and the trust line', () => {
+    render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
+    expect(screen.getByText(/^pan$/i)).toBeTruthy();
+    expect(screen.getAllByText(/form 16/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/bank details/i)).toBeTruthy();
+    expect(screen.getByText(/no portal password/i)).toBeTruthy();
+    expect(screen.getByText(/three steps/i)).toBeTruthy();
+  });
+});
