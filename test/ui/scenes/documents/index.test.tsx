@@ -41,6 +41,23 @@ describe('documents — one at a time', () => {
     expect(await screen.findByText(/14 figures/i)).toBeTruthy();
   });
 
+  it('says how many answers the paper filled', async () => {
+    const read = vi.fn(async () => ({
+      ok: true as const,
+      slot: { name: 'form16.pdf', figures: 14, summary: {} },
+      warnings: [],
+      seeded: 7,
+    }));
+    render(
+      <Documents kind="form16" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
+    );
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(['%PDF-1.4'], 'form16.pdf', { type: 'application/pdf' })] },
+    });
+    expect(await screen.findByText(/7 answers filled from this paper/i)).toBeTruthy();
+  });
+
   it('shows the refusal sentence and keeps the other two actions', async () => {
     const read = vi.fn(async () => ({
       ok: false as const,

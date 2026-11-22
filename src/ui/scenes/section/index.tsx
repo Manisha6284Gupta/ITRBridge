@@ -1,11 +1,21 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
-import { parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
+import { formatRupees, parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import { copy } from '../../session/copy';
+import type { CopyKey } from '../../session/copy.types';
 import type { SectionField, SectionSpec } from '../../session/sections';
+import type { AnswerSource } from '../../session/store';
 import type { SectionProps, SectionValue } from './contract';
 
 const STEP_OPEN: readonly string[] = ['open', 'done', 'needsLook'];
+
+const SOURCE_KEY: Record<AnswerSource, CopyKey> = {
+  manual: 'seed.source.manual',
+  form16: 'seed.source.form16',
+  prefill: 'seed.source.prefill',
+  broker: 'seed.source.broker',
+  edited: 'seed.source.edited',
+};
 
 function requiredFor(field: SectionField, scope: Record<string, unknown>): boolean {
   if (field.required === true) return true;
@@ -132,6 +142,10 @@ export function Section({
   whyKey,
   source,
   steps,
+  sources,
+  proposals,
+  onUseProposal,
+  onDismissProposal,
 }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
@@ -181,8 +195,16 @@ export function Section({
     set: (value: SectionValue) => void,
     prefix: string,
     scope: Record<string, unknown> = values,
+    path: string = String(field.id),
   ): ReactNode {
     const needed = requiredFor(field, scope);
+    const proposal = proposals?.find((entry) => entry.path === path);
+    const sourceTag = sources?.[path];
+    const proposalText = proposal === undefined
+      ? ''
+      : field.kind === 'money' && typeof proposal.value === 'number'
+        ? formatRupees(proposal.value)
+        : asText(proposal.value);
     if (field.kind === 'rows') {
       const rows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
       return (
@@ -209,10 +231,11 @@ export function Section({
                         const updated = rows.map((entry, at) =>
                           at === index ? { ...entry, [nested.id]: next } : entry,
                         );
-                        set(updated);
+                        onChange(field.id, updated, `${field.id}.${index}.${nested.id}`);
                       },
                       `${prefix}-${index}`,
                       row,
+                      `${field.id}.${index}.${nested.id}`,
                     ),
                   )}
               </div>
@@ -318,6 +341,33 @@ export function Section({
             {formatError.message}
           </span>
         ) : null}
+        {sourceTag === undefined ? null : (
+          <span className="section__source-tag">{copy(SOURCE_KEY[sourceTag])}</span>
+        )}
+        {proposal === undefined ? null : (
+          <span className="section__proposal">
+            <span>
+              {copy('seed.proposal', {
+                source: copy(SOURCE_KEY[proposal.source]),
+                value: proposalText,
+              })}
+            </span>
+            <button
+              type="button"
+              className="section__proposal-use"
+              onClick={() => onUseProposal?.(path, proposal.value)}
+            >
+              {copy('seed.use')}
+            </button>
+            <button
+              type="button"
+              className="section__proposal-keep"
+              onClick={() => onDismissProposal?.(path)}
+            >
+              {copy('seed.keep')}
+            </button>
+          </span>
+        )}
       </label>
     );
   }
@@ -414,7 +464,14 @@ export function Section({
               field.groupKey !== shownFields[index - 1]?.groupKey ? (
                 <h2 className="section__group">{copy(field.groupKey)}</h2>
               ) : null}
-              {renderField(field, values[field.id], (value) => onChange(field.id, value), 'section')}
+              {renderField(
+                field,
+                values[field.id],
+                (value) => onChange(field.id, value, field.id),
+                'section',
+                values,
+                String(field.id),
+              )}
             </Fragment>
           ))}
 

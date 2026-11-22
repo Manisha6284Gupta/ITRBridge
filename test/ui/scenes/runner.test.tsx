@@ -515,6 +515,108 @@ describe('runner — the sections are the manual journey', () => {
     ).toEqual(['details', 'salary', 'other', 'business', 'savings', 'paid', 'losses']);
   });
 
+  it('compiles from the answers, not the raw Form 16', async () => {
+    const run = vi.fn(async () => committed());
+    await saveSession({
+      door: 'empty',
+      screen: 'section',
+      sectionId: 'savings',
+      sectionIndex: 0,
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: {
+        skipped: [],
+        documentsSkipped: [],
+        documentsDeferred: [],
+        factsAnswered: true,
+        savedSections: ['details', 'salary'],
+        reviewed: false,
+        downloaded: false,
+      },
+      answers: { ...COMPLETE },
+      sectionPoint: null,
+      documents: { form16: [{ name: 'form16.pdf', figures: 1, summary: {} }] },
+    });
+    render(<Runner run={run} />);
+
+    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /your savings/i })).toBeTruthy(),
+    );
+    await clickContinue();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /tax already paid/i })).toBeTruthy(),
+    );
+    await clickContinue();
+    await waitFor(() => expect(run).toHaveBeenCalled());
+    const call = run.mock.calls.at(-1) as unknown[] | undefined;
+    const inputs = call?.[1] as { form16?: unknown; manualCertificate?: unknown };
+    expect(inputs.form16).toBeUndefined();
+    expect(inputs.manualCertificate).toBeDefined();
+  });
+
+  it('marks an edited seeded answer as edited', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'section',
+      sectionId: 'details',
+      sectionIndex: 0,
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: {
+        skipped: [],
+        documentsSkipped: [],
+        documentsDeferred: [],
+        factsAnswered: true,
+        savedSections: [],
+        reviewed: false,
+        downloaded: false,
+      },
+      answers: { ...COMPLETE },
+      answerSources: { pan: 'form16' },
+    });
+    render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy(),
+    );
+    fireEvent.change(screen.getByDisplayValue('ABCPE1234F'), {
+      target: { value: 'ABCPE1234G' },
+    });
+    await waitFor(() => expect(getSession().answerSources.pan).toBe('edited'));
+  });
+
+  it('keeps the typed answer when the person keeps it', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'section',
+      sectionId: 'details',
+      sectionIndex: 0,
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: {
+        skipped: [],
+        documentsSkipped: [],
+        documentsDeferred: [],
+        factsAnswered: true,
+        savedSections: [],
+        reviewed: false,
+        downloaded: false,
+      },
+      answers: { ...COMPLETE },
+      answerProposals: [{ path: 'pan', value: 'ZZZZZ9999Z', source: 'form16' }],
+    });
+    render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+    await waitFor(() => expect(screen.getByText(/The Form 16 says ZZZZZ9999Z/)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /keep mine/i }));
+
+    await waitFor(() => expect(getSession().answerProposals).toEqual([]));
+    expect(getSession().answers.pan).toBe('ABCPE1234F');
+  });
+
   it('compiles once, and only when the last section is done', async () => {
     const run = vi.fn().mockResolvedValue(committed());
     render(<Runner run={run} />);

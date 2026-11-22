@@ -38,7 +38,55 @@ describe('the one section screen', () => {
       target: { value: '45000' },
     });
 
-    expect(onChange).toHaveBeenCalledWith('salaryRows', [{ grossSalary: 4_500_000 }]);
+    expect(onChange).toHaveBeenCalledWith(
+      'salaryRows',
+      [{ grossSalary: 4_500_000 }],
+      'salaryRows.0.grossSalary',
+    );
+  });
+
+  it('shows where a seeded answer came from and offers a conflict', () => {
+    const onUseProposal = vi.fn();
+    const onDismissProposal = vi.fn();
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{ pan: 'MINE1234F' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        sources={{ pan: 'form16' }}
+        proposals={[{ path: 'pan', value: 'THEIRS1234F', source: 'form16' }]}
+        onUseProposal={onUseProposal}
+        onDismissProposal={onDismissProposal}
+      />,
+    );
+
+    expect(screen.getByText(copy('seed.source.form16'))).toBeTruthy();
+    expect(screen.getByText(/The Form 16 says THEIRS1234F/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: copy('seed.use') }));
+    expect(onUseProposal).toHaveBeenCalledWith('pan', 'THEIRS1234F');
+    fireEvent.click(screen.getByRole('button', { name: copy('seed.keep') }));
+    expect(onDismissProposal).toHaveBeenCalledWith('pan');
+  });
+
+  it('passes the answer path for a row field', () => {
+    const onChange = vi.fn();
+    render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{}] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.change(field('employerName').querySelector('input') as HTMLInputElement, {
+      target: { value: 'Acme' },
+    });
+    expect(onChange).toHaveBeenCalledWith(
+      'salaryRows',
+      [{ employerName: 'Acme' }],
+      'salaryRows.0.employerName',
+    );
   });
 
   it('shows a stored amount as the rupees the person typed', () => {

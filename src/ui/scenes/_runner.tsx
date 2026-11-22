@@ -11,11 +11,13 @@ import {
   challanRowsFromFlat,
   salaryRowsFromFlat,
   type ManualAnswers,
+  type SalaryRowAnswer,
 } from '../session/answers';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
-import { nextDocument, readDocument } from '../session/documents';
+import { nextDocument, readDocument, withoutForm16 } from '../session/documents';
+import { seedFromForm16 } from '../session/seed';
 import { markDeferred, markSkipped } from '../session/record';
 import {
   fixClassification,
@@ -344,6 +346,39 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     }).then(() => go('section'));
   }
 
+  /** A paper value the person chose to use: write it on the answer path and clear the proposal. */
+  function applyProposal(path: string, value: unknown): void {
+    const now = getSession();
+    const proposal = now.answerProposals.find((entry) => entry.path === path);
+    if (proposal === undefined) return;
+    const live = now.answers as ManualAnswers;
+    const parts = path.split('.');
+    let answers: ManualAnswers;
+    if (parts[0] === 'salaryRows' && parts.length === 3) {
+      const index = Number(parts[1]);
+      const field = parts[2] as keyof SalaryRowAnswer;
+      const rows = [...(live.salaryRows ?? [])];
+      rows[index] = { ...(rows[index] ?? {}), [field]: value } as SalaryRowAnswer;
+      answers = { ...live, salaryRows: rows };
+    } else {
+      answers = { ...live, [path]: value } as ManualAnswers;
+    }
+    void saveSession({
+      answers: answers as Record<string, unknown>,
+      answerSources: { ...now.answerSources, [path]: proposal.source },
+      answerProposals: now.answerProposals.filter((entry) => entry.path !== path),
+      result: null,
+      confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
+    });
+  }
+
+  function dismissProposal(path: string): void {
+    const now = getSession();
+    void saveSession({
+      answerProposals: now.answerProposals.filter((entry) => entry.path !== path),
+    });
+  }
+
   function openMenu(point: 'income' | 'deductions'): void {
     void saveSession({
       screen: 'section',
@@ -559,7 +594,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           'You said you have a loss carried forward, but the losses screen has no row. Add it, or go back and change that fact.',
         );
       }
-      await apply(await run([], buildManualInputs(answers, undefined, live.documents)));
+      await apply(
+        await run([], buildManualInputs(answers, undefined, withoutForm16(live.documents))),
+      );
     } catch (error) {
       // `buildManualInputs` refuses a row it cannot map — a share name the list does not have, a
       // donation with no address, a presumptive profit outside 44AD/44ADA. That is a reason the
@@ -741,7 +778,42 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             return (
               <Documents
                 kind={kind}
-                read={(k, file) => readDocument(k, file)}
+                read={async (k, file) => {
+                  const receipt = await readDocument(k, file);
+                  if (!receipt.ok || k !== 'form16') return receipt;
+                  try {
+                    const documents = {
+                      ...session.documents,
+                      form16: [
+                        ...(session.documents.form16 ?? []),
+                        receipt.slot as Form16Slot,
+                      ],
+                    };
+                    const seeded = seedFromForm16(documents, session.answers as ManualAnswers);
+                    const proposals = [
+                      ...session.answerProposals.filter(
+                        (entry) => !seeded.proposals.some((next) => next.path === entry.path),
+                      ),
+                      ...seeded.proposals,
+                    ];
+                    await saveSession({
+                      answers: seeded.answers as Record<string, unknown>,
+                      answerSources: { ...session.answerSources, ...seeded.sources },
+                      answerProposals: proposals,
+                    });
+                    return {
+                      ...receipt,
+                      seeded: Object.keys(seeded.sources).length,
+                      warnings: [...receipt.warnings, ...seeded.warnings],
+                    };
+                  } catch (error) {
+                    return {
+                      ok: false as const,
+                      code: 'seed_refused',
+                      reasons: [(error as Error).message],
+                    };
+                  }
+                }}
                 onStored={(slot) => {
                   // Form 16 and broker files accumulate (several employers, several brokers). A
                   // prefill is one file, so it replaces rather than grows: an array there would be
@@ -882,12 +954,21 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                             }
                           : (session.answers as ManualAnswers)
                   }
-                  onChange={(id, value) => {
+                  sources={session.answerSources}
+                  proposals={session.answerProposals}
+                  onUseProposal={applyProposal}
+                  onDismissProposal={dismissProposal}
+                  onChange={(id, value, path) => {
                     setTaxChange(null);
                     const now = getSession();
                     const live = now.answers as ManualAnswers;
+                    const key = path ?? String(id);
+                    const sources = { ...now.answerSources };
+                    if (sources[key] !== undefined) sources[key] = 'edited';
                     void saveSession({
                       answers: { ...live, [id]: value },
+                      answerSources: sources,
+                      answerProposals: now.answerProposals.filter((entry) => entry.path !== key),
                       result: null,
                       confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
                     });

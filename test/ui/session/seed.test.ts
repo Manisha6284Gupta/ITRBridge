@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { form16Summary } from '../../fixtures/compile';
+import { COMPLETE_ANSWERS } from '../../fixtures/answers';
+import { buildManualInputs } from '../../../src/ui/session/answers';
+import { withoutForm16 } from '../../../src/ui/session/documents';
 import { seedFromForm16 } from '../../../src/ui/session/seed';
 
 const slot = (summary = form16Summary()) => ({ name: 'form16.pdf', figures: 1, summary });
@@ -58,6 +61,17 @@ describe('seedFromForm16', () => {
     );
     expect(seeded.answers.salaryRows).toHaveLength(2);
     expect(seeded.answers.salaryRows?.[1].employerName).toBe('BETA LTD');
+  });
+
+  it('drops the raw Form 16 when the answers carry it, and keeps the other papers', () => {
+    const documents = {
+      form16: [{ name: 'form16.pdf', figures: 1, summary: form16Summary() }],
+      prefill: { name: 'prefill.json', raw: {}, mapped: {}, fragments: {}, warnings: [] },
+    };
+    const inputs = buildManualInputs(COMPLETE_ANSWERS, '2026-07-01', withoutForm16(documents));
+    expect(inputs.form16).toBeUndefined();
+    expect(inputs.prefill).toBeDefined();
+    expect(inputs.manualCertificate).toBeDefined();
   });
 
   it('keeps a deduction with no field loud', () => {

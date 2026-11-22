@@ -49,10 +49,10 @@ describe('the house section', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /add another property/i }));
-    expect(onChange).toHaveBeenLastCalledWith('house', [letOut, {}]);
+    expect(onChange).toHaveBeenLastCalledWith('house', [letOut, {}], 'house');
 
     fireEvent.click(screen.getByRole('button', { name: /remove this one/i }));
-    expect(onChange).toHaveBeenLastCalledWith('house', []);
+    expect(onChange).toHaveBeenLastCalledWith('house', [], 'house');
   });
 
   it('compiles the property rows and reads the rent back from the file', async () => {

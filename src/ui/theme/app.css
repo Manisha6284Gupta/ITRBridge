@@ -2071,6 +2071,34 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   font-size: var(--ledger-text-sm);
 }
 
+.section__source-tag {
+  color: var(--app-seal-text);
+  font-size: var(--ledger-text-sm);
+}
+
+.section__proposal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  border-left: 2px solid var(--ledger-gold);
+  padding-left: 10px;
+  color: var(--app-gold-text);
+  font-size: var(--ledger-text-sm);
+}
+
+.section__proposal-use,
+.section__proposal-keep {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: transparent;
+  color: var(--ledger-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
 .section__why {
   color: var(--ledger-ink-2);
   font-size: var(--ledger-text-sm);

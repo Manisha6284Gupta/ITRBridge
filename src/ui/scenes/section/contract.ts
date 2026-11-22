@@ -2,6 +2,7 @@ import type { ManualAnswers } from '../../session/answers';
 import type { CopyKey } from '../../session/copy.types';
 import type { JourneySectionState } from '../../session/journey';
 import type { SectionField, SectionId, SectionSpec } from '../../session/sections';
+import type { AnswerProposal, AnswerSource } from '../../session/store';
 
 /** A section answer: a plain value, or a list of rows for a repeating block. */
 export type SectionValue = string | number | undefined | Array<Record<string, unknown>>;
@@ -22,8 +23,14 @@ export interface SectionProps {
   spec: SectionSpec;
   /** What the person has already typed; an unanswered field stays absent, never zero. */
   values: Partial<ManualAnswers>;
-  onChange: (id: SectionField['id'], value: SectionValue) => void;
+  onChange: (id: SectionField['id'], value: SectionValue, path?: string) => void;
   onNext: () => void;
+  /** Where each seeded answer came from, keyed by answer path. */
+  sources?: Record<string, AnswerSource>;
+  /** A paper value that disagrees with an answer; nothing changes until Use this. */
+  proposals?: AnswerProposal[];
+  onUseProposal?: (path: string, value: unknown) => void;
+  onDismissProposal?: (path: string) => void;
   /** The way to the screen before this one; absent when there is nothing to go back to. */
   onBack?: () => void;
   /** The card's icon, from the journey data. */

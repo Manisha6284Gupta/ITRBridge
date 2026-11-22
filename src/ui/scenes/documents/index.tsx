@@ -60,6 +60,11 @@ export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsPro
           <p className="document__read">
             {copy('documents.read', { count: figuresIn(kind, receipt.slot) })}
           </p>
+          {receipt.seeded === undefined || receipt.seeded === 0 ? null : (
+            <p className="document__read">
+              {copy('seed.receipt', { count: receipt.seeded })}
+            </p>
+          )}
           {(kind === 'broker' &&
             ((receipt.slot as { charges?: unknown[] }).charges?.length ?? 0) > 0 && (
               <p className="document__read">

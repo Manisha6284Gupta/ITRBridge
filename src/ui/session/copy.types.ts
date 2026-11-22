@@ -951,6 +951,15 @@ export type CopyKey =
   | "seed.form16.employerNps"
   | "seed.form16.noField"
   | "seed.form16.personalNps"
+  | "seed.keep"
+  | "seed.proposal"
+  | "seed.receipt"
+  | "seed.source.broker"
+  | "seed.source.edited"
+  | "seed.source.form16"
+  | "seed.source.manual"
+  | "seed.source.prefill"
+  | "seed.use"
   | "shell.estimate.hidden"
   | "shell.locked"
   | "shell.ready"
@@ -1955,6 +1964,15 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "seed.form16.employerNps",
   "seed.form16.noField",
   "seed.form16.personalNps",
+  "seed.keep",
+  "seed.proposal",
+  "seed.receipt",
+  "seed.source.broker",
+  "seed.source.edited",
+  "seed.source.form16",
+  "seed.source.manual",
+  "seed.source.prefill",
+  "seed.use",
   "shell.estimate.hidden",
   "shell.locked",
   "shell.ready",

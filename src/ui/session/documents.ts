@@ -22,8 +22,13 @@ export function figuresIn(kind: DocumentKind, slot: SlotValue): number {
 export type SlotValue = Form16Slot | PrefillSlot | BrokerSlot;
 
 export type DocumentRead =
-  | { ok: true; slot: SlotValue; warnings: string[] }
+  | { ok: true; slot: SlotValue; warnings: string[]; seeded?: number }
   | { ok: false; code: string; reasons: string[] };
+
+/** The answers carry the Form 16 after seeding; the raw slot must not be counted a second time. */
+export function withoutForm16(documents: DocumentSlots): DocumentSlots {
+  return { ...documents, form16: undefined };
+}
 
 /**
  * The first document that still needs an answer, in the order the data gives. Filled and skipped
