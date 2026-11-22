@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import {
+  fixClassification,
   journeyData,
+  journeyPlan,
   parseJourney,
   sectionHasAnswers,
   sectionPlan,
@@ -160,5 +162,115 @@ describe('section plan and states', () => {
     const state = base({ documents: { form16: [{} as never] } });
     expect(sectionSource(state, 'salary')).toBe('papers');
     expect(sectionSource(state, 'house')).toBeUndefined();
+  });
+});
+
+describe('journey plan', () => {
+  it('locks the summary points until a result exists', () => {
+    const plan = journeyPlan(base(), 'start', null);
+    for (const id of ['tax', 'regime', 'fix', 'file']) {
+      expect(plan.points.find((point) => point.id === id)?.state, id).toBe('locked');
+    }
+  });
+
+  it('marks About done only after factsAnswered and the details section is done', () => {
+    const notYet = journeyPlan(base({ facts: facts() }), 'facts', null);
+    expect(notYet.points.find((point) => point.id === 'about')?.state).not.toBe('done');
+
+    const done = journeyPlan(
+      base({
+        facts: facts(),
+        confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+        answers: { ...DETAILS },
+      }),
+      'section',
+      'details',
+    );
+    expect(done.points.find((point) => point.id === 'about')?.state).toBe('done');
+  });
+
+  it('marks exactly one point active for a shared section scene', () => {
+    const plan = journeyPlan(base(), 'section', 'salary');
+    expect(plan.points.filter((point) => point.state === 'active').map((point) => point.id)).toEqual([
+      'income',
+    ]);
+    const menu = journeyPlan(base({ sectionPoint: 'deductions' }), 'section', null);
+    expect(menu.points.filter((point) => point.state === 'active').map((point) => point.id)).toEqual([
+      'deductions',
+    ]);
+  });
+
+  it('carries the stop and locks every point after About', () => {
+    const plan = journeyPlan(base({ facts: facts({ stops: ['crypto'] }) }), 'facts', null);
+    expect(plan.stopped?.id).toBe('crypto');
+    for (const id of ['income', 'deductions', 'tax', 'regime', 'fix', 'file']) {
+      expect(plan.points.find((point) => point.id === id)?.state, id).toBe('locked');
+    }
+    expect(plan.readiness.open).toBeLessThan(8);
+  });
+
+  it('moves the summary points to done with the flags and a clean result', () => {
+    const layer = { pass: true, errors: [] };
+    const clean = {
+      forms: {
+        old: { runs: { L1: layer, L2: layer, L3: layer }, warnings: [] },
+        new: { runs: { L1: layer, L2: layer, L3: layer }, warnings: [] },
+      },
+      warnings: [],
+      alerts: [],
+    } as unknown as PipelineResult;
+    const plan = journeyPlan(
+      base({
+        result: clean,
+        chosenRegime: 'new',
+        confirmed: { ...emptySession().confirmed, reviewed: true, downloaded: true },
+      }),
+      'downloadGuide',
+      null,
+    );
+    for (const id of ['tax', 'regime', 'fix', 'file']) {
+      expect(plan.points.find((point) => point.id === id)?.state, id).toBe('done');
+    }
+  });
+});
+
+describe('fix classification', () => {
+  it('collects L1/L2/L3 failures and warnings in order', () => {
+    const result = {
+      forms: {
+        old: {
+          runs: {
+            L1: { pass: false, errors: ['L1 broke'] },
+            L2: { pass: true, errors: [] },
+            L3: { pass: true, errors: [] },
+          },
+          warnings: ['salary warning'],
+        },
+        new: {
+          runs: {
+            L1: { pass: true, errors: [] },
+            L2: { pass: true, errors: [] },
+            L3: { pass: true, errors: [] },
+          },
+          warnings: [],
+        },
+      },
+      warnings: ['pipeline warning'],
+      alerts: [
+        {
+          path: 'salary',
+          used: { source: 'manual', value: 1 },
+          other: { source: 'form16', value: 2 },
+        },
+      ],
+    } as unknown as PipelineResult;
+    expect(fixClassification(result, 'old')).toEqual({
+      mustFix: ['L1 broke'],
+      pleaseCheck: ['salary warning', 'pipeline warning', 'salary'],
+    });
+    expect(fixClassification(result, 'new')).toEqual({
+      mustFix: [],
+      pleaseCheck: ['pipeline warning', 'salary'],
+    });
   });
 });

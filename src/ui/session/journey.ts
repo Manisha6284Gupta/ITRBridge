@@ -420,7 +420,9 @@ export function journeyPlan(
       state = 'locked';
       reasonKey = 'journey.locked.stop';
     }
-    if (data.id === active) state = 'active';
+    // A finished point stays done in the rail; the current marker must not take its readiness away.
+    // Active still wins over locked and todo, which is the case the table's note describes.
+    if (data.id === active && state !== 'done') state = 'active';
 
     return {
       id: data.id,
