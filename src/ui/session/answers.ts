@@ -132,6 +132,8 @@ export interface SalaryRowAnswer {
   employerCity?: string;
   employerState?: string;
   natureOfEmployment?: 'CGOV' | 'SGOV' | 'PSU' | 'PE' | 'PESG' | 'PEPS' | 'PEO' | 'OTH';
+  /** Form 16 section-10 items, kept per employer; hidden from the screen. */
+  section10Items?: Array<{ code: string; amount: number }>;
 }
 
 export interface ChallanAnswer {
@@ -406,7 +408,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
 
 export const ANSWER_KEYS = Object.keys(ANSWER_KEY_SET) as Array<keyof ManualAnswers>;
 
-const FILING_FY = '2025-26';
+export const FILING_FY = '2025-26';
 
 /**
  * The facts the pipeline cannot do without on the manual path: identity, the typed declaration,
@@ -740,7 +742,8 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       if (exemptRetirement > exemptTotal) {
         throw new Error('Retirement exemptions cannot exceed the section-10 total.');
       }
-      const seeded = index === 0 ? answers.section10Items ?? [] : [];
+      const seeded = row.section10Items
+        ?? (index === 0 ? answers.section10Items ?? [] : []);
       const section10Items = [
         ...seeded.filter((item) => !(hraPart > 0 && item.code === '10(13A)')),
         ...(hraPart > 0 ? [{ code: '10(13A)', amount: hraPart }] : []),

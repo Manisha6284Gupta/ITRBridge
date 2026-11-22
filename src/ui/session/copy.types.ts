@@ -948,6 +948,9 @@ export type CopyKey =
   | "section.shares.sales"
   | "section.shares.title"
   | "section.why"
+  | "seed.form16.employerNps"
+  | "seed.form16.noField"
+  | "seed.form16.personalNps"
   | "shell.estimate.hidden"
   | "shell.locked"
   | "shell.ready"
@@ -1949,6 +1952,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.shares.sales",
   "section.shares.title",
   "section.why",
+  "seed.form16.employerNps",
+  "seed.form16.noField",
+  "seed.form16.personalNps",
   "shell.estimate.hidden",
   "shell.locked",
   "shell.ready",

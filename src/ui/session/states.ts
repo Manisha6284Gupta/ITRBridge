@@ -18,3 +18,8 @@ export function stateCode(name: string): string {
   if (row === undefined) throw new Error(`unknown state "${name}"`);
   return row.code;
 }
+
+/** The name for a form code, or undefined when the list does not know it. */
+export function stateName(code: string): string | undefined {
+  return STATES.find((entry) => entry.code === code)?.name;
+}

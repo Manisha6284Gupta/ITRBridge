@@ -9,8 +9,21 @@ import { SECTION_IDS, type SectionId } from './sections';
 
 export const STORAGE_WARNING = 'storage/idb-unavailable';
 
+export type AnswerSource = 'manual' | 'form16' | 'prefill' | 'broker' | 'edited';
+
+export interface AnswerProposal {
+  /** The answer path, e.g. `salaryRows.0.tds` or `pan`. */
+  path: string;
+  value: unknown;
+  source: AnswerSource;
+}
+
 export interface SessionState {
   door: 'papers' | 'empty' | null;
+  /** Where each seeded answer came from; a person's edit becomes `edited`. */
+  answerSources: Record<string, AnswerSource>;
+  /** A paper value that disagrees with an answer already given; nothing changes until Use this. */
+  answerProposals: AnswerProposal[];
   chosenRegime: 'old' | 'new' | null;
   /** The screen the person was on, so a reload returns there. Null means "never started". */
   screen: SceneId | null;
@@ -43,6 +56,8 @@ export interface SessionState {
 export function emptySession(): SessionState {
   return {
     door: null,
+    answerSources: {},
+    answerProposals: [],
     chosenRegime: null,
     screen: null,
     facts: null,
@@ -154,6 +169,8 @@ export async function loadSession(): Promise<SessionState> {
     'documents',
     'confirmed',
     'acknowledgedWarnings',
+    'answerSources',
+    'answerProposals',
     'sealedRows',
     'fragments',
     'result',
