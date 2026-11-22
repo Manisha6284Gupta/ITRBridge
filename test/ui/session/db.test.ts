@@ -92,13 +92,13 @@ describe('session store', () => {
     // "I do not have this" on the next visit.
     await saveSession({
       door: 'papers',
-      confirmed: { skipped: [], documentsSkipped: [], documentsDeferred: ['form16'] },
+      confirmed: { ...emptySession().confirmed, documentsDeferred: ['form16'] },
     });
     const reloaded = await loadSession();
     expect(reloaded.confirmed.documentsDeferred).toEqual([]);
     // A real "I do not have this" is still remembered.
     await saveSession({
-      confirmed: { skipped: [], documentsSkipped: ['broker'], documentsDeferred: [] },
+      confirmed: { ...emptySession().confirmed, documentsSkipped: ['broker'] },
     });
     expect((await loadSession()).confirmed.documentsSkipped).toEqual(['broker']);
   });

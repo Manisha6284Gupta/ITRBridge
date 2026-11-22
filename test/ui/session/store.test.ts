@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  clearSession,
+  emptySession,
+  exportSession,
+  getSession,
+  loadSession,
+  saveSession,
+  saveStatus,
+} from '../../../src/ui/session/store';
+
+afterEach(async () => {
+  await clearSession();
+});
+
+describe('session flags', () => {
+  it('starts with the new flags off and no save signal', () => {
+    const state = emptySession();
+    expect(state.confirmed).toMatchObject({
+      factsAnswered: false,
+      savedSections: [],
+      reviewed: false,
+      downloaded: false,
+    });
+    expect(state.acknowledgedWarnings).toEqual([]);
+    expect(state.saving).toBe(false);
+    expect(state.savedAt).toBeNull();
+    expect(state.sectionId).toBeNull();
+    expect(state.sectionPoint).toBeNull();
+  });
+
+  it('records a completed save without persisting the live signal', async () => {
+    await saveSession({ door: 'empty', acknowledgedWarnings: ['a'] });
+    const state = getSession();
+    expect(state.door).toBe('empty');
+    expect(state.acknowledgedWarnings).toEqual(['a']);
+    expect(state.saving).toBe(false);
+    expect(typeof state.savedAt).toBe('number');
+
+    const reloaded = await loadSession();
+    expect(reloaded.saving).toBe(false);
+    expect(reloaded.savedAt).toBeNull();
+    expect(reloaded.acknowledgedWarnings).toEqual(['a']);
+  });
+
+  it('normalises an old record before the journey map reads it', async () => {
+    // A record written before this change has only the three old confirmed fields.
+    await saveSession({
+      door: 'empty',
+      confirmed: { skipped: [], documentsSkipped: [], documentsDeferred: [] } as never,
+    });
+    const reloaded = await loadSession();
+    expect(reloaded.confirmed.factsAnswered).toBe(false);
+    expect(reloaded.confirmed.savedSections).toEqual([]);
+    expect(reloaded.confirmed.reviewed).toBe(false);
+    expect(reloaded.confirmed.downloaded).toBe(false);
+    expect(reloaded.confirmed.documentsSkipped).toEqual([]);
+    expect(reloaded.acknowledgedWarnings).toEqual([]);
+    expect(reloaded.sectionId).toBeNull();
+    expect(reloaded.sectionPoint).toBeNull();
+  });
+
+  it('persists the section and menu point, not an index', async () => {
+    await saveSession({ sectionId: 'salary', sectionPoint: 'income' });
+    const reloaded = await loadSession();
+    expect(reloaded.sectionId).toBe('salary');
+    expect(reloaded.sectionPoint).toBe('income');
+  });
+
+  it('reports the save status from the live fields and the storage mode', () => {
+    expect(saveStatus(emptySession())).toBe('stored');
+    expect(saveStatus({ ...emptySession(), saving: true })).toBe('saving');
+    expect(saveStatus({ ...emptySession(), idb: 'memory' })).toBe('memory');
+    expect(saveStatus({ ...emptySession(), savedAt: 1 })).toBe('saved');
+  });
+
+  it('keeps the live signal out of the diagnostic export', async () => {
+    await saveSession({ door: 'empty' });
+    const exported = JSON.parse(exportSession()) as Record<string, unknown>;
+    expect(exported).not.toHaveProperty('saving');
+    expect(exported).not.toHaveProperty('savedAt');
+  });
+});

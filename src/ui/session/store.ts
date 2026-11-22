@@ -5,6 +5,7 @@ import type { SceneId } from '../scenes/_contract';
 import { THEME_KEY } from '../theme/theme';
 import { createSessionDb } from './db';
 import type { ConfirmedState, DocumentSlots, FilingFacts } from './record';
+import { SECTION_IDS, type SectionId } from './sections';
 
 export const STORAGE_WARNING = 'storage/idb-unavailable';
 
@@ -17,10 +18,20 @@ export interface SessionState {
   facts: FilingFacts | null;
   /** Which of the manual section screens is open. Lost on a reload without this. */
   sectionIndex: number;
+  /** The current form section, stored by id so a reorder cannot open the wrong one. */
+  sectionId: SectionId | null;
+  /** The open Income/Deductions menu, or null when a form is open. */
+  sectionPoint: 'income' | 'deductions' | null;
   /** One slot per document kind; a slot holds parsed results, never bytes. */
   documents: DocumentSlots;
   /** What the person has told the app, including what they said is empty. */
   confirmed: ConfirmedState;
+  /** The Please-check items the person has acknowledged. */
+  acknowledgedWarnings: string[];
+  /** True while a write is in flight. Live-only; never stored. */
+  saving: boolean;
+  /** When the last write finished. Live-only; never stored. */
+  savedAt: number | null;
   sealedRows: string[];
   answers: Record<string, unknown>;
   fragments: Fragments | null;
@@ -36,8 +47,21 @@ export function emptySession(): SessionState {
     screen: null,
     facts: null,
     sectionIndex: 0,
+    sectionId: null,
+    sectionPoint: null,
     documents: {},
-    confirmed: { skipped: [], documentsSkipped: [], documentsDeferred: [] },
+    confirmed: {
+      skipped: [],
+      documentsSkipped: [],
+      documentsDeferred: [],
+      factsAnswered: false,
+      savedSections: [],
+      reviewed: false,
+      downloaded: false,
+    },
+    acknowledgedWarnings: [],
+    saving: false,
+    savedAt: null,
     sealedRows: [],
     answers: {},
     fragments: null,
@@ -45,6 +69,16 @@ export function emptySession(): SessionState {
     idb: 'ok',
     warnings: [],
   };
+}
+
+export type SaveStatus = 'saving' | 'memory' | 'saved' | 'stored';
+
+/** What the top bar says about the last save. Honest, and with no retry it cannot perform. */
+export function saveStatus(session: SessionState): SaveStatus {
+  if (session.saving) return 'saving';
+  if (session.idb === 'memory') return 'memory';
+  if (session.savedAt !== null) return 'saved';
+  return 'stored';
 }
 
 const db = createSessionDb();
@@ -86,10 +120,26 @@ export async function loadSession(): Promise<SessionState> {
   if (stored === null) return publish(withStorage(current));
 
   const merged: SessionState = { ...current, ...stored };
-  // "Not now" is for this pass only. A deferral persisted from a previous visit is dropped here, so
-  // a document the person put off is offered again next time — that is the whole difference between
-  // it and "I do not have this".
-  merged.confirmed = { ...merged.confirmed, documentsDeferred: [] };
+  // A record written before the journey flags existed has only the three old confirmed fields.
+  // Fill the rest here so a saved record from last week cannot crash the journey map.
+  merged.confirmed = {
+    ...emptySession().confirmed,
+    ...merged.confirmed,
+    // "Not now" is for this pass only. A deferral persisted from a previous visit is dropped here,
+    // so a document the person put off is offered again next time — that is the whole difference
+    // between it and "I do not have this".
+    documentsDeferred: [],
+  };
+  merged.acknowledgedWarnings = merged.acknowledgedWarnings ?? [];
+  if (merged.sectionId === null || !SECTION_IDS.includes(merged.sectionId)) {
+    merged.sectionId = null;
+  }
+  if (merged.sectionPoint !== 'income' && merged.sectionPoint !== 'deductions') {
+    merged.sectionPoint = null;
+  }
+  // The save signal belongs to this tab, not to the record.
+  merged.saving = false;
+  merged.savedAt = null;
   // Only the fields a person can change while a read is in flight; `idb` and `warnings` belong to
   // the store itself, and the rest are written alongside the screen rather than by hand.
   const live: Array<keyof SessionState> = [
@@ -99,8 +149,11 @@ export async function loadSession(): Promise<SessionState> {
     'answers',
     'facts',
     'sectionIndex',
+    'sectionId',
+    'sectionPoint',
     'documents',
     'confirmed',
+    'acknowledgedWarnings',
     'sealedRows',
     'fragments',
     'result',
@@ -115,27 +168,38 @@ export async function loadSession(): Promise<SessionState> {
 
 /** Persistence writes are serialised so the disk order matches the order of the patches. */
 let writes: Promise<void> = Promise.resolve();
+/** Only the newest save may clear the save signal; an older completion must not hide a newer one. */
+let saveSequence = 0;
 
 export async function saveSession(patch: Partial<SessionState>): Promise<SessionState> {
   // Publish before awaiting the write: the store is the live truth, and a second edit arriving
   // while the first is still being persisted must merge against it, not against a stale copy.
-  const next = publish(withStorage({ ...current, ...patch }));
-  writes = writes.then(() => db.write(next));
+  const sequence = ++saveSequence;
+  const next = publish(withStorage({ ...current, ...patch, saving: true }));
+  const persisted = { ...next, saving: false, savedAt: null };
+  writes = writes.then(() => db.write(persisted));
   await writes;
+  if (sequence === saveSequence) {
+    publish(withStorage({ ...current, saving: false, savedAt: Date.now() }));
+  }
   return next;
 }
 
 export async function clearSession(): Promise<void> {
+  saveSequence += 1;
   publish(withStorage(emptySession()));
   writes = writes.then(() => db.clear());
   await writes;
 }
 
 export function exportSession(): string {
-  return JSON.stringify(current, null, 2);
+  // The diagnostic export is what the person can read; the live save signal is this tab's business.
+  const { saving: _saving, savedAt: _savedAt, ...rest } = current;
+  return JSON.stringify(rest, null, 2);
 }
 
 export async function deleteAllMyData(): Promise<void> {
+  saveSequence += 1;
   publish(withStorage(emptySession()));
   writes = writes.then(() => db.clear());
   await writes;

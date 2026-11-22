@@ -79,6 +79,14 @@ export interface ConfirmedState {
   documentsSkipped: DocumentKind[];
   /** Document kinds the person said "not now" to, for this pass only. */
   documentsDeferred: DocumentKind[];
+  /** True once the facts page Continue has been pressed. */
+  factsAnswered: boolean;
+  /** The sections the person has completed. */
+  savedSections: string[];
+  /** True once the ledger has been reviewed. */
+  reviewed: boolean;
+  /** True once a file has been downloaded. */
+  downloaded: boolean;
   /** True once prefill income has been shown back and agreed to. */
   prefillIncome?: boolean;
 }
