@@ -100,6 +100,7 @@ h3 {
 
 /* Both pages load this sheet; the toggle is mounted on `/` and `/app`. */
 .theme-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -107,6 +108,13 @@ h3 {
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+/* A 44px thumb target without making the switch itself look bigger. */
+.theme-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -11px 0;
 }
 
 .theme-toggle__track {

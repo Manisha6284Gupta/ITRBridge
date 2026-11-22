@@ -45,6 +45,8 @@ describe('SectionMap', () => {
         onPause={onPause}
       />,
     );
+    // One clear target per card: the card itself, not a second button with the same title.
+    expect(screen.getAllByRole('button', { name: /salary/i })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /salary/i }));
     expect(onOpen).toHaveBeenCalledWith(sections[0]);
 

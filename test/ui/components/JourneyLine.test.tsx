@@ -31,6 +31,29 @@ describe('JourneyLine — the portal rail', () => {
     expect(screen.getByText(/^you$/i)).toBeTruthy();
   });
 
+  it('ticks a finished point and counts only the part being worked on', () => {
+    const withProgress = points.map((point) =>
+      point.id === 'start'
+        ? { ...point, progress: { done: 1, open: 1 } }
+        : point.id === 'about'
+          ? { ...point, progress: { done: 1, open: 3 } }
+          : point.id === 'income'
+            ? { ...point, progress: { done: 0, open: 2 } }
+            : point,
+    );
+    const { container } = render(
+      <JourneyLine points={withProgress} current="about" onSelect={vi.fn()} />,
+    );
+
+    expect(container.querySelector('.journey-rail__tick')).toBeTruthy();
+    expect(screen.getByText('1/3')).toBeTruthy();
+    // A part nobody has started does not shout a zero count.
+    expect(screen.queryByText('0/2')).toBeNull();
+    expect(
+      container.querySelector('.journey-rail__point[aria-current="step"]')?.textContent,
+    ).toContain('About you');
+  });
+
   it('lets a visited point be selected and explains a locked one', () => {
     const onSelect = vi.fn();
     const onLocked = vi.fn();

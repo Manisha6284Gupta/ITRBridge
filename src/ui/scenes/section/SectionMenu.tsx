@@ -28,9 +28,19 @@ export function SectionMenu({
   onNext,
   onBack,
 }: SectionMenuProps) {
+  const ready = sections.filter(
+    (section) =>
+      section.state !== 'locked' && section.state !== 'paused' && section.state !== 'stopped',
+  );
   return (
     <section className="section-menu">
       <h2 className="section-menu__title">{copy(POINT_KEY[point])}</h2>
+      <p className="section-menu__progress">
+        {copy('shell.ready', {
+          done: ready.filter((section) => section.state === 'done').length,
+          open: ready.length,
+        })}
+      </p>
       <SectionMap
         sections={sections}
         mode="interactive"

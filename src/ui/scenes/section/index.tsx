@@ -1,12 +1,18 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Icon } from '../../components/Icon';
 import { parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import { copy } from '../../session/copy';
 import type { SectionField, SectionSpec } from '../../session/sections';
 import type { SectionProps, SectionValue } from './contract';
 
+const STEP_OPEN: readonly string[] = ['open', 'done', 'needsLook'];
+
 function requiredFor(field: SectionField, scope: Record<string, unknown>): boolean {
   if (field.required === true) return true;
+  if (field.requiredWhenPositive !== undefined) {
+    const current = scope[field.requiredWhenPositive];
+    if (typeof current === 'number' && current > 0) return true;
+  }
   if (field.requiredWhen === undefined) return false;
   const current = scope[field.requiredWhen.field];
   return Array.isArray(field.requiredWhen.equals)
@@ -14,13 +20,29 @@ function requiredFor(field: SectionField, scope: Record<string, unknown>): boole
     : current === field.requiredWhen.equals;
 }
 
+function visible(field: SectionField, scope: Record<string, unknown>): boolean {
+  if (field.visibleWhen === undefined) return true;
+  const current = scope[field.visibleWhen.field];
+  return Array.isArray(field.visibleWhen.equals)
+    ? field.visibleWhen.equals.includes(String(current ?? ''))
+    : current === field.visibleWhen.equals;
+}
+
 function formatMessage(field: SectionField, value: string): string | null {
-  if (field.format === undefined || value.trim() === '') return null;
+  if (value.trim() === '') return null;
+  if (field.kind === 'date') {
+    const at = Date.parse(value);
+    return Number.isFinite(at) && at > Date.now() ? copy('section.futureDate') : null;
+  }
+  if (field.format === undefined) return null;
   if (field.format === 'mobile' && !/^\d{10}$/.test(value)) return copy('section.badMobile');
   if (field.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
     return copy('section.badEmail');
   }
   if (field.format === 'pan' && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value)) return copy('section.badPan');
+  if (field.format === 'pin' && !/^\d{6}$/.test(value)) return copy('section.badPin');
+  if (field.format === 'ifsc' && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(value)) return copy('section.badIfsc');
+  if (field.format === 'tan' && !/^[A-Z]{4}\d{5}[A-Z]$/.test(value)) return copy('section.badTan');
   return null;
 }
 
@@ -38,30 +60,65 @@ function blank(value: unknown): boolean {
   );
 }
 
-/** The labels of the required answers this screen is still waiting for, in the data's order. */
-function missingRequired(spec: SectionSpec, values: SectionProps['values']): string[] {
-  const missing: string[] = [];
+/** The first filled answer whose shape is wrong, with the id of the input to focus. */
+function formatProblem(
+  spec: SectionSpec,
+  values: SectionProps['values'],
+): { field: string; message: string } | null {
   for (const field of spec.fields) {
+    if (!visible(field, values)) continue;
     if (field.kind === 'rows') {
       const rows = Array.isArray(values[field.id])
         ? (values[field.id] as Array<Record<string, unknown>>)
         : [];
-      for (const row of rows) {
+      for (const [index, row] of rows.entries()) {
         for (const nested of field.fields ?? []) {
-          if (nested.required === true && blank(row[nested.id])) missing.push(copy(nested.labelKey));
+          if (!visible(nested, row)) continue;
+          const message = formatMessage(nested, asText(row[nested.id]));
+          if (message !== null) return { field: `section-${index}-${nested.id}`, message };
         }
       }
       continue;
     }
-    const wanted = field.requiredWhen?.equals;
-    const current = field.requiredWhen === undefined ? undefined : values[field.requiredWhen.field];
-    const matches = Array.isArray(wanted)
-      ? wanted.includes(String(current ?? ''))
-      : current === wanted;
-    const required = field.required === true || (field.requiredWhen !== undefined && matches);
-    if (required && blank(values[field.id])) missing.push(copy(field.labelKey));
+    if (field.kind === 'choice') continue;
+    const message = formatMessage(field, asText(values[field.id]));
+    if (message !== null) return { field: `section-${field.id}`, message };
   }
-  return [...new Set(missing)];
+  return null;
+}
+
+/** The required answers this screen is still waiting for, with the id of the input to focus. */
+function missingRequired(
+  spec: SectionSpec,
+  values: SectionProps['values'],
+): Array<{ id: string; label: string }> {
+  const missing = new Map<string, string>();
+  for (const field of spec.fields) {
+    if (!visible(field, values)) continue;
+    if (field.kind === 'rows') {
+      const rows = Array.isArray(values[field.id])
+        ? (values[field.id] as Array<Record<string, unknown>>)
+        : [];
+      rows.forEach((row, index) => {
+        for (const nested of field.fields ?? []) {
+          if (visible(nested, row) && requiredFor(nested, row) && blank(row[nested.id])) {
+            missing.set(`section-${index}-${nested.id}`, copy(nested.labelKey));
+          }
+        }
+        for (const name of field.rowRequired ?? []) {
+          const nested = (field.fields ?? []).find((entry) => String(entry.id) === name);
+          if (nested !== undefined && visible(nested, row) && blank(row[name])) {
+            missing.set(`section-${index}-${name}`, copy(nested.labelKey));
+          }
+        }
+      });
+      continue;
+    }
+    if (requiredFor(field, values) && blank(values[field.id])) {
+      missing.set(`section-${field.id}`, copy(field.labelKey));
+    }
+  }
+  return [...missing].map(([id, label]) => ({ id, label }));
 }
 
 /** One screen for every section: the fields come from data, the behaviour does not. */
@@ -74,13 +131,22 @@ export function Section({
   icon,
   whyKey,
   source,
+  steps,
 }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
+  const [missing, setMissing] = useState<string[]>([]);
 
   function change(field: SectionField, raw: string, set: (value: SectionValue) => void): void {
     setError(null);
     setFormatError(null);
+    if (field.kind === 'text' && ['pan', 'tan', 'ifsc'].includes(field.format ?? '')) {
+      raw = raw.toUpperCase();
+    }
+    if (field.format === 'mobile') {
+      const digits = raw.replace(/\D/g, '');
+      raw = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+    }
     if (field.kind === 'money') {
       if (raw.trim() === '') {
         set(undefined);
@@ -133,20 +199,22 @@ export function Section({
           {rows.map((row, index) => (
             <div className="section__row" key={index}>
               <div className="section__row-grid">
-                {(field.fields ?? []).map((nested) =>
-                  renderField(
-                    nested,
-                    row[nested.id],
-                    (next) => {
-                      const updated = rows.map((entry, at) =>
-                        at === index ? { ...entry, [nested.id]: next } : entry,
-                      );
-                      set(updated);
-                    },
-                    `${prefix}-${index}`,
-                    row,
-                  ),
-                )}
+                {(field.fields ?? [])
+                  .filter((nested) => visible(nested, row))
+                  .map((nested) =>
+                    renderField(
+                      nested,
+                      row[nested.id],
+                      (next) => {
+                        const updated = rows.map((entry, at) =>
+                          at === index ? { ...entry, [nested.id]: next } : entry,
+                        );
+                        set(updated);
+                      },
+                      `${prefix}-${index}`,
+                      row,
+                    ),
+                  )}
               </div>
               <button
                 type="button"
@@ -171,6 +239,27 @@ export function Section({
     const id = `${prefix}-${field.id}`;
     const shown =
       field.kind === 'money' && typeof value === 'number' ? rupeesText(value) : asText(value);
+    const invalid = formatError?.field === id || missing.includes(id);
+    const type =
+      field.kind === 'date'
+        ? 'date'
+        : field.format === 'email'
+          ? 'email'
+          : field.format === 'mobile'
+            ? 'tel'
+            : 'text';
+    const autoComplete =
+      field.format === 'email'
+        ? 'email'
+        : field.format === 'mobile'
+          ? 'tel'
+          : field.format === 'pin'
+            ? 'postal-code'
+            : undefined;
+    const inputMode =
+      field.kind === 'money' || field.kind === 'number' || field.format === 'pin'
+        ? 'numeric'
+        : undefined;
 
     return (
       <label className="section__field" key={field.id} htmlFor={id} data-field={field.id}>
@@ -189,7 +278,11 @@ export function Section({
             className="section__input"
             value={asText(value)}
             aria-required={needed}
-            onChange={(event) => change(field, event.target.value, set)}
+            aria-invalid={invalid ? true : undefined}
+            onChange={(event) => {
+              setMissing((ids) => ids.filter((entry) => entry !== id));
+              change(field, event.target.value, set);
+            }}
           >
             <option value="" />
             {(field.options ?? []).map((option) => (
@@ -203,12 +296,17 @@ export function Section({
           <input
             id={id}
             className="section__input"
-            type={field.kind === 'date' ? 'date' : 'text'}
-            inputMode={field.kind === 'money' || field.kind === 'number' ? 'numeric' : undefined}
+            type={type}
+            autoComplete={autoComplete}
+            inputMode={inputMode}
             value={shown}
             aria-required={needed}
+            aria-invalid={invalid ? true : undefined}
             aria-describedby={formatError?.field === id ? `${id}-format` : undefined}
-            onChange={(event) => change(field, event.target.value, set)}
+            onChange={(event) => {
+              setMissing((ids) => ids.filter((entry) => entry !== id));
+              change(field, event.target.value, set);
+            }}
             onBlur={() => {
               const message = formatMessage(field, shown);
               setFormatError(message === null ? null : { field: id, message });
@@ -216,7 +314,7 @@ export function Section({
           />
         )}
         {formatError?.field === id ? (
-          <span className="section__format" id={`${id}-format`}>
+          <span className="section__format" id={`${id}-format`} role="alert">
             {formatError.message}
           </span>
         ) : null}
@@ -233,17 +331,62 @@ export function Section({
       onNext();
       return;
     }
-    const missing = missingRequired(spec, values);
-    if (missing.length > 0) {
-      setError(copy('section.requiredMissing', { fields: missing.join(', ') }));
+    const bad = formatProblem(spec, values);
+    if (bad !== null) {
+      setFormatError(bad);
+      const input = document.getElementById(bad.field);
+      input?.focus();
+      input?.scrollIntoView?.({ block: 'center' });
       return;
     }
+    const absent = missingRequired(spec, values);
+    if (absent.length > 0) {
+      setMissing(absent.map((entry) => entry.id));
+      setError(
+        copy('section.requiredMissing', {
+          fields: absent.map((entry) => entry.label).join(', '),
+        }),
+      );
+      const first = document.getElementById(absent[0].id);
+      first?.focus();
+      first?.scrollIntoView?.({ block: 'center' });
+      return;
+    }
+    setMissing([]);
     setError(null);
     onNext();
   }
 
+  const shownFields = spec.fields.filter((field) => visible(field, values));
+
   return (
     <section className="section">
+      {steps === undefined ? null : (
+        <nav className="section-steps" aria-label={copy(steps.labelKey)}>
+          <ol className="section-steps__list">
+            {steps.items.map((item) => (
+              <li
+                className="section-steps__item"
+                key={item.id}
+                data-state={item.state}
+                aria-current={item.current ? 'step' : undefined}
+              >
+                {item.current || !STEP_OPEN.includes(item.state) ? (
+                  <span className="section-steps__label">{copy(item.labelKey)}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="section-steps__label"
+                    onClick={() => steps.onOpen(item.id)}
+                  >
+                    {copy(item.labelKey)}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <header className="section__head">
         {icon === undefined ? null : <Icon name={icon} />}
         <div className="section__heading">
@@ -265,11 +408,21 @@ export function Section({
         <p className="section__hint">{copy('section.nothingYet')}</p>
       ) : (
         <>
-          {spec.fields.map((field) =>
-            renderField(field, values[field.id], (value) => onChange(field.id, value), 'section'),
-          )}
+          {shownFields.map((field, index) => (
+            <Fragment key={field.id}>
+              {field.groupKey !== undefined &&
+              field.groupKey !== shownFields[index - 1]?.groupKey ? (
+                <h2 className="section__group">{copy(field.groupKey)}</h2>
+              ) : null}
+              {renderField(field, values[field.id], (value) => onChange(field.id, value), 'section')}
+            </Fragment>
+          ))}
 
-          {error === null ? null : <p className="section__hint">{error}</p>}
+          {error === null ? null : (
+            <p className="section__hint" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="section__actions">
             {onBack === undefined ? null : (

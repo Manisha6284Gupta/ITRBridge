@@ -126,7 +126,7 @@
       "rowTitleKey": "q.donationAnother",
       "fields": [
         { "id": "doneeName", "labelKey": "q.donationName", "kind": "text", "required": true },
-        { "id": "doneePan", "labelKey": "q.donationPan", "kind": "text", "required": true },
+        { "id": "doneePan", "labelKey": "q.donationPan", "kind": "text", "format": "pan", "required": true },
         { "id": "addrDetail", "labelKey": "q.addrDetail", "kind": "text", "required": true },
         { "id": "city", "labelKey": "q.city", "kind": "text", "required": true },
         {

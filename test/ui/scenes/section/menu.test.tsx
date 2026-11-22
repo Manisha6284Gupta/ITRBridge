@@ -5,18 +5,18 @@ import { SectionMenu } from '../../../../src/ui/scenes/section/SectionMenu';
 
 afterEach(cleanup);
 
-const sections = [
-  {
-    id: 'salary',
-    titleKey: 'section.salary.title',
-    whyKey: 'journey.why.salary',
-    point: 'income',
-    icon: 'payslip',
-    order: 1,
-    planIndex: 1,
-    state: 'open',
-  },
-] as never;
+const base = {
+  id: 'salary',
+  titleKey: 'section.salary.title',
+  whyKey: 'journey.why.salary',
+  point: 'income',
+  icon: 'payslip',
+  order: 1,
+  planIndex: 1,
+  state: 'open',
+};
+
+const sections = [base] as never;
 
 describe('SectionMenu', () => {
   it('opens the first open section from the menu Continue', () => {
@@ -33,5 +33,25 @@ describe('SectionMenu', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     expect(onNext).toHaveBeenCalled();
+  });
+
+  it('says how many of the open answers are done', () => {
+    render(
+      <SectionMenu
+        point="income"
+        sections={
+          [
+            { ...base, state: 'done' },
+            { ...base, id: 'other', titleKey: 'section.other.title', state: 'open' },
+            { ...base, id: 'house', titleKey: 'section.house.title', state: 'locked' },
+          ] as never
+        }
+        onOpen={vi.fn()}
+        onPause={vi.fn()}
+        onFacts={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('1 of 2 ready')).toBeTruthy();
   });
 });

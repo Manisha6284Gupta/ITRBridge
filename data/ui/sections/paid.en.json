@@ -16,6 +16,7 @@
           "id": "deductorTan",
           "labelKey": "q.deductorTan",
           "kind": "text",
+          "format": "tan",
           "required": true,
           "helpKey": "section.paid.tanHelp"
         },
@@ -67,6 +68,7 @@
           "id": "collectorTan",
           "labelKey": "q.collectorTan",
           "kind": "text",
+          "format": "tan",
           "required": true,
           "helpKey": "section.paid.collectorTanHelp"
         },

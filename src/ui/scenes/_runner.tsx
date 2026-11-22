@@ -15,6 +15,7 @@ import {
   fixClassification,
   journeyData,
   journeyPlan,
+  partProgress,
   removeSectionAnswers,
   sectionHasAnswers,
   sectionPlan,
@@ -154,21 +155,44 @@ function MobileSteps({
     <details className="spine__steps">
       <summary>{copy('shell.steps', { step: index + 1, total: plan.points.length })}</summary>
       <ol className="spine__steps-list" aria-label={copy('runner.journey')}>
-        {plan.points.map((point) => (
-          <li className="spine__steps-point" key={point.id} data-state={point.state}>
-            {point.state === 'locked' ? (
-              <button type="button" onClick={() => onLocked(point.id)}>
-                {copy(point.labelKey)}
-              </button>
-            ) : point.state === 'todo' ? (
-              <span>{copy(point.labelKey)}</span>
-            ) : (
-              <button type="button" onClick={() => onSelect(point.id)}>
-                {copy(point.labelKey)}
-              </button>
-            )}
-          </li>
-        ))}
+        {plan.points.map((point) => {
+          const progress = partProgress(point);
+          const showCount =
+            progress !== undefined &&
+            progress.open > 1 &&
+            point.state !== 'done' &&
+            (point.state === 'active' || progress.done > 0);
+          const label = (
+            <>
+              {point.state === 'done' ? (
+                <span className="spine__steps-tick" aria-hidden="true">
+                  ✓{' '}
+                </span>
+              ) : null}
+              {copy(point.labelKey)}
+              {showCount ? (
+                <span className="spine__steps-count" aria-hidden="true">
+                  {progress.done}/{progress.open}
+                </span>
+              ) : null}
+            </>
+          );
+          return (
+            <li className="spine__steps-point" key={point.id} data-state={point.state}>
+              {point.state === 'locked' ? (
+                <button type="button" onClick={() => onLocked(point.id)}>
+                  {label}
+                </button>
+              ) : point.state === 'todo' ? (
+                <span>{label}</span>
+              ) : (
+                <button type="button" onClick={() => onSelect(point.id)}>
+                  {label}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </details>
   );
@@ -255,6 +279,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const booted = useRef(false);
   const moved = useRef(false);
   const lastTax = useRef<number | null>(null);
+  const factsBack = useRef<'income' | 'deductions' | null>(null);
   const spine = useRef<HTMLDivElement>(null);
 
   const door = session.door;
@@ -440,6 +465,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       return;
     }
     if (id === 'about') {
+      factsBack.current = null;
       go('facts');
       return;
     }
@@ -572,15 +598,22 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   /** What the resume screen has to show, or null when the record has nothing left. */
   const resume = summarise(session);
-
+  const pointLabel = copy(
+    railPlan.points.find((point) => point.id === railPlan.current)?.labelKey ?? 'app.name',
+  );
   return (
     <div className="spine" data-view={view} ref={spine}>
       <header className="spine__chrome">
         <div className="spine__topbar">
           <span className="spine__name">{copy('app.name')}</span>
           <span className="spine__path">
-            {copy(
-              railPlan.points.find((point) => point.id === railPlan.current)?.labelKey ?? 'app.name',
+            {view === 'section' && currentSectionId !== null ? (
+              <>
+                <span className="spine__path-point">{pointLabel} · </span>
+                {copy(loadSection(currentSectionId).titleKey)}
+              </>
+            ) : (
+              pointLabel
             )}
           </span>
           <SaveStatus session={session} />
@@ -590,7 +623,16 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           <>
             <JourneyLine
               chapters={journeyData.chapters}
-              points={railPlan.points}
+              points={railPlan.points.map((point) => {
+                const progress = partProgress(point);
+                return {
+                  id: point.id,
+                  labelKey: point.labelKey,
+                  state: point.state,
+                  chapter: point.chapter,
+                  ...(progress === undefined ? {} : { progress }),
+                };
+              })}
               current={railPlan.current ?? 'start'}
               readiness={railPlan.readiness}
               onSelect={openPoint}
@@ -667,13 +709,19 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 // One number, one source: `hpCount` is read from `answers.houseProperties`, so the
                 // count asked here is written into the answers rather than kept as a second answer.
                 const house = (session.facts ?? { house: 0 }).house;
+                const back = factsBack.current;
+                factsBack.current = null;
                 void saveSession({
                   answers: { ...session.answers, houseProperties: house },
                   confirmed: { ...session.confirmed, factsAnswered: true },
-                  sectionIndex: 0,
-                  sectionId: 'details',
-                  sectionPoint: null,
-                }).then(() => go('section'));
+                  ...(back === null
+                    ? { sectionIndex: 0, sectionId: 'details' as const, sectionPoint: null }
+                    : {}),
+                }).then(() => {
+                  // A fact changed from a menu returns to that menu, not to the start of the form.
+                  if (back !== null) openMenu(back);
+                  else go('section');
+                });
               }}
             />
           ) : null}
@@ -772,15 +820,40 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             const sectionId =
               session.sectionId ?? (session.sectionPoint === null ? 'details' : null);
             if (sectionId !== null) {
-              const journeySection = journeyPlan(session, 'section', sectionId).sections.find(
+              const sectionPlanNow = journeyPlan(session, 'section', sectionId);
+              const journeySection = sectionPlanNow.sections.find(
                 (section) => section.id === sectionId,
               );
+              const point = pointOf(sectionId);
+              const own = sectionPlanNow.sections.filter((section) => section.point === point);
+              const pointData = journeyData.points.find((entry) => entry.id === point);
               return (
                 <Section
                   spec={loadSection(sectionId)}
                   icon={journeySection?.icon}
                   whyKey={journeySection?.whyKey}
                   source={journeySection?.source}
+                  steps={
+                    (point === 'income' || point === 'deductions') && pointData !== undefined
+                      ? {
+                          labelKey: pointData.labelKey,
+                          items: own
+                            .filter(
+                              (section) =>
+                                section.state !== 'locked' &&
+                                section.state !== 'paused' &&
+                                section.state !== 'stopped',
+                            )
+                            .map((section) => ({
+                              id: section.id,
+                              labelKey: section.titleKey,
+                              state: section.state,
+                              current: section.id === sectionId,
+                            })),
+                          onOpen: (id) => openSection(id),
+                        }
+                      : undefined
+                  }
                   values={session.answers as ManualAnswers}
                   onChange={(id, value) => {
                     setTaxChange(null);
@@ -809,7 +882,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 sections={own}
                 onOpen={(section) => openSection(section.id)}
                 onPause={pauseSection}
-                onFacts={() => go('facts')}
+                onFacts={() => {
+                  factsBack.current = menuPoint;
+                  go('facts');
+                }}
                 onNext={() => menuNext(menuPoint)}
                 onBack={() => menuBack(menuPoint)}
               />

@@ -4,11 +4,12 @@
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
   "canBeEmpty": false,
   "fields": [
-    { "id": "pan", "labelKey": "q.pan", "kind": "text", "format": "pan", "required": true },
+    { "id": "pan", "labelKey": "q.pan", "kind": "text", "format": "pan", "groupKey": "section.details.group.you", "required": true },
     {
       "id": "revised",
       "labelKey": "q.revised",
       "kind": "choice",
+      "groupKey": "section.details.group.you",
       "required": true,
       "options": [
         { "value": "no", "labelKey": "q.revised.no" },
@@ -19,38 +20,42 @@
       "id": "originalAckNumber",
       "labelKey": "q.originalAckNumber",
       "kind": "text",
+      "groupKey": "section.details.group.you",
       "requiredWhen": { "field": "revised", "equals": "yes" }
     },
     {
       "id": "originalFiledDate",
       "labelKey": "q.originalFiledDate",
       "kind": "date",
+      "groupKey": "section.details.group.you",
       "requiredWhen": { "field": "revised", "equals": "yes" }
     },
-    { "id": "firstName", "labelKey": "q.firstName", "kind": "text", "required": true },
-    { "id": "middleName", "labelKey": "q.middleName", "kind": "text" },
-    { "id": "lastName", "labelKey": "q.lastName", "kind": "text", "required": true },
-    { "id": "dob", "labelKey": "q.dob", "kind": "date", "required": true },
-    { "id": "email", "labelKey": "q.email", "kind": "text", "format": "email", "required": true },
-    { "id": "mobile", "labelKey": "q.mobile", "kind": "text", "format": "mobile", "required": true },
-    { "id": "residenceNo", "labelKey": "q.residenceNo", "kind": "text", "required": true },
-    { "id": "localityOrArea", "labelKey": "q.localityOrArea", "kind": "text", "required": true },
-    { "id": "cityOrTownOrDistrict", "labelKey": "q.cityOrTownOrDistrict", "kind": "text", "required": true },
+    { "id": "firstName", "labelKey": "q.firstName", "kind": "text", "groupKey": "section.details.group.you", "required": true },
+    { "id": "middleName", "labelKey": "q.middleName", "kind": "text", "groupKey": "section.details.group.you" },
+    { "id": "lastName", "labelKey": "q.lastName", "kind": "text", "groupKey": "section.details.group.you", "required": true },
+    { "id": "dob", "labelKey": "q.dob", "kind": "date", "groupKey": "section.details.group.you", "required": true },
+    { "id": "email", "labelKey": "q.email", "kind": "text", "format": "email", "groupKey": "section.details.group.contact", "required": true },
+    { "id": "mobile", "labelKey": "q.mobile", "kind": "text", "format": "mobile", "groupKey": "section.details.group.contact", "required": true },
+    { "id": "residenceNo", "labelKey": "q.residenceNo", "kind": "text", "groupKey": "section.details.group.address", "required": true },
+    { "id": "localityOrArea", "labelKey": "q.localityOrArea", "kind": "text", "groupKey": "section.details.group.address", "required": true },
+    { "id": "cityOrTownOrDistrict", "labelKey": "q.cityOrTownOrDistrict", "kind": "text", "groupKey": "section.details.group.address", "required": true },
     {
       "id": "state",
       "labelKey": "q.state",
       "kind": "choice",
       "optionsFrom": "states",
+      "groupKey": "section.details.group.address",
       "required": true
     },
-    { "id": "pinCode", "labelKey": "q.pinCode", "kind": "text", "required": true },
-    { "id": "bankName", "labelKey": "q.bankName", "kind": "text" },
-    { "id": "bankAccountNumber", "labelKey": "q.bankAccountNumber", "kind": "text" },
-    { "id": "bankIfsc", "labelKey": "q.bankIfsc", "kind": "text" },
+    { "id": "pinCode", "labelKey": "q.pinCode", "kind": "text", "format": "pin", "groupKey": "section.details.group.address", "required": true },
+    { "id": "bankName", "labelKey": "q.bankName", "kind": "text", "groupKey": "section.details.group.bank" },
+    { "id": "bankAccountNumber", "labelKey": "q.bankAccountNumber", "kind": "text", "groupKey": "section.details.group.bank" },
+    { "id": "bankIfsc", "labelKey": "q.bankIfsc", "kind": "text", "format": "ifsc", "groupKey": "section.details.group.bank" },
     {
       "id": "bankAccountType",
       "labelKey": "q.bankAccountType",
       "kind": "choice",
+      "groupKey": "section.details.group.bank",
       "options": [
         { "value": "SB", "labelKey": "q.bankAccountType.sb" },
         { "value": "CA", "labelKey": "q.bankAccountType.ca" },
@@ -60,11 +65,12 @@
         { "value": "OTH", "labelKey": "q.bankAccountType.oth" }
       ]
     },
-    { "id": "fatherName", "labelKey": "q.fatherName", "kind": "text", "required": true },
+    { "id": "fatherName", "labelKey": "q.fatherName", "kind": "text", "groupKey": "section.details.group.declaration", "required": true },
     {
       "id": "capacity",
       "labelKey": "q.capacity",
       "kind": "choice",
+      "groupKey": "section.details.group.declaration",
       "required": true,
       "options": [
         { "value": "S", "labelKey": "q.capacity.self" },
@@ -74,11 +80,12 @@
         { "value": "P", "labelKey": "q.capacity.partner" }
       ]
     },
-    { "id": "place", "labelKey": "q.place", "kind": "text", "required": true },
+    { "id": "place", "labelKey": "q.place", "kind": "text", "groupKey": "section.details.group.declaration", "required": true },
     {
       "id": "declarationDate",
       "labelKey": "q.declarationDate",
       "kind": "date",
+      "groupKey": "section.details.group.declaration",
       "appliesTo": ["ITR-3"],
       "helpKey": "section.details.declarationDateHelp"
     }

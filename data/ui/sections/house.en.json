@@ -52,7 +52,7 @@
       "fields": [
         { "id": "property", "labelKey": "q.propertyNumber", "kind": "number", "required": true },
         { "id": "name", "labelKey": "q.coOwnerName", "kind": "text", "required": true },
-        { "id": "pan", "labelKey": "q.coOwnerPan", "kind": "text" },
+        { "id": "pan", "labelKey": "q.coOwnerPan", "kind": "text", "format": "pan" },
         { "id": "share", "labelKey": "q.coOwnerShare", "kind": "number", "required": true }
       ]
     },

@@ -866,16 +866,25 @@ export type CopyKey =
   | "section.addRow"
   | "section.badAmount"
   | "section.badEmail"
+  | "section.badIfsc"
   | "section.badMobile"
   | "section.badNumber"
   | "section.badPan"
+  | "section.badPin"
+  | "section.badTan"
   | "section.business.kindHelp"
   | "section.business.profitHelp"
   | "section.business.title"
   | "section.business.turnoverHelp"
   | "section.details.declarationDateHelp"
+  | "section.details.group.address"
+  | "section.details.group.bank"
+  | "section.details.group.contact"
+  | "section.details.group.declaration"
+  | "section.details.group.you"
   | "section.details.title"
   | "section.fromPapers"
+  | "section.futureDate"
   | "section.house.another"
   | "section.house.anotherCoOwner"
   | "section.house.anotherLoan"
@@ -1836,16 +1845,25 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.addRow",
   "section.badAmount",
   "section.badEmail",
+  "section.badIfsc",
   "section.badMobile",
   "section.badNumber",
   "section.badPan",
+  "section.badPin",
+  "section.badTan",
   "section.business.kindHelp",
   "section.business.profitHelp",
   "section.business.title",
   "section.business.turnoverHelp",
   "section.details.declarationDateHelp",
+  "section.details.group.address",
+  "section.details.group.bank",
+  "section.details.group.contact",
+  "section.details.group.declaration",
+  "section.details.group.you",
   "section.details.title",
   "section.fromPapers",
+  "section.futureDate",
   "section.house.another",
   "section.house.anotherCoOwner",
   "section.house.anotherLoan",

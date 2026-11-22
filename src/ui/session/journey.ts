@@ -77,6 +77,19 @@ export interface JourneyPoint {
   reasonKey?: CopyKey;
 }
 
+/** The answers under one point that count: done out of open. */
+export function partProgress(point: JourneyPoint): { done: number; open: number } | undefined {
+  const open = point.sections.filter(
+    (section) =>
+      section.state !== 'locked' && section.state !== 'paused' && section.state !== 'stopped',
+  );
+  if (open.length === 0) return undefined;
+  return {
+    done: open.filter((section) => section.state === 'done').length,
+    open: open.length,
+  };
+}
+
 export interface JourneyPlan {
   points: JourneyPoint[];
   sections: JourneySection[];

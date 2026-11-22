@@ -177,6 +177,22 @@
   color: var(--ledger-ink);
 }
 
+.section__group {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--ledger-hairline);
+  font-family: var(--ledger-font-display);
+  font-size: var(--ledger-text-md);
+  font-weight: 600;
+  color: var(--ledger-ink);
+}
+
+.section__group:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .section__field {
   display: grid;
   gap: 6px;
@@ -246,7 +262,10 @@
 }
 
 .section__remove {
+  display: inline-flex;
+  align-items: center;
   justify-self: start;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -1810,9 +1829,24 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   background: var(--ledger-card);
 }
 
-.section-map__card[data-state='locked'],
 .section-map__card[data-state='stopped'] {
   opacity: 0.65;
+}
+
+.section-map__card-action {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.section-map__card-action .section-map__chip::after {
+  content: ' →';
 }
 
 .section-map__card[data-state='paused'] {
@@ -1877,11 +1911,10 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   align-items: center;
 }
 
-.section-map__open,
 .section-map__locked,
 .section-map__keep,
 .section-map__remove {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1px solid var(--ledger-hairline);
   border-radius: var(--ledger-radius);
@@ -1959,7 +1992,7 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
 .facts__paused-remove,
 .facts__proposal-use,
 .facts__proposal-no {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1px solid var(--ledger-hairline);
   border-radius: var(--ledger-radius);
@@ -2092,6 +2125,17 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   cursor: pointer;
 }
 
+.spine__steps-tick {
+  color: var(--app-seal-text);
+}
+
+.spine__steps-count {
+  margin-inline-start: 6px;
+  font-family: var(--ledger-font-mono);
+  font-size: 0.6875rem;
+  color: var(--ledger-ink-2);
+}
+
 .spine__rail-note {
   margin: 8px 0 0;
   color: var(--app-gold-text);
@@ -2100,8 +2144,8 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
 
 .journey-rail {
   display: grid;
-  gap: 6px;
-  padding-block: 8px;
+  gap: 4px;
+  padding-block: 8px 0;
   font-family: var(--ledger-font-body);
 }
 
@@ -2111,42 +2155,85 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   font-size: var(--ledger-text-sm);
 }
 
-.journey-rail__chapters {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  color: var(--ledger-ink-2);
-  font-size: var(--ledger-text-sm);
-}
-
-.journey-rail__chapter {
-  white-space: nowrap;
-}
-
 .journey-rail__list {
   display: flex;
-  gap: 10px;
+  align-items: flex-end;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
   overflow-x: auto;
+  border-bottom: 1px solid var(--ledger-hairline);
+  scrollbar-width: thin;
 }
 
 .journey-rail__point {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   white-space: nowrap;
+}
+
+.journey-rail__point[data-first='yes']:not(:first-child) {
+  margin-inline-start: 14px;
+}
+
+/* The chapter is a caption over its first tab, not another row of links. */
+.journey-rail__chapter {
+  padding-inline-start: 10px;
+  margin-bottom: 4px;
+  font-family: var(--ledger-font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ledger-ink-2);
+}
+
+.journey-rail__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--ledger-radius) var(--ledger-radius) 0 0;
+  background: transparent;
+  color: inherit;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
 .journey-rail__point[data-state='done'] {
   color: var(--app-seal-text);
 }
 
-.journey-rail__point[data-state='locked'] {
+.journey-rail__point[data-state='locked'],
+.journey-rail__point[data-state='todo'] {
   color: var(--ledger-ink-2);
 }
 
-.journey-rail__point[aria-current='step'] {
+.journey-rail__point[aria-current='step'] .journey-rail__tab {
+  background: var(--ledger-card);
+  border-color: var(--ledger-hairline);
+  box-shadow: inset 0 -3px 0 var(--ledger-seal);
   color: var(--ledger-ink);
   font-weight: 600;
+}
+
+.journey-rail__point:not([data-state='locked']):not([data-state='todo']):not([aria-current='step']):hover
+  .journey-rail__tab {
+  background: color-mix(in srgb, var(--ledger-card) 70%, transparent);
+}
+
+.journey-rail__tick {
+  color: var(--app-seal-text);
+  font-size: var(--ledger-text-xs);
+}
+
+.journey-rail__count {
+  font-family: var(--ledger-font-mono);
+  font-size: 0.6875rem;
+  color: var(--ledger-ink-2);
 }
 
 .journey-rail__button {
@@ -2160,6 +2247,78 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
 
 .journey-rail__label {
   color: inherit;
+}
+
+/* The other answers under one point: a person can jump between them without going back. */
+.section-steps {
+  min-width: 0;
+}
+
+.section-steps__list {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0 2px 2px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.section-steps__item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 999px;
+  background: var(--ledger-card);
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.section-steps__item[data-state='done'] {
+  color: var(--app-seal-text);
+  border-color: color-mix(in srgb, var(--ledger-seal) 35%, var(--ledger-hairline));
+}
+
+.section-steps__item[data-state='done'] .section-steps__label::before {
+  content: '✓ ';
+}
+
+.section-steps__item[data-state='needsLook'] {
+  color: var(--app-gold-text);
+  border-color: var(--ledger-gold);
+}
+
+.section-steps__item[data-state='locked'],
+.section-steps__item[data-state='paused'],
+.section-steps__item[data-state='stopped'] {
+  opacity: 0.55;
+}
+
+.section-steps__item[aria-current='step'] {
+  background: var(--ledger-seal);
+  border-color: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+}
+
+.section-steps__label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button.section-steps__label {
+  cursor: pointer;
+}
+
+.section-menu__progress {
+  margin: -8px 0 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
 }
 
 
@@ -2217,7 +2376,7 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
 .review__back,
 .regime__back,
 .guide__back {
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1px solid var(--ledger-hairline);
   border-radius: var(--ledger-radius);
@@ -2324,5 +2483,164 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   margin: 0;
   color: var(--app-gold-text);
   font-size: var(--ledger-text-sm);
+}
+
+
+/* Task 13: the portal on a phone, a laptop, and with motion reduced. */
+.spine {
+  padding-bottom: 6rem;
+}
+
+.spine__summary {
+  position: sticky;
+  bottom: 0;
+  z-index: 8;
+  margin-top: 12px;
+  padding-block: 8px;
+  background: var(--ledger-bg);
+  border-top: 1px solid var(--ledger-hairline);
+}
+
+.spine__steps {
+  display: none;
+}
+
+.section-map__card {
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.section-map__card:has(.section-map__card-action):hover {
+  border-color: var(--ledger-gold);
+  transform: translateY(-1px);
+}
+
+.section-map__card:focus-within {
+  outline: 2px solid var(--app-seal-text);
+  outline-offset: 2px;
+}
+
+.journey-rail__button {
+  transition: color 160ms ease;
+}
+
+.journey-rail__point[data-state='done'] .journey-rail__button {
+  color: var(--app-seal-text);
+}
+
+.journey-rail__point[data-state='needsLook'] .journey-rail__button {
+  color: var(--app-gold-text);
+}
+
+@media (max-width: 48rem) {
+  .journey-rail {
+    display: none;
+  }
+
+  .spine__steps {
+    display: block;
+  }
+
+  .spine__name {
+    flex-basis: 100%;
+    margin-right: 0;
+  }
+
+  .spine__path {
+    order: 1;
+  }
+
+  .spine__path-point {
+    display: none;
+  }
+
+  .spine__save {
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  .spine__topbar [role='switch'] {
+    order: 3;
+  }
+
+  .spine__topbar {
+    gap: 0.35rem 0.75rem;
+  }
+
+  .section__actions {
+    position: sticky;
+    bottom: 0;
+    padding-block: 10px;
+    background: var(--ledger-bg);
+  }
+
+  /* A fixed estimate strip would sit on top of the Continue button on a phone. */
+  .spine__summary {
+    position: static;
+  }
+
+  .facts,
+  .fix,
+  .section-menu,
+  .review,
+  .guide,
+  .regime,
+  .resume,
+  .start {
+    margin-top: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-map__card,
+  .journey-rail__button {
+    transition: none;
+  }
+}
+
+html[data-motion='reduced'] .section-map__card,
+html[data-motion='reduced'] .journey-rail__button {
+  transition: none;
+}
+
+/* An invalid field is marked by its border, not only by a sentence below it. */
+.section__input[aria-invalid='true'] {
+  border-color: var(--app-gold-text);
+  background: color-mix(in srgb, var(--ledger-gold) 7%, var(--ledger-card));
+}
+
+.section__input:focus-visible {
+  outline: 2px solid var(--app-seal-text);
+  outline-offset: 1px;
+}
+
+/* A thumb needs 44px; the rail stays a pointer target on a wide screen. */
+.spine__steps summary,
+.spine__steps-point button,
+.start__how summary,
+.section__why summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.spine__steps-list {
+  max-height: min(50vh, 22rem);
+  overflow: auto;
+}
+
+.spine__steps-point[data-state='done'] button {
+  color: var(--app-seal-text);
+}
+
+.spine__steps-point[data-state='todo'] {
+  color: var(--ledger-ink-2);
+}
+
+.spine__steps-point[data-state='needsLook'] button {
+  color: var(--app-gold-text);
+}
+
+.spine__steps-point[data-state='locked'] button {
+  color: var(--ledger-ink-2);
 }
 

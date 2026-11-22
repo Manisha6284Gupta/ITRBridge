@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Section } from '../../../../src/ui/scenes/section';
 import { copy } from '../../../../src/ui/session/copy';
-import { loadSection } from '../../../../src/ui/session/sections';
+import { loadSection, parseSection } from '../../../../src/ui/session/sections';
 
 afterEach(cleanup);
 
@@ -197,6 +197,19 @@ describe('required answers cannot be skipped', () => {
 });
 
 describe('section labels and formats', () => {
+  it('breaks a long form into plain groups', () => {
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    for (const key of [
+      'section.details.group.you',
+      'section.details.group.contact',
+      'section.details.group.address',
+      'section.details.group.bank',
+      'section.details.group.declaration',
+    ] as const) {
+      expect(screen.getByRole('heading', { name: copy(key) })).toBeTruthy();
+    }
+  });
+
   it('says Required and Optional in words', () => {
     render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(screen.getAllByText(new RegExp(copy('section.required'), 'i')).length).toBeGreaterThan(0);
@@ -249,5 +262,199 @@ describe('section labels and formats', () => {
     );
     expect(screen.getByText(/from your papers/i)).toBeTruthy();
     expect(screen.getByText(/why we ask/i)).toBeTruthy();
+  });
+
+  it('holds Continue on a wrong PAN instead of passing it on', () => {
+    const onNext = vi.fn();
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{ pan: 'ABC123' }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(copy('section.badPan'))).toBeTruthy();
+    expect(
+      (field('pan').querySelector('input') as HTMLInputElement).getAttribute('aria-invalid'),
+    ).toBe('true');
+  });
+
+  it('moves between the answers under the same point', () => {
+    const onOpen = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        steps={{
+          labelKey: 'journey.point.income',
+          items: [
+            { id: 'salary', labelKey: 'section.salary.title', state: 'done', current: true },
+            { id: 'other', labelKey: 'section.other.title', state: 'open', current: false },
+          ],
+          onOpen,
+        }}
+      />,
+    );
+
+    expect(
+      container.querySelector('.section-steps__item[aria-current="step"]')?.textContent,
+    ).toContain(copy('section.salary.title'));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(copy('section.other.title')) }));
+    expect(onOpen).toHaveBeenCalledWith('other');
+  });
+
+  it('marks empty required fields and announces the error', () => {
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(
+      (field('pan').querySelector('input') as HTMLInputElement).getAttribute('aria-invalid'),
+    ).toBe('true');
+  });
+
+  it('checks PIN, IFSC and a future date on blur', () => {
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{ pinCode: '123', bankIfsc: 'BAD', dob: '2999-01-01' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    const pin = field('pinCode').querySelector('input') as HTMLInputElement;
+    fireEvent.blur(pin);
+    expect(screen.getByText(copy('section.badPin'))).toBeTruthy();
+
+    const ifsc = field('bankIfsc').querySelector('input') as HTMLInputElement;
+    fireEvent.blur(ifsc);
+    expect(screen.getByText(copy('section.badIfsc'))).toBeTruthy();
+
+    const dob = field('dob').querySelector('input') as HTMLInputElement;
+    fireEvent.blur(dob);
+    expect(screen.getByText(copy('section.futureDate'))).toBeTruthy();
+  });
+
+  it('hides a field until its gate says yes', () => {
+    const spec = parseSection({
+      id: 'details',
+      titleKey: 'section.details.title',
+      appliesTo: ['ITR-1'],
+      canBeEmpty: false,
+      fields: [
+        { id: 'revised', labelKey: 'q.revised', kind: 'choice', options: [{ value: 'yes', labelKey: 'q.revised.yes' }] },
+        { id: 'pan', labelKey: 'q.pan', kind: 'text', visibleWhen: { field: 'revised', equals: 'yes' } },
+      ],
+    });
+    const { rerender } = render(<Section spec={spec} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(document.querySelector('[data-field="pan"]')).toBeNull();
+    rerender(<Section spec={spec} values={{ revised: 'yes' }} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(document.querySelector('[data-field="pan"]')).not.toBeNull();
+  });
+
+  it('requires a dependent field when a money answer is positive', () => {
+    const spec = parseSection({
+      id: 'details',
+      titleKey: 'section.details.title',
+      appliesTo: ['ITR-1'],
+      canBeEmpty: false,
+      fields: [
+        { id: 'grossSalary', labelKey: 'q.grossSalary', kind: 'money' },
+        { id: 'employerName', labelKey: 'q.employerName', kind: 'text', requiredWhenPositive: 'grossSalary' },
+      ],
+    });
+    render(<Section spec={spec} values={{ grossSalary: 100 }} onChange={vi.fn()} onNext={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.employerName'));
+  });
+
+  it('blocks a partial or blank added row and skips a hidden required field', () => {
+    const spec = parseSection({
+      id: 'paid',
+      titleKey: 'section.paid.title',
+      appliesTo: ['ITR-1'],
+      canBeEmpty: true,
+      fields: [
+        {
+          id: 'tdsRows',
+          labelKey: 'q.otherTds',
+          kind: 'rows',
+          rowTitleKey: 'section.paid.anotherTds',
+          rowRequired: ['deductorTan'],
+          fields: [
+            { id: 'deductorName', labelKey: 'q.deductorName', kind: 'text' },
+            { id: 'deductorTan', labelKey: 'q.deductorTan', kind: 'text' },
+            {
+              id: 'grossAmount',
+              labelKey: 'q.tdsGross',
+              kind: 'money',
+              required: true,
+              visibleWhen: { field: 'deductorName', equals: 'X' },
+            },
+          ],
+        },
+      ],
+    });
+
+    const { rerender } = render(
+      <Section spec={spec} values={{ tdsRows: [{ deductorName: 'A' }] }} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.deductorTan'));
+
+    const onNext = vi.fn();
+    rerender(<Section spec={spec} values={{ tdsRows: [{}] }} onChange={vi.fn()} onNext={onNext} />);
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.deductorTan'));
+  });
+
+  it('does not format-check a hidden field', () => {
+    const spec = parseSection({
+      id: 'salary',
+      titleKey: 'section.salary.title',
+      appliesTo: ['ITR-1'],
+      canBeEmpty: true,
+      fields: [
+        { id: 'revised', labelKey: 'q.revised', kind: 'choice', options: [{ value: 'yes', labelKey: 'q.revised.yes' }] },
+        { id: 'pan', labelKey: 'q.pan', kind: 'text', format: 'pan', visibleWhen: { field: 'revised', equals: 'yes' } },
+      ],
+    });
+    const onNext = vi.fn();
+    render(<Section spec={spec} values={{ pan: 'BAD' }} onChange={vi.fn()} onNext={onNext} />);
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(copy('section.badPan'))).toBeNull();
+  });
+
+  it('checks a TAN in the paid rows', () => {
+    render(
+      <Section
+        spec={loadSection('paid')}
+        values={{ tdsRows: [{ deductorTan: 'BAD' }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    const tan = document.querySelector('[data-field="deductorTan"] input') as HTMLInputElement;
+    fireEvent.blur(tan);
+    expect(screen.getByText(copy('section.badTan'))).toBeTruthy();
+  });
+
+  it('uses email and telephone inputs with autocomplete', () => {
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    const email = field('email').querySelector('input') as HTMLInputElement;
+    const mobile = field('mobile').querySelector('input') as HTMLInputElement;
+    expect(email.type).toBe('email');
+    expect(email.autocomplete).toBe('email');
+    expect(mobile.type).toBe('tel');
+    expect(mobile.autocomplete).toBe('tel');
   });
 });

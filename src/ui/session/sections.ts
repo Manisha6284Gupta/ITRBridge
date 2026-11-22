@@ -42,8 +42,8 @@ export const SECTION_IDS: readonly SectionId[] = [
 ];
 
 export type SectionFieldKind = 'text' | 'money' | 'number' | 'date' | 'choice' | 'rows';
-export type SectionFieldFormat = 'mobile' | 'email' | 'pan';
-const FORMATS: readonly SectionFieldFormat[] = ['mobile', 'email', 'pan'];
+export type SectionFieldFormat = 'mobile' | 'email' | 'pan' | 'pin' | 'ifsc' | 'tan';
+const FORMATS: readonly SectionFieldFormat[] = ['mobile', 'email', 'pan', 'pin', 'ifsc', 'tan'];
 
 export interface SectionOption {
   value: string;
@@ -64,12 +64,20 @@ export interface SectionField {
   fields?: SectionField[];
   /** For `rows`: the words on the add button's row, e.g. "another property". */
   rowTitleKey?: CopyKey;
+  /** For `rows`: if any field in a row has a value, these row fields are required. */
+  rowRequired?: string[];
+  /** A heading shown above the first field of a group, so a long form is scannable. */
+  groupKey?: CopyKey;
   /** A plain format check on blur; the value is kept, never reverted. */
   format?: SectionFieldFormat;
   appliesTo?: FormKey[];
   required?: boolean;
   /** Required only when another answer already on this screen has this value (or one of them). */
   requiredWhen?: { field: keyof ManualAnswers; equals: string | string[] };
+  /** Shown only when another answer on this screen has this value (or one of them). */
+  visibleWhen?: { field: keyof ManualAnswers; equals: string | string[] };
+  /** Required only when another answer on this screen is a number greater than zero. */
+  requiredWhenPositive?: keyof ManualAnswers;
 }
 
 export interface SectionSpec {
@@ -198,6 +206,19 @@ function parseField(
       throw new Error(`${section}.${id} is a row with no fields`);
     }
     const rowSeen = new Set<string>();
+    const nested = (field.fields as unknown[]).map((entry) =>
+      parseField(entry, `${section}.${id}`, rowSeen, shape),
+    );
+    const rowRequired = field.rowRequired === undefined
+      ? []
+      : (field.rowRequired as unknown[]).map((entry) =>
+          word(entry, `${section}.${id} rowRequired`),
+        );
+    for (const required of rowRequired) {
+      if (!nested.some((entry) => String(entry.id) === required)) {
+        throw new Error(`${section}.${id} rowRequired names an unknown row field "${required}"`);
+      }
+    }
     return {
       id: id as keyof ManualAnswers,
       labelKey: copyKey(field.labelKey, `${section}.${id} label`),
@@ -206,9 +227,14 @@ function parseField(
         : { helpKey: copyKey(field.helpKey, `${section}.${id} help`) }),
       kind: 'rows',
       rowTitleKey: copyKey(field.rowTitleKey, `${section}.${id} row title`),
-      fields: (field.fields as unknown[]).map((nested) =>
-        parseField(nested, `${section}.${id}`, rowSeen, shape),
-      ),
+      ...(rowRequired.length === 0 ? {} : { rowRequired }),
+      ...(field.groupKey === undefined
+        ? {}
+        : { groupKey: copyKey(field.groupKey, `${section}.${id} group`) }),
+      ...(field.appliesTo === undefined
+        ? {}
+        : { appliesTo: formList(field.appliesTo, `${section}.${id} appliesTo`) }),
+      fields: nested,
     };
   }
   if (field.fields !== undefined) {
@@ -244,6 +270,28 @@ function parseField(
     requiredWhen = { field: name as keyof ManualAnswers, equals };
   }
 
+  let visibleWhen: SectionField['visibleWhen'];
+  if (field.visibleWhen !== undefined) {
+    const condition = record(field.visibleWhen, `${section}.${id} visibleWhen`);
+    const name = word(condition.field, `${section}.${id} visibleWhen field`);
+    if (name === id || !seen.has(name)) {
+      throw new Error(`${section}.${id} visibleWhen must point to an earlier field`);
+    }
+    const equals = Array.isArray(condition.equals)
+      ? condition.equals.map((entry) => word(entry, `${section}.${id} visibleWhen value`))
+      : word(condition.equals, `${section}.${id} visibleWhen value`);
+    visibleWhen = { field: name as keyof ManualAnswers, equals };
+  }
+
+  let requiredWhenPositive: SectionField['requiredWhenPositive'];
+  if (field.requiredWhenPositive !== undefined) {
+    const name = word(field.requiredWhenPositive, `${section}.${id} requiredWhenPositive`);
+    if (name === id || !seen.has(name)) {
+      throw new Error(`${section}.${id} requiredWhenPositive must point to an earlier field`);
+    }
+    requiredWhenPositive = name as keyof ManualAnswers;
+  }
+
   return {
     id: id as keyof ManualAnswers,
     labelKey: copyKey(field.labelKey, `${section}.${id} label`),
@@ -270,8 +318,13 @@ function parseField(
       ? {}
       : { appliesTo: formList(field.appliesTo, `${section}.${id} appliesTo`) }),
     ...(format === undefined ? {} : { format }),
+    ...(field.groupKey === undefined
+      ? {}
+      : { groupKey: copyKey(field.groupKey, `${section}.${id} group`) }),
     ...(field.required === undefined ? {} : { required: field.required === true }),
     ...(requiredWhen === undefined ? {} : { requiredWhen }),
+    ...(visibleWhen === undefined ? {} : { visibleWhen }),
+    ...(requiredWhenPositive === undefined ? {} : { requiredWhenPositive }),
   };
 }
 

@@ -594,6 +594,31 @@ describe('runner — the sections are the manual journey', () => {
     );
   });
 
+  it('returns to the point menu after a fact is changed there', async () => {
+    render(<Runner run={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+    await clickContinue();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+    );
+
+    const house = document.querySelector('[data-section="house"]');
+    fireEvent.click(house!.querySelector('button')!);
+    await waitFor(() =>
+      expect(screen.getByLabelText(/business, freelance or professional/i)).toBeTruthy(),
+    );
+    await clickContinue();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+    );
+  });
+
   it('refuses when the facts say business but the business screen was left empty', async () => {
     const run = vi.fn();
     const { container } = render(<Runner run={run} />);

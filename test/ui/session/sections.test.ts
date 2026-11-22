@@ -93,8 +93,47 @@ describe('the nine sections', () => {
     expect(SECTION_IDS.filter((id) => !loadSection(id).canBeEmpty)).toEqual(['details']);
   });
 
-  it('loads a known format and rejects an unknown one', () => {
+  it('parses visibleWhen, requiredWhenPositive and rowRequired only against an earlier field', () => {
+    const raw = {
+      id: 'details',
+      titleKey: 'section.details.title',
+      appliesTo: ['ITR-1'],
+      canBeEmpty: false,
+      fields: [
+        { id: 'revised', labelKey: 'q.revised', kind: 'choice', options: [{ value: 'yes', labelKey: 'q.revised.yes' }] },
+        { id: 'pan', labelKey: 'q.pan', kind: 'text', visibleWhen: { field: 'revised', equals: 'yes' } },
+        { id: 'email', labelKey: 'q.email', kind: 'text', requiredWhenPositive: 'revised' },
+        {
+          id: 'tdsRows',
+          labelKey: 'q.otherTds',
+          kind: 'rows',
+          rowTitleKey: 'section.paid.anotherTds',
+          rowRequired: ['deductorTan'],
+          fields: [{ id: 'deductorTan', labelKey: 'q.deductorTan', kind: 'text' }],
+        },
+      ],
+    };
+    const spec = parseSection(raw);
+    expect(spec.fields[1].visibleWhen).toEqual({ field: 'revised', equals: 'yes' });
+    expect(spec.fields[2].requiredWhenPositive).toBe('revised');
+    expect(spec.fields[3].rowRequired).toEqual(['deductorTan']);
+    expect(() =>
+      parseSection({
+        ...raw,
+        fields: [{ id: 'pan', labelKey: 'q.pan', kind: 'text', visibleWhen: { field: 'email', equals: 'x' } }],
+      }),
+    ).toThrow(/earlier/);
+  });
+
+  it('loads the known formats and rejects an unknown one', () => {
     expect(loadSection('details').fields.find((field) => field.id === 'mobile')?.format).toBe('mobile');
+    expect(loadSection('details').fields.find((field) => field.id === 'pinCode')?.format).toBe('pin');
+    expect(loadSection('details').fields.find((field) => field.id === 'bankIfsc')?.format).toBe('ifsc');
+    expect(
+      loadSection('paid')
+        .fields.find((field) => field.id === 'tdsRows')
+        ?.fields?.find((field) => String(field.id) === 'deductorTan')?.format,
+    ).toBe('tan');
     expect(() =>
       parseSection({
         id: 'details',

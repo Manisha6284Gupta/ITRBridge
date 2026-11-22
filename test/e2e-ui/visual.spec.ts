@@ -14,14 +14,14 @@ async function pastFacts(page: Page): Promise<void> {
   await expect(page.locator('.section')).toBeVisible();
 }
 
-test('the app shell and drop screen are styled', async ({ page }) => {
+test('the app shell and start screen are styled', async ({ page }) => {
   await page.goto('/app');
   await page.evaluate(() => document.fonts.ready);
 
   await expect(page.locator('.spine')).toBeVisible();
   const maxWidth = await page.locator('.spine').evaluate((el) => getComputedStyle(el).maxWidth);
   expect(maxWidth).not.toBe('none');
-  await expect(page.locator('.drop-hero__zone')).toHaveCSS('border-top-style', 'dashed');
+  await expect(page.locator('.start__question')).toBeVisible();
   await expect(page).toHaveScreenshot('app-drop.png', {
     animations: 'disabled',
     maxDiffPixelRatio: 0.02,
