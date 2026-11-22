@@ -1757,6 +1757,17 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   color: var(--ledger-ink-2);
 }
 
+.fix-list__link {
+  margin-inline-start: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-seal-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .fix-list__check {
   display: flex;
   gap: 10px;

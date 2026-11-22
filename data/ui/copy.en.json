@@ -70,6 +70,7 @@
   "facts.useProposal": "Use this",
   "facts.whatNow": "What now?",
   "facts.yes": "Yes",
+  "fix.refundBank": "Add the bank account that should receive the refund.",
   "fix.intro": "These come from the checks on your compiled file.",
   "fix.must": "Must fix",
   "fix.nothing": "Nothing to fix. Your file is ready.",

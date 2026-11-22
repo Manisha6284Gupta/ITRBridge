@@ -75,6 +75,7 @@ export type CopyKey =
   | "fix.must"
   | "fix.nothing"
   | "fix.please"
+  | "fix.refundBank"
   | "fix.title"
   | "form.reason.businessHead"
   | "form.reason.businessLossBroughtForward"
@@ -1069,6 +1070,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "fix.must",
   "fix.nothing",
   "fix.please",
+  "fix.refundBank",
   "fix.title",
   "form.reason.businessHead",
   "form.reason.businessLossBroughtForward",

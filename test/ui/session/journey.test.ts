@@ -12,6 +12,7 @@ import {
   sectionStates,
   withoutPausedSections,
 } from '../../../src/ui/session/journey';
+import { copy } from '../../../src/ui/session/copy';
 import { emptySession, type SessionState } from '../../../src/ui/session/store';
 
 const base = (patch: Partial<SessionState> = {}): SessionState => {
@@ -35,6 +36,36 @@ const facts = (
   stops: [],
   ...over,
 });
+
+const resultWith = (paid: { refundOrPayable: number } | undefined, banks: unknown[] = []): PipelineResult =>
+  ({
+    forms: {
+      old: {
+        form: 'ITR-1',
+        json: { ITR: { ITR1: { Refund: { BankAccountDtls: { AddtnlBankDetails: banks } } } } },
+        runs: {
+          L1: { pass: true, errors: [] },
+          L2: { pass: true, errors: [] },
+          L3: { pass: true, errors: [] },
+        },
+        warnings: [],
+        paid,
+      },
+      new: {
+        form: 'ITR-1',
+        json: { ITR: { ITR1: { Refund: { BankAccountDtls: { AddtnlBankDetails: banks } } } } },
+        runs: {
+          L1: { pass: true, errors: [] },
+          L2: { pass: true, errors: [] },
+          L3: { pass: true, errors: [] },
+        },
+        warnings: [],
+        paid,
+      },
+    },
+    warnings: [],
+    alerts: [],
+  }) as unknown as PipelineResult;
 
 const DETAILS = {
   pan: 'ABCPE1234F',
@@ -299,5 +330,14 @@ describe('fix classification', () => {
       mustFix: [],
       pleaseCheck: ['pipeline warning', 'salary'],
     });
+  });
+
+  it('blocks a refund return with no bank account', () => {
+    expect(fixClassification(resultWith({ refundOrPayable: 500_000 }), 'new').mustFix).toContain(
+      copy('fix.refundBank'),
+    );
+    expect(fixClassification(resultWith({ refundOrPayable: -500_000 }), 'new').mustFix).not.toContain(
+      copy('fix.refundBank'),
+    );
   });
 });

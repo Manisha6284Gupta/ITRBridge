@@ -8,4 +8,6 @@ export interface FixTheseProps {
   onAcknowledge: (item: string) => void;
   onNext: () => void;
   onBack: () => void;
+  /** The bank Must fix offers a way straight to Your details. */
+  onOpenDetails?: () => void;
 }

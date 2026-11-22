@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FixThese } from '../../../../src/ui/scenes/fixThese';
+import { copy } from '../../../../src/ui/session/copy';
 
 afterEach(cleanup);
 
@@ -37,6 +38,19 @@ describe('FixThese', () => {
     render(<FixThese {...props} pleaseCheck={['a']} onAcknowledge={onAcknowledge} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'a' }));
     expect(onAcknowledge).toHaveBeenCalledWith('a');
+  });
+
+  it('offers the details screen for the refund bank Must fix', () => {
+    const onOpenDetails = vi.fn();
+    render(
+      <FixThese
+        {...props}
+        mustFix={[copy('fix.refundBank')]}
+        onOpenDetails={onOpenDetails}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: copy('section.details.title') }));
+    expect(onOpenDetails).toHaveBeenCalledTimes(1);
   });
 
   it('says Nothing to fix when both lists are empty', () => {

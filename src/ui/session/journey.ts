@@ -1,5 +1,5 @@
 import journeyJson from '../../../data/ui/journey.en.json';
-import type { PipelineResult } from '../../core/orchestrator';
+import type { PipelineResult, RegimeSide } from '../../core/orchestrator';
 import type { SceneId } from '../scenes/_contract';
 import type { ManualAnswers } from './answers';
 import { copy } from './copy';
@@ -341,6 +341,17 @@ export function sectionStates(session: SessionState): JourneySection[] {
   });
 }
 
+function bankCount(side: RegimeSide): number {
+  const root = side.json as { ITR?: Record<string, Record<string, unknown>> };
+  const formRoot = root.ITR?.[side.form.replace('-', '')] ?? (root as Record<string, unknown>);
+  const refund = side.form === 'ITR-2' || side.form === 'ITR-3'
+    ? (formRoot as { PartB_TTI?: { Refund?: { BankAccountDtls?: { AddtnlBankDetails?: unknown[] } } } })
+        .PartB_TTI?.Refund
+    : (formRoot as { Refund?: { BankAccountDtls?: { AddtnlBankDetails?: unknown[] } } }).Refund;
+  const banks = refund?.BankAccountDtls?.AddtnlBankDetails;
+  return Array.isArray(banks) ? banks.length : 0;
+}
+
 export function fixClassification(
   result: PipelineResult,
   regime: 'old' | 'new',
@@ -351,6 +362,9 @@ export function fixClassification(
       [side.runs.L1, side.runs.L2, side.runs.L3].flatMap((run) => (run.pass ? [] : run.errors)),
     ),
   ];
+  if ((side.paid?.refundOrPayable ?? 0) > 0 && bankCount(side) === 0) {
+    mustFix.push(copy('fix.refundBank'));
+  }
   const pleaseCheck = [
     ...new Set([
       ...side.warnings,

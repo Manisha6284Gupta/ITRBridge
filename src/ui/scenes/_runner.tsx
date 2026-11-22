@@ -911,6 +911,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                     }
                     onNext={() => go('downloadGuide')}
                     onBack={() => go('regimeCompare')}
+                    onOpenDetails={() => openSection('details')}
                   />
                 );
               })()

@@ -9,6 +9,7 @@ export function FixThese({
   onAcknowledge,
   onNext,
   onBack,
+  onOpenDetails,
 }: FixTheseProps) {
   const unacknowledged = pleaseCheck.filter((item) => !acknowledged.includes(item)).length;
   const blocked = mustFix.length > 0 || unacknowledged > 0;
@@ -25,6 +26,11 @@ export function FixThese({
             {mustFix.map((item) => (
               <li className="fix-list__item" key={item}>
                 {item}
+                {item === copy('fix.refundBank') && onOpenDetails !== undefined ? (
+                  <button type="button" className="fix-list__link" onClick={onOpenDetails}>
+                    {copy('section.details.title')}
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>
