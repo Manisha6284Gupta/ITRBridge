@@ -51,7 +51,10 @@ describe('the salary section', () => {
   });
 
   it('asks for the employer TAN, tax, extra salary deductions and HRA', () => {
-    const fields = loadSection('salary').fields.map((field) => field.id);
+    const spec = loadSection('salary');
+    const rowFields = spec.fields
+      .find((field) => field.id === 'salaryRows')
+      ?.fields?.map((field) => String(field.id));
     for (const id of [
       'employerTan',
       'tds',
@@ -59,10 +62,10 @@ describe('the salary section', () => {
       'professionalTax',
       'entertainmentAllowance',
       'employerNps',
-      'hraReceived',
     ]) {
-      expect(fields).toContain(id);
+      expect(rowFields).toContain(id);
     }
+    expect(spec.fields.map((field) => String(field.id))).toContain('hraReceived');
     expect(copy('q.exemptions')).toMatch(/other than HRA/i);
   });
 
@@ -84,7 +87,12 @@ describe('the salary section', () => {
 
   it('shows the employer type by name, never its code', () => {
     const { container } = render(
-      <Section spec={loadSection('salary')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{ natureOfEmployment: 'OTH' }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
     );
     const select = container.querySelector(
       '[data-field="natureOfEmployment"] select',

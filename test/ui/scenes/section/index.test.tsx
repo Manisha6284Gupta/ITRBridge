@@ -12,9 +12,9 @@ const field = (id: string): HTMLElement =>
 
 describe('the one section screen', () => {
   it('renders exactly the fields the data gives, and nothing else', () => {
-    const spec = loadSection('salary');
+    const spec = loadSection('details');
     const { container } = render(
-      <Section spec={spec} values={{ hraReceived: 'yes' }} onChange={vi.fn()} onNext={vi.fn()} />,
+      <Section spec={spec} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
     );
 
     const labels = [...container.querySelectorAll('[data-field]')].map((node) =>
@@ -25,20 +25,27 @@ describe('the one section screen', () => {
 
   it('shows money in rupees and hands back paise', () => {
     const onChange = vi.fn();
-    render(<Section spec={loadSection('salary')} values={{}} onChange={onChange} onNext={vi.fn()} />);
+    render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{}] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
 
     fireEvent.change(field('grossSalary').querySelector('input') as HTMLInputElement, {
       target: { value: '45000' },
     });
 
-    expect(onChange).toHaveBeenCalledWith('grossSalary', 4_500_000);
+    expect(onChange).toHaveBeenCalledWith('salaryRows', [{ grossSalary: 4_500_000 }]);
   });
 
   it('shows a stored amount as the rupees the person typed', () => {
     render(
       <Section
         spec={loadSection('salary')}
-        values={{ grossSalary: 4_500_000 }}
+        values={{ salaryRows: [{ grossSalary: 4_500_000 }] }}
         onChange={vi.fn()}
         onNext={vi.fn()}
       />,
@@ -86,7 +93,14 @@ describe('the one section screen', () => {
 
   it('says an amount is not a number instead of storing it', () => {
     const onChange = vi.fn();
-    render(<Section spec={loadSection('salary')} values={{}} onChange={onChange} onNext={vi.fn()} />);
+    render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{}] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
 
     fireEvent.change(field('grossSalary').querySelector('input') as HTMLInputElement, {
       target: { value: '4o' },
@@ -107,7 +121,7 @@ describe('required answers cannot be skipped', () => {
     render(
       <Section
         spec={loadSection('salary')}
-        values={{ grossSalary: 4_500_000 }}
+        values={{ salaryRows: [{ grossSalary: 4_500_000 }] }}
         onChange={vi.fn()}
         onNext={onNext}
       />,
@@ -346,7 +360,7 @@ describe('section labels and formats', () => {
     const { rerender } = render(
       <Section
         spec={loadSection('salary')}
-        values={{ employerName: 'A', grossSalary: 100, tds: 100 }}
+        values={{ salaryRows: [{ employerName: 'A', grossSalary: 100, tds: 100 }] }}
         onChange={vi.fn()}
         onNext={vi.fn()}
       />,
@@ -357,7 +371,7 @@ describe('section labels and formats', () => {
     rerender(
       <Section
         spec={loadSection('salary')}
-        values={{ employerName: 'A', grossSalary: 100, tds: 0 }}
+        values={{ salaryRows: [{ employerName: 'A', grossSalary: 100, tds: 0 }] }}
         onChange={vi.fn()}
         onNext={vi.fn()}
       />,
@@ -370,7 +384,7 @@ describe('section labels and formats', () => {
     render(
       <Section
         spec={loadSection('salary')}
-        values={{ employerName: 'A', grossSalary: 100 }}
+        values={{ salaryRows: [{ employerName: 'A', grossSalary: 100 }] }}
         onChange={vi.fn()}
         onNext={vi.fn()}
       />,

@@ -60,6 +60,48 @@ describe('buildManualInputs', () => {
     expect(inputs.form16).toBeUndefined();
   });
 
+  it('builds one certificate per employer row and keeps the old flat salary as one row', () => {
+    const two = buildManualInputs(
+      {
+        ...answers(),
+        salaryRows: [
+          { employerName: 'A', grossSalary: 100, tds: 0 },
+          { employerName: 'B', grossSalary: 200, tds: 0 },
+        ],
+      },
+      TODAY,
+    );
+    expect(Array.isArray(two.manualCertificate)).toBe(true);
+    expect(two.manualCertificate).toHaveLength(2);
+
+    const flat = buildManualInputs(answers(), TODAY);
+    expect(Array.isArray(flat.manualCertificate)).toBe(false);
+    expect(flat.manualCertificate).toMatchObject({ employerName: 'Acme Systems Pvt Ltd' });
+  });
+
+  it('puts one HRA exemption on the first certificate only', () => {
+    const inputs = buildManualInputs(
+      {
+        ...answers(),
+        salaryRows: [
+          { employerName: 'A', grossSalary: 100_000_000, tds: 0 },
+          { employerName: 'B', grossSalary: 20_000_000, tds: 0 },
+        ],
+        hraReceived: 'yes',
+        hraActual: 2_400_000,
+        hraRent: 2_400_000,
+        hraPlace: '2',
+        basicPlusDa: 6_000_000,
+      },
+      TODAY,
+    );
+    const certificates = inputs.manualCertificate as Form16Summary[];
+    expect(certificates[0].exemptTotal).toBe(1_800_000);
+    expect(certificates[0].section10Items).toContainEqual({ code: '10(13A)', amount: 1_800_000 });
+    expect(certificates[1].exemptTotal).toBe(0);
+    expect(certificates[1].section10Items).toBeUndefined();
+  });
+
   it('refuses positive employer TDS without a TAN and keeps a zero answer', async () => {
     expect(() => buildManualInputs(answers({ tds: 100 }), TODAY)).toThrow(/TAN/);
     const zero = buildManualInputs(answers({ tds: 0 }), TODAY);

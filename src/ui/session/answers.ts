@@ -113,6 +113,27 @@ export interface LossAnswer {
   filedOn?: string;
 }
 
+/** One employer under the salary rows. The HRA worksheet and basic+DA stay return-level. */
+export interface SalaryRowAnswer {
+  employerName?: string;
+  employerTan?: string;
+  grossSalary?: number;
+  tds?: number;
+  salary17_1?: number;
+  basicSalary?: number;
+  perquisites17_2?: number;
+  profits17_3?: number;
+  exemptions?: number;
+  retirementExemptions?: number;
+  professionalTax?: number;
+  entertainmentAllowance?: number;
+  employerNps?: number;
+  employerAddress?: string;
+  employerCity?: string;
+  employerState?: string;
+  natureOfEmployment?: 'CGOV' | 'SGOV' | 'PSU' | 'PE' | 'PESG' | 'PEPS' | 'PEO' | 'OTH';
+}
+
 export interface ManualAnswers {
   pan?: string;
   firstName?: string;
@@ -143,6 +164,8 @@ export interface ManualAnswers {
   /** ITR-3 is the only form whose declaration carries a date; other forms ignore this answer. */
   declarationDate?: string;
   tenIea?: 'Y' | 'N' | 'NA';
+  /** The employers; the old flat fields below stay readable as one row. */
+  salaryRows?: SalaryRowAnswer[];
   employerName?: string;
   /** Employer TDS account number, from Form 16 Part A. */
   employerTan?: string;
@@ -281,6 +304,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   originalFiledDate: true,
   declarationDate: true,
   tenIea: true,
+  salaryRows: true,
   employerName: true,
   employerTan: true,
   salary17_1: true,
@@ -386,6 +410,31 @@ const REQUIRED: Array<keyof ManualAnswers> = [
   'employerName',
   'grossSalary',
 ];
+
+/** The employer rows, or the old flat salary as one row. An explicit empty list wins. */
+export function salaryRowsFromFlat(answers: ManualAnswers): SalaryRowAnswer[] {
+  if (answers.salaryRows !== undefined) return answers.salaryRows;
+  if (answers.employerName === undefined && answers.grossSalary === undefined) return [];
+  return [{
+    employerName: answers.employerName,
+    employerTan: answers.employerTan,
+    grossSalary: answers.grossSalary,
+    tds: answers.tds,
+    salary17_1: answers.salary17_1,
+    basicSalary: answers.basicSalary,
+    perquisites17_2: answers.perquisites17_2,
+    profits17_3: answers.profits17_3,
+    exemptions: answers.exemptions,
+    retirementExemptions: answers.retirementExemptions,
+    professionalTax: answers.professionalTax,
+    entertainmentAllowance: answers.entertainmentAllowance,
+    employerNps: answers.employerNps,
+    employerAddress: answers.employerAddress,
+    employerCity: answers.employerCity,
+    employerState: answers.employerState,
+    natureOfEmployment: answers.natureOfEmployment,
+  }];
+}
 
 export function readyToCompile(answers: ManualAnswers): boolean {
   if (answers.revised === 'yes') {
@@ -597,80 +646,84 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
     inputs.regimeAnswer = { form10IeaEarlierAYOldRegime: answers.tenIea };
   }
 
-  if (answers.tds !== undefined && answers.tds > 0 && answers.employerTan === undefined) {
-    throw new Error('Employer TAN is needed when tax was deducted.');
-  }
-
-  if (answers.employerName !== undefined && answers.grossSalary !== undefined && answers.pan !== undefined) {
+  const salaryRows = salaryRowsFromFlat(answers);
+  if (salaryRows.length > 0) {
+    const pan = answers.pan;
+    if (pan === undefined) {
+      throw new Error('A salary certificate needs the PAN from Your details.');
+    }
     const hra = answers.hraReceived === 'yes'
       ? {
           placeOfwork: answers.hraPlace ?? '2',
           actualHra: answers.hraActual ?? 0,
           rentPaid: answers.hraRent ?? 0,
           basic: answers.basicPlusDa ?? 0,
-          da: 0,
+          da: 0 as const,
           ...(answers.hraCommission === undefined ? {} : { commission: answers.hraCommission }),
         }
       : undefined;
     const hraExempt = hra === undefined ? 0 : normalizeHra(hra).exempt;
-    const exemptTotal = (answers.exemptions ?? 0) + hraExempt;
-    const exemptRetirement = answers.retirementExemptions ?? 0;
-    if (exemptRetirement > exemptTotal) {
-      throw new Error('Retirement exemptions cannot exceed the section-10 total.');
-    }
-    const section10Items = [
-      ...(answers.section10Items ?? []).filter(
-        (item) => !(hraExempt > 0 && item.code === '10(13A)'),
-      ),
-      ...(hraExempt > 0 ? [{ code: '10(13A)', amount: hraExempt }] : []),
-    ];
-    const certificate: Form16Summary = {
-      employerName: answers.employerName,
-      pan: answers.pan,
-      fy: FILING_FY,
-      grossSalary: answers.grossSalary,
-      ...(answers.employerTan === undefined ? {} : { employerTan: answers.employerTan }),
-      ...(answers.tds === undefined ? {} : { tds: answers.tds }),
-      // Zero is a real answer. The plugin writes no row for it and does not ask for a TAN.
-      ...(answers.salary17_1 === undefined ? {} : { salary17_1: answers.salary17_1 }),
-      ...(answers.basicSalary === undefined ? {} : { basicSalary: answers.basicSalary }),
-      ...(answers.perquisites17_2 === undefined
-        ? {}
-        : { perquisites17_2: answers.perquisites17_2 }),
-      ...(answers.profits17_3 === undefined ? {} : { profits17_3: answers.profits17_3 }),
-      ...(answers.employerAddress !== undefined
-      && answers.employerCity !== undefined
-      && answers.employerState !== undefined
-        ? {
-            employerAddress: {
-              addrDetail: answers.employerAddress,
-              cityOrTownOrDistrict: answers.employerCity,
-              stateCode: stateCode(answers.employerState),
-            },
-          }
-        : {}),
-      ...(answers.natureOfEmployment === undefined
-        ? {}
-        : { natureOfEmployment: answers.natureOfEmployment }),
-      ...(answers.professionalTax === undefined
-        ? {}
-        : { professionalTax: answers.professionalTax }),
-      ...(answers.entertainmentAllowance === undefined
-        ? {}
-        : { entertainmentAllowance: answers.entertainmentAllowance }),
-      ...(answers.employerNps === undefined ? {} : { employerNps: answers.employerNps }),
-      ...(section10Items.length === 0 ? {} : { section10Items }),
-      // The split decides old-regime deductibility, so the retirement part is the user's answer
-      // and the remainder is allowance — never all one bucket.
-      exemptTotal,
-      exemptRetirement,
-      exemptAllowances: exemptTotal - exemptRetirement,
-      stdDedCalculated: 0,
-      deductionsOld: {},
-      salaryByQuarter: [],
-      warnings: [],
-    };
-    inputs.manualCertificate = certificate;
+    const certificates = salaryRows.map((row, index) => {
+      if (row.tds !== undefined && row.tds > 0 && row.employerTan === undefined) {
+        throw new Error('Employer TAN is needed when tax was deducted.');
+      }
+      if (row.employerName === undefined || row.grossSalary === undefined) {
+        throw new Error(`Employer ${index + 1} needs a name and gross salary.`);
+      }
+      const hraPart = index === 0 ? hraExempt : 0;
+      const exemptTotal = (row.exemptions ?? 0) + hraPart;
+      const exemptRetirement = row.retirementExemptions ?? 0;
+      if (exemptRetirement > exemptTotal) {
+        throw new Error('Retirement exemptions cannot exceed the section-10 total.');
+      }
+      const seeded = index === 0 ? answers.section10Items ?? [] : [];
+      const section10Items = [
+        ...seeded.filter((item) => !(hraPart > 0 && item.code === '10(13A)')),
+        ...(hraPart > 0 ? [{ code: '10(13A)', amount: hraPart }] : []),
+      ];
+      return {
+        employerName: row.employerName,
+        pan,
+        fy: FILING_FY,
+        grossSalary: row.grossSalary,
+        ...(row.employerTan === undefined ? {} : { employerTan: row.employerTan }),
+        ...(row.tds === undefined ? {} : { tds: row.tds }),
+        ...(row.salary17_1 === undefined ? {} : { salary17_1: row.salary17_1 }),
+        ...(row.basicSalary === undefined ? {} : { basicSalary: row.basicSalary }),
+        ...(row.perquisites17_2 === undefined ? {} : { perquisites17_2: row.perquisites17_2 }),
+        ...(row.profits17_3 === undefined ? {} : { profits17_3: row.profits17_3 }),
+        ...(row.employerAddress !== undefined
+        && row.employerCity !== undefined
+        && row.employerState !== undefined
+          ? {
+              employerAddress: {
+                addrDetail: row.employerAddress,
+                cityOrTownOrDistrict: row.employerCity,
+                stateCode: stateCode(row.employerState),
+              },
+            }
+          : {}),
+        ...(row.natureOfEmployment === undefined
+          ? {}
+          : { natureOfEmployment: row.natureOfEmployment }),
+        ...(row.professionalTax === undefined ? {} : { professionalTax: row.professionalTax }),
+        ...(row.entertainmentAllowance === undefined
+          ? {}
+          : { entertainmentAllowance: row.entertainmentAllowance }),
+        ...(row.employerNps === undefined ? {} : { employerNps: row.employerNps }),
+        ...(section10Items.length === 0 ? {} : { section10Items }),
+        // The split decides old-regime deductibility, so the retirement part is the user's answer
+        // and the remainder is allowance — never all one bucket.
+        exemptTotal,
+        exemptRetirement,
+        exemptAllowances: exemptTotal - exemptRetirement,
+        stdDedCalculated: 0,
+        deductionsOld: {},
+        salaryByQuarter: [],
+        warnings: [],
+      } satisfies Form16Summary;
+    });
+    inputs.manualCertificate = certificates.length === 1 ? certificates[0] : certificates;
     if (hra !== undefined) inputs.hra = hra;
   }
 
@@ -733,10 +786,26 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
     throw new Error('NPS answered without basicPlusDa: the engine needs the base to cap it.');
   }
   if (basicPlusDa !== undefined) manual.basicPlusDa = basicPlusDa;
-  if (answers.natureOfEmployment === 'CGOV' || answers.natureOfEmployment === 'SGOV') {
-    manual.employerNpsGovernment = true;
-  } else if (answers.natureOfEmployment !== undefined) {
-    manual.employerNpsGovernment = false;
+  const npsRows = salaryRows.filter((row) => (row.employerNps ?? 0) > 0);
+  if (npsRows.length > 0) {
+    if (basicPlusDa === undefined) {
+      throw new Error('Basic plus DA is needed when employer NPS is claimed.');
+    }
+    const government = npsRows.every(
+      (row) => row.natureOfEmployment === 'CGOV' || row.natureOfEmployment === 'SGOV',
+    );
+    const privateSector = npsRows.every(
+      (row) =>
+        row.natureOfEmployment !== undefined
+        && row.natureOfEmployment !== 'CGOV'
+        && row.natureOfEmployment !== 'SGOV',
+    );
+    if (!government && !privateSector) {
+      throw new Error(
+        'This version cannot mix government and private employer NPS in one return; use the papers path or one employer.',
+      );
+    }
+    manual.employerNpsGovernment = government;
   }
   if (nps !== undefined) deductionsOld['80ccd_1'] = nps;
   const savings80C = positive(answers.savings80C);

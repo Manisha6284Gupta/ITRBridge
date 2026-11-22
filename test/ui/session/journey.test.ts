@@ -332,6 +332,19 @@ describe('fix classification', () => {
     });
   });
 
+  it('clears both salary shapes when the section is removed', () => {
+    const answers = {
+      employerName: 'Acme',
+      grossSalary: 100,
+      tds: 0,
+      salaryRows: [{ employerName: 'Acme', grossSalary: 100, tds: 0 }],
+    };
+    const next = removeSectionAnswers(answers as never, 'salary');
+    expect(next.salaryRows).toBeUndefined();
+    expect(next.employerName).toBeUndefined();
+    expect(next.grossSalary).toBeUndefined();
+  });
+
   it('blocks a refund return with no bank account', () => {
     expect(fixClassification(resultWith({ refundOrPayable: 500_000 }), 'new').mustFix).toContain(
       copy('fix.refundBank'),

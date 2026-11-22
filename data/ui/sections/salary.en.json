@@ -4,32 +4,68 @@
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
   "canBeEmpty": true,
   "fields": [
-    { "id": "employerName", "labelKey": "q.employerName", "kind": "text", "required": true },
     {
-      "id": "grossSalary",
-      "labelKey": "q.grossSalary",
-      "kind": "money",
-      "required": true,
-      "helpKey": "section.salary.grossHelp"
-    },
-    { "id": "tds", "labelKey": "q.employerTds", "kind": "money", "required": true },
-    {
-      "id": "employerTan",
-      "labelKey": "q.employerTan",
-      "kind": "text",
-      "format": "tan",
-      "requiredWhenPositive": "tds"
-    },
-    { "id": "salary17_1", "labelKey": "q.salaryBeforeBenefits", "kind": "money" },
-    { "id": "basicSalary", "labelKey": "q.basicSalary", "kind": "money" },
-    { "id": "perquisites17_2", "labelKey": "q.perquisites", "kind": "money" },
-    { "id": "profits17_3", "labelKey": "q.profitInLieu", "kind": "money" },
-    { "id": "exemptions", "labelKey": "q.exemptions", "kind": "money" },
-    {
-      "id": "retirementExemptions",
-      "labelKey": "q.retirementExemptions",
-      "kind": "money",
-      "helpKey": "section.salary.retirementHelp"
+      "id": "salaryRows",
+      "labelKey": "section.salary.employers",
+      "kind": "rows",
+      "rowTitleKey": "section.salary.anotherEmployer",
+      "fields": [
+        { "id": "employerName", "labelKey": "q.employerName", "kind": "text", "required": true },
+        {
+          "id": "grossSalary",
+          "labelKey": "q.grossSalary",
+          "kind": "money",
+          "required": true,
+          "helpKey": "section.salary.grossHelp"
+        },
+        { "id": "tds", "labelKey": "q.employerTds", "kind": "money", "required": true },
+        {
+          "id": "employerTan",
+          "labelKey": "q.employerTan",
+          "kind": "text",
+          "format": "tan",
+          "requiredWhenPositive": "tds"
+        },
+        { "id": "salary17_1", "labelKey": "q.salaryBeforeBenefits", "kind": "money" },
+        { "id": "basicSalary", "labelKey": "q.basicSalary", "kind": "money" },
+        { "id": "perquisites17_2", "labelKey": "q.perquisites", "kind": "money" },
+        { "id": "profits17_3", "labelKey": "q.profitInLieu", "kind": "money" },
+        { "id": "exemptions", "labelKey": "q.exemptions", "kind": "money" },
+        {
+          "id": "retirementExemptions",
+          "labelKey": "q.retirementExemptions",
+          "kind": "money",
+          "helpKey": "section.salary.retirementHelp"
+        },
+        { "id": "professionalTax", "labelKey": "q.professionalTax", "kind": "money" },
+        { "id": "entertainmentAllowance", "labelKey": "q.entertainmentAllowance", "kind": "money" },
+        { "id": "employerNps", "labelKey": "q.employerNps", "kind": "money" },
+        { "id": "employerAddress", "labelKey": "q.employerAddress", "kind": "text", "required": true },
+        { "id": "employerCity", "labelKey": "q.employerCity", "kind": "text", "required": true },
+        {
+          "id": "employerState",
+          "labelKey": "q.employerState",
+          "kind": "choice",
+          "optionsFrom": "states",
+          "required": true
+        },
+        {
+          "id": "natureOfEmployment",
+          "labelKey": "q.natureOfEmployment",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "CGOV", "labelKey": "q.nature.cgov" },
+            { "value": "SGOV", "labelKey": "q.nature.sgov" },
+            { "value": "PSU", "labelKey": "q.nature.psu" },
+            { "value": "PE", "labelKey": "q.nature.pe" },
+            { "value": "PESG", "labelKey": "q.nature.pesg" },
+            { "value": "PEPS", "labelKey": "q.nature.peps" },
+            { "value": "PEO", "labelKey": "q.nature.peo" },
+            { "value": "OTH", "labelKey": "q.nature.oth" }
+          ]
+        }
+      ]
     },
     {
       "id": "hraReceived",
@@ -71,40 +107,11 @@
       "kind": "money",
       "visibleWhen": { "field": "hraReceived", "equals": "yes" }
     },
-    { "id": "professionalTax", "labelKey": "q.professionalTax", "kind": "money" },
-    { "id": "entertainmentAllowance", "labelKey": "q.entertainmentAllowance", "kind": "money" },
-    { "id": "employerNps", "labelKey": "q.employerNps", "kind": "money" },
     {
       "id": "basicPlusDa",
       "labelKey": "q.basicPlusDa",
       "kind": "money",
-      "requiredWhen": { "field": "hraReceived", "equals": "yes" },
-      "requiredWhenPositive": "employerNps"
-    },
-    { "id": "employerAddress", "labelKey": "q.employerAddress", "kind": "text", "required": true },
-    { "id": "employerCity", "labelKey": "q.employerCity", "kind": "text", "required": true },
-    {
-      "id": "employerState",
-      "labelKey": "q.employerState",
-      "kind": "choice",
-      "optionsFrom": "states",
-      "required": true
-    },
-    {
-      "id": "natureOfEmployment",
-      "labelKey": "q.natureOfEmployment",
-      "kind": "choice",
-      "required": true,
-      "options": [
-        { "value": "CGOV", "labelKey": "q.nature.cgov" },
-        { "value": "SGOV", "labelKey": "q.nature.sgov" },
-        { "value": "PSU", "labelKey": "q.nature.psu" },
-        { "value": "PE", "labelKey": "q.nature.pe" },
-        { "value": "PESG", "labelKey": "q.nature.pesg" },
-        { "value": "PEPS", "labelKey": "q.nature.peps" },
-        { "value": "PEO", "labelKey": "q.nature.peo" },
-        { "value": "OTH", "labelKey": "q.nature.oth" }
-      ]
+      "requiredWhen": { "field": "hraReceived", "equals": "yes" }
     }
   ]
 }

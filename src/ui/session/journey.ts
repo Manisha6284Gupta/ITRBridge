@@ -1,7 +1,7 @@
 import journeyJson from '../../../data/ui/journey.en.json';
 import type { PipelineResult, RegimeSide } from '../../core/orchestrator';
 import type { SceneId } from '../scenes/_contract';
-import type { ManualAnswers } from './answers';
+import { salaryRowsFromFlat, type ManualAnswers } from './answers';
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
 import { nextDocument } from './documents';
@@ -238,8 +238,34 @@ function blank(value: unknown): boolean {
 }
 
 export function sectionHasAnswers(session: SessionState, id: SectionId): boolean {
+  if (id === 'salary' && salaryRowsFromFlat(session.answers as ManualAnswers).length > 0) {
+    return true;
+  }
   return loadSection(id).fields.some((field) => !blank(session.answers[field.id]));
 }
+
+/** Answers from before a row shape: a pause or remove must clear both shapes. */
+const LEGACY_SECTION_KEYS: Partial<Record<SectionId, readonly string[]>> = {
+  salary: [
+    'employerName',
+    'employerTan',
+    'grossSalary',
+    'tds',
+    'salary17_1',
+    'basicSalary',
+    'perquisites17_2',
+    'profits17_3',
+    'exemptions',
+    'retirementExemptions',
+    'professionalTax',
+    'entertainmentAllowance',
+    'employerNps',
+    'employerAddress',
+    'employerCity',
+    'employerState',
+    'natureOfEmployment',
+  ],
+};
 
 function required(field: SectionField, answers: Record<string, unknown>): boolean {
   if (field.required === true) return true;
@@ -291,6 +317,7 @@ export function withoutPausedSections(
   const next = { ...answers } as Record<string, unknown>;
   for (const id of paused) {
     for (const field of loadSection(id).fields) delete next[field.id];
+    for (const key of LEGACY_SECTION_KEYS[id] ?? []) delete next[key];
     if (id === 'house') delete next.houseProperties;
   }
   return next as ManualAnswers;

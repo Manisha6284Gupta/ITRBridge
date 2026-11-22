@@ -5,7 +5,7 @@ import { JourneyLine } from '../components/JourneyLine';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useMotionPrefs } from '../motion/reduced';
 import { chapterTransition } from '../motion/variants';
-import { buildManualInputs, type ManualAnswers } from '../session/answers';
+import { buildManualInputs, salaryRowsFromFlat, type ManualAnswers } from '../session/answers';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
@@ -854,7 +854,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                         }
                       : undefined
                   }
-                  values={session.answers as ManualAnswers}
+                  values={
+                    sectionId === 'salary'
+                      ? {
+                          ...(session.answers as ManualAnswers),
+                          salaryRows: salaryRowsFromFlat(session.answers as ManualAnswers),
+                        }
+                      : (session.answers as ManualAnswers)
+                  }
                   onChange={(id, value) => {
                     setTaxChange(null);
                     const now = getSession();

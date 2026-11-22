@@ -60,12 +60,14 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
   await page.locator('.section-menu__next').click();
   await expect(page.getByRole('heading', { name: /your salary/i })).toBeVisible();
-  await page.locator('#section-employerName').fill('Acme Systems Pvt Ltd');
-  await page.locator('#section-grossSalary').fill('1200000');
-  await page.locator('#section-employerAddress').fill('Acme House');
-  await page.locator('#section-employerCity').fill('Pune');
-  await page.locator('#section-employerState').selectOption('Maharashtra');
-  await page.locator('#section-natureOfEmployment').selectOption('OTH');
+  await page.getByRole('button', { name: /add another employer/i }).click();
+  await page.locator('#section-0-employerName').fill('Acme Systems Pvt Ltd');
+  await page.locator('#section-0-grossSalary').fill('1200000');
+  await page.locator('#section-0-tds').fill('0');
+  await page.locator('#section-0-employerAddress').fill('Acme House');
+  await page.locator('#section-0-employerCity').fill('Pune');
+  await page.locator('#section-0-employerState').selectOption('Maharashtra');
+  await page.locator('#section-0-natureOfEmployment').selectOption('OTH');
   await continueSection(page, /your salary/i);
 
   await continueSection(page, /your other income/i);

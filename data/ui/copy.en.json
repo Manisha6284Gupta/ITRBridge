@@ -871,6 +871,8 @@
   "section.paid.tdsHelp": "Use Form 16A or your 26AS. The app stores each deductor separately.",
   "section.paid.tcsHelp": "Use Form 27D or your 26AS. The app stores each collector separately.",
   "section.paid.title": "Tax already paid",
+  "section.salary.anotherEmployer": "another employer",
+  "section.salary.employers": "Your employers",
   "section.salary.grossHelp": "The amount before any deductions.",
   "section.salary.retirementHelp": "The part of the tax-free total that is retirement money.",
   "section.salary.title": "Your salary",

@@ -125,6 +125,25 @@ function formList(value: unknown, what: string): FormKey[] {
 
 /** The field names one row of each repeatable answer may use. Nothing else can be stored. */
 const ROW_KEYS: Partial<Record<string, readonly string[]>> = {
+  salaryRows: [
+    'employerName',
+    'employerTan',
+    'grossSalary',
+    'tds',
+    'salary17_1',
+    'basicSalary',
+    'perquisites17_2',
+    'profits17_3',
+    'exemptions',
+    'retirementExemptions',
+    'professionalTax',
+    'entertainmentAllowance',
+    'employerNps',
+    'employerAddress',
+    'employerCity',
+    'employerState',
+    'natureOfEmployment',
+  ],
   house: [
     'type',
     'rent',
