@@ -892,6 +892,8 @@ export type CopyKey =
   | "section.business.profitHelp"
   | "section.business.title"
   | "section.business.turnoverHelp"
+  | "section.details.anotherAccount"
+  | "section.details.bankAccounts"
   | "section.details.declarationDateHelp"
   | "section.details.group.address"
   | "section.details.group.bank"
@@ -1889,6 +1891,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.business.profitHelp",
   "section.business.title",
   "section.business.turnoverHelp",
+  "section.details.anotherAccount",
+  "section.details.bankAccounts",
   "section.details.declarationDateHelp",
   "section.details.group.address",
   "section.details.group.bank",

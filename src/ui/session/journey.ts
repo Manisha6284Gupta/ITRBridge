@@ -246,6 +246,7 @@ export function sectionHasAnswers(session: SessionState, id: SectionId): boolean
 
 /** Answers from before a row shape: a pause or remove must clear both shapes. */
 const LEGACY_SECTION_KEYS: Partial<Record<SectionId, readonly string[]>> = {
+  details: ['bankName', 'bankAccountNumber', 'bankIfsc', 'bankAccountType'],
   salary: [
     'employerName',
     'employerTan',

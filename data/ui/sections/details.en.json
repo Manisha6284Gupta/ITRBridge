@@ -48,21 +48,30 @@
       "required": true
     },
     { "id": "pinCode", "labelKey": "q.pinCode", "kind": "text", "format": "pin", "groupKey": "section.details.group.address", "required": true },
-    { "id": "bankName", "labelKey": "q.bankName", "kind": "text", "groupKey": "section.details.group.bank" },
-    { "id": "bankAccountNumber", "labelKey": "q.bankAccountNumber", "kind": "text", "groupKey": "section.details.group.bank" },
-    { "id": "bankIfsc", "labelKey": "q.bankIfsc", "kind": "text", "format": "ifsc", "groupKey": "section.details.group.bank" },
     {
-      "id": "bankAccountType",
-      "labelKey": "q.bankAccountType",
-      "kind": "choice",
+      "id": "bankRows",
+      "labelKey": "section.details.bankAccounts",
+      "kind": "rows",
+      "rowTitleKey": "section.details.anotherAccount",
       "groupKey": "section.details.group.bank",
-      "options": [
-        { "value": "SB", "labelKey": "q.bankAccountType.sb" },
-        { "value": "CA", "labelKey": "q.bankAccountType.ca" },
-        { "value": "CC", "labelKey": "q.bankAccountType.cc" },
-        { "value": "OD", "labelKey": "q.bankAccountType.od" },
-        { "value": "NRO", "labelKey": "q.bankAccountType.nro" },
-        { "value": "OTH", "labelKey": "q.bankAccountType.oth" }
+      "rowRequired": ["bankName", "accountNumber", "ifsc", "accountType"],
+      "fields": [
+        { "id": "bankName", "labelKey": "q.bankName", "kind": "text" },
+        { "id": "accountNumber", "labelKey": "q.bankAccountNumber", "kind": "text" },
+        { "id": "ifsc", "labelKey": "q.bankIfsc", "kind": "text", "format": "ifsc" },
+        {
+          "id": "accountType",
+          "labelKey": "q.bankAccountType",
+          "kind": "choice",
+          "options": [
+            { "value": "SB", "labelKey": "q.bankAccountType.sb" },
+            { "value": "CA", "labelKey": "q.bankAccountType.ca" },
+            { "value": "CC", "labelKey": "q.bankAccountType.cc" },
+            { "value": "OD", "labelKey": "q.bankAccountType.od" },
+            { "value": "NRO", "labelKey": "q.bankAccountType.nro" },
+            { "value": "OTH", "labelKey": "q.bankAccountType.oth" }
+          ]
+        }
       ]
     },
     { "id": "fatherName", "labelKey": "q.fatherName", "kind": "text", "groupKey": "section.details.group.declaration", "required": true },

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
@@ -9,6 +9,7 @@ import {
   readyToCompile,
   type ManualAnswers,
 } from '../../../../src/ui/session/answers';
+import { copy } from '../../../../src/ui/session/copy';
 import { loadSection } from '../../../../src/ui/session/sections';
 
 afterEach(cleanup);
@@ -72,6 +73,41 @@ describe('the details section', () => {
       accountType: 'SB',
       useForRefund: true,
     });
+  });
+
+  it('writes several bank accounts and marks the first for the refund', () => {
+    const identity = buildManualInputs({
+      ...COMPLETE,
+      bankRows: [
+        { bankName: 'HDFC Bank', accountNumber: '1234567890', ifsc: 'HDFC0001234', accountType: 'SB' },
+        { bankName: 'ICICI Bank', accountNumber: '0987654321', ifsc: 'ICIC0001234', accountType: 'CA' },
+      ],
+    }).manualIdentity;
+
+    expect(identity?.banks).toHaveLength(2);
+    expect(identity?.banks?.[0].useForRefund).toBe(true);
+    expect(identity?.banks?.[1].useForRefund).toBe(false);
+  });
+
+  it('refuses a partial bank row instead of dropping it', () => {
+    expect(() =>
+      buildManualInputs({ ...COMPLETE, bankRows: [{ bankName: 'HDFC Bank' }] }),
+    ).toThrow(/Bank account/);
+  });
+
+  it('blocks a partial bank row on the screen', () => {
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [{ bankName: 'HDFC Bank' }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/please fill in/i).textContent).toContain(
+      copy('q.bankAccountNumber'),
+    );
   });
 
   it('writes the middle name when it was given', () => {

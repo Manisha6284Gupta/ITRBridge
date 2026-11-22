@@ -144,6 +144,7 @@ const ROW_KEYS: Partial<Record<string, readonly string[]>> = {
     'employerState',
     'natureOfEmployment',
   ],
+  bankRows: ['bankName', 'accountNumber', 'ifsc', 'accountType'],
   house: [
     'type',
     'rent',

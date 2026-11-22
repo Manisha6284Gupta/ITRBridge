@@ -802,6 +802,8 @@
   "shell.steps": "Step {step} of {total}",
   "section.business.title": "Business",
   "section.details.declarationDateHelp": "Only an ITR-3 has a date in its declaration. Leave this empty to use today; the other forms carry no date.",
+  "section.details.anotherAccount": "another account",
+  "section.details.bankAccounts": "Bank accounts",
   "section.details.group.address": "Where you live",
   "section.details.group.bank": "Bank account (optional)",
   "section.details.group.contact": "How we reach you",

@@ -337,7 +337,7 @@ describe('section labels and formats', () => {
     render(
       <Section
         spec={loadSection('details')}
-        values={{ pinCode: '123', bankIfsc: 'BAD', dob: '2999-01-01' }}
+        values={{ pinCode: '123', bankRows: [{ ifsc: 'BAD' }], dob: '2999-01-01' }}
         onChange={vi.fn()}
         onNext={vi.fn()}
       />,
@@ -347,7 +347,7 @@ describe('section labels and formats', () => {
     fireEvent.blur(pin);
     expect(screen.getByText(copy('section.badPin'))).toBeTruthy();
 
-    const ifsc = field('bankIfsc').querySelector('input') as HTMLInputElement;
+    const ifsc = field('ifsc').querySelector('input') as HTMLInputElement;
     fireEvent.blur(ifsc);
     expect(screen.getByText(copy('section.badIfsc'))).toBeTruthy();
 

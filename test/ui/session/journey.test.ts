@@ -345,6 +345,20 @@ describe('fix classification', () => {
     expect(next.grossSalary).toBeUndefined();
   });
 
+  it('clears both bank shapes when the details section is removed', () => {
+    const answers = {
+      bankName: 'HDFC Bank',
+      bankAccountNumber: '1234567890',
+      bankIfsc: 'HDFC0001234',
+      bankAccountType: 'SB',
+      bankRows: [{ bankName: 'HDFC Bank', accountNumber: '1234567890', ifsc: 'HDFC0001234', accountType: 'SB' }],
+    };
+    const next = removeSectionAnswers(answers as never, 'details');
+    expect(next.bankRows).toBeUndefined();
+    expect(next.bankName).toBeUndefined();
+    expect(next.bankAccountNumber).toBeUndefined();
+  });
+
   it('blocks a refund return with no bank account', () => {
     expect(fixClassification(resultWith({ refundOrPayable: 500_000 }), 'new').mustFix).toContain(
       copy('fix.refundBank'),

@@ -134,6 +134,13 @@ export interface SalaryRowAnswer {
   natureOfEmployment?: 'CGOV' | 'SGOV' | 'PSU' | 'PE' | 'PESG' | 'PEPS' | 'PEO' | 'OTH';
 }
 
+export interface BankRowAnswer {
+  bankName?: string;
+  accountNumber?: string;
+  ifsc?: string;
+  accountType?: 'SB' | 'CA' | 'CC' | 'OD' | 'NRO' | 'OTH';
+}
+
 export interface ManualAnswers {
   pan?: string;
   firstName?: string;
@@ -149,6 +156,8 @@ export interface ManualAnswers {
   /** The state's name, chosen from the list; the form's own code is looked up, never typed. */
   state?: string;
   pinCode?: string;
+  /** The accounts; the old flat fields below stay readable as one row. */
+  bankRows?: BankRowAnswer[];
   bankName?: string;
   bankAccountNumber?: string;
   bankIfsc?: string;
@@ -292,6 +301,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   cityOrTownOrDistrict: true,
   state: true,
   pinCode: true,
+  bankRows: true,
   bankName: true,
   bankAccountNumber: true,
   bankIfsc: true,
@@ -433,6 +443,25 @@ export function salaryRowsFromFlat(answers: ManualAnswers): SalaryRowAnswer[] {
     employerCity: answers.employerCity,
     employerState: answers.employerState,
     natureOfEmployment: answers.natureOfEmployment,
+  }];
+}
+
+/** The bank rows, or the old flat bank as one row. An explicit empty list wins. */
+export function bankRowsFromFlat(answers: ManualAnswers): BankRowAnswer[] {
+  if (answers.bankRows !== undefined) return answers.bankRows;
+  if (
+    answers.bankName === undefined
+    && answers.bankAccountNumber === undefined
+    && answers.bankIfsc === undefined
+    && answers.bankAccountType === undefined
+  ) {
+    return [];
+  }
+  return [{
+    bankName: answers.bankName,
+    accountNumber: answers.bankAccountNumber,
+    ifsc: answers.bankIfsc,
+    accountType: answers.bankAccountType,
   }];
 }
 
@@ -605,18 +634,25 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
     // v1 is resident-only (IdentityFrag), so the country is not a question anyone has to answer.
     identity.address = { ...address, countryCode: address.countryCode ?? '91' };
   }
-  if (answers.bankAccountNumber !== undefined && answers.bankIfsc !== undefined) {
-    identity.banks = [
-      {
-        accountNumber: answers.bankAccountNumber,
-        ifsc: answers.bankIfsc,
-        ...(answers.bankName === undefined ? {} : { bankName: answers.bankName }),
-        ...(answers.bankAccountType === undefined
-          ? {}
-          : { accountType: answers.bankAccountType }),
-        useForRefund: true,
-      },
-    ];
+  const bankRows = bankRowsFromFlat(answers);
+  if (bankRows.length > 0) {
+    identity.banks = bankRows.map((row, index) => {
+      if (
+        row.bankName === undefined
+        || row.accountNumber === undefined
+        || row.ifsc === undefined
+        || row.accountType === undefined
+      ) {
+        throw new Error(`Bank account ${index + 1} needs the name, number, IFSC and type.`);
+      }
+      return {
+        bankName: row.bankName,
+        accountNumber: row.accountNumber,
+        ifsc: row.ifsc,
+        accountType: row.accountType,
+        useForRefund: index === 0,
+      };
+    });
   }
   if (Object.keys(identity).length > 0) inputs.manualIdentity = identity;
 

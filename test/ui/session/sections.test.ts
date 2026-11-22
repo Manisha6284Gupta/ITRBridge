@@ -128,7 +128,11 @@ describe('the nine sections', () => {
   it('loads the known formats and rejects an unknown one', () => {
     expect(loadSection('details').fields.find((field) => field.id === 'mobile')?.format).toBe('mobile');
     expect(loadSection('details').fields.find((field) => field.id === 'pinCode')?.format).toBe('pin');
-    expect(loadSection('details').fields.find((field) => field.id === 'bankIfsc')?.format).toBe('ifsc');
+    expect(
+      loadSection('details')
+        .fields.find((field) => field.id === 'bankRows')
+        ?.fields?.find((field) => String(field.id) === 'ifsc')?.format,
+    ).toBe('ifsc');
     expect(
       loadSection('paid')
         .fields.find((field) => field.id === 'tdsRows')
