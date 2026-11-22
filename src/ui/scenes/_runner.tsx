@@ -452,9 +452,16 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'section' ? (() => {
             const plan = sectionPlan(session);
             const index = Math.min(Math.max(session.sectionIndex, 0), Math.max(plan.length - 1, 0));
+            const currentId = plan[index] ?? 'details';
+            const journeySection = journeyPlan(session, 'section', currentId).sections.find(
+              (section) => section.id === currentId,
+            );
             return (
               <Section
-                spec={loadSection(plan[index] ?? 'details')}
+                spec={loadSection(currentId)}
+                icon={journeySection?.icon}
+                whyKey={journeySection?.whyKey}
+                source={journeySection?.source}
                 values={session.answers as ManualAnswers}
                 onChange={(id, value) => {
                   const live = getSession().answers as ManualAnswers;

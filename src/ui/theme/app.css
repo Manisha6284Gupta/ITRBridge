@@ -1993,3 +1993,51 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   text-decoration: underline;
 }
 
+
+.section__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.section__heading {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.section__need {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+  font-weight: normal;
+}
+
+.section__need[data-required='yes'] {
+  color: var(--app-gold-text);
+}
+
+.section__format {
+  color: var(--app-gold-text);
+  font-size: var(--ledger-text-sm);
+}
+
+.section__source {
+  margin: 0;
+  color: var(--app-gold-text);
+  font-size: var(--ledger-text-sm);
+}
+
+.section__why {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.section__why summary {
+  cursor: pointer;
+  color: var(--app-seal-text);
+}
+
+.section__why p {
+  margin: 4px 0 0;
+}
+

@@ -860,13 +860,17 @@ export type CopyKey =
   | "scene.start"
   | "section.addRow"
   | "section.badAmount"
+  | "section.badEmail"
+  | "section.badMobile"
   | "section.badNumber"
+  | "section.badPan"
   | "section.business.kindHelp"
   | "section.business.profitHelp"
   | "section.business.title"
   | "section.business.turnoverHelp"
   | "section.details.declarationDateHelp"
   | "section.details.title"
+  | "section.fromPapers"
   | "section.house.another"
   | "section.house.anotherCoOwner"
   | "section.house.anotherLoan"
@@ -883,6 +887,7 @@ export type CopyKey =
   | "section.losses.rows"
   | "section.losses.title"
   | "section.nothingYet"
+  | "section.optional"
   | "section.other.title"
   | "section.paid.anotherTcs"
   | "section.paid.anotherTds"
@@ -892,6 +897,7 @@ export type CopyKey =
   | "section.paid.tdsHelp"
   | "section.paid.title"
   | "section.removeRow"
+  | "section.required"
   | "section.requiredMissing"
   | "section.salary.grossHelp"
   | "section.salary.retirementHelp"
@@ -905,6 +911,7 @@ export type CopyKey =
   | "section.shares.help"
   | "section.shares.sales"
   | "section.shares.title"
+  | "section.why"
   | "source.26as"
   | "source.ais"
   | "source.bank"
@@ -1798,13 +1805,17 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "scene.start",
   "section.addRow",
   "section.badAmount",
+  "section.badEmail",
+  "section.badMobile",
   "section.badNumber",
+  "section.badPan",
   "section.business.kindHelp",
   "section.business.profitHelp",
   "section.business.title",
   "section.business.turnoverHelp",
   "section.details.declarationDateHelp",
   "section.details.title",
+  "section.fromPapers",
   "section.house.another",
   "section.house.anotherCoOwner",
   "section.house.anotherLoan",
@@ -1821,6 +1832,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.losses.rows",
   "section.losses.title",
   "section.nothingYet",
+  "section.optional",
   "section.other.title",
   "section.paid.anotherTcs",
   "section.paid.anotherTds",
@@ -1830,6 +1842,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.paid.tdsHelp",
   "section.paid.title",
   "section.removeRow",
+  "section.required",
   "section.requiredMissing",
   "section.salary.grossHelp",
   "section.salary.retirementHelp",
@@ -1843,6 +1856,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.shares.help",
   "section.shares.sales",
   "section.shares.title",
+  "section.why",
   "source.26as",
   "source.ais",
   "source.bank",

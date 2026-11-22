@@ -42,6 +42,8 @@ export const SECTION_IDS: readonly SectionId[] = [
 ];
 
 export type SectionFieldKind = 'text' | 'money' | 'number' | 'date' | 'choice' | 'rows';
+export type SectionFieldFormat = 'mobile' | 'email' | 'pan';
+const FORMATS: readonly SectionFieldFormat[] = ['mobile', 'email', 'pan'];
 
 export interface SectionOption {
   value: string;
@@ -62,6 +64,8 @@ export interface SectionField {
   fields?: SectionField[];
   /** For `rows`: the words on the add button's row, e.g. "another property". */
   rowTitleKey?: CopyKey;
+  /** A plain format check on blur; the value is kept, never reverted. */
+  format?: SectionFieldFormat;
   appliesTo?: FormKey[];
   required?: boolean;
   /** Required only when another answer already on this screen has this value (or one of them). */
@@ -177,6 +181,15 @@ function parseField(
     throw new Error(`${section}.${id} has an unknown kind "${kind}"`);
   }
 
+  let format: SectionFieldFormat | undefined;
+  if (field.format !== undefined) {
+    const value = word(field.format, `${section}.${id} format`);
+    if (!FORMATS.includes(value as SectionFieldFormat)) {
+      throw new Error(`${section}.${id} has an unknown format "${value}"`);
+    }
+    format = value as SectionFieldFormat;
+  }
+
   if (kind === 'rows') {
     if (rowKeys !== undefined) throw new Error(`${section}.${id}: a row cannot hold rows`);
     const shape = ROW_KEYS[id];
@@ -256,6 +269,7 @@ function parseField(
     ...(field.appliesTo === undefined
       ? {}
       : { appliesTo: formList(field.appliesTo, `${section}.${id} appliesTo`) }),
+    ...(format === undefined ? {} : { format }),
     ...(field.required === undefined ? {} : { required: field.required === true }),
     ...(requiredWhen === undefined ? {} : { requiredWhen }),
   };

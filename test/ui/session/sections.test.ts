@@ -92,4 +92,17 @@ describe('the nine sections', () => {
   it('lets every section but the details be confirmed empty', () => {
     expect(SECTION_IDS.filter((id) => !loadSection(id).canBeEmpty)).toEqual(['details']);
   });
+
+  it('loads a known format and rejects an unknown one', () => {
+    expect(loadSection('details').fields.find((field) => field.id === 'mobile')?.format).toBe('mobile');
+    expect(() =>
+      parseSection({
+        id: 'details',
+        titleKey: 'section.details.title',
+        appliesTo: ['ITR-1'],
+        canBeEmpty: false,
+        fields: [{ id: 'mobile', labelKey: 'q.mobile', kind: 'text', format: 'phone' }],
+      }),
+    ).toThrow(/format/);
+  });
 });

@@ -195,3 +195,59 @@ describe('required answers cannot be skipped', () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('section labels and formats', () => {
+  it('says Required and Optional in words', () => {
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getAllByText(new RegExp(copy('section.required'), 'i')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(new RegExp(copy('section.optional'), 'i')).length).toBeGreaterThan(0);
+  });
+
+  it('shows a plain message for a short mobile and keeps the value', () => {
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{ mobile: '12345' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    const mobile = field('mobile').querySelector('input') as HTMLInputElement;
+    fireEvent.blur(mobile);
+    expect(screen.getByText(/10 digits/i)).toBeTruthy();
+    expect(mobile.value).toBe('12345');
+  });
+
+  it('shows a plain message for a bad email and a bad PAN', () => {
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{ email: 'not-an-email', pan: 'ABC123' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    const email = field('email').querySelector('input') as HTMLInputElement;
+    fireEvent.blur(email);
+    expect(screen.getByText(/valid email/i)).toBeTruthy();
+
+    const pan = field('pan').querySelector('input') as HTMLInputElement;
+    fireEvent.blur(pan);
+    expect(screen.getByText(/PAN like/i)).toBeTruthy();
+  });
+
+  it('shows the source and why for a section that came from papers', () => {
+    render(
+      <Section
+        spec={loadSection('salary')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        whyKey="journey.why.salary"
+        source="papers"
+      />,
+    );
+    expect(screen.getByText(/from your papers/i)).toBeTruthy();
+    expect(screen.getByText(/why we ask/i)).toBeTruthy();
+  });
+});

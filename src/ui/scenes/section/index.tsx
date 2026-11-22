@@ -1,8 +1,28 @@
 import { useState, type ReactNode } from 'react';
+import { Icon } from '../../components/Icon';
 import { parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import { copy } from '../../session/copy';
 import type { SectionField, SectionSpec } from '../../session/sections';
 import type { SectionProps, SectionValue } from './contract';
+
+function requiredFor(field: SectionField, scope: Record<string, unknown>): boolean {
+  if (field.required === true) return true;
+  if (field.requiredWhen === undefined) return false;
+  const current = scope[field.requiredWhen.field];
+  return Array.isArray(field.requiredWhen.equals)
+    ? field.requiredWhen.equals.includes(String(current ?? ''))
+    : current === field.requiredWhen.equals;
+}
+
+function formatMessage(field: SectionField, value: string): string | null {
+  if (field.format === undefined || value.trim() === '') return null;
+  if (field.format === 'mobile' && !/^\d{10}$/.test(value)) return copy('section.badMobile');
+  if (field.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return copy('section.badEmail');
+  }
+  if (field.format === 'pan' && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value)) return copy('section.badPan');
+  return null;
+}
 
 function asText(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -45,11 +65,22 @@ function missingRequired(spec: SectionSpec, values: SectionProps['values']): str
 }
 
 /** One screen for every section: the fields come from data, the behaviour does not. */
-export function Section({ spec, values, onChange, onNext, onBack }: SectionProps) {
+export function Section({
+  spec,
+  values,
+  onChange,
+  onNext,
+  onBack,
+  icon,
+  whyKey,
+  source,
+}: SectionProps) {
   const [error, setError] = useState<string | null>(null);
+  const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
 
   function change(field: SectionField, raw: string, set: (value: SectionValue) => void): void {
     setError(null);
+    setFormatError(null);
     if (field.kind === 'money') {
       if (raw.trim() === '') {
         set(undefined);
@@ -83,12 +114,19 @@ export function Section({ spec, values, onChange, onNext, onBack }: SectionProps
     value: unknown,
     set: (value: SectionValue) => void,
     prefix: string,
+    scope: Record<string, unknown> = values,
   ): ReactNode {
+    const needed = requiredFor(field, scope);
     if (field.kind === 'rows') {
       const rows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
       return (
         <fieldset className="section__rows" key={field.id} data-field={field.id}>
-          <legend className="section__label">{copy(field.labelKey)}</legend>
+          <legend className="section__label">
+            {copy(field.labelKey)}{' '}
+            <span className="section__need" data-required={needed ? 'yes' : 'no'}>
+              {copy(needed ? 'section.required' : 'section.optional')}
+            </span>
+          </legend>
           {field.helpKey === undefined ? null : (
             <span className="section__help">{copy(field.helpKey)}</span>
           )}
@@ -106,6 +144,7 @@ export function Section({ spec, values, onChange, onNext, onBack }: SectionProps
                       set(updated);
                     },
                     `${prefix}-${index}`,
+                    row,
                   ),
                 )}
               </div>
@@ -135,7 +174,12 @@ export function Section({ spec, values, onChange, onNext, onBack }: SectionProps
 
     return (
       <label className="section__field" key={field.id} htmlFor={id} data-field={field.id}>
-        <span className="section__label">{copy(field.labelKey)}</span>
+        <span className="section__label">
+          {copy(field.labelKey)}{' '}
+          <span className="section__need" data-required={needed ? 'yes' : 'no'}>
+            {copy(needed ? 'section.required' : 'section.optional')}
+          </span>
+        </span>
         {field.helpKey === undefined ? null : (
           <span className="section__help">{copy(field.helpKey)}</span>
         )}
@@ -144,7 +188,7 @@ export function Section({ spec, values, onChange, onNext, onBack }: SectionProps
             id={id}
             className="section__input"
             value={asText(value)}
-            aria-required={field.required}
+            aria-required={needed}
             onChange={(event) => change(field, event.target.value, set)}
           >
             <option value="" />
@@ -162,10 +206,20 @@ export function Section({ spec, values, onChange, onNext, onBack }: SectionProps
             type={field.kind === 'date' ? 'date' : 'text'}
             inputMode={field.kind === 'money' || field.kind === 'number' ? 'numeric' : undefined}
             value={shown}
-            aria-required={field.required}
+            aria-required={needed}
+            aria-describedby={formatError?.field === id ? `${id}-format` : undefined}
             onChange={(event) => change(field, event.target.value, set)}
+            onBlur={() => {
+              const message = formatMessage(field, shown);
+              setFormatError(message === null ? null : { field: id, message });
+            }}
           />
         )}
+        {formatError?.field === id ? (
+          <span className="section__format" id={`${id}-format`}>
+            {formatError.message}
+          </span>
+        ) : null}
       </label>
     );
   }
@@ -190,7 +244,21 @@ export function Section({ spec, values, onChange, onNext, onBack }: SectionProps
 
   return (
     <section className="section">
-      <h1 className="section__title">{copy(spec.titleKey)}</h1>
+      <header className="section__head">
+        {icon === undefined ? null : <Icon name={icon} />}
+        <div className="section__heading">
+          <h1 className="section__title">{copy(spec.titleKey)}</h1>
+          {source === undefined ? null : (
+            <p className="section__source">{copy('section.fromPapers')}</p>
+          )}
+          {whyKey === undefined ? null : (
+            <details className="section__why">
+              <summary>{copy('section.why')}</summary>
+              <p>{copy(whyKey)}</p>
+            </details>
+          )}
+        </div>
+      </header>
 
       {spec.fields.length === 0 ? (
         // No questions yet: a Continue here would mark the section done without asking anything.
