@@ -5,6 +5,7 @@ import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import type { SectionField, SectionSpec } from '../../session/sections';
 import type { AnswerSource } from '../../session/store';
+import type { FormKey } from '../_contract';
 import type { SectionProps, SectionValue } from './contract';
 
 const STEP_OPEN: readonly string[] = ['open', 'done', 'needsLook'];
@@ -36,6 +37,11 @@ function visible(field: SectionField, scope: Record<string, unknown>): boolean {
   return Array.isArray(field.visibleWhen.equals)
     ? field.visibleWhen.equals.includes(String(current ?? ''))
     : current === field.visibleWhen.equals;
+}
+
+/** A field the likely form does not carry is not rendered, required, or format-checked. */
+function applies(field: SectionField, form: FormKey | null | undefined): boolean {
+  return form == null || field.appliesTo === undefined || field.appliesTo.includes(form);
 }
 
 function formatMessage(field: SectionField, value: string): string | null {
@@ -74,16 +80,17 @@ function blank(value: unknown): boolean {
 function formatProblem(
   spec: SectionSpec,
   values: SectionProps['values'],
+  form: FormKey | null | undefined,
 ): { field: string; message: string } | null {
   for (const field of spec.fields) {
-    if (!visible(field, values)) continue;
+    if (!applies(field, form) || !visible(field, values)) continue;
     if (field.kind === 'rows') {
       const rows = Array.isArray(values[field.id])
         ? (values[field.id] as Array<Record<string, unknown>>)
         : [];
       for (const [index, row] of rows.entries()) {
         for (const nested of field.fields ?? []) {
-          if (!visible(nested, row)) continue;
+          if (!applies(nested, form) || !visible(nested, row)) continue;
           const message = formatMessage(nested, asText(row[nested.id]));
           if (message !== null) return { field: `section-${index}-${nested.id}`, message };
         }
@@ -101,23 +108,34 @@ function formatProblem(
 function missingRequired(
   spec: SectionSpec,
   values: SectionProps['values'],
+  form: FormKey | null | undefined,
 ): Array<{ id: string; label: string }> {
   const missing = new Map<string, string>();
   for (const field of spec.fields) {
-    if (!visible(field, values)) continue;
+    if (!applies(field, form) || !visible(field, values)) continue;
     if (field.kind === 'rows') {
       const rows = Array.isArray(values[field.id])
         ? (values[field.id] as Array<Record<string, unknown>>)
         : [];
       rows.forEach((row, index) => {
         for (const nested of field.fields ?? []) {
-          if (visible(nested, row) && requiredFor(nested, row) && blank(row[nested.id])) {
+          if (
+            applies(nested, form)
+            && visible(nested, row)
+            && requiredFor(nested, row)
+            && blank(row[nested.id])
+          ) {
             missing.set(`section-${index}-${nested.id}`, copy(nested.labelKey));
           }
         }
         for (const name of field.rowRequired ?? []) {
           const nested = (field.fields ?? []).find((entry) => String(entry.id) === name);
-          if (nested !== undefined && visible(nested, row) && blank(row[name])) {
+          if (
+            nested !== undefined
+            && applies(nested, form)
+            && visible(nested, row)
+            && blank(row[name])
+          ) {
             missing.set(`section-${index}-${name}`, copy(nested.labelKey));
           }
         }
@@ -142,6 +160,7 @@ export function Section({
   whyKey,
   source,
   steps,
+  form,
   sources,
   proposals,
   onUseProposal,
@@ -223,7 +242,7 @@ export function Section({
             <div className="section__row" key={index}>
               <div className="section__row-grid">
                 {(field.fields ?? [])
-                  .filter((nested) => visible(nested, row))
+                  .filter((nested) => applies(nested, form) && visible(nested, row))
                   .map((nested) =>
                     renderField(
                       nested,
@@ -377,13 +396,15 @@ export function Section({
   function next(): void {
     // An untouched section that may be empty means "nothing to add". Once anything is answered,
     // every required answer must be there before the screen lets go (D57).
-    const started = spec.fields.some((field) => !blank(values[field.id]));
+    const started = spec.fields.some(
+      (field) => applies(field, form) && !blank(values[field.id]),
+    );
     if (spec.canBeEmpty && !started) {
       setError(null);
       onNext();
       return;
     }
-    const bad = formatProblem(spec, values);
+    const bad = formatProblem(spec, values, form);
     if (bad !== null) {
       setFormatError(bad);
       const input = document.getElementById(bad.field);
@@ -391,7 +412,7 @@ export function Section({
       input?.scrollIntoView?.({ block: 'center' });
       return;
     }
-    const absent = missingRequired(spec, values);
+    const absent = missingRequired(spec, values, form);
     if (absent.length > 0) {
       setMissing(absent.map((entry) => entry.id));
       setError(
@@ -409,7 +430,7 @@ export function Section({
     onNext();
   }
 
-  const shownFields = spec.fields.filter((field) => visible(field, values));
+  const shownFields = spec.fields.filter((field) => applies(field, form) && visible(field, values));
 
   return (
     <section className="section">

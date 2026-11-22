@@ -23,6 +23,53 @@ describe('the one section screen', () => {
     expect(labels).toEqual(spec.fields.map((entry) => entry.id));
   });
 
+  it('hides a field the likely form does not use, and keeps it without a form', () => {
+    const { rerender } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} form="ITR-1" />,
+    );
+    expect(field('declarationDate')).toBeNull();
+
+    rerender(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} form="ITR-3" />,
+    );
+    expect(field('declarationDate')).toBeTruthy();
+
+    rerender(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} form={null} />,
+    );
+    expect(field('declarationDate')).toBeTruthy();
+  });
+
+  it('does not block on a required row field the likely form hides', () => {
+    const onNext = vi.fn();
+    const { rerender } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
+        onChange={vi.fn()}
+        onNext={onNext}
+        form="ITR-1"
+      />,
+    );
+    expect(field('employerAddress')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(onNext).toHaveBeenCalled();
+
+    rerender(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
+        onChange={vi.fn()}
+        onNext={onNext}
+        form="ITR-2"
+      />,
+    );
+    expect(field('employerAddress')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toMatch(/employer address/i);
+  });
+
   it('shows money in rupees and hands back paise', () => {
     const onChange = vi.fn();
     render(

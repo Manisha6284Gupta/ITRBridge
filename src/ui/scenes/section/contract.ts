@@ -1,3 +1,4 @@
+import type { FormKey } from '../_contract';
 import type { ManualAnswers } from '../../session/answers';
 import type { CopyKey } from '../../session/copy.types';
 import type { JourneySectionState } from '../../session/journey';
@@ -25,6 +26,8 @@ export interface SectionProps {
   values: Partial<ManualAnswers>;
   onChange: (id: SectionField['id'], value: SectionValue, path?: string) => void;
   onNext: () => void;
+  /** The likely form, so fields it does not carry stay out of the way; null keeps every field. */
+  form?: FormKey | null;
   /** Where each seeded answer came from, keyed by answer path. */
   sources?: Record<string, AnswerSource>;
   /** A paper value that disagrees with an answer; nothing changes until Use this. */

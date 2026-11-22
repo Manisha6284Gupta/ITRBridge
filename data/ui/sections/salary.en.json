@@ -40,20 +40,34 @@
         { "id": "professionalTax", "labelKey": "q.professionalTax", "kind": "money" },
         { "id": "entertainmentAllowance", "labelKey": "q.entertainmentAllowance", "kind": "money" },
         { "id": "employerNps", "labelKey": "q.employerNps", "kind": "money" },
-        { "id": "employerAddress", "labelKey": "q.employerAddress", "kind": "text", "required": true },
-        { "id": "employerCity", "labelKey": "q.employerCity", "kind": "text", "required": true },
+        {
+          "id": "employerAddress",
+          "labelKey": "q.employerAddress",
+          "kind": "text",
+          "required": true,
+          "appliesTo": ["ITR-2", "ITR-3", "ITR-4"]
+        },
+        {
+          "id": "employerCity",
+          "labelKey": "q.employerCity",
+          "kind": "text",
+          "required": true,
+          "appliesTo": ["ITR-2", "ITR-3", "ITR-4"]
+        },
         {
           "id": "employerState",
           "labelKey": "q.employerState",
           "kind": "choice",
           "optionsFrom": "states",
-          "required": true
+          "required": true,
+          "appliesTo": ["ITR-2", "ITR-3", "ITR-4"]
         },
         {
           "id": "natureOfEmployment",
           "labelKey": "q.natureOfEmployment",
           "kind": "choice",
           "required": true,
+          "appliesTo": ["ITR-2", "ITR-3", "ITR-4"],
           "options": [
             { "value": "CGOV", "labelKey": "q.nature.cgov" },
             { "value": "SGOV", "labelKey": "q.nature.sgov" },

@@ -64,10 +64,6 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await page.locator('#section-0-employerName').fill('Acme Systems Pvt Ltd');
   await page.locator('#section-0-grossSalary').fill('1200000');
   await page.locator('#section-0-tds').fill('0');
-  await page.locator('#section-0-employerAddress').fill('Acme House');
-  await page.locator('#section-0-employerCity').fill('Pune');
-  await page.locator('#section-0-employerState').selectOption('Maharashtra');
-  await page.locator('#section-0-natureOfEmployment').selectOption('OTH');
   await continueSection(page, /your salary/i);
 
   await continueSection(page, /your other income/i);

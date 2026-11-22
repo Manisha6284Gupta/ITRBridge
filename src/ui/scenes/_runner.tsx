@@ -17,6 +17,7 @@ import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
+import { likelyForm } from '../session/form';
 import { seedFromBroker, seedFromForm16, seedFromPrefill } from '../session/seed';
 import { markDeferred, markSkipped } from '../session/record';
 import {
@@ -932,6 +933,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   icon={journeySection?.icon}
                   whyKey={journeySection?.whyKey}
                   source={journeySection?.source}
+                  form={likelyForm(session.facts, session.documents)}
                   steps={
                     (point === 'income' || point === 'deductions') && pointData !== undefined
                       ? {
