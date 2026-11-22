@@ -642,6 +642,7 @@ export type CopyKey =
   | "q.bankIfsc"
   | "q.bankName"
   | "q.basicPlusDa"
+  | "q.basicSalary"
   | "q.bsrCode"
   | "q.build"
   | "q.businessCash"
@@ -695,12 +696,25 @@ export type CopyKey =
   | "q.employerAddress"
   | "q.employerCity"
   | "q.employerName"
+  | "q.employerNps"
   | "q.employerState"
+  | "q.employerTan"
+  | "q.employerTds"
+  | "q.entertainmentAllowance"
   | "q.exemptions"
   | "q.fatherName"
   | "q.firstName"
   | "q.grossSalary"
   | "q.houseProperties"
+  | "q.hra.no"
+  | "q.hra.yes"
+  | "q.hraActual"
+  | "q.hraCommission"
+  | "q.hraPlace"
+  | "q.hraPlace.metro"
+  | "q.hraPlace.nonMetro"
+  | "q.hraReceived"
+  | "q.hraRent"
   | "q.interestPaid"
   | "q.invalidAmount"
   | "q.invalidNumber"
@@ -751,6 +765,7 @@ export type CopyKey =
   | "q.perquisites"
   | "q.pinCode"
   | "q.place"
+  | "q.professionalTax"
   | "q.profitInLieu"
   | "q.propertyNumber"
   | "q.qty"
@@ -1621,6 +1636,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.bankIfsc",
   "q.bankName",
   "q.basicPlusDa",
+  "q.basicSalary",
   "q.bsrCode",
   "q.build",
   "q.businessCash",
@@ -1674,12 +1690,25 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.employerAddress",
   "q.employerCity",
   "q.employerName",
+  "q.employerNps",
   "q.employerState",
+  "q.employerTan",
+  "q.employerTds",
+  "q.entertainmentAllowance",
   "q.exemptions",
   "q.fatherName",
   "q.firstName",
   "q.grossSalary",
   "q.houseProperties",
+  "q.hra.no",
+  "q.hra.yes",
+  "q.hraActual",
+  "q.hraCommission",
+  "q.hraPlace",
+  "q.hraPlace.metro",
+  "q.hraPlace.nonMetro",
+  "q.hraReceived",
+  "q.hraRent",
   "q.interestPaid",
   "q.invalidAmount",
   "q.invalidNumber",
@@ -1730,6 +1759,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.perquisites",
   "q.pinCode",
   "q.place",
+  "q.professionalTax",
   "q.profitInLieu",
   "q.propertyNumber",
   "q.qty",

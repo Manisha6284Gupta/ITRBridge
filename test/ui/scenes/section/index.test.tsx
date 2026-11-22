@@ -14,7 +14,7 @@ describe('the one section screen', () => {
   it('renders exactly the fields the data gives, and nothing else', () => {
     const spec = loadSection('salary');
     const { container } = render(
-      <Section spec={spec} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+      <Section spec={spec} values={{ hraReceived: 'yes' }} onChange={vi.fn()} onNext={vi.fn()} />,
     );
 
     const labels = [...container.querySelectorAll('[data-field]')].map((node) =>

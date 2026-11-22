@@ -5,6 +5,7 @@
   "canBeEmpty": true,
   "fields": [
     { "id": "employerName", "labelKey": "q.employerName", "kind": "text", "required": true },
+    { "id": "employerTan", "labelKey": "q.employerTan", "kind": "text", "format": "tan" },
     {
       "id": "grossSalary",
       "labelKey": "q.grossSalary",
@@ -12,7 +13,9 @@
       "required": true,
       "helpKey": "section.salary.grossHelp"
     },
+    { "id": "tds", "labelKey": "q.employerTds", "kind": "money" },
     { "id": "salary17_1", "labelKey": "q.salaryBeforeBenefits", "kind": "money" },
+    { "id": "basicSalary", "labelKey": "q.basicSalary", "kind": "money" },
     { "id": "perquisites17_2", "labelKey": "q.perquisites", "kind": "money" },
     { "id": "profits17_3", "labelKey": "q.profitInLieu", "kind": "money" },
     { "id": "exemptions", "labelKey": "q.exemptions", "kind": "money" },
@@ -22,7 +25,56 @@
       "kind": "money",
       "helpKey": "section.salary.retirementHelp"
     },
-    { "id": "basicPlusDa", "labelKey": "q.basicPlusDa", "kind": "money" },
+    {
+      "id": "hraReceived",
+      "labelKey": "q.hraReceived",
+      "kind": "choice",
+      "options": [
+        { "value": "yes", "labelKey": "q.hra.yes" },
+        { "value": "no", "labelKey": "q.hra.no" }
+      ]
+    },
+    {
+      "id": "hraActual",
+      "labelKey": "q.hraActual",
+      "kind": "money",
+      "visibleWhen": { "field": "hraReceived", "equals": "yes" },
+      "requiredWhen": { "field": "hraReceived", "equals": "yes" }
+    },
+    {
+      "id": "hraRent",
+      "labelKey": "q.hraRent",
+      "kind": "money",
+      "visibleWhen": { "field": "hraReceived", "equals": "yes" },
+      "requiredWhen": { "field": "hraReceived", "equals": "yes" }
+    },
+    {
+      "id": "hraPlace",
+      "labelKey": "q.hraPlace",
+      "kind": "choice",
+      "visibleWhen": { "field": "hraReceived", "equals": "yes" },
+      "requiredWhen": { "field": "hraReceived", "equals": "yes" },
+      "options": [
+        { "value": "1", "labelKey": "q.hraPlace.metro" },
+        { "value": "2", "labelKey": "q.hraPlace.nonMetro" }
+      ]
+    },
+    {
+      "id": "hraCommission",
+      "labelKey": "q.hraCommission",
+      "kind": "money",
+      "visibleWhen": { "field": "hraReceived", "equals": "yes" }
+    },
+    { "id": "professionalTax", "labelKey": "q.professionalTax", "kind": "money" },
+    { "id": "entertainmentAllowance", "labelKey": "q.entertainmentAllowance", "kind": "money" },
+    { "id": "employerNps", "labelKey": "q.employerNps", "kind": "money" },
+    {
+      "id": "basicPlusDa",
+      "labelKey": "q.basicPlusDa",
+      "kind": "money",
+      "requiredWhen": { "field": "hraReceived", "equals": "yes" },
+      "requiredWhenPositive": "employerNps"
+    },
     { "id": "employerAddress", "labelKey": "q.employerAddress", "kind": "text", "required": true },
     { "id": "employerCity", "labelKey": "q.employerCity", "kind": "text", "required": true },
     {

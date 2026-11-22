@@ -5,6 +5,7 @@ import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
 import { Section } from '../../../../src/ui/scenes/section';
 import { buildManualInputs } from '../../../../src/ui/session/answers';
+import { copy } from '../../../../src/ui/session/copy';
 import { loadSection } from '../../../../src/ui/session/sections';
 import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
 
@@ -28,6 +29,57 @@ describe('the salary section', () => {
       NameOfEmployer: 'Acme Systems',
       NatureOfEmployment: 'OTH',
     });
+  });
+
+  it('caps employer NPS at 14% for a government employer and 10% for a private one', async () => {
+    const gov = await compilePipeline(
+      buildManualInputs(
+        { ...COMPLETE_ANSWERS, employerNps: 1_000_000, basicPlusDa: 6_000_000, natureOfEmployment: 'CGOV' },
+        TODAY,
+      ),
+      ALL_PLUGINS,
+    );
+    const priv = await compilePipeline(
+      buildManualInputs(
+        { ...COMPLETE_ANSWERS, employerNps: 1_000_000, basicPlusDa: 6_000_000, natureOfEmployment: 'OTH' },
+        TODAY,
+      ),
+      ALL_PLUGINS,
+    );
+    expect(gov.forms.old.totals.warnings.join(' ')).toMatch(/14%/);
+    expect(priv.forms.old.totals.warnings.join(' ')).toMatch(/10%/);
+  });
+
+  it('asks for the employer TAN, tax, extra salary deductions and HRA', () => {
+    const fields = loadSection('salary').fields.map((field) => field.id);
+    for (const id of [
+      'employerTan',
+      'tds',
+      'basicSalary',
+      'professionalTax',
+      'entertainmentAllowance',
+      'employerNps',
+      'hraReceived',
+    ]) {
+      expect(fields).toContain(id);
+    }
+    expect(copy('q.exemptions')).toMatch(/other than HRA/i);
+  });
+
+  it('shows the HRA fields only after the gate says yes', () => {
+    const { rerender } = render(
+      <Section spec={loadSection('salary')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    expect(document.querySelector('[data-field="hraActual"]')).toBeNull();
+    rerender(
+      <Section
+        spec={loadSection('salary')}
+        values={{ hraReceived: 'yes' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(document.querySelector('[data-field="hraActual"]')).not.toBeNull();
   });
 
   it('shows the employer type by name, never its code', () => {

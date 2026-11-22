@@ -56,6 +56,51 @@ describe('buildManualInputs', () => {
     expect(inputs.form16).toBeUndefined();
   });
 
+  it('carries TDS, HRA and the extra salary deductions into the certificate', () => {
+    const inputs = buildManualInputs(
+      answers({
+        tds: 5_000_000,
+        employerTan: 'DELH12345A',
+        professionalTax: 200_000,
+        basicSalary: 6_000_000,
+        entertainmentAllowance: 100_000,
+        employerNps: 1_000_000,
+        basicPlusDa: 6_000_000,
+        natureOfEmployment: 'CGOV',
+        hraReceived: 'yes',
+        hraActual: 2_400_000,
+        hraRent: 2_400_000,
+        hraPlace: '2',
+        hraCommission: 100_000,
+      }),
+      TODAY,
+    );
+
+    expect(inputs.manualCertificate).toMatchObject({
+      employerTan: 'DELH12345A',
+      tds: 5_000_000,
+      professionalTax: 200_000,
+      basicSalary: 6_000_000,
+      entertainmentAllowance: 100_000,
+      employerNps: 1_000_000,
+      exemptTotal: 1_790_000,
+    });
+    expect(inputs.hra).toEqual({
+      placeOfwork: '2',
+      actualHra: 2_400_000,
+      rentPaid: 2_400_000,
+      basic: 6_000_000,
+      da: 0,
+      commission: 100_000,
+    });
+    expect(inputs.manual?.employerNpsGovernment).toBe(true);
+    expect(inputs.manual?.employerNps).toBeUndefined();
+    expect(inputs.manualCertificate?.section10Items).toContainEqual({
+      code: '10(13A)',
+      amount: 1_790_000,
+    });
+  });
+
   it('carries NPS with the basic-plus-DA the engine caps against', () => {
     const inputs = buildManualInputs(answers({ nps: 5000000, basicPlusDa: 60000000 }), TODAY);
     expect(inputs.manual?.deductionsOld).toMatchObject({ '80ccd_1': 5000000 });

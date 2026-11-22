@@ -11,6 +11,7 @@ import {
   PRESUMPTIVE_MIN_BP,
 } from '../../modules/engine/constants';
 import { eligible80G } from '../../core/deductions';
+import { normalizeHra } from '../../core/hra';
 import { BUSINESS_NATURES } from './businessNatures';
 import type { DocumentSlots } from './record';
 import { lookupSecurity } from './securities';
@@ -143,8 +144,12 @@ export interface ManualAnswers {
   declarationDate?: string;
   tenIea?: 'Y' | 'N' | 'NA';
   employerName?: string;
+  /** Employer TDS account number, from Form 16 Part A. */
+  employerTan?: string;
   /** Salary as per s.17(1): before benefits and profit in lieu. */
   salary17_1?: number;
+  /** Part B basic salary; the s.16(ii) 20% limb. */
+  basicSalary?: number;
   /** Benefits and perquisites (s.17(2)). */
   perquisites17_2?: number;
   /** Profit in lieu of salary (s.17(3)). */
@@ -156,9 +161,25 @@ export interface ManualAnswers {
   /** The form's own list; the screen shows the names. */
   natureOfEmployment?: 'CGOV' | 'SGOV' | 'PSU' | 'PE' | 'PESG' | 'PEPS' | 'PEO' | 'OTH';
   grossSalary?: number;
-  /** Section-10 total from the certificate; the retirement part is typed, the rest is allowance. */
+  /** Tax deducted by this employer, from Form 16 Part A. Zero is a real answer. */
+  tds?: number;
+  /** Section-10 total from the certificate other than HRA; the retirement part is typed. */
   exemptions?: number;
   retirementExemptions?: number;
+  /** One HRA worksheet for the return; the fields are hidden until the gate is yes. */
+  hraReceived?: 'yes' | 'no';
+  hraActual?: number;
+  hraRent?: number;
+  hraPlace?: '1' | '2';
+  hraCommission?: number;
+  /** Old-regime s.16(iii). */
+  professionalTax?: number;
+  /** Old-regime s.16(ii), government/PSU only. */
+  entertainmentAllowance?: number;
+  /** Employer NPS 80CCD(2). */
+  employerNps?: number;
+  /** A seeded Form 16's section-10 items; hidden from the screen. */
+  section10Items?: Array<{ code: string; amount: number }>;
   otherIncome?: number;
   dividend?: number;
   nps?: number;
@@ -261,7 +282,9 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   declarationDate: true,
   tenIea: true,
   employerName: true,
+  employerTan: true,
   salary17_1: true,
+  basicSalary: true,
   perquisites17_2: true,
   profits17_3: true,
   employerAddress: true,
@@ -269,8 +292,18 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   employerState: true,
   natureOfEmployment: true,
   grossSalary: true,
+  tds: true,
   exemptions: true,
   retirementExemptions: true,
+  hraReceived: true,
+  hraActual: true,
+  hraRent: true,
+  hraPlace: true,
+  hraCommission: true,
+  professionalTax: true,
+  entertainmentAllowance: true,
+  employerNps: true,
+  section10Items: true,
   otherIncome: true,
   dividend: true,
   nps: true,
@@ -565,17 +598,37 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
 
   if (answers.employerName !== undefined && answers.grossSalary !== undefined && answers.pan !== undefined) {
-    const exemptTotal = answers.exemptions ?? 0;
+    const hra = answers.hraReceived === 'yes'
+      ? {
+          placeOfwork: answers.hraPlace ?? '2',
+          actualHra: answers.hraActual ?? 0,
+          rentPaid: answers.hraRent ?? 0,
+          basic: answers.basicPlusDa ?? 0,
+          da: 0,
+          ...(answers.hraCommission === undefined ? {} : { commission: answers.hraCommission }),
+        }
+      : undefined;
+    const hraExempt = hra === undefined ? 0 : normalizeHra(hra).exempt;
+    const exemptTotal = (answers.exemptions ?? 0) + hraExempt;
     const exemptRetirement = answers.retirementExemptions ?? 0;
     if (exemptRetirement > exemptTotal) {
       throw new Error('Retirement exemptions cannot exceed the section-10 total.');
     }
+    const section10Items = [
+      ...(answers.section10Items ?? []).filter(
+        (item) => !(hraExempt > 0 && item.code === '10(13A)'),
+      ),
+      ...(hraExempt > 0 ? [{ code: '10(13A)', amount: hraExempt }] : []),
+    ];
     const certificate: Form16Summary = {
       employerName: answers.employerName,
       pan: answers.pan,
       fy: FILING_FY,
       grossSalary: answers.grossSalary,
+      ...(answers.employerTan === undefined ? {} : { employerTan: answers.employerTan }),
+      ...(answers.tds === undefined ? {} : { tds: answers.tds }),
       ...(answers.salary17_1 === undefined ? {} : { salary17_1: answers.salary17_1 }),
+      ...(answers.basicSalary === undefined ? {} : { basicSalary: answers.basicSalary }),
       ...(answers.perquisites17_2 === undefined
         ? {}
         : { perquisites17_2: answers.perquisites17_2 }),
@@ -594,6 +647,14 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       ...(answers.natureOfEmployment === undefined
         ? {}
         : { natureOfEmployment: answers.natureOfEmployment }),
+      ...(answers.professionalTax === undefined
+        ? {}
+        : { professionalTax: answers.professionalTax }),
+      ...(answers.entertainmentAllowance === undefined
+        ? {}
+        : { entertainmentAllowance: answers.entertainmentAllowance }),
+      ...(answers.employerNps === undefined ? {} : { employerNps: answers.employerNps }),
+      ...(section10Items.length === 0 ? {} : { section10Items }),
       // The split decides old-regime deductibility, so the retirement part is the user's answer
       // and the remainder is allowance — never all one bucket.
       exemptTotal,
@@ -605,6 +666,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       warnings: [],
     };
     inputs.manualCertificate = certificate;
+    if (hra !== undefined) inputs.hra = hra;
   }
 
   const manual: NonNullable<PipelineInputs['manual']> = {};
@@ -661,14 +723,17 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   const nps = positive(answers.nps);
   const basicPlusDa = positive(answers.basicPlusDa);
   const deductionsOld: Record<string, number> = {};
-  if (nps !== undefined) {
-    if (basicPlusDa === undefined) {
-      // The engine caps 80CCD(1) at a share of basic+DA; without the base it refuses loudly.
-      throw new Error('NPS answered without basicPlusDa: the engine needs the base to cap it.');
-    }
-    deductionsOld['80ccd_1'] = nps;
-    manual.basicPlusDa = basicPlusDa;
+  if (nps !== undefined && basicPlusDa === undefined) {
+    // The engine caps 80CCD(1) at a share of basic+DA; without the base it refuses loudly.
+    throw new Error('NPS answered without basicPlusDa: the engine needs the base to cap it.');
   }
+  if (basicPlusDa !== undefined) manual.basicPlusDa = basicPlusDa;
+  if (answers.natureOfEmployment === 'CGOV' || answers.natureOfEmployment === 'SGOV') {
+    manual.employerNpsGovernment = true;
+  } else if (answers.natureOfEmployment !== undefined) {
+    manual.employerNpsGovernment = false;
+  }
+  if (nps !== undefined) deductionsOld['80ccd_1'] = nps;
   const savings80C = positive(answers.savings80C);
   if (savings80C !== undefined) deductionsOld['80c'] = savings80C;
   const savings80Ccd1b = positive(answers.savings80Ccd1b);
