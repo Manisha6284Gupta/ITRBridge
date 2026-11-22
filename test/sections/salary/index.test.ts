@@ -205,6 +205,19 @@ describe('salary.map — ITR-1 family', () => {
     expect(form.TDSonSalaries.TotalTDSonSalaries).toBe(0);
   });
 
+  it('writes no TDS row and no warning when the employer deducted zero', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply(
+      'salary',
+      'ITR-1',
+      withForm16([summary({ tds: 0, employerTan: undefined })]),
+      form,
+      { regime: 'old' },
+    );
+    expect(result.leftovers.some((entry) => /TAN|TDS unavailable/i.test(entry))).toBe(false);
+    expect(form.TDSonSalaries.TDSonSalary).toEqual([]);
+  });
+
   it('warns when salary income is present but no Form 16 was supplied', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     const result = registry.apply(

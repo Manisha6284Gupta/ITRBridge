@@ -597,6 +597,10 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
     inputs.regimeAnswer = { form10IeaEarlierAYOldRegime: answers.tenIea };
   }
 
+  if (answers.tds !== undefined && answers.tds > 0 && answers.employerTan === undefined) {
+    throw new Error('Employer TAN is needed when tax was deducted.');
+  }
+
   if (answers.employerName !== undefined && answers.grossSalary !== undefined && answers.pan !== undefined) {
     const hra = answers.hraReceived === 'yes'
       ? {
@@ -627,6 +631,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       grossSalary: answers.grossSalary,
       ...(answers.employerTan === undefined ? {} : { employerTan: answers.employerTan }),
       ...(answers.tds === undefined ? {} : { tds: answers.tds }),
+      // Zero is a real answer. The plugin writes no row for it and does not ask for a TAN.
       ...(answers.salary17_1 === undefined ? {} : { salary17_1: answers.salary17_1 }),
       ...(answers.basicSalary === undefined ? {} : { basicSalary: answers.basicSalary }),
       ...(answers.perquisites17_2 === undefined

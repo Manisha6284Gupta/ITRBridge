@@ -145,6 +145,7 @@ export const salary: SectionPlugin = {
         leftovers.push(`employers[${index}] (${entry.employerName}): TDS unavailable - TDS row not written`);
         return;
       }
+      if (entry.tds === 0) return;
       if (!entry.employerTan) {
         leftovers.push(`employers[${index}] (${entry.employerName}): employer TAN missing - TDS row not written`);
         return;

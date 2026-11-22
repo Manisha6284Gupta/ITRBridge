@@ -56,6 +56,14 @@ describe('buildManualInputs', () => {
     expect(inputs.form16).toBeUndefined();
   });
 
+  it('refuses positive employer TDS without a TAN and keeps a zero answer', async () => {
+    expect(() => buildManualInputs(answers({ tds: 100 }), TODAY)).toThrow(/TAN/);
+    const zero = buildManualInputs(answers({ tds: 0 }), TODAY);
+    expect(zero.manualCertificate?.tds).toBe(0);
+    const result = await compilePipeline(zero, ALL_PLUGINS);
+    expect(result.warnings.join(' ')).not.toMatch(/TDS unavailable|TAN missing/i);
+  });
+
   it('carries TDS, HRA and the extra salary deductions into the certificate', () => {
     const inputs = buildManualInputs(
       answers({

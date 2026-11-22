@@ -5,7 +5,6 @@
   "canBeEmpty": true,
   "fields": [
     { "id": "employerName", "labelKey": "q.employerName", "kind": "text", "required": true },
-    { "id": "employerTan", "labelKey": "q.employerTan", "kind": "text", "format": "tan" },
     {
       "id": "grossSalary",
       "labelKey": "q.grossSalary",
@@ -13,7 +12,14 @@
       "required": true,
       "helpKey": "section.salary.grossHelp"
     },
-    { "id": "tds", "labelKey": "q.employerTds", "kind": "money" },
+    { "id": "tds", "labelKey": "q.employerTds", "kind": "money", "required": true },
+    {
+      "id": "employerTan",
+      "labelKey": "q.employerTan",
+      "kind": "text",
+      "format": "tan",
+      "requiredWhenPositive": "tds"
+    },
     { "id": "salary17_1", "labelKey": "q.salaryBeforeBenefits", "kind": "money" },
     { "id": "basicSalary", "labelKey": "q.basicSalary", "kind": "money" },
     { "id": "perquisites17_2", "labelKey": "q.perquisites", "kind": "money" },

@@ -342,6 +342,43 @@ describe('section labels and formats', () => {
     expect(screen.getByText(copy('section.futureDate'))).toBeTruthy();
   });
 
+  it('requires an employer TAN only when tax was deducted', () => {
+    const { rerender } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ employerName: 'A', grossSalary: 100, tds: 100 }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.employerTan'));
+
+    rerender(
+      <Section
+        spec={loadSection('salary')}
+        values={{ employerName: 'A', grossSalary: 100, tds: 0 }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/please fill in/i).textContent).not.toContain(copy('q.employerTan'));
+  });
+
+  it('asks for the employer tax before the section can continue', () => {
+    render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ employerName: 'A', grossSalary: 100 }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.employerTds'));
+  });
+
   it('hides a field until its gate says yes', () => {
     const spec = parseSection({
       id: 'details',

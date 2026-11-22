@@ -99,6 +99,7 @@ const COMPLETE = {
   place: 'Pune',
   employerName: 'Acme Systems Pvt Ltd',
   grossSalary: 120000000,
+  tds: 0,
   employerAddress: 'Acme House',
   employerCity: 'Pune',
   employerState: 'Maharashtra',
