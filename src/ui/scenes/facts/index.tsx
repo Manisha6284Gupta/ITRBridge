@@ -4,7 +4,7 @@ import { SectionMap } from '../../components/SectionMap';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import type { FilingFacts } from '../../session/record';
-import { factsStop, formHints, unlockKey, type FactsProps } from './contract';
+import { factsStop, formHints, type FactsProps } from './contract';
 
 /** The four questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
@@ -24,9 +24,15 @@ export interface FactStop {
   labelKey: CopyKey;
 }
 
+export interface StopChoice {
+  value: 'none' | 'some';
+  labelKey: CopyKey;
+}
+
 interface FactsData {
   questions: FactQuestion[];
   houseChoices: HouseChoice[];
+  stopChoices: StopChoice[];
   stops: FactStop[];
 }
 
@@ -35,6 +41,7 @@ const FACTS = factsJson as FactsData;
 
 export const QUESTIONS: readonly FactQuestion[] = FACTS.questions;
 export const HOUSE: readonly HouseChoice[] = FACTS.houseChoices;
+export const STOP_CHOICES: readonly StopChoice[] = FACTS.stopChoices;
 export const STOPS: readonly FactStop[] = FACTS.stops;
 
 /** The same seven refusals the record's `stops` field names, and nothing else. */
@@ -57,6 +64,7 @@ for (const stop of STOPS) {
 }
 for (const question of QUESTIONS) copy(question.labelKey);
 for (const row of HOUSE) copy(row.labelKey);
+for (const row of STOP_CHOICES) copy(row.labelKey);
 
 const BASE: FilingFacts = {
   business: false,
@@ -71,10 +79,21 @@ function truth(value: string): boolean | 'unsure' {
   return value === 'yes';
 }
 
-/** The current answer of a yes/no question, as the select's own value. */
-function truthValue(value: boolean | 'unsure'): string {
-  if (value === 'unsure') return 'unsure';
-  return value ? 'yes' : 'no';
+const TRUTH: ReadonlyArray<['yes' | 'no' | 'unsure', CopyKey]> = [
+  ['yes', 'facts.yes'],
+  ['no', 'facts.no'],
+  ['unsure', 'facts.unsure'],
+];
+
+/** The sentence a settled card shows, from the answer itself. */
+function answerKey(question: FactQuestion, facts: FilingFacts): CopyKey {
+  if (question.field === 'house') {
+    const suffix = facts.house === 0 ? 'none' : facts.house === 1 ? 'one' : facts.house === 2 ? 'two' : 'more';
+    return `facts.answer.house.${suffix}` as CopyKey;
+  }
+  const value = facts[question.field];
+  const suffix = value === 'unsure' ? 'unsure' : value ? 'yes' : 'no';
+  return `facts.answer.${question.field}.${suffix}` as CopyKey;
 }
 
 export function Facts({
@@ -96,6 +115,7 @@ export function Facts({
   const [answered, setAnswered] = useState<Set<string>>(
     () => new Set(facts === null ? [] : QUESTIONS.map((question) => question.field)),
   );
+  const [stopsOpen, setStopsOpen] = useState<boolean>(() => (facts?.stops.length ?? 0) > 0);
   const complete = answered.size === QUESTIONS.length;
 
   const set = (patch: Partial<FilingFacts>, field: string): void => {
@@ -110,80 +130,111 @@ export function Facts({
     <section className="facts">
       <h1 className="facts__title">{copy('facts.title')}</h1>
 
-      {QUESTIONS.filter((question) => question.kind === 'yesNo').map((question) => (
-        <label className="facts__row" key={question.field}>
-          <span className="facts__label">{copy(question.labelKey)}</span>
-          <select
-            className="facts__select"
-            aria-label={copy(question.labelKey)}
-            value={answered.has(question.field) ? truthValue(current[question.field] as boolean | 'unsure') : ''}
-            onChange={(event) =>
-              set({ [question.field]: truth(event.target.value) } as Partial<FilingFacts>, question.field)
-            }
-          >
-            {answered.has(question.field) ? null : (
-              <option value="" disabled>
-                {copy('facts.choice')}
-              </option>
-            )}
-            <option value="yes">{copy('facts.yes')}</option>
-            <option value="no">{copy('facts.no')}</option>
-            <option value="unsure">{copy('facts.unsure')}</option>
-          </select>
-          {answered.has(question.field) ? (
-            <span className="facts__unlock">{copy(unlockKey(question.field, current))}</span>
-          ) : null}
-        </label>
-      ))}
+      {QUESTIONS.map((question) => {
+        const done = answered.has(question.field);
+        if (done) {
+          return (
+            <section
+              className="facts__card"
+              data-fact={question.field}
+              key={question.field}
+              aria-label={copy(question.labelKey)}
+            >
+              <p className="facts__sentence">{copy(answerKey(question, current))}</p>
+              <button
+                type="button"
+                className="facts__change"
+                onClick={() =>
+                  setAnswered((previous) => {
+                    const next = new Set(previous);
+                    next.delete(question.field);
+                    return next;
+                  })
+                }
+              >
+                {copy('facts.change')}
+              </button>
+            </section>
+          );
+        }
+        return (
+          <fieldset className="facts__card" data-fact={question.field} key={question.field}>
+            <legend className="facts__label">{copy(question.labelKey)}</legend>
+            <div className="facts__choices">
+              {question.kind === 'yesNo'
+                ? TRUTH.map(([value, key]) => (
+                    <button
+                      type="button"
+                      className="facts__choice"
+                      key={value}
+                      onClick={() =>
+                        set(
+                          { [question.field]: truth(value) } as Partial<FilingFacts>,
+                          question.field,
+                        )
+                      }
+                    >
+                      {copy(key)}
+                    </button>
+                  ))
+                : HOUSE.map((row) => (
+                    <button
+                      type="button"
+                      className="facts__choice"
+                      key={row.value}
+                      onClick={() => set({ house: row.count }, question.field)}
+                    >
+                      {copy(row.labelKey)}
+                    </button>
+                  ))}
+            </div>
+          </fieldset>
+        );
+      })}
 
-      {QUESTIONS.filter((question) => question.kind === 'count').map((question) => (
-        <label className="facts__row" key={question.field}>
-          <span className="facts__label">{copy(question.labelKey)}</span>
-          <select
-            className="facts__select"
-            aria-label={copy(question.labelKey)}
-            value={answered.has(question.field) ? (HOUSE.find((row) => row.count === current.house)?.value ?? 'more') : ''}
-            onChange={(event) => {
-              const chosen = HOUSE.find((row) => row.value === event.target.value);
-              set({ house: chosen?.count ?? 0 }, question.field);
-            }}
-          >
-            {answered.has(question.field) ? null : (
-              <option value="" disabled>
-                {copy('facts.choice')}
-              </option>
-            )}
-            {HOUSE.map((row) => (
-              <option key={row.value} value={row.value}>
-                {copy(row.labelKey)}
-              </option>
-            ))}
-          </select>
-          {answered.has(question.field) ? (
-            <span className="facts__unlock">{copy(unlockKey(question.field, current))}</span>
-          ) : null}
-        </label>
-      ))}
-
-      <fieldset className="facts__stops">
-        <legend className="facts__label">{copy('facts.stops')}</legend>
-        {STOPS.map((stop) => (
-          <label className="facts__stop" key={stop.id}>
-            <input
-              type="checkbox"
-              id={`fact-${stop.id}`}
-              checked={current.stops.includes(stop.id)}
-              onChange={(event) => {
-                const next = event.target.checked
-                  ? [...current.stops, stop.id]
-                  : current.stops.filter((id) => id !== stop.id);
-                set({ stops: next }, 'skip');
+      <section className="facts__stops" aria-label={copy('facts.stops')}>
+        <p className="facts__label">{copy('facts.stops')}</p>
+        <div className="facts__choices">
+          {STOP_CHOICES.map((choice) => (
+            <button
+              type="button"
+              className="facts__choice"
+              key={choice.value}
+              aria-pressed={choice.value === 'some' ? stopsOpen : !stopsOpen}
+              onClick={() => {
+                if (choice.value === 'none') {
+                  set({ stops: [] }, 'stops');
+                  setStopsOpen(false);
+                } else {
+                  setStopsOpen(true);
+                }
               }}
-            />
-            <span>{copy(stop.labelKey)}</span>
-          </label>
-        ))}
-      </fieldset>
+            >
+              {copy(choice.labelKey)}
+            </button>
+          ))}
+        </div>
+        {stopsOpen ? (
+          <div className="facts__stop-list">
+            {STOPS.map((stop) => (
+              <label className="facts__stop" key={stop.id}>
+                <input
+                  type="checkbox"
+                  id={`fact-${stop.id}`}
+                  checked={current.stops.includes(stop.id)}
+                  onChange={(event) => {
+                    const next = event.target.checked
+                      ? [...current.stops, stop.id]
+                      : current.stops.filter((id) => id !== stop.id);
+                    set({ stops: next }, 'skip');
+                  }}
+                />
+                <span>{copy(stop.labelKey)}</span>
+              </label>
+            ))}
+          </div>
+        ) : null}
+      </section>
 
       {hints.map((hint) => (
         <p className="facts__hint" data-hint={hint} key={hint}>

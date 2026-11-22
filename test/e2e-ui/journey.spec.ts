@@ -30,10 +30,10 @@ const MANUAL = {
 async function answerFacts(page: Page): Promise<void> {
   const facts = page.locator('.facts');
   await expect(facts).toBeVisible();
-  await page.getByLabel(/business, freelance or professional/i).selectOption('no');
-  await page.getByLabel(/how many houses or flats/i).selectOption('0');
-  await page.getByLabel(/sell any shares or mutual funds/i).selectOption('no');
-  await page.getByLabel(/loss carried forward/i).selectOption('no');
+  await page.locator('[data-fact="business"]').getByRole('button', { name: 'No', exact: true }).click();
+  await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
+  await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
+  await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();
   await facts.getByRole('button', { name: /continue/i }).click();
 }
 
@@ -155,6 +155,7 @@ test('the papers journey asks for each document, then the facts, then the detail
 test('a stop ends the filing and offers What now', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i don't have them/i }).click();
+  await page.getByRole('button', { name: /some of these apply/i }).click();
   await page.getByLabel(/crypto or virtual assets/i).check();
 
   await expect(page.getByRole('button', { name: /continue/i })).toHaveCount(0);

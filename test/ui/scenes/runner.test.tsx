@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import type { PipelineResult } from '../../../src/core/orchestrator';
@@ -57,17 +57,13 @@ const committed = (): FilingOutcome => ({ status: 'committed', result: real, war
 const pastFacts = async (
   answers: { business?: 'yes' | 'no'; carriedLoss?: 'yes' | 'no' } = {},
 ): Promise<void> => {
-  await waitFor(() => expect(screen.getByLabelText(/business, freelance or professional/i)).toBeTruthy());
-  fireEvent.change(screen.getByLabelText(/business, freelance or professional/i), {
-    target: { value: answers.business ?? 'no' },
-  });
-  fireEvent.change(screen.getByLabelText(/how many houses or flats/i), { target: { value: '0' } });
-  fireEvent.change(screen.getByLabelText(/sell any shares or mutual funds/i), {
-    target: { value: 'no' },
-  });
-  fireEvent.change(screen.getByLabelText(/loss carried forward/i), {
-    target: { value: answers.carriedLoss ?? 'no' },
-  });
+  const card = (field: string): HTMLElement =>
+    document.querySelector(`[data-fact="${field}"]`) as HTMLElement;
+  await waitFor(() => expect(card('business')).toBeTruthy());
+  fireEvent.click(within(card('business')).getByRole('button', { name: answers.business === 'yes' ? /^yes$/i : /^no$/i }));
+  fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
+  fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
+  fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: answers.carriedLoss === 'yes' ? /^yes$/i : /^no$/i }));
   await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };
@@ -888,6 +884,7 @@ describe('runner — the stop and paused rules', () => {
     const run = vi.fn();
     render(<Runner run={run} />);
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /some of these apply/i }));
     fireEvent.click(await screen.findByLabelText(/crypto or virtual assets/i));
 
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();

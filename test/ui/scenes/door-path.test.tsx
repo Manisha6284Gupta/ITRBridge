@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Runner } from '../../../src/ui/scenes/_runner';
 import { clearSession } from '../../../src/ui/session/store';
@@ -13,15 +13,13 @@ afterEach(async () => {
 
 /** The facts screen sits after either door; it has its own tests and is only a step here. */
 const pastFacts = async (): Promise<void> => {
-  await waitFor(() => expect(screen.getByLabelText(/business, freelance or professional/i)).toBeTruthy());
-  fireEvent.change(screen.getByLabelText(/business, freelance or professional/i), {
-    target: { value: 'no' },
-  });
-  fireEvent.change(screen.getByLabelText(/how many houses or flats/i), { target: { value: '0' } });
-  fireEvent.change(screen.getByLabelText(/sell any shares or mutual funds/i), {
-    target: { value: 'no' },
-  });
-  fireEvent.change(screen.getByLabelText(/loss carried forward/i), { target: { value: 'no' } });
+  await waitFor(() => expect(document.querySelector('[data-fact="business"]')).toBeTruthy());
+  const card = (field: string): HTMLElement =>
+    document.querySelector(`[data-fact="${field}"]`) as HTMLElement;
+  fireEvent.click(within(card('business')).getByRole('button', { name: /^no$/i }));
+  fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
+  fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
+  fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: /^no$/i }));
   await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };
@@ -49,16 +47,14 @@ describe('where the empty-handed answer lands', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
-    await waitFor(() => expect(screen.getByLabelText(/how many houses/i)).toBeTruthy());
+    await waitFor(() => expect(document.querySelector('[data-fact="house"]')).toBeTruthy());
+    const card = (field: string): HTMLElement =>
+      document.querySelector(`[data-fact="${field}"]`) as HTMLElement;
 
-    fireEvent.change(screen.getByLabelText(/how many houses/i), { target: { value: 'more' } });
-    fireEvent.change(screen.getByLabelText(/business, freelance or professional/i), {
-      target: { value: 'no' },
-    });
-    fireEvent.change(screen.getByLabelText(/sell any shares or mutual funds/i), {
-      target: { value: 'no' },
-    });
-    fireEvent.change(screen.getByLabelText(/loss carried forward/i), { target: { value: 'no' } });
+    fireEvent.click(within(card('house')).getByRole('button', { name: /more than two/i }));
+    fireEvent.click(within(card('business')).getByRole('button', { name: /^no$/i }));
+    fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
+    fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: /^no$/i }));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy(),
     );

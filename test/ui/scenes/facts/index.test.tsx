@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Facts } from '../../../../src/ui/scenes/facts';
 import { factsStop, formHints } from '../../../../src/ui/scenes/facts/contract';
@@ -10,30 +10,50 @@ afterEach(cleanup);
 const empty: FilingFacts = { business: false, house: 0, shares: false, carriedLoss: false, stops: [] };
 
 describe('facts — what is asked', () => {
-  it('asks all four facts and offers not sure', () => {
-    render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.getByLabelText(/business, freelance or professional/i)).toBeTruthy();
-    expect(screen.getByLabelText(/how many houses or flats/i)).toBeTruthy();
-    expect(screen.getByLabelText(/sell any shares or mutual funds/i)).toBeTruthy();
-    expect(screen.getByLabelText(/loss carried forward/i)).toBeTruthy();
-    expect(screen.getAllByRole('option', { name: /not sure/i }).length).toBeGreaterThan(0);
+  it('asks all four facts in data order and offers not sure', () => {
+    const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(
+      [...container.querySelectorAll('[data-fact]')].map((node) => node.getAttribute('data-fact')),
+    ).toEqual(['business', 'house', 'shares', 'carriedLoss']);
+    expect(screen.getByRole('group', { name: /business, freelance or professional/i })).toBeTruthy();
+    expect(screen.getByRole('group', { name: /rent out|home loan/i })).toBeTruthy();
+    expect(screen.getByRole('group', { name: /sell any shares or mutual funds/i })).toBeTruthy();
+    expect(screen.getByRole('group', { name: /loss carried forward/i })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /not sure/i })).toHaveLength(3);
   });
 
-  it('asks the refusals that no document carries, on this screen', () => {
+  it('asks the refusals only after the person opens them', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.queryByLabelText(/crypto or virtual assets/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
     expect(screen.getByLabelText(/resident of india/i)).toBeTruthy();
     expect(screen.getByLabelText(/crypto or virtual assets/i)).toBeTruthy();
     expect(screen.getByLabelText(/lottery or game show/i)).toBeTruthy();
     expect(screen.getByLabelText(/farm income above/i)).toBeTruthy();
   });
 
+  it('settles an answered card into a sentence with a Change control', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Facts facts={{ ...empty, business: true }} onChange={onChange} onNext={vi.fn()} />,
+    );
+    expect(screen.getByText('You have business or professional income.')).toBeTruthy();
+    expect(screen.queryByText(/we will open business/i)).toBeNull();
+
+    const card = container.querySelector('[data-fact="business"]') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: /change/i }));
+    const reopened = container.querySelector('[data-fact="business"]') as HTMLElement;
+    expect(within(reopened).queryByText('You have business or professional income.')).toBeNull();
+    fireEvent.click(within(reopened).getByRole('button', { name: /^yes$/i }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ business: true }));
+  });
+
   it('passes the count through as a number, never a boolean', () => {
     const onChange = vi.fn();
-    render(<Facts facts={null} onChange={onChange} onNext={vi.fn()} />);
+    const { container } = render(<Facts facts={null} onChange={onChange} onNext={vi.fn()} />);
+    const house = container.querySelector('[data-fact="house"]') as HTMLElement;
 
-    fireEvent.change(screen.getByLabelText(/how many houses or flats/i), {
-      target: { value: 'more' },
-    });
+    fireEvent.click(within(house).getByRole('button', { name: /more than two/i }));
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ house: 3 }));
   });
@@ -67,6 +87,7 @@ describe('facts — what is asked', () => {
     const onChange = vi.fn();
     const { rerender } = render(<Facts facts={null} onChange={onChange} onNext={vi.fn()} />);
 
+    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
     fireEvent.click(screen.getByLabelText(/crypto or virtual assets/i));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ stops: ['crypto'] }));
 
@@ -124,7 +145,7 @@ describe('formHints', () => {
 });
 
 describe('facts — the journey preview', () => {
-  it('shows an unlock line and never adds a second Continue', () => {
+  it('shows a settled answer and never adds a second Continue', () => {
     render(
       <Facts
         facts={{ business: false, house: 1, shares: false, carriedLoss: false, stops: [] }}
@@ -133,7 +154,7 @@ describe('facts — the journey preview', () => {
         sections={[]}
       />,
     );
-    expect(screen.getByText(/house property/i)).toBeTruthy();
+    expect(screen.getByText('You own one house or flat.')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /continue/i })).toHaveLength(1);
   });
 

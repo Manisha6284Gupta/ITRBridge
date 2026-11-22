@@ -11,6 +11,10 @@
     { "value": "2", "count": 2, "labelKey": "facts.house.two" },
     { "value": "more", "count": 3, "labelKey": "facts.house.more" }
   ],
+  "stopChoices": [
+    { "value": "none", "labelKey": "facts.stops.none" },
+    { "value": "some", "labelKey": "facts.stops.some" }
+  ],
   "stops": [
     { "id": "residence", "labelKey": "facts.residence" },
     { "id": "crypto", "labelKey": "facts.crypto" },

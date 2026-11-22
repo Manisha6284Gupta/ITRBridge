@@ -25,7 +25,21 @@ export type CopyKey =
   | "drop.browse"
   | "drop.hint"
   | "drop.title"
+  | "facts.answer.business.no"
+  | "facts.answer.business.unsure"
+  | "facts.answer.business.yes"
+  | "facts.answer.carriedLoss.no"
+  | "facts.answer.carriedLoss.unsure"
+  | "facts.answer.carriedLoss.yes"
+  | "facts.answer.house.more"
+  | "facts.answer.house.none"
+  | "facts.answer.house.one"
+  | "facts.answer.house.two"
+  | "facts.answer.shares.no"
+  | "facts.answer.shares.unsure"
+  | "facts.answer.shares.yes"
   | "facts.business"
+  | "facts.change"
   | "facts.choice"
   | "facts.crypto"
   | "facts.debtFund"
@@ -57,6 +71,8 @@ export type CopyKey =
   | "facts.stop.lottery"
   | "facts.stop.residence"
   | "facts.stops"
+  | "facts.stops.none"
+  | "facts.stops.some"
   | "facts.title"
   | "facts.unlock.businessNo"
   | "facts.unlock.businessYes"
@@ -1047,7 +1063,21 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "drop.browse",
   "drop.hint",
   "drop.title",
+  "facts.answer.business.no",
+  "facts.answer.business.unsure",
+  "facts.answer.business.yes",
+  "facts.answer.carriedLoss.no",
+  "facts.answer.carriedLoss.unsure",
+  "facts.answer.carriedLoss.yes",
+  "facts.answer.house.more",
+  "facts.answer.house.none",
+  "facts.answer.house.one",
+  "facts.answer.house.two",
+  "facts.answer.shares.no",
+  "facts.answer.shares.unsure",
+  "facts.answer.shares.yes",
   "facts.business",
+  "facts.change",
   "facts.choice",
   "facts.crypto",
   "facts.debtFund",
@@ -1079,6 +1109,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.stop.lottery",
   "facts.stop.residence",
   "facts.stops",
+  "facts.stops.none",
+  "facts.stops.some",
   "facts.title",
   "facts.unlock.businessNo",
   "facts.unlock.businessYes",
