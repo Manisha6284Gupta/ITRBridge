@@ -27,7 +27,7 @@ export type DocumentRead =
 
 /** These papers now live in the answers; the raw slots must not be counted a second time. */
 export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
-  return { ...documents, form16: undefined, prefill: undefined };
+  return { ...documents, form16: undefined, prefill: undefined, broker: undefined };
 }
 
 /**

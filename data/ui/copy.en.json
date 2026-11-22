@@ -881,6 +881,8 @@
   "section.salary.retirementHelp": "The part of the tax-free total that is retirement money.",
   "section.salary.title": "Your salary",
   "seed.keep": "Keep mine",
+  "seed.broker.other": "The broker file has an OTHER row for {name}; this version needs an asset class for it.",
+  "seed.broker.taxes": "The broker file has taxes for {name} but no STT split; only brokerage is deducted unless you add the STT.",
   "seed.prefill.address": "The portal file has address lines this screen does not ask for: {lines}.",
   "seed.prefill.combinedInterest": "The portal file combines interest into one Other income figure of {amount}.",
   "seed.prefill.country": "The portal file is for country code {code}; this return supports residents of India only.",

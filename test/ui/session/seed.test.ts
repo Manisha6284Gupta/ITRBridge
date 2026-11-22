@@ -6,7 +6,8 @@ import { form16Summary } from '../../fixtures/compile';
 import { COMPLETE_ANSWERS } from '../../fixtures/answers';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 import { withoutSeededPapers } from '../../../src/ui/session/documents';
-import { seedFromForm16, seedFromPrefill } from '../../../src/ui/session/seed';
+import type { BrokerRow } from '../../../src/modules/types';
+import { seedFromBroker, seedFromForm16, seedFromPrefill } from '../../../src/ui/session/seed';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/prefill');
 const prefill = (): Record<string, unknown> =>
@@ -74,7 +75,7 @@ describe('seedFromForm16', () => {
     expect(seeded.answers.salaryRows?.[1].employerName).toBe('BETA LTD');
   });
 
-  it('drops the raw papers the answers now carry, and keeps the unseeded one', () => {
+  it('drops every raw paper the answers now carry', () => {
     const documents = {
       form16: [{ name: 'form16.pdf', figures: 1, summary: form16Summary() }],
       prefill: { name: 'prefill.json', raw: {}, mapped: {}, fragments: {}, warnings: [] },
@@ -83,7 +84,7 @@ describe('seedFromForm16', () => {
     const inputs = buildManualInputs(COMPLETE_ANSWERS, '2026-07-01', withoutSeededPapers(documents));
     expect(inputs.form16).toBeUndefined();
     expect(inputs.prefill).toBeUndefined();
-    expect(inputs.brokerRows).toEqual([]);
+    expect(inputs.brokerRows).toBeUndefined();
   });
 
   it('keeps a deduction with no field loud', () => {
@@ -199,3 +200,87 @@ describe('seedFromPrefill', () => {
     expect(warnings).toMatch(/unknownSection\.mysteryKey/);
   });
 });
+
+const brokerRow: BrokerRow = {
+  symbol: 'INFY',
+  segment: 'EQ_DELIVERY',
+  qty: '10',
+  buy_value: '200000.00',
+  sell_value: '500000.00',
+  brokerage: '20.00',
+  taxes: '100.00',
+  stt: '50.00',
+  pnl: '299980.00',
+  isin: 'INE009A01021',
+  buyDate: '2024-01-01',
+  sellDate: '2025-09-10',
+  fmv31Jan2018: '1500.0000',
+};
+
+const brokerSlot = (rows = [brokerRow]) => ({
+  broker: [{ name: 'broker.xlsx', rows, charges: [], warnings: [] }],
+});
+
+describe('seedFromBroker', () => {
+  it('fills the share row and carries the hidden broker fields', () => {
+    const seeded = seedFromBroker(brokerSlot(), {});
+
+    expect(seeded.answers.shareSales?.[0]).toEqual({
+      name: 'Infosys Limited',
+      qty: '10',
+      buyDate: '2024-01-01',
+      sellDate: '2025-09-10',
+      buyValue: 20_000_000,
+      sellValue: 50_000_000,
+      charges: 2_000,
+      isin: 'INE009A01021',
+      segment: 'EQ_DELIVERY',
+      taxes: 10_000,
+      stt: 5_000,
+      fmv31Jan2018: '1500.0000',
+    });
+    expect(seeded.sources['shareSales.0.sellValue']).toBe('broker');
+    expect(seeded.sources['shareSales.0.stt']).toBe('broker');
+  });
+
+  it('keeps a typed value and proposes the broker value instead', () => {
+    const seeded = seedFromBroker(brokerSlot(), {
+      shareSales: [{ ...brokerRowToAnswer(), charges: 1 }],
+    });
+
+    expect(seeded.answers.shareSales?.[0].charges).toBe(1);
+    expect(seeded.proposals).toContainEqual({
+      path: 'shareSales.0.charges',
+      value: 2_000,
+      source: 'broker',
+    });
+  });
+
+  it('keeps an OTHER segment and warns when it has no asset class or STT split', () => {
+    const seeded = seedFromBroker(
+      brokerSlot([{ ...brokerRow, segment: 'OTHER', assetClass: undefined, stt: undefined }]),
+      {},
+    );
+
+    expect(seeded.answers.shareSales?.[0].segment).toBe('OTHER');
+    expect(seeded.warnings.join(' ')).toMatch(/asset class/i);
+    expect(seeded.warnings.join(' ')).toMatch(/STT/);
+  });
+});
+
+function brokerRowToAnswer() {
+  return {
+    name: 'Infosys Limited',
+    qty: '10',
+    buyDate: '2024-01-01',
+    sellDate: '2025-09-10',
+    buyValue: 20_000_000,
+    sellValue: 50_000_000,
+    charges: 2_000,
+    isin: 'INE009A01021',
+    segment: 'EQ_DELIVERY' as const,
+    taxes: 10_000,
+    stt: 5_000,
+    fmv31Jan2018: '1500.0000',
+  };
+}

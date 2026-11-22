@@ -1,4 +1,4 @@
-import type { Form16Summary } from '../../modules/types';
+import type { BrokerRow, Form16Summary } from '../../modules/types';
 import { mapPrefill } from '../../modules/parsers/prefill';
 import { formatRupees } from '../components/MoneyFig/format';
 import { copy } from './copy';
@@ -11,10 +11,12 @@ import {
   type ChallanAnswer,
   type ManualAnswers,
   type SalaryRowAnswer,
+  type ShareSaleAnswer,
   type TcsRowAnswer,
   type TdsRowAnswer,
 } from './answers';
 import type { DocumentSlots } from './record';
+import { lookupSecurity } from './securities';
 import { stateName } from './states';
 import type { AnswerProposal, AnswerSource } from './store';
 
@@ -213,6 +215,13 @@ export function seedFromForm16(documents: DocumentSlots, answers: ManualAnswers)
 
 function emptyRow(row: object): boolean {
   return Object.values(row).every((value) => blank(value));
+}
+
+/** A broker's rupee string as integer paise. The parser already validated the shape. */
+function moneyPaise(value: string | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const amount = Number(value.replace(/,/g, ''));
+  return Number.isFinite(amount) ? Math.round(amount * 100) : undefined;
 }
 
 /**
@@ -433,5 +442,77 @@ export function seedFromPrefill(documents: DocumentSlots, answers: ManualAnswers
     );
   }
 
+  return { answers: next, sources, proposals, warnings };
+}
+
+/**
+ * A broker file seeds the share rows. The visible fields are the sale; ISIN, segment, taxes, STT
+ * and the 31-Jan-2018 FMV ride along unseen because the engine needs them to classify the sale.
+ */
+export function seedFromBroker(documents: DocumentSlots, answers: ManualAnswers): SeedResult {
+  const next: ManualAnswers = { ...answers };
+  const sources: Record<string, AnswerSource> = {};
+  const proposals: AnswerProposal[] = [];
+  const warnings: string[] = [];
+  const slots = documents.broker ?? [];
+  if (slots.length === 0) return { answers: next, sources, proposals, warnings };
+
+  const keyOf = (row: ShareSaleAnswer): string =>
+    `${(row.isin ?? row.name ?? '').toUpperCase()}|${row.buyDate ?? ''}|${row.sellDate ?? ''}|${row.qty ?? ''}`;
+  const rows: ShareSaleAnswer[] = (answers.shareSales ?? []).map((row) => ({ ...row }));
+
+  for (const slot of slots) {
+    for (const source of slot.rows as BrokerRow[]) {
+      const security = lookupSecurity(source.isin ?? source.symbol) ?? lookupSecurity(source.symbol);
+      const key = `${(source.isin ?? source.symbol).toUpperCase()}|${source.buyDate ?? ''}|${source.sellDate ?? ''}|${source.qty}`;
+      let index = rows.findIndex((row) => keyOf(row) === key);
+      if (index < 0) index = rows.findIndex((row) => emptyRow(row));
+      if (index < 0) {
+        rows.push({});
+        index = rows.length - 1;
+      }
+      const row = { ...rows[index] };
+      const name = security?.name ?? source.symbol;
+      putRow(row, sources, proposals, `shareSales.${index}.name`, 'name', name, 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.qty`, 'qty', source.qty, 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.buyDate`, 'buyDate', source.buyDate, 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.sellDate`, 'sellDate', source.sellDate, 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.buyValue`, 'buyValue', moneyPaise(source.buy_value), 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.sellValue`, 'sellValue', moneyPaise(source.sell_value), 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.charges`, 'charges', moneyPaise(source.brokerage), 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.isin`, 'isin', source.isin, 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.segment`, 'segment', source.segment, 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.assetClass`, 'assetClass', source.assetClass, 'broker');
+      putRow(row, sources, proposals, `shareSales.${index}.taxes`, 'taxes', moneyPaise(source.taxes), 'broker');
+      putRow(
+        row,
+        sources,
+        proposals,
+        `shareSales.${index}.stt`,
+        'stt',
+        source.stt === undefined ? undefined : moneyPaise(source.stt),
+        'broker',
+      );
+      putRow(
+        row,
+        sources,
+        proposals,
+        `shareSales.${index}.fmv31Jan2018`,
+        'fmv31Jan2018',
+        source.fmv31Jan2018,
+        'broker',
+      );
+      rows[index] = row;
+
+      if (source.segment === 'OTHER' && source.assetClass === undefined) {
+        warnings.push(copy('seed.broker.other', { name }));
+      }
+      if (source.stt === undefined && (moneyPaise(source.taxes) ?? 0) > 0) {
+        warnings.push(copy('seed.broker.taxes', { name }));
+      }
+    }
+  }
+
+  if (rows.length > 0) next.shareSales = rows;
   return { answers: next, sources, proposals, warnings };
 }

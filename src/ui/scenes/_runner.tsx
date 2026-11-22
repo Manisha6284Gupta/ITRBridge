@@ -17,7 +17,7 @@ import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
-import { seedFromForm16, seedFromPrefill } from '../session/seed';
+import { seedFromBroker, seedFromForm16, seedFromPrefill } from '../session/seed';
 import { markDeferred, markSkipped } from '../session/record';
 import {
   fixClassification,
@@ -793,13 +793,23 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                           }
                         : {}),
                       ...(k === 'prefill' ? { prefill: receipt.slot as PrefillSlot } : {}),
+                      ...(k === 'broker'
+                        ? {
+                            broker: [
+                              ...(session.documents.broker ?? []),
+                              receipt.slot as BrokerSlot,
+                            ],
+                          }
+                        : {}),
                     };
                     const seeded =
                       k === 'form16'
                         ? seedFromForm16(documents, session.answers as ManualAnswers)
                         : k === 'prefill'
                           ? seedFromPrefill(documents, session.answers as ManualAnswers)
-                          : null;
+                          : k === 'broker'
+                            ? seedFromBroker(documents, session.answers as ManualAnswers)
+                            : null;
                     if (seeded === null) return receipt;
                     const proposals = [
                       ...session.answerProposals.filter(

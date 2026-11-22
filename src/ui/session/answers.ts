@@ -1,6 +1,8 @@
 import type { PipelineInputs } from '../../core/orchestrator';
 import type {
+  BrokerAssetClass,
   BrokerRow,
+  BrokerSegment,
   DeductionsFrag,
   Form16Summary,
   HousePropertyFrag,
@@ -56,7 +58,7 @@ export interface HouseLoanAnswer {
   qualifiesFor2L?: 'yes' | 'no';
 }
 
-/** One sale, hand-typed. The ISIN is looked up from the name, never asked. */
+/** One sale, hand-typed or seeded from a broker file. The ISIN is looked up from the name, never asked. */
 export interface ShareSaleAnswer {
   name?: string;
   qty?: string;
@@ -65,6 +67,15 @@ export interface ShareSaleAnswer {
   buyValue?: number;
   sellValue?: number;
   charges?: number;
+  /** Broker facts carried without asking: the engine needs them to classify the sale. */
+  isin?: string;
+  segment?: BrokerSegment;
+  assetClass?: BrokerAssetClass;
+  /** Transfer taxes, paise. Deductible only when `stt` splits out the non-deductible part. */
+  taxes?: number;
+  stt?: number;
+  /** Per-share 31-Jan-2018 FMV, kept at the broker's four-decimal precision. */
+  fmv31Jan2018?: string;
 }
 
 /** One 80G donation. */
@@ -817,8 +828,10 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       if (name === undefined || name === '') {
         throw new Error(`Share sale ${index + 1} needs the share or fund name.`);
       }
-      const security = lookupSecurity(name);
-      if (security === undefined) {
+      const security = lookupSecurity(row.isin ?? name) ?? lookupSecurity(name);
+      const symbol = security?.symbol ?? name;
+      const isin = security?.isin ?? row.isin;
+      if (isin === undefined) {
         // The schedule needs a code, the app may not ask for one, and a guess would be worse
         // than a refusal: name the row and stop.
         throw new Error(
@@ -830,15 +843,18 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       const sell = row.sellValue ?? 0;
       const charges = row.charges ?? 0;
       return {
-        symbol: security.symbol,
-        segment: 'EQ_DELIVERY' as const,
+        symbol,
+        segment: row.segment ?? ('EQ_DELIVERY' as const),
+        ...(row.assetClass === undefined ? {} : { assetClass: row.assetClass }),
         qty: row.qty ?? '0',
         buy_value: rupees(buy),
         sell_value: rupees(sell),
         brokerage: rupees(charges),
-        taxes: '0.00',
+        taxes: rupees(row.taxes ?? 0),
+        ...(row.stt === undefined ? {} : { stt: rupees(row.stt) }),
         pnl: rupees(sell - buy - charges),
-        isin: security.isin,
+        isin,
+        ...(row.fmv31Jan2018 === undefined ? {} : { fmv31Jan2018: row.fmv31Jan2018 }),
         ...(row.buyDate === undefined ? {} : { buyDate: row.buyDate }),
         ...(row.sellDate === undefined ? {} : { sellDate: row.sellDate }),
       };

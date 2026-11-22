@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
-import { buildManualInputs, type ManualAnswers } from '../../../src/ui/session/answers';
-import type { Form16Summary } from '../../../src/modules/types';
+import { buildManualInputs, type ManualAnswers, type ShareSaleAnswer } from '../../../src/ui/session/answers';
+import { lookupSecurity } from '../../../src/ui/session/securities';
+import type { BrokerRow, Form16Summary } from '../../../src/modules/types';
 
 const certificate = (inputs: ReturnType<typeof buildManualInputs>): Form16Summary =>
   inputs.manualCertificate as Form16Summary;
@@ -371,5 +372,95 @@ describe('a full manual answer set', () => {
     expect(result.forms.new.runs.L2.errors).toEqual([]);
     expect(result.forms.old.runs.L2.pass).toBe(true);
     expect(result.forms.new.runs.L2.pass).toBe(true);
+  });
+});
+
+const brokerShare: BrokerRow = {
+  symbol: 'INFY',
+  segment: 'EQ_DELIVERY',
+  qty: '10',
+  buy_value: '200000.00',
+  sell_value: '500000.00',
+  brokerage: '20.00',
+  taxes: '100.00',
+  stt: '50.00',
+  pnl: '299980.00',
+  isin: 'INE009A01021',
+  buyDate: '2024-01-01',
+  sellDate: '2025-09-10',
+  fmv31Jan2018: '1500.0000',
+};
+
+const manualShare: ShareSaleAnswer = {
+  name: 'Infosys Limited',
+  qty: '10',
+  buyDate: '2024-01-01',
+  sellDate: '2025-09-10',
+  buyValue: 20_000_000,
+  sellValue: 50_000_000,
+  charges: 2_000,
+  isin: 'INE009A01021',
+  segment: 'EQ_DELIVERY',
+  taxes: 10_000,
+  stt: 5_000,
+  fmv31Jan2018: '1500.0000',
+};
+
+describe('a seeded broker share', () => {
+  it('finds a security by symbol and by ISIN', () => {
+    expect(lookupSecurity('INFY')?.isin).toBe('INE009A01021');
+    expect(lookupSecurity('ine009a01021')?.symbol).toBe('INFY');
+  });
+
+  it('compiles to the same broker row as the papers path', () => {
+    const fromManual = buildManualInputs(answers({ shareSales: [manualShare] }), TODAY);
+    const fromBroker = buildManualInputs(answers(), TODAY, {
+      broker: [{ name: 'broker.xlsx', rows: [brokerShare], charges: [], warnings: [] }],
+    });
+
+    expect(fromManual.brokerRows).toEqual(fromBroker.brokerRows);
+    expect(fromManual.brokerRows?.[0]).toMatchObject({
+      symbol: 'INFY',
+      segment: 'EQ_DELIVERY',
+      isin: 'INE009A01021',
+      taxes: '100.00',
+      stt: '50.00',
+      fmv31Jan2018: '1500.0000',
+    });
+  });
+
+  it('keeps an OTHER row’s segment and asset class', () => {
+    const inputs = buildManualInputs(
+      answers({
+        shareSales: [
+          {
+            ...manualShare,
+            name: 'Unlisted Co',
+            isin: 'INE000A01001',
+            segment: 'OTHER',
+            assetClass: 'UNLISTED_SHARES',
+          },
+        ],
+      }),
+      TODAY,
+    );
+
+    expect(inputs.brokerRows?.[0]).toMatchObject({
+      symbol: 'Unlisted Co',
+      segment: 'OTHER',
+      assetClass: 'UNLISTED_SHARES',
+    });
+  });
+
+  it('keeps taxes without an STT split loud, never silently deducted', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(
+        answers({ shareSales: [{ ...manualShare, stt: undefined, taxes: 10_000 }] }),
+        TODAY,
+      ),
+      ALL_PLUGINS,
+    );
+
+    expect(result.warnings.join(' ')).toMatch(/STT/i);
   });
 });

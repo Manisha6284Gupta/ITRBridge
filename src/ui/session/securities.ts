@@ -24,7 +24,14 @@ for (const row of SECURITIES) {
   const key = normal(row.name);
   if (!BY_NAME.has(key)) BY_NAME.set(key, row);
 }
+const BY_SYMBOL = new Map(SECURITIES.map((row) => [normal(row.symbol), row]));
+const BY_ISIN = new Map(SECURITIES.map((row) => [row.isin.toUpperCase(), row]));
 
-export function lookupSecurity(name: string): Security | undefined {
-  return BY_NAME.get(normal(name));
+/** A name, the exchange symbol, or the ISIN: all three identify the same security. */
+export function lookupSecurity(value: string): Security | undefined {
+  return (
+    BY_NAME.get(normal(value))
+    ?? BY_SYMBOL.get(normal(value))
+    ?? BY_ISIN.get(value.trim().toUpperCase())
+  );
 }
