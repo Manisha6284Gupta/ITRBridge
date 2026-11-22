@@ -37,11 +37,16 @@ export type CopyKey =
   | "facts.house.one"
   | "facts.house.two"
   | "facts.huf"
+  | "facts.keep"
   | "facts.limit.houses"
   | "facts.loss"
   | "facts.lottery"
   | "facts.needAnswers"
   | "facts.no"
+  | "facts.noProposal"
+  | "facts.paused"
+  | "facts.proposal.broker"
+  | "facts.remove"
   | "facts.residence"
   | "facts.shares"
   | "facts.stop.crypto"
@@ -53,7 +58,18 @@ export type CopyKey =
   | "facts.stop.residence"
   | "facts.stops"
   | "facts.title"
+  | "facts.unlock.businessNo"
+  | "facts.unlock.businessYes"
+  | "facts.unlock.houseNone"
+  | "facts.unlock.houseSome"
+  | "facts.unlock.lossNo"
+  | "facts.unlock.lossYes"
+  | "facts.unlock.sharesNo"
+  | "facts.unlock.sharesYes"
+  | "facts.unlock.unsure"
   | "facts.unsure"
+  | "facts.useProposal"
+  | "facts.whatNow"
   | "facts.yes"
   | "fix.intro"
   | "fix.must"
@@ -589,6 +605,17 @@ export type CopyKey =
   | "ledger.totalPaid"
   | "ledger.totalTax"
   | "ledger.transferred"
+  | "map.changeAbout"
+  | "map.fromPapers"
+  | "map.keep"
+  | "map.remove"
+  | "map.state.done"
+  | "map.state.locked"
+  | "map.state.needsLook"
+  | "map.state.open"
+  | "map.state.paused"
+  | "map.state.stopped"
+  | "map.stopped"
   | "price.perReturn"
   | "price.rule.cardFirst"
   | "price.rule.final"
@@ -948,11 +975,16 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.house.one",
   "facts.house.two",
   "facts.huf",
+  "facts.keep",
   "facts.limit.houses",
   "facts.loss",
   "facts.lottery",
   "facts.needAnswers",
   "facts.no",
+  "facts.noProposal",
+  "facts.paused",
+  "facts.proposal.broker",
+  "facts.remove",
   "facts.residence",
   "facts.shares",
   "facts.stop.crypto",
@@ -964,7 +996,18 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.stop.residence",
   "facts.stops",
   "facts.title",
+  "facts.unlock.businessNo",
+  "facts.unlock.businessYes",
+  "facts.unlock.houseNone",
+  "facts.unlock.houseSome",
+  "facts.unlock.lossNo",
+  "facts.unlock.lossYes",
+  "facts.unlock.sharesNo",
+  "facts.unlock.sharesYes",
+  "facts.unlock.unsure",
   "facts.unsure",
+  "facts.useProposal",
+  "facts.whatNow",
   "facts.yes",
   "fix.intro",
   "fix.must",
@@ -1500,6 +1543,17 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "ledger.totalPaid",
   "ledger.totalTax",
   "ledger.transferred",
+  "map.changeAbout",
+  "map.fromPapers",
+  "map.keep",
+  "map.remove",
+  "map.state.done",
+  "map.state.locked",
+  "map.state.needsLook",
+  "map.state.open",
+  "map.state.paused",
+  "map.state.stopped",
+  "map.stopped",
   "price.perReturn",
   "price.rule.cardFirst",
   "price.rule.final",

@@ -122,3 +122,60 @@ describe('formHints', () => {
     expect(factsStop({ ...empty, carriedLoss: 'unsure' })).toBeNull();
   });
 });
+
+describe('facts — the journey preview', () => {
+  it('shows an unlock line and never adds a second Continue', () => {
+    render(
+      <Facts
+        facts={{ business: false, house: 1, shares: false, carriedLoss: false, stops: [] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        sections={[]}
+      />,
+    );
+    expect(screen.getByText(/house property/i)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /continue/i })).toHaveLength(1);
+  });
+
+  it('offers Keep paused and Remove for a paused section', () => {
+    const onPause = vi.fn();
+    const paused = [
+      {
+        id: 'house',
+        titleKey: 'section.house.title',
+        whyKey: 'journey.why.house',
+        point: 'income',
+        icon: 'roof',
+        order: 2,
+        planIndex: 2,
+        state: 'paused',
+      },
+    ] as never;
+    render(
+      <Facts
+        facts={{ business: false, house: 0, shares: false, carriedLoss: false, stops: [] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        sections={paused}
+        onPause={onPause}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /remove/i }));
+    expect(onPause).toHaveBeenCalledWith((paused as unknown[])[0], 'remove');
+  });
+
+  it('proposes a fact from the papers without changing it silently', () => {
+    const onChange = vi.fn();
+    render(
+      <Facts
+        facts={null}
+        onChange={onChange}
+        onNext={vi.fn()}
+        proposals={[{ field: 'shares', value: true, labelKey: 'facts.proposal.broker' }]}
+      />,
+    );
+    expect(screen.getByText(/from your papers/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /use this/i }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ shares: true }));
+  });
+});

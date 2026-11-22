@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import factsJson from '../../../../data/ui/facts.en.json';
+import { SectionMap } from '../../components/SectionMap';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import type { FilingFacts } from '../../session/record';
-import { factsStop, formHints, type FactsProps } from './contract';
+import { factsStop, formHints, unlockKey, type FactsProps } from './contract';
 
 /** The four questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
@@ -76,10 +77,19 @@ function truthValue(value: boolean | 'unsure'): string {
   return value ? 'yes' : 'no';
 }
 
-export function Facts({ facts, onChange, onNext }: FactsProps) {
+export function Facts({
+  facts,
+  onChange,
+  onNext,
+  sections = [],
+  onPause,
+  onStopHelp,
+  proposals = [],
+}: FactsProps) {
   const current = facts ?? BASE;
   const hints = formHints(current);
   const stopped = factsStop(current);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   // Which questions the person has actually answered. A screen that was never touched must not
   // write its display defaults into the record: `false` and `0` are real answers, and the record
   // cannot tell them from "not asked yet". A record that already exists counts as answered.
@@ -120,6 +130,9 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
             <option value="no">{copy('facts.no')}</option>
             <option value="unsure">{copy('facts.unsure')}</option>
           </select>
+          {answered.has(question.field) ? (
+            <span className="facts__unlock">{copy(unlockKey(question.field, current))}</span>
+          ) : null}
         </label>
       ))}
 
@@ -146,6 +159,9 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
               </option>
             ))}
           </select>
+          {answered.has(question.field) ? (
+            <span className="facts__unlock">{copy(unlockKey(question.field, current))}</span>
+          ) : null}
         </label>
       ))}
 
@@ -175,6 +191,63 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
         </p>
       ))}
 
+      {sections.length === 0 ? null : <SectionMap sections={sections} mode="preview" />}
+
+      {sections.filter((section) => section.state === 'paused').length === 0 ? null : (
+        <section className="facts__paused">
+          <h2 className="facts__paused-title">{copy('facts.paused')}</h2>
+          {sections
+            .filter((section) => section.state === 'paused')
+            .map((section) => (
+              <div className="facts__paused-row" key={section.id}>
+                <span>{copy(section.titleKey)}</span>
+                <button
+                  type="button"
+                  className="facts__paused-keep"
+                  onClick={() => onPause?.(section, 'keep')}
+                >
+                  {copy('facts.keep')}
+                </button>
+                <button
+                  type="button"
+                  className="facts__paused-remove"
+                  onClick={() => onPause?.(section, 'remove')}
+                >
+                  {copy('facts.remove')}
+                </button>
+              </div>
+            ))}
+        </section>
+      )}
+
+      {proposals
+        .filter((proposal) => !dismissed.has(proposal.field))
+        .map((proposal) => (
+          <section className="facts__proposal" key={proposal.field}>
+            <p className="facts__proposal-text">{copy(proposal.labelKey)}</p>
+            <div className="facts__proposal-actions">
+              <button
+                type="button"
+                className="facts__proposal-use"
+                onClick={() =>
+                  set({ [proposal.field]: proposal.value } as Partial<FilingFacts>, proposal.field)
+                }
+              >
+                {copy('facts.useProposal')}
+              </button>
+              <button
+                type="button"
+                className="facts__proposal-no"
+                onClick={() =>
+                  setDismissed((previous) => new Set(previous).add(proposal.field))
+                }
+              >
+                {copy('facts.noProposal')}
+              </button>
+            </div>
+          </section>
+        ))}
+
       {stopped === null ? (
         complete ? (
           <button type="button" className="facts__next" onClick={onNext}>
@@ -185,7 +258,19 @@ export function Facts({ facts, onChange, onNext }: FactsProps) {
         )
       ) : (
         <p className="facts__stop" data-stop={stopped.stop}>
-          {copy(stopped.key)}
+          {copy(stopped.key)}{' '}
+          {onStopHelp === undefined ? null : (
+            <a
+              className="facts__stop-help"
+              href="#needs-your-attention"
+              onClick={(event) => {
+                event.preventDefault();
+                onStopHelp();
+              }}
+            >
+              {copy('facts.whatNow')}
+            </a>
+          )}
         </p>
       )}
     </section>

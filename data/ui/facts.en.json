@@ -19,5 +19,18 @@
     { "id": "huf", "labelKey": "facts.huf" },
     { "id": "foreign", "labelKey": "facts.foreign" },
     { "id": "debtFund", "labelKey": "facts.debtFund" }
-  ]
+  ],
+  "unlocks": {
+    "business.yes": "facts.unlock.businessYes",
+    "business.no": "facts.unlock.businessNo",
+    "business.unsure": "facts.unlock.unsure",
+    "house.none": "facts.unlock.houseNone",
+    "house.some": "facts.unlock.houseSome",
+    "shares.yes": "facts.unlock.sharesYes",
+    "shares.no": "facts.unlock.sharesNo",
+    "shares.unsure": "facts.unlock.unsure",
+    "carriedLoss.yes": "facts.unlock.lossYes",
+    "carriedLoss.no": "facts.unlock.lossNo",
+    "carriedLoss.unsure": "facts.unlock.unsure"
+  }
 }

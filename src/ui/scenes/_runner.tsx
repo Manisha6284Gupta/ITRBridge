@@ -11,9 +11,15 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument } from '../session/documents';
 import { markDeferred, markSkipped } from '../session/record';
-import { sectionPlan } from '../session/journey';
+import { journeyPlan, sectionPlan } from '../session/journey';
 import { loadSection } from '../session/sections';
-import type { BrokerSlot, DocumentKind, Form16Slot, PrefillSlot } from '../session/record';
+import type {
+  BrokerSlot,
+  DocumentKind,
+  FilingFacts,
+  Form16Slot,
+  PrefillSlot,
+} from '../session/record';
 import type { FilingOutcome } from '../session/runFiling';
 import {
   clearSession,
@@ -32,6 +38,7 @@ import { DropHero } from './dropHero';
 import { Documents } from './documents';
 import { Extraction } from './extraction';
 import { Facts } from './facts';
+import { proposalFor } from './facts/contract';
 import { ManualReview } from './manualReview';
 import { RegimeCompare } from './regimeCompare';
 import { Resume, summarise } from './resume';
@@ -87,6 +94,14 @@ export interface RunnerProps {
 
 /** Screens that mean nothing without a compiled return behind them. */
 const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'fixThese', 'downloadGuide'];
+
+const EMPTY_FACTS: FilingFacts = {
+  business: false,
+  house: 0,
+  shares: false,
+  carriedLoss: false,
+  stops: [],
+};
 
 // The walk order lives with the journey map now. Re-export it so the runner tests keep their import.
 export { sectionPlan };
@@ -258,6 +273,8 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   const shownReasons = ledger.error === null ? reasons : [ledger.error];
   const form = session.result?.forms[regime].form ?? 'ITR-1';
+  const factsPlan = journeyPlan(session, 'facts', null);
+  const factsProposal = proposalFor(session.documents, session.facts ?? EMPTY_FACTS);
   const stops = (door === null ? [] : story.scenes.filter((entry) => entry.doors.includes(door))).map(
     (entry) => ({ id: entry.id, labelKey: STOP_KEYS[entry.id] }),
   );
@@ -331,6 +348,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'facts' ? (
             <Facts
               facts={session.facts}
+              sections={factsPlan.sections.filter(
+                (section) => section.point === 'income' || section.point === 'deductions',
+              )}
+              proposals={factsProposal === null ? [] : [factsProposal]}
               onChange={(next) => void saveSession({ facts: next })}
               onNext={() => {
                 // One number, one source: `hpCount` is read from `answers.houseProperties`, so the

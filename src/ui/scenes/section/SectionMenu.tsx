@@ -1,0 +1,44 @@
+import { SectionMap } from '../../components/SectionMap';
+import { copy } from '../../session/copy';
+import type { CopyKey } from '../../session/copy.types';
+import type { JourneySection } from '../../session/journey';
+
+const POINT_KEY: Record<'income' | 'deductions', CopyKey> = {
+  income: 'journey.point.income',
+  deductions: 'journey.point.deductions',
+};
+
+export interface SectionMenuProps {
+  point: 'income' | 'deductions';
+  sections: JourneySection[];
+  onOpen: (section: JourneySection) => void;
+  onPause: (section: JourneySection, action: 'keep' | 'remove') => void;
+  onFacts: () => void;
+  onNext: () => void;
+}
+
+/** One point's cards; the runner owns where Continue goes. */
+export function SectionMenu({
+  point,
+  sections,
+  onOpen,
+  onPause,
+  onFacts,
+  onNext,
+}: SectionMenuProps) {
+  return (
+    <section className="section-menu">
+      <h2 className="section-menu__title">{copy(POINT_KEY[point])}</h2>
+      <SectionMap
+        sections={sections}
+        mode="interactive"
+        onOpen={onOpen}
+        onPause={onPause}
+        onFacts={onFacts}
+      />
+      <button type="button" className="section-menu__next" onClick={onNext}>
+        {copy('action.continue')}
+      </button>
+    </section>
+  );
+}
