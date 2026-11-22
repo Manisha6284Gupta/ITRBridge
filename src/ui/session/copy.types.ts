@@ -952,6 +952,13 @@ export type CopyKey =
   | "seed.form16.noField"
   | "seed.form16.personalNps"
   | "seed.keep"
+  | "seed.prefill.address"
+  | "seed.prefill.combinedInterest"
+  | "seed.prefill.country"
+  | "seed.prefill.noField"
+  | "seed.prefill.state"
+  | "seed.prefill.tds"
+  | "seed.prefill.unknown"
   | "seed.proposal"
   | "seed.receipt"
   | "seed.source.broker"
@@ -1965,6 +1972,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "seed.form16.noField",
   "seed.form16.personalNps",
   "seed.keep",
+  "seed.prefill.address",
+  "seed.prefill.combinedInterest",
+  "seed.prefill.country",
+  "seed.prefill.noField",
+  "seed.prefill.state",
+  "seed.prefill.tds",
+  "seed.prefill.unknown",
   "seed.proposal",
   "seed.receipt",
   "seed.source.broker",

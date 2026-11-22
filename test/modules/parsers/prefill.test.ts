@@ -31,7 +31,7 @@ describe('mapPrefill — the official-shape sample', () => {
         roadOrStreet: 'MG Road',
         localityOrArea: 'Kothrud',
         cityOrTownOrDistrict: 'PUNE',
-        stateCode: '27',
+        stateCode: '19',
         countryCode: '91',
         pinCode: '411001',
       },

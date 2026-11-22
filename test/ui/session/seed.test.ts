@@ -1,9 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { form16Summary } from '../../fixtures/compile';
 import { COMPLETE_ANSWERS } from '../../fixtures/answers';
 import { buildManualInputs } from '../../../src/ui/session/answers';
-import { withoutForm16 } from '../../../src/ui/session/documents';
-import { seedFromForm16 } from '../../../src/ui/session/seed';
+import { withoutSeededPapers } from '../../../src/ui/session/documents';
+import { seedFromForm16, seedFromPrefill } from '../../../src/ui/session/seed';
+
+const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/prefill');
+const prefill = (): Record<string, unknown> =>
+  JSON.parse(readFileSync(join(FIXTURES, 'sample_itr1.json'), 'utf8')) as Record<string, unknown>;
+
+const prefillSlot = (raw: Record<string, unknown> = prefill()) => ({
+  prefill: { name: 'prefill.json', raw, mapped: {}, fragments: {}, warnings: [] },
+});
 
 const slot = (summary = form16Summary()) => ({ name: 'form16.pdf', figures: 1, summary });
 
@@ -63,15 +74,16 @@ describe('seedFromForm16', () => {
     expect(seeded.answers.salaryRows?.[1].employerName).toBe('BETA LTD');
   });
 
-  it('drops the raw Form 16 when the answers carry it, and keeps the other papers', () => {
+  it('drops the raw papers the answers now carry, and keeps the unseeded one', () => {
     const documents = {
       form16: [{ name: 'form16.pdf', figures: 1, summary: form16Summary() }],
       prefill: { name: 'prefill.json', raw: {}, mapped: {}, fragments: {}, warnings: [] },
+      broker: [{ name: 'broker.xlsx', rows: [], charges: [], warnings: [] }],
     };
-    const inputs = buildManualInputs(COMPLETE_ANSWERS, '2026-07-01', withoutForm16(documents));
+    const inputs = buildManualInputs(COMPLETE_ANSWERS, '2026-07-01', withoutSeededPapers(documents));
     expect(inputs.form16).toBeUndefined();
-    expect(inputs.prefill).toBeDefined();
-    expect(inputs.manualCertificate).toBeDefined();
+    expect(inputs.prefill).toBeUndefined();
+    expect(inputs.brokerRows).toEqual([]);
   });
 
   it('keeps a deduction with no field loud', () => {
@@ -80,5 +92,110 @@ describe('seedFromForm16', () => {
       {},
     );
     expect(seeded.warnings.join(' ')).toMatch(/80EE/);
+  });
+});
+
+describe('seedFromPrefill', () => {
+  it('fills identity, banks, challans, savings and other income', () => {
+    const seeded = seedFromPrefill(prefillSlot(), {});
+
+    expect(seeded.answers).toMatchObject({
+      pan: 'ABCDE1234F',
+      firstName: 'RAVI',
+      middleName: 'K',
+      lastName: 'SHARMA',
+      dob: '1990-01-15',
+      email: 'ravi@example.com',
+      mobile: '9876543210',
+      residenceNo: '12',
+      localityOrArea: 'Kothrud',
+      cityOrTownOrDistrict: 'PUNE',
+      state: 'Maharashtra',
+      pinCode: '411001',
+      savings80C: 13_000_000,
+      savings80Ccd1b: 3_000_000,
+      savings80D: 2_200_000,
+      savingsInterest: 500_000,
+      otherIncome: 1_700_000,
+      dividend: 800_000,
+    });
+    expect(seeded.answers.bankRows).toEqual([
+      { bankName: 'HDFC BANK', accountNumber: '123456789012', ifsc: 'HDFC0001234' },
+    ]);
+    expect(seeded.answers.advanceRows).toEqual([
+      { amount: 2_500_000, bsrCode: '6390340', serial: '01139', date: '2025-09-15' },
+    ]);
+    expect(seeded.answers.selfAssessmentRows).toEqual([
+      { amount: 500_000, bsrCode: '6390340', serial: '09999', date: '2026-07-20' },
+    ]);
+    expect(seeded.sources['bankRows.0.ifsc']).toBe('prefill');
+    expect(seeded.sources.savings80C).toBe('prefill');
+  });
+
+  it('seeds the employer and collector rows the prefill carries', () => {
+    const seeded = seedFromPrefill(prefillSlot(), {});
+
+    expect(seeded.answers.salaryRows?.[0]).toMatchObject({
+      employerName: 'ACME PVT LTD',
+      employerTan: 'MUMM12345A',
+      grossSalary: 95_000_000,
+      tds: 7_500_000,
+    });
+    expect(seeded.answers.tcsRows?.[0]).toMatchObject({
+      collectorTan: 'MUMC11111C',
+      tcsAmount: 300_000,
+      year: '2025-26',
+    });
+  });
+
+  it('offers a TDS row without a section as a visible proposal', () => {
+    const seeded = seedFromPrefill(prefillSlot(), {});
+    const proposal = seeded.proposals.find((entry) => entry.path === 'tdsRows');
+
+    expect(seeded.answers.tdsRows).toBeUndefined();
+    expect(proposal?.value).toEqual([
+      expect.objectContaining({
+        deductorTan: 'MUMB54321B',
+        grossAmount: 10_000_000,
+        tdsAmount: 1_200_000,
+      }),
+    ]);
+    expect(proposal?.note).toMatch(/not the section/i);
+  });
+
+  it('keeps a typed answer and proposes the portal value instead', () => {
+    const seeded = seedFromPrefill(prefillSlot(), {
+      pan: 'ZZZZZ9999Z',
+      savings80C: 1,
+      salaryRows: [{ employerTan: 'MUMM12345A', employerName: 'MINE LTD' }],
+    });
+
+    expect(seeded.answers.pan).toBe('ZZZZZ9999Z');
+    expect(seeded.answers.savings80C).toBe(1);
+    expect(seeded.answers.salaryRows?.[0].employerName).toBe('MINE LTD');
+    expect(seeded.proposals).toContainEqual({
+      path: 'pan',
+      value: 'ABCDE1234F',
+      source: 'prefill',
+    });
+    expect(seeded.proposals).toContainEqual({
+      path: 'savings80C',
+      value: 13_000_000,
+      source: 'prefill',
+    });
+    expect(seeded.proposals).toContainEqual({
+      path: 'salaryRows.0.employerName',
+      value: 'ACME PVT LTD',
+      source: 'prefill',
+    });
+  });
+
+  it('warns about address lines and keys it cannot place', () => {
+    const seeded = seedFromPrefill(prefillSlot(), {});
+    const warnings = seeded.warnings.join(' ');
+
+    expect(warnings).toMatch(/Lotus Apartments/);
+    expect(warnings).toMatch(/MG Road/);
+    expect(warnings).toMatch(/unknownSection\.mysteryKey/);
   });
 });

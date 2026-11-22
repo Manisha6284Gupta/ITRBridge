@@ -202,9 +202,10 @@ export function Section({
     const sourceTag = sources?.[path];
     const proposalText = proposal === undefined
       ? ''
-      : field.kind === 'money' && typeof proposal.value === 'number'
-        ? formatRupees(proposal.value)
-        : asText(proposal.value);
+      : proposal.note
+        ?? (field.kind === 'money' && typeof proposal.value === 'number'
+          ? formatRupees(proposal.value)
+          : asText(proposal.value));
     if (field.kind === 'rows') {
       const rows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
       return (
@@ -347,10 +348,11 @@ export function Section({
         {proposal === undefined ? null : (
           <span className="section__proposal">
             <span>
-              {copy('seed.proposal', {
-                source: copy(SOURCE_KEY[proposal.source]),
-                value: proposalText,
-              })}
+              {proposal.note
+                ?? copy('seed.proposal', {
+                  source: copy(SOURCE_KEY[proposal.source]),
+                  value: proposalText,
+                })}
             </span>
             <button
               type="button"

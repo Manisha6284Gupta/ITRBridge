@@ -1,11 +1,18 @@
 import type { Form16Summary } from '../../modules/types';
+import { mapPrefill } from '../../modules/parsers/prefill';
 import { formatRupees } from '../components/MoneyFig/format';
 import { copy } from './copy';
 import {
   FILING_FY,
+  bankRowsFromFlat,
+  challanRowsFromFlat,
   salaryRowsFromFlat,
+  type BankRowAnswer,
+  type ChallanAnswer,
   type ManualAnswers,
   type SalaryRowAnswer,
+  type TcsRowAnswer,
+  type TdsRowAnswer,
 } from './answers';
 import type { DocumentSlots } from './record';
 import { stateName } from './states';
@@ -30,6 +37,45 @@ function blank(value: unknown): boolean {
 
 function same(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** Write a top-level answer only when it is empty; a different value becomes a proposal. */
+function putTop(
+  answers: ManualAnswers,
+  sources: Record<string, AnswerSource>,
+  proposals: AnswerProposal[],
+  key: keyof ManualAnswers,
+  value: unknown,
+  source: AnswerSource,
+): void {
+  if (value === undefined) return;
+  const current = answers[key];
+  if (blank(current)) {
+    (answers as Record<string, unknown>)[key] = value;
+    sources[key] = source;
+  } else if (!same(current, value)) {
+    proposals.push({ path: key, value, source });
+  }
+}
+
+/** The same rule for one field of a repeating row. */
+function putRow<T extends object>(
+  row: T,
+  sources: Record<string, AnswerSource>,
+  proposals: AnswerProposal[],
+  path: string,
+  field: keyof T,
+  value: unknown,
+  source: AnswerSource,
+): void {
+  if (value === undefined) return;
+  const current = row[field];
+  if (blank(current)) {
+    (row as Record<string, unknown>)[String(field)] = value;
+    sources[path] = source;
+  } else if (!same(current, value)) {
+    proposals.push({ path, value, source });
+  }
 }
 
 /** A no-home deduction, by the plain name a person reads. */
@@ -102,13 +148,15 @@ export function seedFromForm16(documents: DocumentSlots, answers: ManualAnswers)
     for (const [key, value] of Object.entries(fields)) {
       if (value === undefined) continue;
       const path = `salaryRows.${index}.${key}`;
-      const current = row[key as keyof SalaryRowAnswer];
-      if (blank(current)) {
-        (row as Record<string, unknown>)[key] = value;
-        sources[path] = 'form16';
-      } else if (!same(current, value)) {
-        proposals.push({ path, value, source: 'form16' });
-      }
+      putRow(
+        row,
+        sources,
+        proposals,
+        path,
+        key as keyof SalaryRowAnswer,
+        value,
+        'form16',
+      );
     }
     rows[index] = row;
     if ((summary.employerNps ?? 0) > 0) {
@@ -118,14 +166,7 @@ export function seedFromForm16(documents: DocumentSlots, answers: ManualAnswers)
   if (rows.length > 0) next.salaryRows = rows;
 
   const setTop = (key: keyof ManualAnswers, value: unknown): void => {
-    if (value === undefined) return;
-    const current = next[key];
-    if (blank(current)) {
-      (next as Record<string, unknown>)[key] = value;
-      sources[key] = 'form16';
-    } else if (!same(current, value)) {
-      proposals.push({ path: key, value, source: 'form16' });
-    }
+    putTop(next, sources, proposals, key, value, 'form16');
   };
 
   const deductions: Record<string, number> = {};
@@ -163,6 +204,231 @@ export function seedFromForm16(documents: DocumentSlots, answers: ManualAnswers)
       copy('seed.form16.noField', {
         what: NO_FIELD_DEDUCTION[key] ?? key,
         amount: formatRupees(value),
+      }),
+    );
+  }
+
+  return { answers: next, sources, proposals, warnings };
+}
+
+function emptyRow(row: object): boolean {
+  return Object.values(row).every((value) => blank(value));
+}
+
+/**
+ * A portal prefill seeds the same visible answers as a Form 16. It writes only empty fields; a
+ * value that would change an answer becomes a proposal. A TDS row with no section code is offered
+ * whole, because the person must choose the section before it can be written.
+ */
+export function seedFromPrefill(documents: DocumentSlots, answers: ManualAnswers): SeedResult {
+  const next: ManualAnswers = { ...answers };
+  const sources: Record<string, AnswerSource> = {};
+  const proposals: AnswerProposal[] = [];
+  const warnings: string[] = [];
+  const slot = documents.prefill;
+  if (slot === undefined) return { answers: next, sources, proposals, warnings };
+
+  const parsed = mapPrefill(slot.raw);
+  const identity = parsed.fragments.identity;
+  const fill = (key: keyof ManualAnswers, value: unknown): void => {
+    putTop(next, sources, proposals, key, value, 'prefill');
+  };
+
+  if (identity !== undefined) {
+    fill('pan', identity.pan);
+    fill('firstName', identity.name?.first);
+    fill('middleName', identity.name?.middle);
+    fill('lastName', identity.name?.last);
+    fill('dob', identity.dob);
+    fill('email', identity.email);
+    fill('mobile', identity.mobile);
+    fill('residenceNo', identity.address?.residenceNo);
+    fill('localityOrArea', identity.address?.localityOrArea);
+    fill('cityOrTownOrDistrict', identity.address?.cityOrTownOrDistrict);
+    fill('pinCode', identity.address?.pinCode);
+    const code = identity.address?.stateCode;
+    if (code !== undefined) {
+      const name = stateName(code);
+      if (name === undefined) {
+        warnings.push(copy('seed.prefill.state', { code }));
+      } else {
+        fill('state', name);
+      }
+    }
+    const lines = [identity.address?.residenceName, identity.address?.roadOrStreet].filter(
+      (line): line is string => line !== undefined && line.trim() !== '',
+    );
+    if (lines.length > 0) {
+      warnings.push(copy('seed.prefill.address', { lines: lines.join(', ') }));
+    }
+    const country = identity.address?.countryCode;
+    if (country !== undefined && country !== '91') {
+      warnings.push(copy('seed.prefill.country', { code: country }));
+    }
+  }
+
+  const bankRows: BankRowAnswer[] = bankRowsFromFlat(answers).map((row) => ({ ...row }));
+  for (const bank of identity?.banks ?? []) {
+    let index = bankRows.findIndex((row) => row.accountNumber === bank.accountNumber);
+    if (index < 0) index = bankRows.findIndex((row) => emptyRow(row));
+    if (index < 0) {
+      bankRows.push({});
+      index = bankRows.length - 1;
+    }
+    const row = { ...bankRows[index] };
+    putRow(row, sources, proposals, `bankRows.${index}.bankName`, 'bankName', bank.bankName, 'prefill');
+    putRow(row, sources, proposals, `bankRows.${index}.accountNumber`, 'accountNumber', bank.accountNumber, 'prefill');
+    putRow(row, sources, proposals, `bankRows.${index}.ifsc`, 'ifsc', bank.ifsc, 'prefill');
+    putRow(row, sources, proposals, `bankRows.${index}.accountType`, 'accountType', bank.accountType, 'prefill');
+    bankRows[index] = row;
+  }
+  if (bankRows.length > 0) next.bankRows = bankRows;
+
+  const payments = parsed.fragments.taxPayments?.rows ?? [];
+  const seedChallans = (
+    field: 'advanceRows' | 'selfAssessmentRows',
+    kind: 'advance' | 'selfAssessment',
+  ): void => {
+    const rows: ChallanAnswer[] = challanRowsFromFlat(answers, kind).map((row) => ({ ...row }));
+    for (const payment of payments.filter((row) => row.kind === kind)) {
+      let index = rows.findIndex(
+        (row) =>
+          (payment.bsrCode !== undefined
+            && row.bsrCode === payment.bsrCode
+            && row.serial === payment.serial)
+          || (row.date === payment.date && row.amount === payment.amount),
+      );
+      if (index < 0) index = rows.findIndex((row) => emptyRow(row));
+      if (index < 0) {
+        rows.push({});
+        index = rows.length - 1;
+      }
+      const row = { ...rows[index] };
+      putRow(row, sources, proposals, `${field}.${index}.amount`, 'amount', payment.amount, 'prefill');
+      putRow(row, sources, proposals, `${field}.${index}.bsrCode`, 'bsrCode', payment.bsrCode, 'prefill');
+      putRow(row, sources, proposals, `${field}.${index}.serial`, 'serial', payment.serial, 'prefill');
+      putRow(row, sources, proposals, `${field}.${index}.date`, 'date', payment.date, 'prefill');
+      rows[index] = row;
+    }
+    if (rows.length === 0) return;
+    if (field === 'advanceRows') next.advanceRows = rows;
+    else next.selfAssessmentRows = rows;
+  };
+  seedChallans('advanceRows', 'advance');
+  seedChallans('selfAssessmentRows', 'selfAssessment');
+
+  const credits = parsed.fragments.tdsTcs?.rows ?? [];
+  const salaryRows: SalaryRowAnswer[] = salaryRowsFromFlat(answers).map((row) => ({ ...row }));
+  for (const credit of credits.filter((row) => row.kind === 'tds' && row.head === 'salary')) {
+    const tan = credit.deductorTan?.toUpperCase();
+    const name = credit.deductorName?.toUpperCase();
+    let index = salaryRows.findIndex(
+      (row) =>
+        (tan !== undefined && row.employerTan?.toUpperCase() === tan)
+        || (name !== undefined && row.employerName?.toUpperCase() === name),
+    );
+    if (index < 0) {
+      index = salaryRows.findIndex(
+        (row) => emptyRow(row),
+      );
+    }
+    if (index < 0) {
+      salaryRows.push({});
+      index = salaryRows.length - 1;
+    }
+    const row = { ...salaryRows[index] };
+    putRow(row, sources, proposals, `salaryRows.${index}.employerName`, 'employerName', credit.deductorName, 'prefill');
+    putRow(row, sources, proposals, `salaryRows.${index}.employerTan`, 'employerTan', credit.deductorTan, 'prefill');
+    putRow(row, sources, proposals, `salaryRows.${index}.grossSalary`, 'grossSalary', credit.grossAmount, 'prefill');
+    putRow(row, sources, proposals, `salaryRows.${index}.tds`, 'tds', credit.amount, 'prefill');
+    salaryRows[index] = row;
+  }
+  if (salaryRows.length > 0) next.salaryRows = salaryRows;
+
+  const deductions: Record<string, number> = parsed.mapped.deductionsOld ?? {};
+  const positive = (value: number | undefined): number | undefined =>
+    value === undefined || value <= 0 ? undefined : value;
+  fill('savings80C', positive(deductions['80c']));
+  fill('savings80Ccd1b', positive(deductions['80ccd_1b']));
+  fill('savings80D', positive(deductions['80d']));
+  fill('savings80E', positive(deductions['80e']));
+  fill('savingsInterest', positive(deductions['80tta_ttb']));
+  const donations = positive(deductions['80g']);
+  if (donations !== undefined) {
+    warnings.push(
+      copy('seed.prefill.noField', {
+        what: '80G donations',
+        amount: formatRupees(donations),
+      }),
+    );
+  }
+
+  const interest = positive(parsed.mapped.otherIncome);
+  fill('otherIncome', interest);
+  fill('dividend', positive(parsed.mapped.dividend));
+  if (interest !== undefined) {
+    warnings.push(copy('seed.prefill.combinedInterest', { amount: formatRupees(interest) }));
+  }
+
+  const tcsRows: TcsRowAnswer[] = (answers.tcsRows ?? []).map((row) => ({ ...row }));
+  for (const credit of credits.filter((row) => row.kind === 'tcs')) {
+    const tan = credit.deductorTan?.toUpperCase();
+    let index = tcsRows.findIndex(
+      (row) => tan !== undefined && row.collectorTan?.toUpperCase() === tan,
+    );
+    if (index < 0) index = tcsRows.findIndex((row) => emptyRow(row));
+    if (index < 0) {
+      tcsRows.push({});
+      index = tcsRows.length - 1;
+    }
+    const row = { ...tcsRows[index] };
+    putRow(row, sources, proposals, `tcsRows.${index}.collectorName`, 'collectorName', credit.deductorName, 'prefill');
+    putRow(row, sources, proposals, `tcsRows.${index}.collectorTan`, 'collectorTan', credit.deductorTan, 'prefill');
+    putRow(row, sources, proposals, `tcsRows.${index}.grossAmount`, 'grossAmount', credit.grossAmount, 'prefill');
+    putRow(row, sources, proposals, `tcsRows.${index}.tcsAmount`, 'tcsAmount', credit.amount, 'prefill');
+    putRow(row, sources, proposals, `tcsRows.${index}.year`, 'year', FILING_FY, 'prefill');
+    tcsRows[index] = row;
+  }
+  if (tcsRows.length > 0) next.tcsRows = tcsRows;
+
+  const existingTds = answers.tdsRows ?? [];
+  const missingTds = credits.filter(
+    (credit) =>
+      credit.kind === 'tds'
+      && credit.head === 'other'
+      && !existingTds.some(
+        (row) =>
+          credit.deductorTan !== undefined
+          && row.deductorTan?.toUpperCase() === credit.deductorTan.toUpperCase(),
+      ),
+  );
+  if (missingTds.length > 0) {
+    const offered: TdsRowAnswer[] = missingTds.map((credit) => {
+      const row: TdsRowAnswer = { year: FILING_FY };
+      if (credit.deductorName !== undefined) row.deductorName = credit.deductorName;
+      if (credit.deductorTan !== undefined) row.deductorTan = credit.deductorTan;
+      if (credit.grossAmount !== undefined) row.grossAmount = credit.grossAmount;
+      row.tdsAmount = credit.amount;
+      return row;
+    });
+    const amount = missingTds.reduce((sum, credit) => sum + credit.amount, 0);
+    const tans = missingTds
+      .map((credit) => credit.deductorTan)
+      .filter((tan): tan is string => tan !== undefined)
+      .join(', ');
+    proposals.push({
+      path: 'tdsRows',
+      value: [...existingTds.map((row) => ({ ...row })), ...offered],
+      source: 'prefill',
+      note: copy('seed.prefill.tds', { amount: formatRupees(amount), tan: tans }),
+    });
+  }
+
+  if (parsed.unknownKeys.length > 0) {
+    warnings.push(
+      copy('seed.prefill.unknown', {
+        count: parsed.unknownKeys.length,
+        examples: parsed.unknownKeys.slice(0, 3).join(', '),
       }),
     );
   }

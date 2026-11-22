@@ -25,9 +25,9 @@ export type DocumentRead =
   | { ok: true; slot: SlotValue; warnings: string[]; seeded?: number }
   | { ok: false; code: string; reasons: string[] };
 
-/** The answers carry the Form 16 after seeding; the raw slot must not be counted a second time. */
-export function withoutForm16(documents: DocumentSlots): DocumentSlots {
-  return { ...documents, form16: undefined };
+/** These papers now live in the answers; the raw slots must not be counted a second time. */
+export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
+  return { ...documents, form16: undefined, prefill: undefined };
 }
 
 /**

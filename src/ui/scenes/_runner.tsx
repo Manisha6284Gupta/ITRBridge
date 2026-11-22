@@ -16,8 +16,8 @@ import {
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
-import { nextDocument, readDocument, withoutForm16 } from '../session/documents';
-import { seedFromForm16 } from '../session/seed';
+import { nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
+import { seedFromForm16, seedFromPrefill } from '../session/seed';
 import { markDeferred, markSkipped } from '../session/record';
 import {
   fixClassification,
@@ -595,7 +595,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         );
       }
       await apply(
-        await run([], buildManualInputs(answers, undefined, withoutForm16(live.documents))),
+        await run([], buildManualInputs(answers, undefined, withoutSeededPapers(live.documents))),
       );
     } catch (error) {
       // `buildManualInputs` refuses a row it cannot map — a share name the list does not have, a
@@ -780,16 +780,27 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 kind={kind}
                 read={async (k, file) => {
                   const receipt = await readDocument(k, file);
-                  if (!receipt.ok || k !== 'form16') return receipt;
+                  if (!receipt.ok) return receipt;
                   try {
                     const documents = {
                       ...session.documents,
-                      form16: [
-                        ...(session.documents.form16 ?? []),
-                        receipt.slot as Form16Slot,
-                      ],
+                      ...(k === 'form16'
+                        ? {
+                            form16: [
+                              ...(session.documents.form16 ?? []),
+                              receipt.slot as Form16Slot,
+                            ],
+                          }
+                        : {}),
+                      ...(k === 'prefill' ? { prefill: receipt.slot as PrefillSlot } : {}),
                     };
-                    const seeded = seedFromForm16(documents, session.answers as ManualAnswers);
+                    const seeded =
+                      k === 'form16'
+                        ? seedFromForm16(documents, session.answers as ManualAnswers)
+                        : k === 'prefill'
+                          ? seedFromPrefill(documents, session.answers as ManualAnswers)
+                          : null;
+                    if (seeded === null) return receipt;
                     const proposals = [
                       ...session.answerProposals.filter(
                         (entry) => !seeded.proposals.some((next) => next.path === entry.path),

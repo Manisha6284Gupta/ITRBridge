@@ -16,6 +16,8 @@ export interface AnswerProposal {
   path: string;
   value: unknown;
   source: AnswerSource;
+  /** Plain words for a proposal whose value is a row or list the screen cannot print. */
+  note?: string;
 }
 
 export interface SessionState {
