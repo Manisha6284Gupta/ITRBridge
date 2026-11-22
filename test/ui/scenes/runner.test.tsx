@@ -460,25 +460,24 @@ describe('runner — the doors', () => {
   });
 });
 
-/** The five sections the `pastFacts` answers call for, in the journey's order. */
-const SECTION_TITLES = [
-  /your details/i,
-  /your salary/i,
-  /your other income/i,
-  /your savings/i,
-  /tax already paid/i,
-];
-
 async function clickContinue(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
 }
 
-/** Walks the section screens until the named one, which stays open. */
+/**
+ * Walks the section screens until the named one, which stays open. The walk is order-independent:
+ * the grouped order moved Business before Savings, and different facts open a different set of
+ * screens. The order itself is pinned by the `sectionPlan` test, not by this helper.
+ */
 async function walkTo(title: RegExp): Promise<void> {
-  for (const current of SECTION_TITLES) {
-    await waitFor(() => expect(screen.getByRole('heading', { name: current })).toBeTruthy());
-    if (current.source === title.source) return;
-    await clickContinue();
+  for (let step = 0; step < 12; step += 1) {
+    if (screen.queryByRole('heading', { name: title }) !== null) return;
+    const next = screen.queryByRole('button', { name: /^continue$/i });
+    if (next === null) throw new Error('the section was not in the journey');
+    fireEvent.click(next);
+    await act(async () => {
+      await Promise.resolve();
+    });
   }
   throw new Error('the section was not in the journey');
 }
@@ -507,7 +506,7 @@ describe('runner — the sections are the manual journey', () => {
         ...emptySession(),
         facts: { business: true, house: 0, shares: false, carriedLoss: true, stops: [] },
       }),
-    ).toEqual(['details', 'salary', 'other', 'savings', 'paid', 'losses', 'business']);
+    ).toEqual(['details', 'salary', 'other', 'business', 'savings', 'paid', 'losses']);
   });
 
   it('compiles once, and only when the last section is done', async () => {
@@ -591,9 +590,11 @@ describe('runner — the sections are the manual journey', () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
 
-    await walkTo(/tax already paid/i);
+    // Business now sits before Savings in the grouped order. Leave it empty, finish the
+    // deductions, and the compile still refuses rather than silently dropping the income.
+    await walkTo(/^business$/i);
     await clickContinue();
-    await waitFor(() => expect(screen.getByRole('heading', { name: /^business$/i })).toBeTruthy());
+    await walkTo(/tax already paid/i);
     await clickContinue();
 
     await waitFor(() =>

@@ -11,7 +11,8 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument } from '../session/documents';
 import { markDeferred, markSkipped } from '../session/record';
-import { loadSection, SECTION_IDS, type SectionId } from '../session/sections';
+import { sectionPlan } from '../session/journey';
+import { loadSection } from '../session/sections';
 import type { BrokerSlot, DocumentKind, Form16Slot, PrefillSlot } from '../session/record';
 import type { FilingOutcome } from '../session/runFiling';
 import {
@@ -86,23 +87,8 @@ export interface RunnerProps {
 /** Screens that mean nothing without a compiled return behind them. */
 const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'downloadGuide'];
 
-/**
- * The section screens this filing needs, in the order the spec lists them. The facts decide whether
- * a home or a share sale has anything to ask. A section with no fields is left out until it has a
- * question — showing an empty screen would mark it done without asking anything.
- */
-export function sectionPlan(session: SessionState): SectionId[] {
-  const facts = session.facts;
-  return SECTION_IDS.filter((id) => {
-    if (loadSection(id).fields.length === 0) return false;
-    if (facts === null) return true;
-    if (id === 'house') return facts.house > 0;
-    if (id === 'shares') return facts.shares !== false;
-    if (id === 'losses') return facts.carriedLoss !== false;
-    if (id === 'business') return facts.business !== false;
-    return true;
-  });
-}
+// The walk order lives with the journey map now. Re-export it so the runner tests keep their import.
+export { sectionPlan };
 
 /**
  * The first screen of the chosen branch: the one question, the facts, then the papers loop or the

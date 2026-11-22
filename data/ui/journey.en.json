@@ -1,0 +1,152 @@
+{
+  "chapters": [
+    { "id": "you", "labelKey": "journey.chapter.you" },
+    { "id": "income", "labelKey": "journey.chapter.income" },
+    { "id": "deductions", "labelKey": "journey.chapter.deductions" },
+    { "id": "summary", "labelKey": "journey.chapter.summary" }
+  ],
+  "points": [
+    {
+      "id": "start",
+      "chapter": "you",
+      "labelKey": "journey.point.start",
+      "icon": "door",
+      "scenes": ["start", "documents"]
+    },
+    {
+      "id": "about",
+      "chapter": "you",
+      "labelKey": "journey.point.about",
+      "icon": "person",
+      "scenes": ["facts", "section"]
+    },
+    {
+      "id": "income",
+      "chapter": "income",
+      "labelKey": "journey.point.income",
+      "icon": "payslip",
+      "scenes": ["section"]
+    },
+    {
+      "id": "deductions",
+      "chapter": "deductions",
+      "labelKey": "journey.point.deductions",
+      "icon": "shield",
+      "scenes": ["section"]
+    },
+    {
+      "id": "tax",
+      "chapter": "summary",
+      "labelKey": "journey.point.tax",
+      "icon": "ledger",
+      "scenes": ["review"]
+    },
+    {
+      "id": "regime",
+      "chapter": "summary",
+      "labelKey": "journey.point.regime",
+      "icon": "flag",
+      "scenes": ["regimeCompare"]
+    },
+    {
+      "id": "fix",
+      "chapter": "summary",
+      "labelKey": "journey.point.fix",
+      "icon": "receipt",
+      "scenes": ["fixThese", "manualReview"]
+    },
+    {
+      "id": "file",
+      "chapter": "summary",
+      "labelKey": "journey.point.file",
+      "icon": "document",
+      "scenes": ["downloadGuide"]
+    }
+  ],
+  "sections": [
+    {
+      "id": "details",
+      "point": "about",
+      "icon": "person",
+      "order": 1,
+      "whyKey": "journey.why.details",
+      "sourcePrefixes": ["identity."]
+    },
+    {
+      "id": "salary",
+      "point": "income",
+      "icon": "payslip",
+      "order": 1,
+      "whyKey": "journey.why.salary",
+      "sourcePrefixes": [
+        "salary",
+        "professionalTax",
+        "entertainmentAllowance16ii",
+        "employerNps",
+        "basicPlusDa"
+      ]
+    },
+    {
+      "id": "house",
+      "point": "income",
+      "icon": "roof",
+      "order": 2,
+      "whyKey": "journey.why.house",
+      "sourcePrefixes": ["houseProperty", "housePropertyNew", "reported.houseProperty"]
+    },
+    {
+      "id": "other",
+      "point": "income",
+      "icon": "bank",
+      "order": 3,
+      "whyKey": "journey.why.other",
+      "sourcePrefixes": [
+        "otherIncome",
+        "dividend",
+        "familyPension",
+        "agricultural",
+        "reported.otherSources"
+      ]
+    },
+    {
+      "id": "shares",
+      "point": "income",
+      "icon": "chart",
+      "order": 4,
+      "whyKey": "journey.why.shares",
+      "sourcePrefixes": ["stcgSlab", "specialPlus."]
+    },
+    {
+      "id": "business",
+      "point": "income",
+      "icon": "ledger",
+      "order": 5,
+      "whyKey": "journey.why.business",
+      "sourcePrefixes": ["business", "presumptive"]
+    },
+    {
+      "id": "savings",
+      "point": "deductions",
+      "icon": "shield",
+      "order": 1,
+      "whyKey": "journey.why.savings",
+      "sourcePrefixes": ["deductionsOld."]
+    },
+    {
+      "id": "paid",
+      "point": "deductions",
+      "icon": "receipt",
+      "order": 2,
+      "whyKey": "journey.why.paid",
+      "sourcePrefixes": ["tds.", "tcs", "taxPayments."]
+    },
+    {
+      "id": "losses",
+      "point": "deductions",
+      "icon": "umbrella",
+      "order": 3,
+      "whyKey": "journey.why.losses",
+      "sourcePrefixes": ["bflLoss", "capitalLossBf"]
+    }
+  ]
+}

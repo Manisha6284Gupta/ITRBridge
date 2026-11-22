@@ -93,6 +93,32 @@ export type CopyKey =
   | "island.regime.new"
   | "island.regime.old"
   | "island.tax.label"
+  | "journey.chapter.deductions"
+  | "journey.chapter.income"
+  | "journey.chapter.summary"
+  | "journey.chapter.you"
+  | "journey.locked.facts"
+  | "journey.locked.fix"
+  | "journey.locked.regime"
+  | "journey.locked.result"
+  | "journey.locked.stop"
+  | "journey.point.about"
+  | "journey.point.deductions"
+  | "journey.point.file"
+  | "journey.point.fix"
+  | "journey.point.income"
+  | "journey.point.regime"
+  | "journey.point.start"
+  | "journey.point.tax"
+  | "journey.why.business"
+  | "journey.why.details"
+  | "journey.why.house"
+  | "journey.why.losses"
+  | "journey.why.other"
+  | "journey.why.paid"
+  | "journey.why.salary"
+  | "journey.why.savings"
+  | "journey.why.shares"
   | "land.a11y.demo"
   | "land.a11y.marquee"
   | "land.a11y.mobile"
@@ -972,6 +998,32 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "island.regime.new",
   "island.regime.old",
   "island.tax.label",
+  "journey.chapter.deductions",
+  "journey.chapter.income",
+  "journey.chapter.summary",
+  "journey.chapter.you",
+  "journey.locked.facts",
+  "journey.locked.fix",
+  "journey.locked.regime",
+  "journey.locked.result",
+  "journey.locked.stop",
+  "journey.point.about",
+  "journey.point.deductions",
+  "journey.point.file",
+  "journey.point.fix",
+  "journey.point.income",
+  "journey.point.regime",
+  "journey.point.start",
+  "journey.point.tax",
+  "journey.why.business",
+  "journey.why.details",
+  "journey.why.house",
+  "journey.why.losses",
+  "journey.why.other",
+  "journey.why.paid",
+  "journey.why.salary",
+  "journey.why.savings",
+  "journey.why.shares",
   "land.a11y.demo",
   "land.a11y.marquee",
   "land.a11y.mobile",
