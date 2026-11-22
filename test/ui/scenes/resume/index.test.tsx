@@ -53,6 +53,16 @@ describe('summarise', () => {
     expect(summarise(saved)).not.toBeNull();
   });
 
+  it('counts answered facts as work worth resuming', () => {
+    const saved: SessionState = {
+      ...emptySession(),
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: { ...emptySession().confirmed, factsAnswered: true },
+      screen: 'facts',
+    };
+    expect(summarise(saved)).not.toBeNull();
+  });
+
   it('does not count an answer that was cleared', () => {
     const saved: SessionState = {
       ...emptySession(),

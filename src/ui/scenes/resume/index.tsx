@@ -18,7 +18,9 @@ export function summarise(session: SessionState): SessionSummary | null {
     0,
   );
   const compiled = session.result === null ? 0 : 1;
-  if (answered === 0 && documents === 0 && compiled === 0) return null;
+  // Answered facts are work: the person made four decisions, even if they have typed no section.
+  const facts = session.confirmed.factsAnswered || session.facts !== null ? 1 : 0;
+  if (answered === 0 && documents === 0 && compiled === 0 && facts === 0) return null;
   return { answered, documents, screen: session.screen ?? 'dropHero' };
 }
 

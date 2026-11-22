@@ -11,7 +11,7 @@ import { loadStory } from '../../../src/ui/scenes/_manifest';
 import { markSkipped } from '../../../src/ui/session/record';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 import type { FilingOutcome } from '../../../src/ui/session/runFiling';
-import { clearSession, emptySession, saveSession } from '../../../src/ui/session/store';
+import { clearSession, emptySession, getSession, saveSession } from '../../../src/ui/session/store';
 
 afterEach(async () => {
   cleanup();
@@ -72,6 +72,14 @@ const pastFacts = async (
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };
 
+/** The papers loop offers exactly three kinds; skip each until the facts screen. */
+const skipEveryPaper = async (): Promise<void> => {
+  for (const kind of ['form16', 'prefill', 'broker']) {
+    await waitFor(() => expect(document.querySelector(`[data-document="${kind}"]`)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /i don't have this/i }));
+  }
+};
+
 /** Every fact the manual path needs before a compile can succeed. */
 const COMPLETE = {
   pan: 'ABCPE1234F',
@@ -98,17 +106,16 @@ const COMPLETE = {
 };
 
 describe('runner — the spine', () => {
-  it('follows the manifest order for the door the user chose', async () => {
+  it('opens the papers door at the documents, then the facts', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
-    await pastFacts();
-
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
+    await skipEveryPaper();
     await waitFor(() =>
-      expect(container.querySelectorAll('.journey-rail__point')).toHaveLength(8),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
     );
   });
 
@@ -221,7 +228,7 @@ describe('runner — the spine', () => {
     expect(container.querySelector('.document')).toBeTruthy();
   });
 
-  it('maps a record saved on the old drop screen into the papers loop', async () => {
+  it('maps a record saved on the old drop screen into the saved-work screen, then the papers', async () => {
     await saveSession({
       door: 'papers',
       screen: 'dropHero',
@@ -229,6 +236,8 @@ describe('runner — the spine', () => {
     });
     const { container } = render(<Runner run={vi.fn()} />);
 
+    await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
@@ -247,12 +256,10 @@ describe('runner — the spine', () => {
     expect(container.querySelector('.spine__stage')).not.toBe(first);
   });
 
-  it('opens the document loop after the papers facts', async () => {
+  it('shows the documents before the facts on the papers door', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
-    await pastFacts();
-
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
@@ -371,7 +378,8 @@ describe('runner — the chrome', () => {
 
   it('never leaves a blank stage when every document is answered', async () => {
     // F9: with nothing left to ask for, the documents branch rendered null -- no text, no button,
-    // only the theme toggle. Both entry paths go through nextAfterRestore.
+    // only the theme toggle. Both entry paths go through nextAfterRestore. Papers now hand over to
+    // the facts, not the sections.
     let state = emptySession();
     for (const kind of ['form16', 'prefill', 'broker'] as const) state = markSkipped(state, kind);
     await saveSession({ door: 'papers', screen: 'documents', confirmed: state.confirmed });
@@ -379,9 +387,9 @@ describe('runner — the chrome', () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
     );
-    expect(container.querySelector('.section')).toBeTruthy();
+    expect(container.querySelector('.facts')).toBeTruthy();
   });
 
   it('names the form on the review screen, with the engine’s own reasons', async () => {
@@ -438,7 +446,6 @@ describe('runner — the doors', () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
-    await pastFacts();
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
@@ -700,5 +707,27 @@ describe('runner — the portal shell', () => {
     render(<Runner run={vi.fn()} />);
     await waitFor(() => expect(screen.getByText(/step 1 of 8/i)).toBeTruthy());
     expect(screen.getAllByRole('list', { name: /steps/i }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('runner — the papers-first order', () => {
+  it('opens papers at documents, then facts when the loop is done', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
+    );
+    await skipEveryPaper();
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
+    );
+  });
+
+  it('opens the manual door at facts and marks it answered on Continue', async () => {
+    render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+    await waitFor(() => expect(getSession().confirmed.factsAnswered).toBe(true));
   });
 });

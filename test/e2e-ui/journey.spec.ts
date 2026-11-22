@@ -111,10 +111,9 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^ITR-1-.*\.json$/);
 });
 
-test('the papers journey asks for each document and reaches the details', async ({ page }) => {
+test('the papers journey asks for each document, then the facts, then the details', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i have my papers/i }).click();
-  await answerFacts(page);
 
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'documents');
   await expect(page.locator('.document')).toBeVisible();
@@ -132,6 +131,8 @@ test('the papers journey asks for each document and reaches the details', async 
   await expect(page.locator('.document')).toHaveAttribute('data-document', 'broker');
   await page.getByRole('button', { name: /i don't have this/i }).click();
 
+  // The facts follow the last paper, then the details.
+  await answerFacts(page);
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'section');
   await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
 });

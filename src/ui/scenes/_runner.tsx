@@ -171,7 +171,8 @@ export { sectionPlan };
 function firstScreen(session: SessionState): SceneId {
   if (session.door === null) return 'start';
   if (session.facts === null) return 'facts';
-  return session.door === 'papers' ? 'documents' : 'section';
+  if (session.door === 'papers') return nextDocument(session) === null ? 'facts' : 'documents';
+  return 'section';
 }
 
 /**
@@ -189,7 +190,7 @@ export function nextAfterRestore(screen: SceneId, session: SessionState): SceneI
   if (NEEDS_RESULT.includes(screen) && session.result === null) return 'section';
   // F9: the document loop with nothing left to ask for renders an empty stage with no way out.
   // Both entry paths — first paint and Continue — go through this function.
-  if (screen === 'documents' && nextDocument(session) === null) return 'section';
+  if (screen === 'documents' && nextDocument(session) === null) return 'facts';
   return screen;
 }
 
@@ -458,10 +459,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'start' ? (
             <Start
               onPapers={() => {
-                // The door is written before the scene moves: the journey line is built from it and
-                // would otherwise be empty for one frame. Both answers go through the facts, because
-                // a Form 16 does not say whether you have business income or how many homes you own.
-                void saveSession({ door: 'papers' }).then(() => go('facts'));
+                // The papers come first; the facts follow the last paper. The door is written before
+                // the scene moves, so the journey line is built from a real record for that frame.
+                void saveSession({ door: 'papers' }).then(() => go('documents'));
               }}
               onEmpty={() => {
                 void saveSession({ door: 'empty' }).then(() => go('facts'));
@@ -483,8 +483,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 const house = (session.facts ?? { house: 0 }).house;
                 void saveSession({
                   answers: { ...session.answers, houseProperties: house },
+                  confirmed: { ...session.confirmed, factsAnswered: true },
                   sectionIndex: 0,
-                }).then(() => go(session.door === 'papers' ? 'documents' : 'section'));
+                  sectionId: 'details',
+                  sectionPoint: null,
+                }).then(() => go('section'));
               }}
             />
           ) : null}
@@ -536,12 +539,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   const next =
                     how === 'absent' ? markSkipped(session, kind) : markDeferred(session, kind);
                   void saveSession({ confirmed: next.confirmed }).then(() => {
-                    if (nextDocument(next) === null) openSections();
+                    if (nextDocument(next) === null) go('facts');
                     else go('documents');
                   });
                 }}
                 onDone={() => {
-                  if (nextDocument(getSession()) === null) openSections();
+                  if (nextDocument(getSession()) === null) go('facts');
                   else go('documents');
                 }}
               />
