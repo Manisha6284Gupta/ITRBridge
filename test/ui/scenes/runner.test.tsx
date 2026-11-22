@@ -574,7 +574,16 @@ describe('runner — the sections are the manual journey', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
     await clickContinue();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+    );
+    await clickContinue();
     await waitFor(() => expect(screen.getByRole('heading', { name: /your salary/i })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
     await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
@@ -760,8 +769,8 @@ describe('runner — the stop and paused rules', () => {
       result: real,
       confirmed: { ...emptySession().confirmed, reviewed: true, downloaded: true },
       screen: 'section',
-      // Task 10 switches this seed to sectionId: 'salary'.
-      sectionIndex: 1,
+      sectionId: 'salary',
+      sectionPoint: 'income',
     });
     render(<Runner run={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: /continue/i })); // saved-work screen
@@ -789,5 +798,25 @@ describe('runner — the stop and paused rules', () => {
 
     await waitFor(() => expect(getSession().answers.house).toBeUndefined());
     expect(getSession().confirmed.savedSections).not.toContain('house');
+  });
+});
+
+describe('runner — the section walk', () => {
+  it('walks details, opens the income menu, then salary', async () => {
+    render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /continue/i })); // details
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i })); // income menu
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /your salary/i })).toBeTruthy(),
+    );
   });
 });

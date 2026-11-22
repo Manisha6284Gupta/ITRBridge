@@ -15,12 +15,14 @@ import {
   journeyData,
   journeyPlan,
   removeSectionAnswers,
+  sectionHasAnswers,
   sectionPlan,
   sectionStates,
   withoutPausedSections,
   type JourneyPointId,
+  type JourneySection,
 } from '../session/journey';
-import { loadSection } from '../session/sections';
+import { loadSection, type SectionId } from '../session/sections';
 import type {
   BrokerSlot,
   DocumentKind,
@@ -54,6 +56,7 @@ import { RegimeCompare } from './regimeCompare';
 import { Resume, summarise } from './resume';
 import { Review } from './review';
 import { Section } from './section';
+import { SectionMenu } from './section/SectionMenu';
 import { Start } from './start';
 
 const STOP_KEYS: Record<SceneId, CopyKey> = {
@@ -279,6 +282,139 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     void saveSession({ sectionIndex: index }).then(() => go('section'));
   }
 
+  function pointOf(id: SectionId): JourneyPointId {
+    return journeyData.sections.find((section) => section.id === id)?.point ?? 'about';
+  }
+
+  function openSection(id: SectionId): void {
+    const point = pointOf(id);
+    const index = sectionPlan(getSession()).indexOf(id);
+    void saveSession({
+      screen: 'section',
+      sectionId: id,
+      sectionPoint: point === 'income' || point === 'deductions' ? point : null,
+      sectionIndex: index < 0 ? 0 : index,
+    }).then(() => go('section'));
+  }
+
+  function openMenu(point: 'income' | 'deductions'): void {
+    void saveSession({
+      screen: 'section',
+      sectionId: null,
+      sectionPoint: point,
+      sectionIndex: -1,
+    }).then(() => go('section'));
+  }
+
+  function pauseSection(section: JourneySection, action: 'keep' | 'remove'): void {
+    if (action === 'keep') return;
+    const now = getSession();
+    void saveSession({
+      answers: removeSectionAnswers(now.answers as ManualAnswers, section.id) as Record<
+        string,
+        unknown
+      >,
+      result: null,
+      confirmed: {
+        ...now.confirmed,
+        reviewed: false,
+        downloaded: false,
+        savedSections: now.confirmed.savedSections.filter((id) => id !== section.id),
+        skipped: now.confirmed.skipped.filter((id) => id !== section.id),
+      },
+    });
+  }
+
+  async function advanceSection(id: SectionId): Promise<void> {
+    const now = getSession();
+    const spec = loadSection(id);
+    const skip = spec.canBeEmpty && !sectionHasAnswers(now, id);
+    const confirmed = {
+      ...now.confirmed,
+      savedSections: skip
+        ? now.confirmed.savedSections.filter((entry) => entry !== id)
+        : [...new Set([...now.confirmed.savedSections, id])],
+      skipped: skip
+        ? [...new Set([...now.confirmed.skipped, id])]
+        : now.confirmed.skipped.filter((entry) => entry !== id),
+    };
+    await saveSession({ confirmed });
+
+    const point = pointOf(id);
+    const own = journeyPlan(getSession(), 'section', id).sections.filter(
+      (section) => section.point === point,
+    );
+    const at = own.findIndex((section) => section.id === id);
+    const next = own
+      .slice(at + 1)
+      .find((section) => section.state === 'open' || section.state === 'needsLook');
+    if (next !== undefined) {
+      openSection(next.id);
+      return;
+    }
+    if (point === 'about') {
+      openMenu('income');
+      return;
+    }
+    if (point === 'income') {
+      openMenu('deductions');
+      return;
+    }
+    await compileAnswers();
+  }
+
+  function backSection(id: SectionId): void {
+    const point = pointOf(id);
+    if (point === 'about') {
+      go('facts');
+      return;
+    }
+    const own = journeyPlan(getSession(), 'section', id).sections.filter(
+      (section) => section.point === point,
+    );
+    const at = own.findIndex((section) => section.id === id);
+    const previous = own
+      .slice(0, at)
+      .reverse()
+      .find(
+        (section) =>
+          section.state !== 'locked' &&
+          section.state !== 'paused' &&
+          section.state !== 'stopped',
+      );
+    if (previous !== undefined) {
+      openSection(previous.id);
+      return;
+    }
+    openMenu(point === 'income' ? 'income' : 'deductions');
+  }
+
+  function menuNext(point: 'income' | 'deductions'): void {
+    const own = journeyPlan(getSession(), 'section', null, point).sections.filter(
+      (section) => section.point === point,
+    );
+    const first = own.find(
+      (section) => section.state === 'open' || section.state === 'needsLook',
+    );
+    if (first !== undefined) {
+      openSection(first.id);
+      return;
+    }
+    if (point === 'income') {
+      openMenu('deductions');
+      return;
+    }
+    void compileAnswers();
+  }
+
+  function menuBack(point: 'income' | 'deductions'): void {
+    if (point === 'income') {
+      openSection('details');
+      return;
+    }
+    openMenu('income');
+  }
+
   /** A visited rail point: the first screen that point owns, not an invented one. */
   function openPoint(id: JourneyPointId): void {
     setRailNote(null);
@@ -291,12 +427,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       return;
     }
     if (id === 'income' || id === 'deductions') {
-      const plan = sectionPlan(session);
-      const index = plan.findIndex(
-        (sectionId) =>
-          journeyData.sections.find((section) => section.id === sectionId)?.point === id,
-      );
-      if (index >= 0) openSections(index);
+      openMenu(id);
       return;
     }
     if (id === 'tax') {
@@ -508,24 +639,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
                 });
               }}
-              onPause={(section, action) => {
-                if (action === 'keep') return;
-                const now = getSession();
-                void saveSession({
-                  answers: removeSectionAnswers(
-                    now.answers as ManualAnswers,
-                    section.id,
-                  ) as Record<string, unknown>,
-                  result: null,
-                  confirmed: {
-                    ...now.confirmed,
-                    reviewed: false,
-                    downloaded: false,
-                    savedSections: now.confirmed.savedSections.filter((id) => id !== section.id),
-                    skipped: now.confirmed.skipped.filter((id) => id !== section.id),
-                  },
-                });
-              }}
+              onPause={pauseSection}
               onStopHelp={() => go('manualReview')}
               onNext={() => {
                 // One number, one source: `hpCount` is read from `answers.houseProperties`, so the
@@ -627,39 +741,48 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           ) : null}
 
           {view === 'section' ? (() => {
-            const plan = sectionPlan(session);
-            const index = Math.min(Math.max(session.sectionIndex, 0), Math.max(plan.length - 1, 0));
-            const currentId = plan[index] ?? 'details';
-            const journeySection = journeyPlan(session, 'section', currentId).sections.find(
-              (section) => section.id === currentId,
+            const sectionId =
+              session.sectionId ?? (session.sectionPoint === null ? 'details' : null);
+            if (sectionId !== null) {
+              const journeySection = journeyPlan(session, 'section', sectionId).sections.find(
+                (section) => section.id === sectionId,
+              );
+              return (
+                <Section
+                  spec={loadSection(sectionId)}
+                  icon={journeySection?.icon}
+                  whyKey={journeySection?.whyKey}
+                  source={journeySection?.source}
+                  values={session.answers as ManualAnswers}
+                  onChange={(id, value) => {
+                    const now = getSession();
+                    const live = now.answers as ManualAnswers;
+                    void saveSession({
+                      answers: { ...live, [id]: value },
+                      result: null,
+                      confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
+                    });
+                  }}
+                  onNext={() => void advanceSection(sectionId)}
+                  onBack={() => backSection(sectionId)}
+                />
+              );
+            }
+
+            const menuPoint = session.sectionPoint;
+            if (menuPoint === null) return null;
+            const own = journeyPlan(session, 'section', null, menuPoint).sections.filter(
+              (section) => section.point === menuPoint,
             );
             return (
-              <Section
-                spec={loadSection(currentId)}
-                icon={journeySection?.icon}
-                whyKey={journeySection?.whyKey}
-                source={journeySection?.source}
-                values={session.answers as ManualAnswers}
-                onChange={(id, value) => {
-                  const now = getSession();
-                  const live = now.answers as ManualAnswers;
-                  void saveSession({
-                    answers: { ...live, [id]: value },
-                    result: null,
-                    confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
-                  });
-                }}
-                onNext={() => {
-                  if (index + 1 < plan.length) {
-                    void saveSession({ sectionIndex: index + 1 });
-                    return;
-                  }
-                  void compileAnswers();
-                }}
-                onBack={() => {
-                  if (index === 0) go('facts');
-                  else void saveSession({ sectionIndex: index - 1 });
-                }}
+              <SectionMenu
+                point={menuPoint}
+                sections={own}
+                onOpen={(section) => openSection(section.id)}
+                onPause={pauseSection}
+                onFacts={() => go('facts')}
+                onNext={() => menuNext(menuPoint)}
+                onBack={() => menuBack(menuPoint)}
               />
             );
           })() : null}

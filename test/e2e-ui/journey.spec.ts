@@ -56,6 +56,9 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await page.locator('#section-capacity').selectOption('S');
   await continueSection(page, /your details/i);
 
+  // Details belongs to About you, so its Continue opens the Income menu; the menu opens Salary.
+  await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
+  await page.locator('.section-menu__next').click();
   await expect(page.getByRole('heading', { name: /your salary/i })).toBeVisible();
   await page.locator('#section-employerName').fill('Acme Systems Pvt Ltd');
   await page.locator('#section-grossSalary').fill('1200000');
@@ -66,6 +69,10 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await continueSection(page, /your salary/i);
 
   await continueSection(page, /your other income/i);
+
+  // The last open income card hands over to the Deductions menu.
+  await expect(page.getByRole('heading', { name: /what you can save/i })).toBeVisible();
+  await page.locator('.section-menu__next').click();
   await continueSection(page, /your savings/i);
   await continueSection(page, /tax already paid/i);
 

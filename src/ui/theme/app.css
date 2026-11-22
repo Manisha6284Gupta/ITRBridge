@@ -2162,3 +2162,21 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   color: inherit;
 }
 
+
+.section-menu__actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.section-menu__back {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: transparent;
+  color: var(--ledger-ink);
+  font: inherit;
+  cursor: pointer;
+}
+

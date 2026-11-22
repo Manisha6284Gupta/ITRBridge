@@ -15,6 +15,7 @@ export interface SectionMenuProps {
   onPause: (section: JourneySection, action: 'keep' | 'remove') => void;
   onFacts: () => void;
   onNext: () => void;
+  onBack?: () => void;
 }
 
 /** One point's cards; the runner owns where Continue goes. */
@@ -25,6 +26,7 @@ export function SectionMenu({
   onPause,
   onFacts,
   onNext,
+  onBack,
 }: SectionMenuProps) {
   return (
     <section className="section-menu">
@@ -36,9 +38,16 @@ export function SectionMenu({
         onPause={onPause}
         onFacts={onFacts}
       />
-      <button type="button" className="section-menu__next" onClick={onNext}>
-        {copy('action.continue')}
-      </button>
+      <div className="section-menu__actions">
+        {onBack === undefined ? null : (
+          <button type="button" className="section-menu__back" onClick={onBack}>
+            {copy('action.back')}
+          </button>
+        )}
+        <button type="button" className="section-menu__next" onClick={onNext}>
+          {copy('action.continue')}
+        </button>
+      </div>
     </section>
   );
 }
