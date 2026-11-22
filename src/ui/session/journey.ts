@@ -1,6 +1,7 @@
 import journeyJson from '../../../data/ui/journey.en.json';
 import type { PipelineResult } from '../../core/orchestrator';
 import type { SceneId } from '../scenes/_contract';
+import type { ManualAnswers } from './answers';
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
 import { nextDocument } from './documents';
@@ -264,6 +265,26 @@ export function sectionSource(session: SessionState, id: SectionId): 'papers' | 
   if (id === 'other' && session.documents.prefill !== undefined) return 'papers';
   if (id === 'shares' && (session.documents.broker?.length ?? 0) > 0) return 'papers';
   return undefined;
+}
+
+/**
+ * The compile input, without the sections the facts paused. The rows go with their top-level key;
+ * the facts-screen house count is the one answer the section data does not own, so it goes too.
+ */
+export function withoutPausedSections(
+  answers: ManualAnswers,
+  paused: SectionId[],
+): ManualAnswers {
+  const next = { ...answers } as Record<string, unknown>;
+  for (const id of paused) {
+    for (const field of loadSection(id).fields) delete next[field.id];
+    if (id === 'house') delete next.houseProperties;
+  }
+  return next as ManualAnswers;
+}
+
+export function removeSectionAnswers(answers: ManualAnswers, id: SectionId): ManualAnswers {
+  return withoutPausedSections(answers, [id]);
 }
 
 function lockedByFacts(session: SessionState, id: SectionId): boolean {

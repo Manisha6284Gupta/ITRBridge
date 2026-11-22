@@ -5,10 +5,12 @@ import {
   journeyData,
   journeyPlan,
   parseJourney,
+  removeSectionAnswers,
   sectionHasAnswers,
   sectionPlan,
   sectionSource,
   sectionStates,
+  withoutPausedSections,
 } from '../../../src/ui/session/journey';
 import { emptySession, type SessionState } from '../../../src/ui/session/store';
 
@@ -162,6 +164,31 @@ describe('section plan and states', () => {
     const state = base({ documents: { form16: [{} as never] } });
     expect(sectionSource(state, 'salary')).toBe('papers');
     expect(sectionSource(state, 'house')).toBeUndefined();
+  });
+
+  it('removes a paused section from the compile input and keeps the rest', () => {
+    const answers = {
+      employerName: 'Acme',
+      grossSalary: 120000000,
+      house: [{ type: 'let_out' as const, rent: 1_000_000 }],
+      houseProperties: 1,
+    };
+    const filtered = withoutPausedSections(answers, ['house']);
+    expect(filtered.house).toBeUndefined();
+    expect(filtered.houseProperties).toBeUndefined();
+    expect(filtered.employerName).toBe('Acme');
+  });
+
+  it('deletes the answers on Remove but keeps the other sections', () => {
+    const answers = {
+      employerName: 'Acme',
+      house: [{ type: 'let_out' as const, rent: 1_000_000 }],
+      houseProperties: 1,
+    };
+    const removed = removeSectionAnswers(answers, 'house');
+    expect(removed.house).toBeUndefined();
+    expect(removed.houseProperties).toBeUndefined();
+    expect(removed.employerName).toBe('Acme');
   });
 });
 

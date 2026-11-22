@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMotionPrefs } from '../../motion/reduced';
 import { goldShiver } from '../../motion/variants';
 import { copy } from '../../session/copy';
+import { factsStop } from '../../session/facts';
 import { deleteAllMyData, useSession } from '../../session/store';
 import { toGuideVM, type Regime } from '../../session/vm';
 import { buildDownload, utilityGuide } from './contract';
@@ -18,6 +19,15 @@ export function DownloadGuide() {
     return (
       <section className="guide guide--deleted">
         <p className="guide__deleted">{copy('guide.deleted')}</p>
+      </section>
+    );
+  }
+
+  const stopped = session.facts === null ? null : factsStop(session.facts);
+  if (stopped !== null) {
+    return (
+      <section className="guide guide--empty">
+        <p className="guide__empty">{copy(stopped.key)}</p>
       </section>
     );
   }

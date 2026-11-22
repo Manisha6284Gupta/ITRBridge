@@ -11,7 +11,15 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument } from '../session/documents';
 import { markDeferred, markSkipped } from '../session/record';
-import { journeyData, journeyPlan, sectionPlan, type JourneyPointId } from '../session/journey';
+import {
+  journeyData,
+  journeyPlan,
+  removeSectionAnswers,
+  sectionPlan,
+  sectionStates,
+  withoutPausedSections,
+  type JourneyPointId,
+} from '../session/journey';
 import { loadSection } from '../session/sections';
 import type {
   BrokerSlot,
@@ -38,6 +46,7 @@ import { DownloadGuide } from './downloadGuide';
 import { DropHero } from './dropHero';
 import { Documents } from './documents';
 import { Extraction } from './extraction';
+import { factsStop } from '../session/facts';
 import { Facts } from './facts';
 import { proposalFor } from './facts/contract';
 import { ManualReview } from './manualReview';
@@ -182,6 +191,11 @@ function firstScreen(session: SessionState): SceneId {
  * it still holds its answers, so it opens there.
  */
 export function nextAfterRestore(screen: SceneId, session: SessionState): SceneId {
+  if (session.facts !== null && factsStop(session.facts) !== null) {
+    if (screen === 'review' || screen === 'regimeCompare' || screen === 'fixThese' || screen === 'downloadGuide') {
+      return 'facts';
+    }
+  }
   if (screen === 'questions') return 'section';
   // The old drop and guide screens are not part of either flow now; a saved record opens at the
   // branch's first screen instead of a screen no button can reach.
@@ -200,6 +214,8 @@ export function nextAfterRestore(screen: SceneId, session: SessionState): SceneI
  * claim about bytes that no longer exist (§5.5).
  */
 export function openOn(session: SessionState): SceneId {
+  // A stop is the end of the filing, not a recovered work screen. The facts page is its home.
+  if (session.facts !== null && factsStop(session.facts) !== null) return 'facts';
   const saved = session.screen;
   // The record is stored as JSON in IndexedDB, so an older or hand-edited build can hand back a name
   // this build does not know. Rendering it would paint an empty stage with no way out.
@@ -340,7 +356,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   async function compileAnswers() {
     try {
       const live = getSession();
-      const answers = live.answers as ManualAnswers;
+      if (live.facts !== null && factsStop(live.facts) !== null) {
+        go('facts');
+        return;
+      }
+      const paused = sectionStates(live)
+        .filter((section) => section.state === 'paused')
+        .map((section) => section.id);
+      const answers = withoutPausedSections(live.answers as ManualAnswers, paused);
       // A "yes" on the facts screen is an answer, not a hint. If the section that asks for its
       // figures was left empty, compiling anyway would silently drop the business or the loss.
       if (live.facts?.business === true && answers.businessKind === undefined) {
@@ -358,6 +381,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       // `buildManualInputs` refuses a row it cannot map — a share name the list does not have, a
       // donation with no address, a presumptive profit outside 44AD/44ADA. That is a reason the
       // person can act on, not a crash.
+      await saveSession({ result: null });
       setReasons([(error as Error).message]);
       go('manualReview');
     }
@@ -476,7 +500,33 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 (section) => section.point === 'income' || section.point === 'deductions',
               )}
               proposals={factsProposal === null ? [] : [factsProposal]}
-              onChange={(next) => void saveSession({ facts: next })}
+              onChange={(next) => {
+                const now = getSession();
+                void saveSession({
+                  facts: next,
+                  result: null,
+                  confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
+                });
+              }}
+              onPause={(section, action) => {
+                if (action === 'keep') return;
+                const now = getSession();
+                void saveSession({
+                  answers: removeSectionAnswers(
+                    now.answers as ManualAnswers,
+                    section.id,
+                  ) as Record<string, unknown>,
+                  result: null,
+                  confirmed: {
+                    ...now.confirmed,
+                    reviewed: false,
+                    downloaded: false,
+                    savedSections: now.confirmed.savedSections.filter((id) => id !== section.id),
+                    skipped: now.confirmed.skipped.filter((id) => id !== section.id),
+                  },
+                });
+              }}
+              onStopHelp={() => go('manualReview')}
               onNext={() => {
                 // One number, one source: `hpCount` is read from `answers.houseProperties`, so the
                 // count asked here is written into the answers rather than kept as a second answer.
@@ -591,8 +641,13 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 source={journeySection?.source}
                 values={session.answers as ManualAnswers}
                 onChange={(id, value) => {
-                  const live = getSession().answers as ManualAnswers;
-                  void saveSession({ answers: { ...live, [id]: value } });
+                  const now = getSession();
+                  const live = now.answers as ManualAnswers;
+                  void saveSession({
+                    answers: { ...live, [id]: value },
+                    result: null,
+                    confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
+                  });
                 }}
                 onNext={() => {
                   if (index + 1 < plan.length) {
@@ -616,7 +671,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'manualReview' ? (
             <ManualReview
               reasons={shownReasons}
-              onBack={() => openSections()}
+              onBack={() =>
+                go(
+                  session.facts !== null && factsStop(session.facts) !== null ? 'facts' : 'section',
+                )
+              }
               onRestart={() => void restart()}
             />
           ) : null}

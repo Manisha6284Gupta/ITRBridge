@@ -731,3 +731,63 @@ describe('runner — the papers-first order', () => {
     await waitFor(() => expect(getSession().confirmed.factsAnswered).toBe(true));
   });
 });
+
+describe('runner — the stop and paused rules', () => {
+  it('does not compile or open the file after a stop', async () => {
+    const run = vi.fn();
+    render(<Runner run={run} />);
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(await screen.findByLabelText(/crypto or virtual assets/i));
+
+    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
+    expect(screen.getByRole('link', { name: /what now/i })).toBeTruthy();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('sends a saved download screen back to facts when a stop is ticked', () => {
+    const emptyFacts = { business: false, house: 0, shares: false, carriedLoss: false, stops: [] };
+    const session = {
+      ...emptySession(),
+      facts: { ...emptyFacts, stops: ['crypto'] },
+      screen: 'downloadGuide' as const,
+    };
+    expect(openOn(session)).toBe('facts');
+  });
+
+  it('drops the compiled result as soon as an answer changes', async () => {
+    await saveSession({
+      answers: { ...COMPLETE },
+      result: real,
+      confirmed: { ...emptySession().confirmed, reviewed: true, downloaded: true },
+      screen: 'section',
+      // Task 10 switches this seed to sectionId: 'salary'.
+      sectionIndex: 1,
+    });
+    render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /continue/i })); // saved-work screen
+    const gross = await screen.findByLabelText(/gross salary/i);
+    fireEvent.change(gross, { target: { value: '1200001' } });
+
+    await waitFor(() => expect(getSession().result).toBeNull());
+    expect(getSession().confirmed.reviewed).toBe(false);
+    expect(getSession().confirmed.downloaded).toBe(false);
+  });
+
+  it('removes a paused section answers on Remove and clears its flags', async () => {
+    await saveSession({
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      answers: {
+        house: [{ type: 'let_out' as const, rent: 1_000_000 }],
+        houseProperties: 1,
+      },
+      confirmed: { ...emptySession().confirmed, savedSections: ['house'] },
+      screen: 'facts',
+    });
+    render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /continue/i })); // saved-work screen
+    fireEvent.click(await screen.findByRole('button', { name: /^remove$/i }));
+
+    await waitFor(() => expect(getSession().answers.house).toBeUndefined());
+    expect(getSession().confirmed.savedSections).not.toContain('house');
+  });
+});

@@ -137,6 +137,16 @@ test('the papers journey asks for each document, then the facts, then the detail
   await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
 });
 
+test('a stop ends the filing and offers What now', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await page.getByLabel(/crypto or virtual assets/i).check();
+
+  await expect(page.getByRole('button', { name: /continue/i })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /what now/i })).toBeVisible();
+  await expect(page.locator('a[download]')).toHaveCount(0);
+});
+
 test('every landing start goes to the two-option page', async ({ page }) => {
   await page.goto('/');
 

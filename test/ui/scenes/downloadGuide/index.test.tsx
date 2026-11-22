@@ -268,4 +268,16 @@ describe('the utility guide', () => {
 
     expect(screen.getByText(utilityGuide().title)).toBeTruthy();
   });
+
+  it('offers no file when the filing is stopped', async () => {
+    await saveSession({
+      result: result(),
+      chosenRegime: 'new',
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: ['crypto'] },
+    });
+    const { container } = render(<DownloadGuide />);
+
+    expect(container.querySelector('a[download]')).toBeNull();
+    expect(screen.getByText(/crypto/i)).toBeTruthy();
+  });
 });
