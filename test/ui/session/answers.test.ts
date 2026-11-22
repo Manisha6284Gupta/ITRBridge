@@ -161,6 +161,23 @@ describe('buildManualInputs', () => {
     expect(inputs.manual?.basicPlusDa).toBe(60000000);
   });
 
+  it('maps several challans and refuses a partial one', () => {
+    const two = buildManualInputs(
+      {
+        ...answers(),
+        advanceRows: [
+          { amount: 100_000, bsrCode: '0012345', serial: '11111', date: '2026-03-31' },
+          { amount: 200_000, bsrCode: '0012345', serial: '22222', date: '2026-03-31' },
+        ],
+      },
+      TODAY,
+    );
+    expect(two.taxPayments?.rows).toHaveLength(2);
+    expect(() =>
+      buildManualInputs({ ...answers(), advanceRows: [{ amount: 100 }] }, TODAY),
+    ).toThrow(/Advance tax payment/);
+  });
+
   it('maps a typed challan with the three fields the writer needs', () => {
     const inputs = buildManualInputs(
       answers({

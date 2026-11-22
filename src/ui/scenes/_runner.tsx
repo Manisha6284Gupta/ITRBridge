@@ -8,6 +8,7 @@ import { chapterTransition } from '../motion/variants';
 import {
   bankRowsFromFlat,
   buildManualInputs,
+  challanRowsFromFlat,
   salaryRowsFromFlat,
   type ManualAnswers,
 } from '../session/answers';
@@ -870,7 +871,16 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                             ...(session.answers as ManualAnswers),
                             bankRows: bankRowsFromFlat(session.answers as ManualAnswers),
                           }
-                        : (session.answers as ManualAnswers)
+                        : sectionId === 'paid'
+                          ? {
+                              ...(session.answers as ManualAnswers),
+                              advanceRows: challanRowsFromFlat(session.answers as ManualAnswers, 'advance'),
+                              selfAssessmentRows: challanRowsFromFlat(
+                                session.answers as ManualAnswers,
+                                'selfAssessment',
+                              ),
+                            }
+                          : (session.answers as ManualAnswers)
                   }
                   onChange={(id, value) => {
                     setTaxChange(null);

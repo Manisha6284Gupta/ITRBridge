@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Section } from '../../../../src/ui/scenes/section';
+import { copy } from '../../../../src/ui/session/copy';
 import { loadSection } from '../../../../src/ui/session/sections';
 
 afterEach(cleanup);
@@ -51,6 +52,35 @@ describe('the paid section', () => {
     for (const id of ['collectorName', 'collectorTan', 'grossAmount', 'tcsAmount', 'year']) {
       expect(container.querySelector(`[data-field="${id}"]`), id).not.toBeNull();
     }
+  });
+
+  it('adds advance and self-assessment rows with the challan fields', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('paid')}
+        values={{ advanceRows: [{}], selfAssessmentRows: [{}] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    for (const id of ['amount', 'bsrCode', 'serial', 'date']) {
+      expect(container.querySelectorAll(`[data-field="${id}"]`).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('blocks Continue until an added challan row is complete', () => {
+    const onNext = vi.fn();
+    render(
+      <Section
+        spec={loadSection('paid')}
+        values={{ advanceRows: [{ amount: 100 }] }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.bsrCode'));
   });
 
   it('blocks Continue until the added TDS row is complete', () => {

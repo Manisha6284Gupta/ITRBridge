@@ -134,6 +134,13 @@ export interface SalaryRowAnswer {
   natureOfEmployment?: 'CGOV' | 'SGOV' | 'PSU' | 'PE' | 'PESG' | 'PEPS' | 'PEO' | 'OTH';
 }
 
+export interface ChallanAnswer {
+  amount?: number;
+  bsrCode?: string;
+  serial?: string;
+  date?: string;
+}
+
 export interface BankRowAnswer {
   bankName?: string;
   accountNumber?: string;
@@ -216,6 +223,8 @@ export interface ManualAnswers {
   dividend?: number;
   nps?: number;
   basicPlusDa?: number;
+  advanceRows?: ChallanAnswer[];
+  selfAssessmentRows?: ChallanAnswer[];
   advanceTax?: number;
   /** A typed challan needs all three, or the payment cannot be written (the writer skips it). */
   advanceTaxBsr?: string;
@@ -342,6 +351,8 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   dividend: true,
   nps: true,
   basicPlusDa: true,
+  advanceRows: true,
+  selfAssessmentRows: true,
   advanceTax: true,
   advanceTaxBsr: true,
   advanceTaxSerial: true,
@@ -463,6 +474,23 @@ export function bankRowsFromFlat(answers: ManualAnswers): BankRowAnswer[] {
     ifsc: answers.bankIfsc,
     accountType: answers.bankAccountType,
   }];
+}
+
+/** The challan rows, or the old flat payment as one row. An explicit empty list wins. */
+export function challanRowsFromFlat(
+  answers: ManualAnswers,
+  kind: 'advance' | 'selfAssessment',
+): ChallanAnswer[] {
+  const rows = kind === 'advance' ? answers.advanceRows : answers.selfAssessmentRows;
+  if (rows !== undefined) return rows;
+  const amount = kind === 'advance' ? answers.advanceTax : answers.selfAssessmentTax;
+  const bsrCode = kind === 'advance' ? answers.advanceTaxBsr : answers.selfAssessmentTaxBsr;
+  const serial = kind === 'advance' ? answers.advanceTaxSerial : answers.selfAssessmentTaxSerial;
+  const date = kind === 'advance' ? answers.advanceTaxDate : answers.selfAssessmentTaxDate;
+  if (amount === undefined && bsrCode === undefined && serial === undefined && date === undefined) {
+    return [];
+  }
+  return [{ amount, bsrCode, serial, date }];
 }
 
 export function readyToCompile(answers: ManualAnswers): boolean {
@@ -1064,36 +1092,31 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
 
   const payments: NonNullable<NonNullable<PipelineInputs>['taxPayments']>['rows'] = [];
-  /** A typed payment is a challan: without its three identifiers it cannot be written. */
-  const payment = (
-    kind: 'advance' | 'selfAssessment',
-    amount: number | undefined,
-    bsrCode: string | undefined,
-    serial: string | undefined,
-    date: string | undefined,
-  ): void => {
-    if (amount === undefined) return;
-    if (bsrCode === undefined || serial === undefined || date === undefined) {
-      throw new Error(
-        `A ${kind === 'advance' ? 'advance tax' : 'self-assessment tax'} payment needs its BSR code, challan serial and payment date.`,
-      );
-    }
-    payments.push({ kind, date, amount, bsrCode, serial, source: 'manual' });
+  /** A typed payment is a challan: without its identifiers it cannot be written. */
+  const payment = (kind: 'advance' | 'selfAssessment', rows: ChallanAnswer[]): void => {
+    rows.forEach((row, index) => {
+      if (
+        row.amount === undefined
+        || row.bsrCode === undefined
+        || row.serial === undefined
+        || row.date === undefined
+      ) {
+        throw new Error(
+          `${kind === 'advance' ? 'Advance tax' : 'Self-assessment tax'} payment ${index + 1} needs its amount, BSR code, challan serial and payment date.`,
+        );
+      }
+      payments.push({
+        kind,
+        date: row.date,
+        amount: row.amount,
+        bsrCode: row.bsrCode,
+        serial: row.serial,
+        source: 'manual',
+      });
+    });
   };
-  payment(
-    'advance',
-    answers.advanceTax,
-    answers.advanceTaxBsr,
-    answers.advanceTaxSerial,
-    answers.advanceTaxDate,
-  );
-  payment(
-    'selfAssessment',
-    answers.selfAssessmentTax,
-    answers.selfAssessmentTaxBsr,
-    answers.selfAssessmentTaxSerial,
-    answers.selfAssessmentTaxDate,
-  );
+  payment('advance', challanRowsFromFlat(answers, 'advance'));
+  payment('selfAssessment', challanRowsFromFlat(answers, 'selfAssessment'));
   if (payments.length > 0) inputs.taxPayments = { rows: payments };
 
   const credits: NonNullable<NonNullable<PipelineInputs>['tdsTcs']>['rows'] = [];

@@ -88,13 +88,31 @@
         }
       ]
     },
-    { "id": "advanceTax", "labelKey": "q.advanceTax", "kind": "money" },
-    { "id": "advanceTaxBsr", "labelKey": "q.bsrCode", "kind": "text" },
-    { "id": "advanceTaxSerial", "labelKey": "q.challanSerial", "kind": "text" },
-    { "id": "advanceTaxDate", "labelKey": "q.paymentDate", "kind": "date" },
-    { "id": "selfAssessmentTax", "labelKey": "q.selfAssessmentTax", "kind": "money" },
-    { "id": "selfAssessmentTaxBsr", "labelKey": "q.bsrCode", "kind": "text" },
-    { "id": "selfAssessmentTaxSerial", "labelKey": "q.challanSerial", "kind": "text" },
-    { "id": "selfAssessmentTaxDate", "labelKey": "q.paymentDate", "kind": "date" }
+    {
+      "id": "advanceRows",
+      "labelKey": "q.advanceTax",
+      "kind": "rows",
+      "rowTitleKey": "section.paid.anotherAdvance",
+      "rowRequired": ["amount", "bsrCode", "serial", "date"],
+      "fields": [
+        { "id": "amount", "labelKey": "q.advanceTax", "kind": "money" },
+        { "id": "bsrCode", "labelKey": "q.bsrCode", "kind": "text" },
+        { "id": "serial", "labelKey": "q.challanSerial", "kind": "text" },
+        { "id": "date", "labelKey": "q.paymentDate", "kind": "date" }
+      ]
+    },
+    {
+      "id": "selfAssessmentRows",
+      "labelKey": "q.selfAssessmentTax",
+      "kind": "rows",
+      "rowTitleKey": "section.paid.anotherSelfAssessment",
+      "rowRequired": ["amount", "bsrCode", "serial", "date"],
+      "fields": [
+        { "id": "amount", "labelKey": "q.selfAssessmentTax", "kind": "money" },
+        { "id": "bsrCode", "labelKey": "q.bsrCode", "kind": "text" },
+        { "id": "serial", "labelKey": "q.challanSerial", "kind": "text" },
+        { "id": "date", "labelKey": "q.paymentDate", "kind": "date" }
+      ]
+    }
   ]
 }

@@ -145,6 +145,8 @@ const ROW_KEYS: Partial<Record<string, readonly string[]>> = {
     'natureOfEmployment',
   ],
   bankRows: ['bankName', 'accountNumber', 'ifsc', 'accountType'],
+  advanceRows: ['amount', 'bsrCode', 'serial', 'date'],
+  selfAssessmentRows: ['amount', 'bsrCode', 'serial', 'date'],
   house: [
     'type',
     'rent',

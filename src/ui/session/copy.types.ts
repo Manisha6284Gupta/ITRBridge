@@ -921,6 +921,8 @@ export type CopyKey =
   | "section.nothingYet"
   | "section.optional"
   | "section.other.title"
+  | "section.paid.anotherAdvance"
+  | "section.paid.anotherSelfAssessment"
   | "section.paid.anotherTcs"
   | "section.paid.anotherTds"
   | "section.paid.collectorTanHelp"
@@ -1920,6 +1922,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.nothingYet",
   "section.optional",
   "section.other.title",
+  "section.paid.anotherAdvance",
+  "section.paid.anotherSelfAssessment",
   "section.paid.anotherTcs",
   "section.paid.anotherTds",
   "section.paid.collectorTanHelp",

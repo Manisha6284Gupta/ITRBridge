@@ -1,7 +1,7 @@
 import journeyJson from '../../../data/ui/journey.en.json';
 import type { PipelineResult, RegimeSide } from '../../core/orchestrator';
 import type { SceneId } from '../scenes/_contract';
-import { salaryRowsFromFlat, type ManualAnswers } from './answers';
+import { challanRowsFromFlat, salaryRowsFromFlat, type ManualAnswers } from './answers';
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
 import { nextDocument } from './documents';
@@ -241,6 +241,13 @@ export function sectionHasAnswers(session: SessionState, id: SectionId): boolean
   if (id === 'salary' && salaryRowsFromFlat(session.answers as ManualAnswers).length > 0) {
     return true;
   }
+  if (
+    id === 'paid'
+    && (challanRowsFromFlat(session.answers as ManualAnswers, 'advance').length > 0
+      || challanRowsFromFlat(session.answers as ManualAnswers, 'selfAssessment').length > 0)
+  ) {
+    return true;
+  }
   return loadSection(id).fields.some((field) => !blank(session.answers[field.id]));
 }
 
@@ -265,6 +272,16 @@ const LEGACY_SECTION_KEYS: Partial<Record<SectionId, readonly string[]>> = {
     'employerCity',
     'employerState',
     'natureOfEmployment',
+  ],
+  paid: [
+    'advanceTax',
+    'advanceTaxBsr',
+    'advanceTaxSerial',
+    'advanceTaxDate',
+    'selfAssessmentTax',
+    'selfAssessmentTaxBsr',
+    'selfAssessmentTaxSerial',
+    'selfAssessmentTaxDate',
   ],
 };
 

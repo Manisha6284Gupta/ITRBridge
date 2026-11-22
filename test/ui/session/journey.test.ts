@@ -359,6 +359,20 @@ describe('fix classification', () => {
     expect(next.bankAccountNumber).toBeUndefined();
   });
 
+  it('clears both challan shapes when the paid section is removed', () => {
+    const answers = {
+      advanceTax: 100,
+      advanceTaxBsr: '0012345',
+      advanceTaxSerial: '11111',
+      advanceTaxDate: '2026-03-31',
+      advanceRows: [{ amount: 100, bsrCode: '0012345', serial: '11111', date: '2026-03-31' }],
+    };
+    const next = removeSectionAnswers(answers as never, 'paid');
+    expect(next.advanceRows).toBeUndefined();
+    expect(next.advanceTax).toBeUndefined();
+    expect(next.advanceTaxBsr).toBeUndefined();
+  });
+
   it('blocks a refund return with no bank account', () => {
     expect(fixClassification(resultWith({ refundOrPayable: 500_000 }), 'new').mustFix).toContain(
       copy('fix.refundBank'),
