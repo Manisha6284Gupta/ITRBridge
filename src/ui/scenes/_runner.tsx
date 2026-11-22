@@ -11,7 +11,7 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument } from '../session/documents';
 import { markDeferred, markSkipped } from '../session/record';
-import { journeyPlan, sectionPlan } from '../session/journey';
+import { journeyData, journeyPlan, sectionPlan, type JourneyPointId } from '../session/journey';
 import { loadSection } from '../session/sections';
 import type {
   BrokerSlot,
@@ -26,6 +26,7 @@ import {
   getSession,
   loadSession,
   saveSession,
+  saveStatus,
   useSession,
   type SessionState,
 } from '../session/store';
@@ -103,6 +104,62 @@ const EMPTY_FACTS: FilingFacts = {
   stops: [],
 };
 
+function SaveStatus({ session }: { session: SessionState }) {
+  const status = saveStatus(session);
+  const key: CopyKey =
+    status === 'saving'
+      ? 'shell.save.saving'
+      : status === 'memory'
+        ? 'shell.save.memory'
+        : status === 'saved'
+          ? 'shell.save.saved'
+          : 'shell.save.stored';
+  return (
+    <span className="spine__save" data-save={status}>
+      {copy(key)}
+    </span>
+  );
+}
+
+function MobileSteps({
+  plan,
+  current,
+  onSelect,
+  onLocked,
+}: {
+  plan: ReturnType<typeof journeyPlan>;
+  current: JourneyPointId | null;
+  onSelect: (id: JourneyPointId) => void;
+  onLocked: (id: JourneyPointId) => void;
+}) {
+  const index = Math.max(
+    plan.points.findIndex((point) => point.id === current),
+    0,
+  );
+  return (
+    <details className="spine__steps">
+      <summary>{copy('shell.steps', { step: index + 1, total: plan.points.length })}</summary>
+      <ol className="spine__steps-list" aria-label={copy('runner.journey')}>
+        {plan.points.map((point) => (
+          <li className="spine__steps-point" key={point.id} data-state={point.state}>
+            {point.state === 'locked' ? (
+              <button type="button" onClick={() => onLocked(point.id)}>
+                {copy(point.labelKey)}
+              </button>
+            ) : point.state === 'todo' ? (
+              <span>{copy(point.labelKey)}</span>
+            ) : (
+              <button type="button" onClick={() => onSelect(point.id)}>
+                {copy(point.labelKey)}
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 // The walk order lives with the journey map now. Re-export it so the runner tests keep their import.
 export { sectionPlan };
 
@@ -159,6 +216,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const [scene, setScene] = useState<SceneId>('start');
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
+  const [railNote, setRailNote] = useState<{ id: JourneyPointId; key: CopyKey } | null>(null);
   const booted = useRef(false);
   const moved = useRef(false);
   const spine = useRef<HTMLDivElement>(null);
@@ -202,6 +260,47 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
    */
   function openSections(index = 0): void {
     void saveSession({ sectionIndex: index }).then(() => go('section'));
+  }
+
+  /** A visited rail point: the first screen that point owns, not an invented one. */
+  function openPoint(id: JourneyPointId): void {
+    setRailNote(null);
+    if (id === 'start') {
+      go(session.door === 'papers' && nextDocument(session) !== null ? 'documents' : 'start');
+      return;
+    }
+    if (id === 'about') {
+      go('facts');
+      return;
+    }
+    if (id === 'income' || id === 'deductions') {
+      const plan = sectionPlan(session);
+      const index = plan.findIndex(
+        (sectionId) =>
+          journeyData.sections.find((section) => section.id === sectionId)?.point === id,
+      );
+      if (index >= 0) openSections(index);
+      return;
+    }
+    if (id === 'tax') {
+      go('review');
+      return;
+    }
+    if (id === 'regime') {
+      go('regimeCompare');
+      return;
+    }
+    if (id === 'fix') {
+      go('fixThese');
+      return;
+    }
+    go('downloadGuide');
+  }
+
+  /** A locked point explains itself; it never opens a screen with nothing behind it. */
+  function explainPoint(id: JourneyPointId): void {
+    const point = railPlan.points.find((entry) => entry.id === id);
+    setRailNote({ id, key: point?.reasonKey ?? 'shell.locked' });
   }
 
   /**
@@ -275,6 +374,8 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const form = session.result?.forms[regime].form ?? 'ITR-1';
   const factsPlan = journeyPlan(session, 'facts', null);
   const factsProposal = proposalFor(session.documents, session.facts ?? EMPTY_FACTS);
+  const currentSectionId = session.sectionId ?? sectionPlan(session)[session.sectionIndex] ?? null;
+  const railPlan = journeyPlan(session, view, currentSectionId, session.sectionPoint ?? undefined);
   const stops = (door === null ? [] : story.scenes.filter((entry) => entry.doors.includes(door))).map(
     (entry) => ({ id: entry.id, labelKey: STOP_KEYS[entry.id] }),
   );
@@ -300,13 +401,36 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       <header className="spine__chrome">
         <div className="spine__topbar">
           <span className="spine__name">{copy('app.name')}</span>
-          {session.result ? (
-            <DynamicIsland regime={regime} taxPaise={toIslandVM(session.result, regime).taxPaise} />
-          ) : null}
+          <span className="spine__path">
+            {copy(
+              railPlan.points.find((point) => point.id === railPlan.current)?.labelKey ?? 'app.name',
+            )}
+          </span>
+          <SaveStatus session={session} />
           <ThemeToggle />
         </div>
-        {stops.length === 0 || !stops.some((stop) => stop.id === view) ? null : (
-          <JourneyLine stops={stops} current={view} />
+        {view === 'resume' ? null : (
+          <>
+            <JourneyLine
+              chapters={journeyData.chapters}
+              points={railPlan.points}
+              current={railPlan.current ?? 'start'}
+              readiness={railPlan.readiness}
+              onSelect={openPoint}
+              onLocked={explainPoint}
+            />
+            <MobileSteps
+              plan={railPlan}
+              current={railPlan.current}
+              onSelect={openPoint}
+              onLocked={explainPoint}
+            />
+            {railNote === null ? null : (
+              <p className="spine__rail-note" role="status">
+                {copy(railNote.key)}
+              </p>
+            )}
+          </>
         )}
       </header>
 
@@ -495,6 +619,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           ) : null}
         </motion.div>
       </main>
+
+      <div className="spine__summary">
+        {session.result ? (
+          <DynamicIsland regime={regime} taxPaise={toIslandVM(session.result, regime).taxPaise} />
+        ) : (
+          <p className="spine__estimate">{copy('shell.estimate.hidden')}</p>
+        )}
+      </div>
 
       {canAdvance ? (
         <footer className="spine__forward">

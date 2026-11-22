@@ -1,25 +1,103 @@
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
+import type {
+  JourneyChapterId,
+  JourneyPointId,
+  JourneyPointState,
+} from '../../session/journey';
 
 export interface JourneyStop {
   id: string;
   labelKey: CopyKey;
 }
 
-export interface JourneyLineProps {
-  stops: JourneyStop[];
-  current: string;
+export interface JourneyPointView {
+  id: JourneyPointId;
+  labelKey: CopyKey;
+  state: JourneyPointState;
+  chapter: JourneyChapterId;
+  reasonKey?: CopyKey;
 }
 
-export function JourneyLine({ stops, current }: JourneyLineProps) {
-  const currentIndex = stops.findIndex((stop) => stop.id === current);
+export interface JourneyLineProps {
+  /** The legacy mode, kept for the chrome tests and any old caller. */
+  stops?: JourneyStop[];
+  current: string;
+  chapters?: Array<{ id: JourneyChapterId; labelKey: CopyKey }>;
+  points?: JourneyPointView[];
+  readiness?: { done: number; open: number };
+  onSelect?: (id: JourneyPointId) => void;
+  onLocked?: (id: JourneyPointId) => void;
+}
+
+export function JourneyLine({
+  stops,
+  current,
+  chapters,
+  points,
+  readiness,
+  onSelect,
+  onLocked,
+}: JourneyLineProps) {
+  if (points !== undefined) {
+    return (
+      <nav className="journey-rail" aria-label={copy('runner.journey')}>
+        {readiness === undefined ? null : (
+          <p className="journey-rail__ready">
+            {copy('shell.ready', { done: readiness.done, open: readiness.open })}
+          </p>
+        )}
+        <div className="journey-rail__chapters">
+          {(chapters ?? []).map((chapter) => (
+            <span className="journey-rail__chapter" key={chapter.id} data-chapter={chapter.id}>
+              {copy(chapter.labelKey)}
+            </span>
+          ))}
+        </div>
+        <ol className="journey-rail__list" aria-label={copy('runner.journey')}>
+          {points.map((point) => (
+            <li
+              className="journey-rail__point"
+              key={point.id}
+              data-state={point.state}
+              data-chapter={point.chapter}
+              aria-current={point.id === current ? 'step' : undefined}
+            >
+              {point.state === 'locked' ? (
+                <button
+                  type="button"
+                  className="journey-rail__button"
+                  onClick={() => onLocked?.(point.id)}
+                >
+                  {copy(point.labelKey)}
+                </button>
+              ) : point.state === 'todo' ? (
+                <span className="journey-rail__label">{copy(point.labelKey)}</span>
+              ) : (
+                <button
+                  type="button"
+                  className="journey-rail__button"
+                  onClick={() => onSelect?.(point.id)}
+                >
+                  {copy(point.labelKey)}
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    );
+  }
+
+  const legacy = stops ?? [];
+  const currentIndex = legacy.findIndex((stop) => stop.id === current);
 
   return (
     <ol
       className="journey-line"
-      aria-label={`${copy('runner.journey')} — ${currentIndex + 1} / ${stops.length}`}
+      aria-label={`${copy('runner.journey')} — ${currentIndex + 1} / ${legacy.length}`}
     >
-      {stops.map((stop, index) => {
+      {legacy.map((stop, index) => {
         const state = index === currentIndex ? 'current' : index < currentIndex ? 'done' : 'todo';
         return (
           <li

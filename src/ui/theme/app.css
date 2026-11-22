@@ -2041,3 +2041,124 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   margin: 4px 0 0;
 }
 
+
+.spine__path {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.spine__save {
+  margin-inline-start: auto;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+  white-space: nowrap;
+}
+
+.spine__summary {
+  margin-top: 12px;
+}
+
+.spine__estimate {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.spine__steps {
+  margin-top: 8px;
+  font-family: var(--ledger-font-body);
+}
+
+.spine__steps summary {
+  cursor: pointer;
+  color: var(--app-seal-text);
+  font-size: var(--ledger-text-sm);
+}
+
+.spine__steps-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spine__steps-point button {
+  border: 0;
+  background: transparent;
+  color: var(--ledger-ink);
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+.spine__rail-note {
+  margin: 8px 0 0;
+  color: var(--app-gold-text);
+  font-size: var(--ledger-text-sm);
+}
+
+.journey-rail {
+  display: grid;
+  gap: 6px;
+  padding-block: 8px;
+  font-family: var(--ledger-font-body);
+}
+
+.journey-rail__ready {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.journey-rail__chapters {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.journey-rail__chapter {
+  white-space: nowrap;
+}
+
+.journey-rail__list {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.journey-rail__point {
+  white-space: nowrap;
+}
+
+.journey-rail__point[data-state='done'] {
+  color: var(--app-seal-text);
+}
+
+.journey-rail__point[data-state='locked'] {
+  color: var(--ledger-ink-2);
+}
+
+.journey-rail__point[aria-current='step'] {
+  color: var(--ledger-ink);
+  font-weight: 600;
+}
+
+.journey-rail__button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+.journey-rail__label {
+  color: inherit;
+}
+

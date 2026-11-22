@@ -72,9 +72,6 @@ const pastFacts = async (
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };
 
-const stops = (container: HTMLElement): string[] =>
-  [...container.querySelectorAll('[data-stop]')].map((node) => node.getAttribute('data-stop') ?? '');
-
 /** Every fact the manual path needs before a compile can succeed. */
 const COMPLETE = {
   pan: 'ABCPE1234F',
@@ -111,24 +108,25 @@ describe('runner — the spine', () => {
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
     await waitFor(() =>
-      expect(stops(container)).toEqual(
-        loadStory()
-          .scenes.filter((scene) => scene.doors.includes('papers'))
-          .map((scene) => scene.id),
-      ),
+      expect(container.querySelectorAll('.journey-rail__point')).toHaveLength(8),
     );
   });
 
-  it('hides what the empty-handed door never reaches', async () => {
+  it('keeps the eight journey points visible on the empty-handed door', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     await pastFacts();
 
-    await waitFor(() => expect(stops(container).length).toBeGreaterThan(0));
-    expect(stops(container)).not.toContain('documents');
-    expect(stops(container)).not.toContain('docGuides');
-    expect(stops(container)).not.toContain('extraction');
+    await waitFor(() =>
+      expect(container.querySelectorAll('.journey-rail__point')).toHaveLength(8),
+    );
+    const labels = [...container.querySelectorAll('.journey-rail__point')].map(
+      (node) => node.textContent,
+    );
+    expect(labels).not.toContain('Your documents');
+    expect(labels).not.toContain('How to get them');
+    expect(labels).not.toContain('What I found');
   });
 
   it('has no pending scene left in the manifest it reads', () => {
@@ -628,7 +626,7 @@ describe('runner — the sections are the manual journey', () => {
 });
 
 describe('runner — the injected story', () => {
-  it('renders whatever spine it is handed', async () => {
+  it('renders the fixed journey rail even when a story is injected', async () => {
     const story: Story = {
       scenes: [
         { id: 'documents', doors: ['papers'], forms: ['ITR-1'] },
@@ -642,8 +640,11 @@ describe('runner — the injected story', () => {
     });
     const { container } = render(<Runner run={vi.fn()} story={story} />);
 
-    // The record is read after mount, so the journey line fills in one tick later.
-    await waitFor(() => expect(stops(container)).toEqual(['documents', 'review']));
+    // The rail is the 8-point journey now, not the old screen list. The injected story still
+    // controls the screens the runner may show; this test pins that the rail does not drift.
+    await waitFor(() =>
+      expect(container.querySelectorAll('.journey-rail__point')).toHaveLength(8),
+    );
   });
 });
 
@@ -677,5 +678,27 @@ describe('runner — which screen opens', () => {
   it('starts at the beginning rather than painting a screen it does not know', () => {
     // A record written by an older build, or a hand-edited export, can name a scene that is gone.
     expect(openOn({ ...emptySession(), screen: 'nonsense' as never })).toBe('start');
+  });
+});
+
+describe('runner — the portal shell', () => {
+  it('shows the save status and the hidden-estimate line before a result', async () => {
+    render(<Runner run={vi.fn()} />);
+    await waitFor(() => expect(document.querySelector('.spine__save')).toBeTruthy());
+    expect(screen.getByText(/saved automatically|not saved to a device/i)).toBeTruthy();
+    expect(screen.getByText(/estimate appears after/i)).toBeTruthy();
+  });
+
+  it('explains a locked rail point instead of opening it', async () => {
+    render(<Runner run={vi.fn()} />);
+    const tax = (await screen.findAllByRole('button', { name: /your tax/i }))[0];
+    fireEvent.click(tax);
+    expect(screen.getByText(/build the return first/i)).toBeTruthy();
+  });
+
+  it('renders the full step list behind the phone disclosure', async () => {
+    render(<Runner run={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText(/step 1 of 8/i)).toBeTruthy());
+    expect(screen.getAllByRole('list', { name: /steps/i }).length).toBeGreaterThan(0);
   });
 });

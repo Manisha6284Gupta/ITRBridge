@@ -912,6 +912,14 @@ export type CopyKey =
   | "section.shares.sales"
   | "section.shares.title"
   | "section.why"
+  | "shell.estimate.hidden"
+  | "shell.locked"
+  | "shell.ready"
+  | "shell.save.memory"
+  | "shell.save.saved"
+  | "shell.save.saving"
+  | "shell.save.stored"
+  | "shell.steps"
   | "source.26as"
   | "source.ais"
   | "source.bank"
@@ -1857,6 +1865,14 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.shares.sales",
   "section.shares.title",
   "section.why",
+  "shell.estimate.hidden",
+  "shell.locked",
+  "shell.ready",
+  "shell.save.memory",
+  "shell.save.saved",
+  "shell.save.saving",
+  "shell.save.stored",
+  "shell.steps",
   "source.26as",
   "source.ais",
   "source.bank",

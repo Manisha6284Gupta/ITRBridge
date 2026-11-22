@@ -81,6 +81,8 @@ export interface JourneyPlan {
   sections: JourneySection[];
   readiness: { done: number; open: number };
   stopped: { id: string; key: CopyKey } | null;
+  /** The point the current scene belongs to, or null on a screen outside the journey. */
+  current: JourneyPointId | null;
 }
 
 const POINT_IDS: readonly JourneyPointId[] = [
@@ -444,5 +446,6 @@ export function journeyPlan(
       open: points.filter((point) => point.state !== 'locked').length,
     },
     stopped: stopped === null ? null : { id: stopped.stop, key: stopped.key },
+    current: active,
   };
 }
