@@ -2,6 +2,11 @@ import type { PipelineResult } from '../../../core/orchestrator';
 import { guideFor, type Guide } from '../docGuides/contract';
 import type { Regime } from '../../session/vm';
 
+export interface DownloadGuideProps {
+  /** Back to Fix these; the runner owns the route. */
+  onBack?: () => void;
+}
+
 export interface DownloadPayload {
   fileName: string;
   json: object;

@@ -12,6 +12,7 @@ import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument } from '../session/documents';
 import { markDeferred, markSkipped } from '../session/record';
 import {
+  fixClassification,
   journeyData,
   journeyPlan,
   removeSectionAnswers,
@@ -51,6 +52,7 @@ import { Extraction } from './extraction';
 import { factsStop } from '../session/facts';
 import { Facts } from './facts';
 import { proposalFor } from './facts/contract';
+import { FixThese } from './fixThese';
 import { ManualReview } from './manualReview';
 import { RegimeCompare } from './regimeCompare';
 import { Resume, summarise } from './resume';
@@ -200,6 +202,18 @@ export function nextAfterRestore(screen: SceneId, session: SessionState): SceneI
     }
   }
   if (screen === 'questions') return 'section';
+  if (screen === 'fixThese' && session.result !== null && session.chosenRegime === null) {
+    return 'regimeCompare';
+  }
+  if (screen === 'downloadGuide' && session.result !== null && session.chosenRegime !== null) {
+    const fix = fixClassification(session.result, session.chosenRegime);
+    if (
+      fix.mustFix.length > 0 ||
+      !fix.pleaseCheck.every((item) => session.acknowledgedWarnings.includes(item))
+    ) {
+      return 'fixThese';
+    }
+  }
   // The old drop and guide screens are not part of either flow now; a saved record opens at the
   // branch's first screen instead of a screen no button can reach.
   if (screen === 'dropHero' || screen === 'docGuides') return firstScreen(session);
@@ -237,8 +251,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
   const [railNote, setRailNote] = useState<{ id: JourneyPointId; key: CopyKey } | null>(null);
+  const [taxChange, setTaxChange] = useState<number | null>(null);
   const booted = useRef(false);
   const moved = useRef(false);
+  const lastTax = useRef<number | null>(null);
   const spine = useRef<HTMLDivElement>(null);
 
   const door = session.door;
@@ -308,6 +324,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   function pauseSection(section: JourneySection, action: 'keep' | 'remove'): void {
     if (action === 'keep') return;
+    setTaxChange(null);
     const now = getSession();
     void saveSession({
       answers: removeSectionAnswers(now.answers as ManualAnswers, section.id) as Record<
@@ -471,6 +488,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   async function apply(outcome: FilingOutcome) {
     if (outcome.status === 'committed') {
+      const nextTax = toIslandVM(outcome.result, regime).taxPaise;
+      setTaxChange(lastTax.current === null ? null : nextTax - lastTax.current);
+      lastTax.current = nextTax;
       await saveSession({ result: outcome.result, warnings: outcome.warnings });
       // The result is stored before the move: `go` queues its write behind this one, so a reload
       // between the two finds a result, never a review screen with nothing behind it.
@@ -512,6 +532,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       // `buildManualInputs` refuses a row it cannot map — a share name the list does not have, a
       // donation with no address, a presumptive profit outside 44AD/44ADA. That is a reason the
       // person can act on, not a crash.
+      setTaxChange(null);
       await saveSession({ result: null });
       setReasons([(error as Error).message]);
       go('manualReview');
@@ -632,6 +653,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               )}
               proposals={factsProposal === null ? [] : [factsProposal]}
               onChange={(next) => {
+                setTaxChange(null);
                 const now = getSession();
                 void saveSession({
                   facts: next,
@@ -736,6 +758,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               form={form}
               reasons={session.result?.forms[regime].reasons ?? []}
               chapters={ledger.chapters}
+              paused={railPlan.sections
+                .filter((section) => section.state === 'paused')
+                .map((section) => ({ id: section.id, labelKey: section.titleKey }))}
+              onOpenSection={(id) => openSection(id)}
+              onBack={() => openMenu('deductions')}
+              taxChangePaise={taxChange}
               onEdit={() => openSections()}
             />
           ) : null}
@@ -755,6 +783,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   source={journeySection?.source}
                   values={session.answers as ManualAnswers}
                   onChange={(id, value) => {
+                    setTaxChange(null);
                     const now = getSession();
                     const live = now.answers as ManualAnswers;
                     void saveSession({
@@ -787,9 +816,31 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             );
           })() : null}
 
-          {view === 'regimeCompare' ? <RegimeCompare onNext={() => go('downloadGuide')} /> : null}
+          {view === 'regimeCompare' ? (
+            <RegimeCompare onNext={() => go('fixThese')} onBack={() => go('review')} />
+          ) : null}
 
-          {view === 'downloadGuide' ? <DownloadGuide /> : null}
+          {view === 'fixThese' && session.result !== null && session.chosenRegime !== null
+            ? (() => {
+                const fix = fixClassification(session.result, session.chosenRegime);
+                return (
+                  <FixThese
+                    mustFix={fix.mustFix}
+                    pleaseCheck={fix.pleaseCheck}
+                    acknowledged={session.acknowledgedWarnings}
+                    onAcknowledge={(item) =>
+                      void saveSession({
+                        acknowledgedWarnings: [...new Set([...session.acknowledgedWarnings, item])],
+                      })
+                    }
+                    onNext={() => go('downloadGuide')}
+                    onBack={() => go('regimeCompare')}
+                  />
+                );
+              })()
+            : null}
+
+          {view === 'downloadGuide' ? <DownloadGuide onBack={() => go('fixThese')} /> : null}
 
           {view === 'manualReview' ? (
             <ManualReview

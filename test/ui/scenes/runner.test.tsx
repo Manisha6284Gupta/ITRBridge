@@ -695,6 +695,20 @@ describe('runner — which screen opens', () => {
     // A record written by an older build, or a hand-edited export, can name a scene that is gone.
     expect(openOn({ ...emptySession(), screen: 'nonsense' as never })).toBe('start');
   });
+
+  it('routes a saved Fix these screen to the regime, and a saved file to Fix these', () => {
+    expect(
+      nextAfterRestore('fixThese', { ...emptySession(), screen: 'fixThese', result: real }),
+    ).toBe('regimeCompare');
+    expect(
+      nextAfterRestore('downloadGuide', {
+        ...emptySession(),
+        screen: 'downloadGuide',
+        result: real,
+        chosenRegime: 'new',
+      }),
+    ).toBe('fixThese');
+  });
 });
 
 describe('runner — the portal shell', () => {

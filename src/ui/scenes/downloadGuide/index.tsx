@@ -4,12 +4,13 @@ import { useMotionPrefs } from '../../motion/reduced';
 import { goldShiver } from '../../motion/variants';
 import { copy } from '../../session/copy';
 import { factsStop } from '../../session/facts';
-import { deleteAllMyData, useSession } from '../../session/store';
+import { fixClassification } from '../../session/journey';
+import { deleteAllMyData, saveSession, useSession } from '../../session/store';
 import { toGuideVM, type Regime } from '../../session/vm';
-import { buildDownload, utilityGuide } from './contract';
+import { buildDownload, utilityGuide, type DownloadGuideProps } from './contract';
 
 /** The file, what the checks said, and the way to take it to the utility. */
-export function DownloadGuide() {
+export function DownloadGuide({ onBack }: DownloadGuideProps) {
   const session = useSession();
   const { reduced } = useMotionPrefs();
   const [deleted, setDeleted] = useState(false);
@@ -44,6 +45,9 @@ export function DownloadGuide() {
   const payload = buildDownload(session.result, regime);
   const vm = toGuideVM(session.result, regime, payload.fileName);
   const utility = utilityGuide();
+  const { mustFix, pleaseCheck } = fixClassification(session.result, regime);
+  const blocked = mustFix.length > 0;
+  const acknowledged = pleaseCheck.filter((item) => session.acknowledgedWarnings.includes(item));
 
   return (
     <section className="guide" data-form={side.form}>
@@ -51,9 +55,33 @@ export function DownloadGuide() {
       <p className="guide__badge">{copy('island.estimate.badge')}</p>
       <p className="guide__caveat">{copy('island.estimate.note')}</p>
 
-      <a className="guide__download" href={payload.href} download={payload.fileName}>
-        {copy('guide.download')} — {payload.fileName}
-      </a>
+      {blocked ? (
+        <p className="guide__blocked">{copy('guide.blocked')}</p>
+      ) : (
+        <a
+          className="guide__download"
+          href={payload.href}
+          download={payload.fileName}
+          onClick={() =>
+            void saveSession({
+              confirmed: { ...session.confirmed, downloaded: true },
+            })
+          }
+        >
+          {copy('guide.download')} — {payload.fileName}
+        </a>
+      )}
+
+      {acknowledged.length === 0 ? null : (
+        <section className="guide__acknowledged">
+          <h3 className="guide__acknowledged-title">{copy('guide.acknowledged')}</h3>
+          <ul className="guide__acknowledged-list">
+            {acknowledged.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="guide__layers">
         {([
@@ -131,15 +159,22 @@ export function DownloadGuide() {
         </ol>
       </section>
 
-      <button
-        type="button"
-        className="guide__delete"
-        onClick={() => {
-          void deleteAllMyData().then(() => setDeleted(true));
-        }}
-      >
-        {copy('guide.delete')}
-      </button>
+      <div className="guide__actions">
+        {onBack === undefined ? null : (
+          <button type="button" className="guide__back" onClick={onBack}>
+            {copy('action.back')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="guide__delete"
+          onClick={() => {
+            void deleteAllMyData().then(() => setDeleted(true));
+          }}
+        >
+          {copy('guide.delete')}
+        </button>
+      </div>
     </section>
   );
 }

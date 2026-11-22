@@ -6,14 +6,19 @@ import { toRegimeVM, type Regime } from '../../session/vm';
 import { barHeight, reasonKey, type RegimeCompareProps } from './contract';
 
 /** Two sides, two bars, and a choice the user has to make — nothing is pre-picked. */
-export function RegimeCompare({ onNext }: RegimeCompareProps) {
+export function RegimeCompare({ onNext, onBack }: RegimeCompareProps) {
   const session = useSession();
-  const [picked, setPicked] = useState<Regime | null>(null);
+  const [picked, setPicked] = useState<Regime | null>(session.chosenRegime);
 
   if (!session.result) {
     return (
       <section className="regime regime--empty">
         <p className="regime__empty">{copy('regime.empty')}</p>
+        {onBack === undefined ? null : (
+          <button type="button" className="regime__back" onClick={onBack}>
+            {copy('action.back')}
+          </button>
+        )}
       </section>
     );
   }
@@ -88,6 +93,11 @@ export function RegimeCompare({ onNext }: RegimeCompareProps) {
       >
         {copy('regime.confirm')}
       </button>
+      {onBack === undefined ? null : (
+        <button type="button" className="regime__back" onClick={onBack}>
+          {copy('action.back')}
+        </button>
+      )}
     </section>
   );
 }

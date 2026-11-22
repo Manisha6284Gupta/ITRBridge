@@ -94,7 +94,9 @@ export type CopyKey =
   | "form.reason.stcg111a"
   | "form.reason.vda"
   | "form.reason.winnings"
+  | "guide.acknowledged"
   | "guide.badge"
+  | "guide.blocked"
   | "guide.checked"
   | "guide.delete"
   | "guide.deleted"
@@ -841,6 +843,9 @@ export type CopyKey =
   | "resume.continue"
   | "resume.new"
   | "resume.title"
+  | "review.paused"
+  | "review.pausedNote"
+  | "review.taxChange"
   | "runner.continue"
   | "runner.journey"
   | "runner.lost"
@@ -1047,7 +1052,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "form.reason.stcg111a",
   "form.reason.vda",
   "form.reason.winnings",
+  "guide.acknowledged",
   "guide.badge",
+  "guide.blocked",
   "guide.checked",
   "guide.delete",
   "guide.deleted",
@@ -1794,6 +1801,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "resume.continue",
   "resume.new",
   "resume.title",
+  "review.paused",
+  "review.pausedNote",
+  "review.taxChange",
   "runner.continue",
   "runner.journey",
   "runner.lost",

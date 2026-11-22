@@ -2180,3 +2180,81 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   cursor: pointer;
 }
 
+
+.review__change {
+  margin: 0;
+  color: var(--app-gold-text);
+}
+
+.review__paused {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--ledger-gold);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+}
+
+.review__paused-title {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+}
+
+.review__paused-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.review__paused-note {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.review__paused-link,
+.review__back,
+.regime__back,
+.guide__back {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: transparent;
+  color: var(--ledger-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.guide__blocked {
+  padding: 14px 16px;
+  border: 1px solid var(--ledger-gold);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+  color: var(--app-gold-text);
+}
+
+.guide__acknowledged {
+  display: grid;
+  gap: 6px;
+}
+
+.guide__acknowledged-title {
+  margin: 0;
+  font-size: var(--ledger-text-sm);
+}
+
+.guide__acknowledged-list {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  color: var(--ledger-ink-2);
+}
+
+.guide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+

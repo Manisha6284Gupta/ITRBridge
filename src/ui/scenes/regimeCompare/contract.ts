@@ -21,6 +21,7 @@ export function barHeight(taxPaise: number, vm: RegimeVM): number {
 
 export interface RegimeCompareProps {
   onNext: () => void;
+  onBack?: () => void;
 }
 
 export type Picked = Regime | null;

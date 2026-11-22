@@ -96,6 +96,12 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
 
   await page.locator('input[name="regime"]').first().check();
   await page.locator('.regime__confirm').click();
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'fixThese');
+
+  const checks = page.locator('.fix-list input[type="checkbox"]');
+  const count = await checks.count();
+  for (let index = 0; index < count; index += 1) await checks.nth(index).check();
+  await page.locator('.fix__next').click();
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'downloadGuide');
 
   // All three layers are verdicts; L3 compares against the AY-2026 utility map.

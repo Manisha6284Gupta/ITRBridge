@@ -85,6 +85,18 @@ describe('regimeCompare — the advice', () => {
 });
 
 describe('regimeCompare — the user confirms', () => {
+  it('starts with the saved regime and keeps it when going back', async () => {
+    await saveSession({ result: result(10000000, 4000000), chosenRegime: 'new' });
+    const onBack = vi.fn();
+    render(<RegimeCompare onNext={vi.fn()} onBack={onBack} />);
+
+    expect((screen.getByRole('radio', { name: /new regime/i }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
+    expect(onBack).toHaveBeenCalled();
+  });
+
   it('pre-selects nothing, not even the recommendation', async () => {
     await saveSession({ result: result(10000000, 4000000) });
     render(<RegimeCompare onNext={vi.fn()} />);

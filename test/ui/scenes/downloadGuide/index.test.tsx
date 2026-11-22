@@ -269,6 +269,35 @@ describe('the utility guide', () => {
     expect(screen.getByText(utilityGuide().title)).toBeTruthy();
   });
 
+  it('offers no download link when something must be fixed', async () => {
+    await saveSession({
+      result: result({
+        forms: {
+          old: side({ regime: 'old' }),
+          new: side({
+            runs: {
+              L1: { pass: true, errors: [] },
+              L2: { pass: false, errors: ['L2 broke'] },
+              L3: { pass: true, errors: [] },
+            },
+          }),
+        },
+      }),
+      chosenRegime: 'new',
+    });
+    const { container } = render(<DownloadGuide />);
+
+    expect(container.querySelector('a[download]')).toBeNull();
+    expect(screen.getByText(/fix these/i)).toBeTruthy();
+  });
+
+  it('keeps the download when there is only a warning', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    const { container } = render(<DownloadGuide />);
+
+    expect(container.querySelector('a[download]')).not.toBeNull();
+  });
+
   it('offers no file when the filing is stopped', async () => {
     await saveSession({
       result: result(),

@@ -73,6 +73,33 @@ describe('review — chapters come from the form manifest', () => {
   });
 });
 
+describe('review — the tax change', () => {
+  it('writes the tax change line after a recompute', () => {
+    render(
+      <Review form="ITR-1" chapters={[]} taxChangePaise={100_000} onEdit={vi.fn()} />,
+    );
+    expect(screen.getByText(/tax changed by/i)).toBeTruthy();
+  });
+});
+
+describe('review — paused sections', () => {
+  it('names a paused section and links it back', () => {
+    const onOpenSection = vi.fn();
+    render(
+      <Review
+        form="ITR-1"
+        chapters={[]}
+        paused={[{ id: 'house', labelKey: 'section.house.title' }]}
+        onOpenSection={onOpenSection}
+        onEdit={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/paused/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /house/i }));
+    expect(onOpenSection).toHaveBeenCalledWith('house');
+  });
+});
+
 describe('review — sealing', () => {
   it('persists a sealed row to the store and shows it sealed', async () => {
     const { container } = render(
