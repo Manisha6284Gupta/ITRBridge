@@ -139,7 +139,7 @@ export interface PipelineInputs {
    * A certificate the user transcribed by hand (no PDF). Reconciles as `manual`,
    * never as `form16`, so D12 cannot report user-entered pay as certificate data.
    */
-  manualCertificate?: Form16Summary;
+  manualCertificate?: Form16Summary | Form16Summary[];
   broker?: WorkBook;
   /** Already-parsed broker rows (manual capital-gains rows use the same shape). */
   brokerRows?: BrokerRow[];
@@ -463,14 +463,20 @@ export async function compilePipeline(
       : Array.isArray(inputs.form16)
         ? inputs.form16
         : [await parseForm16(inputs.form16)];
-    if (summaries.length > 0 && inputs.manualCertificate) {
+    const manualInput = inputs.manualCertificate === undefined
+      ? []
+      : Array.isArray(inputs.manualCertificate)
+        ? inputs.manualCertificate
+        : [inputs.manualCertificate];
+    if (summaries.length > 0 && manualInput.length > 0) {
       throw new PipelineError('manual_review_needed', [
         'Supply either a Form 16 PDF or the transcribed certificate, not both — two certificates would double-count the salary.',
       ]);
     }
-    if (inputs.manualCertificate) summaries.push(inputs.manualCertificate);
+    summaries.push(...manualInput);
+    const manualOnly = manualInput.length > 0 && inputs.form16 === undefined;
     // A transcribed certificate is the user's own data: D12 must label it `manual`.
-    const certificateSource: SourceName = summaries.length > 0 && !inputs.manualCertificate
+    const certificateSource: SourceName = summaries.length > 0 && !manualOnly
       ? 'form16'
       : 'manual';
     if (summaries.length > 0 && summaries.some((summary) => summary.fy !== FILING_FY)) {
@@ -589,7 +595,7 @@ export async function compilePipeline(
     // A transcribed certificate IS `manual` data, so an explicit manual value for
     // the same path is an edit of it, not a second opinion. Keep the later one.
     // With a parsed PDF the two sources differ and reconciliation still compares.
-    const reconciled = inputs.manualCertificate ? keepLastPerSource(values) : values;
+    const reconciled = manualOnly ? keepLastPerSource(values) : values;
     const { alerts, use } = reconcileSources(reconciled);
     const useMap = new Map(use.map((entry) => [entry.path, entry.value]));
 
@@ -868,7 +874,6 @@ export async function compilePipeline(
       }
       // A hand-typed certificate has no printed form to compare; the engine's own standard
       // deduction is the only one. A parsed Form 16 keeps the cross-check.
-      const manualOnly = inputs.manualCertificate !== undefined && inputs.form16 === undefined;
       if (form16Set && !manualOnly) {
         const netSalary = form16Set.grossSalary
           - (regime === 'old'

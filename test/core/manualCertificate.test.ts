@@ -14,6 +14,17 @@ describe('manualCertificate', () => {
     expect(result.forms.old.runs.L2.pass).toBe(true);
   });
 
+  it('accepts several hand-typed certificates as one manual source', async () => {
+    const result = await compileSample({
+      form16: undefined,
+      manualCertificate: [
+        form16Summary(),
+        form16Summary({ employerName: 'BETA LTD', employerTan: 'MUMB12345B', tds: 2_000_000 }),
+      ],
+    });
+    expect(result.forms.old.paid?.tds).toBe(7_000_000);
+  });
+
   it('does not warn about a printed standard deduction on a hand-typed certificate', async () => {
     const result = await compileSample({ form16: undefined, manualCertificate: form16Summary() });
     expect(result.warnings.join(' ')).not.toMatch(/Form 16 prints a standard deduction/);

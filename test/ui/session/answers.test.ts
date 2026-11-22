@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { buildManualInputs, type ManualAnswers } from '../../../src/ui/session/answers';
+import type { Form16Summary } from '../../../src/modules/types';
+
+const certificate = (inputs: ReturnType<typeof buildManualInputs>): Form16Summary =>
+  inputs.manualCertificate as Form16Summary;
 
 const TODAY = '2026-07-01';
 
@@ -59,7 +63,7 @@ describe('buildManualInputs', () => {
   it('refuses positive employer TDS without a TAN and keeps a zero answer', async () => {
     expect(() => buildManualInputs(answers({ tds: 100 }), TODAY)).toThrow(/TAN/);
     const zero = buildManualInputs(answers({ tds: 0 }), TODAY);
-    expect(zero.manualCertificate?.tds).toBe(0);
+    expect(certificate(zero).tds).toBe(0);
     const result = await compilePipeline(zero, ALL_PLUGINS);
     expect(result.warnings.join(' ')).not.toMatch(/TDS unavailable|TAN missing/i);
   });
@@ -103,7 +107,7 @@ describe('buildManualInputs', () => {
     });
     expect(inputs.manual?.employerNpsGovernment).toBe(true);
     expect(inputs.manual?.employerNps).toBeUndefined();
-    expect(inputs.manualCertificate?.section10Items).toContainEqual({
+    expect(certificate(inputs).section10Items).toContainEqual({
       code: '10(13A)',
       amount: 1_790_000,
     });
