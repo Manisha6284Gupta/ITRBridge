@@ -13,6 +13,7 @@ export type SceneId =
   | 'review'
   | 'questions'
   | 'regimeCompare'
+  | 'fixThese'
   | 'downloadGuide'
   | 'manualReview'
   | 'section';

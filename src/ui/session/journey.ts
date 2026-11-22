@@ -342,6 +342,7 @@ function activePoint(
     facts: 'about',
     review: 'tax',
     regimeCompare: 'regime',
+    fixThese: 'fix',
     manualReview: 'fix',
     downloadGuide: 'file',
   };

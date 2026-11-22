@@ -55,6 +55,11 @@ export type CopyKey =
   | "facts.title"
   | "facts.unsure"
   | "facts.yes"
+  | "fix.intro"
+  | "fix.must"
+  | "fix.nothing"
+  | "fix.please"
+  | "fix.title"
   | "form.reason.businessHead"
   | "form.reason.businessLossBroughtForward"
   | "form.reason.capitalLossBroughtForward"
@@ -818,6 +823,7 @@ export type CopyKey =
   | "scene.dropHero"
   | "scene.extraction"
   | "scene.facts"
+  | "scene.fixThese"
   | "scene.manualReview"
   | "scene.questions"
   | "scene.regimeCompare"
@@ -960,6 +966,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.title",
   "facts.unsure",
   "facts.yes",
+  "fix.intro",
+  "fix.must",
+  "fix.nothing",
+  "fix.please",
+  "fix.title",
   "form.reason.businessHead",
   "form.reason.businessLossBroughtForward",
   "form.reason.capitalLossBroughtForward",
@@ -1723,6 +1734,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "scene.dropHero",
   "scene.extraction",
   "scene.facts",
+  "scene.fixThese",
   "scene.manualReview",
   "scene.questions",
   "scene.regimeCompare",

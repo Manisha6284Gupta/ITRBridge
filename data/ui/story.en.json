@@ -21,6 +21,11 @@
       "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
     },
     {
+      "id": "fixThese",
+      "doors": ["papers", "empty"],
+      "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]
+    },
+    {
       "id": "downloadGuide",
       "doors": ["papers", "empty"],
       "forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"]

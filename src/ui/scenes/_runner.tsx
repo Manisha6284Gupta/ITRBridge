@@ -50,6 +50,7 @@ const STOP_KEYS: Record<SceneId, CopyKey> = {
   review: 'scene.review',
   questions: 'scene.questions',
   regimeCompare: 'scene.regimeCompare',
+  fixThese: 'scene.fixThese',
   downloadGuide: 'scene.downloadGuide',
   manualReview: 'scene.manualReview',
   section: 'scene.section',
@@ -85,7 +86,7 @@ export interface RunnerProps {
 }
 
 /** Screens that mean nothing without a compiled return behind them. */
-const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'downloadGuide'];
+const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'fixThese', 'downloadGuide'];
 
 // The walk order lives with the journey map now. Re-export it so the runner tests keep their import.
 export { sectionPlan };

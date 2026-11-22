@@ -1687,3 +1687,102 @@ html[data-motion='reduced'] .dynamic-island,
 html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   animation: none;
 }
+
+/* The Fix these screen: the one place a compiled result can stop the file. */
+.fix {
+  display: grid;
+  gap: 18px;
+  max-width: 44rem;
+  margin: 8vh auto 0;
+  padding-inline: var(--ledger-gutter);
+  font-family: var(--ledger-font-body);
+}
+
+.fix__title {
+  font-size: var(--ledger-text-lg);
+  line-height: 1.15;
+  color: var(--ledger-ink);
+}
+
+.fix__intro {
+  color: var(--ledger-ink-2);
+}
+
+.fix-list {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+}
+
+.fix-list[data-kind='must'] {
+  border-color: var(--ledger-gold);
+}
+
+.fix-list__title {
+  font-size: var(--ledger-text-sm);
+  color: var(--ledger-ink);
+}
+
+.fix-list__items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fix-list__item {
+  color: var(--ledger-ink-2);
+}
+
+.fix-list__check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.fix__nothing {
+  padding: 16px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+  color: var(--app-seal-text);
+}
+
+.fix__actions {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.fix__back,
+.fix__next {
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: var(--ledger-radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fix__back {
+  border: 1px solid var(--ledger-hairline);
+  background: transparent;
+  color: var(--ledger-ink);
+}
+
+.fix__next {
+  border: 1px solid var(--ledger-seal);
+  background: var(--ledger-seal);
+  color: var(--ledger-bg);
+}
+
+.fix__next:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
