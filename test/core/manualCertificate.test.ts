@@ -14,6 +14,12 @@ describe('manualCertificate', () => {
     expect(result.forms.old.runs.L2.pass).toBe(true);
   });
 
+  it('does not warn about a printed standard deduction on a hand-typed certificate', async () => {
+    const result = await compileSample({ form16: undefined, manualCertificate: form16Summary() });
+    expect(result.warnings.join(' ')).not.toMatch(/Form 16 prints a standard deduction/);
+    expect(result.forms.old.warnings.join(' ')).not.toMatch(/Form 16 prints a standard deduction/);
+  });
+
   it('produces the same salary figure as the parsed certificate would', async () => {
     const fromPdf = await compileSample();
     const fromManual = await compileSample({ form16: undefined, manualCertificate: form16Summary() });

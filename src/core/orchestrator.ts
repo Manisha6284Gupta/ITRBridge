@@ -866,7 +866,10 @@ export async function compilePipeline(
         const nature = form16Set?.employers[0]?.natureOfEmployment;
         root.PersonalInfo.EmployerCategory = nature ?? 'NA';
       }
-      if (form16Set) {
+      // A hand-typed certificate has no printed form to compare; the engine's own standard
+      // deduction is the only one. A parsed Form 16 keeps the cross-check.
+      const manualOnly = inputs.manualCertificate !== undefined && inputs.form16 === undefined;
+      if (form16Set && !manualOnly) {
         const netSalary = form16Set.grossSalary
           - (regime === 'old'
             ? form16Set.exemptRetirement + form16Set.exemptAllowances
