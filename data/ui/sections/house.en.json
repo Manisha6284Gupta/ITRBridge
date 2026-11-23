@@ -8,6 +8,7 @@
       "id": "house",
       "labelKey": "section.house.properties",
       "kind": "rows",
+      "groupKey": "section.house.group.properties",
       "rowTitleKey": "section.house.another",
       "fields": [
         {
@@ -48,6 +49,7 @@
       "id": "houseCoOwners",
       "labelKey": "section.house.coOwners",
       "kind": "rows",
+      "groupKey": "section.house.group.owners",
       "rowTitleKey": "section.house.anotherCoOwner",
       "fields": [
         { "id": "property", "labelKey": "q.propertyNumber", "kind": "number", "required": true },
@@ -60,6 +62,7 @@
       "id": "houseLoans",
       "labelKey": "section.house.loans",
       "kind": "rows",
+      "groupKey": "section.house.group.loans",
       "rowTitleKey": "section.house.anotherLoan",
       "fields": [
         { "id": "property", "labelKey": "q.propertyNumber", "kind": "number", "required": true },

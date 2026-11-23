@@ -8,6 +8,7 @@
       "id": "salaryRows",
       "labelKey": "section.salary.employers",
       "kind": "rows",
+      "groupKey": "section.salary.group.employer",
       "rowTitleKey": "section.salary.anotherEmployer",
       "fields": [
         { "id": "employerName", "labelKey": "q.employerName", "kind": "text", "required": true },
@@ -85,6 +86,7 @@
       "id": "hraReceived",
       "labelKey": "q.hraReceived",
       "kind": "choice",
+      "groupKey": "section.salary.group.hra",
       "options": [
         { "value": "yes", "labelKey": "q.hra.yes" },
         { "value": "no", "labelKey": "q.hra.no" }

@@ -329,9 +329,26 @@
 .section {
   display: grid;
   gap: 16px;
-  max-width: 46rem;
-  margin: 8vh auto 0;
-  padding-inline: var(--ledger-gutter);
+  width: 100%;
+  margin: 0;
+}
+
+@media (min-width: 48rem) {
+  .section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .section-steps,
+  .section__head,
+  .section__group,
+  .section__hint,
+  .section__actions,
+  .section__nothing,
+  .section__rows,
+  .section__field[data-kind='text'] {
+    grid-column: 1 / -1;
+  }
 }
 
 .section__title {

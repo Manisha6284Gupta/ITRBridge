@@ -8,6 +8,7 @@
       "id": "shareSales",
       "labelKey": "section.shares.sales",
       "kind": "rows",
+      "groupKey": "section.shares.group.sales",
       "rowTitleKey": "section.shares.another",
       "helpKey": "section.shares.help",
       "fields": [

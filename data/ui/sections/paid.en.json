@@ -8,6 +8,7 @@
       "id": "tdsRows",
       "labelKey": "q.otherTds",
       "kind": "rows",
+      "groupKey": "section.paid.group.tds",
       "rowTitleKey": "section.paid.anotherTds",
       "helpKey": "section.paid.tdsHelp",
       "fields": [
@@ -60,6 +61,7 @@
       "id": "tcsRows",
       "labelKey": "q.tcs",
       "kind": "rows",
+      "groupKey": "section.paid.group.tcs",
       "rowTitleKey": "section.paid.anotherTcs",
       "helpKey": "section.paid.tcsHelp",
       "fields": [
@@ -92,6 +94,7 @@
       "id": "advanceRows",
       "labelKey": "q.advanceTax",
       "kind": "rows",
+      "groupKey": "section.paid.group.advance",
       "rowTitleKey": "section.paid.anotherAdvance",
       "rowRequired": ["amount", "bsrCode", "serial", "date"],
       "fields": [
@@ -105,6 +108,7 @@
       "id": "selfAssessmentRows",
       "labelKey": "q.selfAssessmentTax",
       "kind": "rows",
+      "groupKey": "section.paid.group.self",
       "rowTitleKey": "section.paid.anotherSelfAssessment",
       "rowRequired": ["amount", "bsrCode", "serial", "date"],
       "fields": [

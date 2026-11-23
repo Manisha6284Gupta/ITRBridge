@@ -228,7 +228,7 @@ export function Section({
     if (field.kind === 'rows') {
       const rows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
       return (
-        <fieldset className="section__rows" key={field.id} data-field={field.id}>
+        <fieldset className="section__rows" key={field.id} data-field={field.id} data-kind="rows">
           <legend className="section__label">
             {copy(field.labelKey)}{' '}
             <span className="section__need" data-required={needed ? 'yes' : 'no'}>
@@ -305,7 +305,7 @@ export function Section({
         : undefined;
 
     return (
-      <label className="section__field" key={field.id} htmlFor={id} data-field={field.id}>
+      <label className="section__field" key={field.id} htmlFor={id} data-field={field.id} data-kind={field.kind}>
         <span className="section__label">
           {copy(field.labelKey)}{' '}
           <span className="section__need" data-required={needed ? 'yes' : 'no'}>

@@ -957,6 +957,9 @@ export type CopyKey =
   | "section.house.anotherCoOwner"
   | "section.house.anotherLoan"
   | "section.house.coOwners"
+  | "section.house.group.loans"
+  | "section.house.group.owners"
+  | "section.house.group.properties"
   | "section.house.letOut"
   | "section.house.loans"
   | "section.house.properties"
@@ -979,6 +982,10 @@ export type CopyKey =
   | "section.paid.anotherTcs"
   | "section.paid.anotherTds"
   | "section.paid.collectorTanHelp"
+  | "section.paid.group.advance"
+  | "section.paid.group.self"
+  | "section.paid.group.tcs"
+  | "section.paid.group.tds"
   | "section.paid.tanHelp"
   | "section.paid.tcsHelp"
   | "section.paid.tdsHelp"
@@ -989,6 +996,8 @@ export type CopyKey =
   | "section.salary.anotherEmployer"
   | "section.salary.employers"
   | "section.salary.grossHelp"
+  | "section.salary.group.employer"
+  | "section.salary.group.hra"
   | "section.salary.retirementHelp"
   | "section.salary.title"
   | "section.savings.cHelp"
@@ -1006,6 +1015,7 @@ export type CopyKey =
   | "section.savings.npsHelp"
   | "section.savings.title"
   | "section.shares.another"
+  | "section.shares.group.sales"
   | "section.shares.help"
   | "section.shares.sales"
   | "section.shares.title"
@@ -2044,6 +2054,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.house.anotherCoOwner",
   "section.house.anotherLoan",
   "section.house.coOwners",
+  "section.house.group.loans",
+  "section.house.group.owners",
+  "section.house.group.properties",
   "section.house.letOut",
   "section.house.loans",
   "section.house.properties",
@@ -2066,6 +2079,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.paid.anotherTcs",
   "section.paid.anotherTds",
   "section.paid.collectorTanHelp",
+  "section.paid.group.advance",
+  "section.paid.group.self",
+  "section.paid.group.tcs",
+  "section.paid.group.tds",
   "section.paid.tanHelp",
   "section.paid.tcsHelp",
   "section.paid.tdsHelp",
@@ -2076,6 +2093,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.salary.anotherEmployer",
   "section.salary.employers",
   "section.salary.grossHelp",
+  "section.salary.group.employer",
+  "section.salary.group.hra",
   "section.salary.retirementHelp",
   "section.salary.title",
   "section.savings.cHelp",
@@ -2093,6 +2112,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.savings.npsHelp",
   "section.savings.title",
   "section.shares.another",
+  "section.shares.group.sales",
   "section.shares.help",
   "section.shares.sales",
   "section.shares.title",

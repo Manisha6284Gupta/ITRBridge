@@ -122,6 +122,31 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^ITR-1-.*\.json$/);
 });
 
+test('the form uses the laptop width, with one column on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/app');
+  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await answerFacts(page);
+  await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
+
+  const width = await page.locator('.section').evaluate((el) => el.getBoundingClientRect().width);
+  expect(width).toBeGreaterThan(700);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
+
+  await page.setViewportSize({ width: 1024, height: 800 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+  ).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const columns = await page
+    .locator('.section')
+    .evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  expect(columns.trim().split(/\s+/)).toHaveLength(1);
+});
+
 test('the papers journey asks for each document, then the facts, then the details', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i have my papers/i }).click();
