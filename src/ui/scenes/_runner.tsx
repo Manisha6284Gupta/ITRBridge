@@ -640,6 +640,20 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     await clearSession();
   }
 
+  /** What one section’s line should say about where its answers came from. */
+  function answerSource(state: SessionState, id: SectionId): string {
+    const fields = loadSection(id).fields.map((field) => String(field.id));
+    const found = Object.entries(state.answerSources)
+      .filter(([path]) => fields.some((name) => path === name || path.startsWith(`${name}.`)))
+      .map(([, source]) => source);
+    const kind = (['form16', 'prefill', 'broker', 'edited'] as const).find((entry) =>
+      found.includes(entry),
+    );
+    return copy(
+      kind === undefined ? 'review.source.manual' : (`review.source.${kind}` as CopyKey),
+    );
+  }
+
   /** What the resume screen has to show, or null when the record has nothing left. */
   const resume = summarise(session);
   const pointLabel = copy(
@@ -905,6 +919,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               paused={railPlan.sections
                 .filter((section) => section.state === 'paused')
                 .map((section) => ({ id: section.id, labelKey: section.titleKey }))}
+              summaries={railPlan.sections
+                .filter((section) => section.summary !== undefined)
+                .map((section) => ({
+                  id: section.id,
+                  label: `${copy(section.titleKey)}: ${section.summary as string}`,
+                  source: answerSource(session, section.id),
+                  onEdit: (id) => openSection(id),
+                }))}
               onOpenSection={(id) => openSection(id)}
               onBack={() => openMenu('deductions')}
               taxChangePaise={taxChange}

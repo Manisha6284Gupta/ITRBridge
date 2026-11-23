@@ -2070,6 +2070,12 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   font-size: var(--ledger-text-sm);
 }
 
+.section-map__summary {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+}
+
 .section-map__source {
   margin: 0;
   color: var(--app-gold-text);
@@ -2575,6 +2581,48 @@ button.section-steps__label {
 .review__change {
   margin: 0;
   color: var(--app-gold-text);
+}
+
+.review__answers {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+}
+
+.review__answers-title {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+}
+
+.review__answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.review__answer-text {
+  color: var(--ledger-ink);
+}
+
+.review__answer-source {
+  color: var(--app-gold-text);
+  font-size: var(--ledger-text-sm);
+}
+
+.review__answer-change {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: transparent;
+  color: var(--ledger-ink);
+  font: inherit;
+  cursor: pointer;
 }
 
 .review__paused {

@@ -37,6 +37,9 @@ export function SectionMap({ sections, mode, onOpen, onPause, onFacts }: Section
             <span className="section-map__text">
               <span className="section-map__title">{copy(section.titleKey)}</span>
               <span className="section-map__why">{copy(section.whyKey)}</span>
+              {section.summary === undefined ? null : (
+                <span className="section-map__summary">{section.summary}</span>
+              )}
               {section.source === 'papers' ? (
                 <span className="section-map__source">{copy('map.fromPapers')}</span>
               ) : null}

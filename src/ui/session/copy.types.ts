@@ -909,8 +909,15 @@ export type CopyKey =
   | "resume.continue"
   | "resume.new"
   | "resume.title"
+  | "review.answers"
+  | "review.change"
   | "review.paused"
   | "review.pausedNote"
+  | "review.source.broker"
+  | "review.source.edited"
+  | "review.source.form16"
+  | "review.source.manual"
+  | "review.source.prefill"
   | "review.taxChange"
   | "runner.continue"
   | "runner.journey"
@@ -2006,8 +2013,15 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "resume.continue",
   "resume.new",
   "resume.title",
+  "review.answers",
+  "review.change",
   "review.paused",
   "review.pausedNote",
+  "review.source.broker",
+  "review.source.edited",
+  "review.source.form16",
+  "review.source.manual",
+  "review.source.prefill",
   "review.taxChange",
   "runner.continue",
   "runner.journey",

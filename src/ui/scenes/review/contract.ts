@@ -24,9 +24,20 @@ export interface PausedSection {
   labelKey: CopyKey;
 }
 
+export interface ReviewAnswer {
+  id: SectionId;
+  /** The plain line the person gave, e.g. "Acme Systems · ₹12,00,000". */
+  label: string;
+  /** Already a sentence, e.g. "From your Form 16". */
+  source: string;
+  onEdit: (id: SectionId) => void;
+}
+
 export interface ReviewProps {
   form: FormKey;
   chapters: ReviewLedgerVM[];
+  /** The person's own answers, before the computed ledger. */
+  summaries?: ReviewAnswer[];
   /** The engine's own reason codes for this form. Optional so existing callers compile unchanged. */
   reasons?: FormReasonCode[];
   /** The runner owns the fix path; the row id is all it needs. */

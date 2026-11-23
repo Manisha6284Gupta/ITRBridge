@@ -19,6 +19,7 @@ export function Review({
   onOpenSection,
   onBack,
   taxChangePaise = null,
+  summaries = [],
 }: ReviewProps) {
   const session = useSession();
   // One read for the whole screen: the hook writes an attribute on <html> on mount.
@@ -63,6 +64,25 @@ export function Review({
                   {copy('action.answer')}
                 </button>
               )}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {summaries.length === 0 ? null : (
+        <section className="review__answers">
+          <h2 className="review__answers-title">{copy('review.answers')}</h2>
+          {summaries.map((answer) => (
+            <div className="review__answer-row" key={answer.id}>
+              <span className="review__answer-text">{answer.label}</span>
+              <span className="review__answer-source">{answer.source}</span>
+              <button
+                type="button"
+                className="review__answer-change"
+                onClick={() => answer.onEdit(answer.id)}
+              >
+                {copy('review.change')}
+              </button>
             </div>
           ))}
         </section>

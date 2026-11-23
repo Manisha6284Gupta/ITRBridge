@@ -73,8 +73,33 @@ describe('review — chapters come from the form manifest', () => {
   });
 });
 
-describe('review — the tax change', () => {
-  it('writes the tax change line after a recompute', () => {
+describe('review — the person’s answers', () => {
+  it('lists an answer with its source and a Change control', () => {
+    const onEdit = vi.fn();
+    render(
+      <Review
+        form="ITR-1"
+        chapters={[]}
+        onEdit={vi.fn()}
+        summaries={[
+          {
+            id: 'salary',
+            label: 'Your salary: Acme Systems · ₹12,00,000',
+            source: 'From your Form 16',
+            onEdit,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(/Acme Systems · ₹12,00,000/)).toBeTruthy();
+    expect(screen.getByText('From your Form 16')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^change$/i }));
+    expect(onEdit).toHaveBeenCalledWith('salary');
+  });
+});
+
+describe('review — the tax change', () => {  it('writes the tax change line after a recompute', () => {
     render(
       <Review form="ITR-1" chapters={[]} taxChangePaise={100_000} onEdit={vi.fn()} />,
     );

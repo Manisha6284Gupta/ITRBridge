@@ -7,6 +7,7 @@ import type { CopyKey } from './copy.types';
 import { nextDocument } from './documents';
 import { factsStop } from './facts';
 import { loadSection, SECTION_IDS, type SectionField, type SectionId } from './sections';
+import { sectionSummary } from './summaries';
 import type { SessionState } from './store';
 
 export type JourneyPointId =
@@ -63,6 +64,8 @@ export interface JourneySection {
   order: number;
   planIndex: number;
   state: JourneySectionState;
+  /** One plain line of what the person already answered, when there is something to say. */
+  summary?: string;
   source?: 'papers';
   reasonKey?: CopyKey;
 }
@@ -372,6 +375,7 @@ export function sectionStates(session: SessionState): JourneySection[] {
     else state = 'open';
 
     const source = sectionSource(session, section.id);
+    const summary = sectionSummary(session, section.id);
     return {
       id: section.id,
       titleKey: loadSection(section.id).titleKey,
@@ -381,6 +385,7 @@ export function sectionStates(session: SessionState): JourneySection[] {
       order: section.order,
       planIndex: plan.indexOf(section.id),
       state,
+      ...(summary === undefined ? {} : { summary }),
       ...(source === undefined ? {} : { source }),
     };
   });

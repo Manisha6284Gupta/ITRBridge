@@ -15,6 +15,7 @@ const sections = [
     order: 1,
     planIndex: 1,
     state: 'open',
+    summary: 'Acme Systems · ₹12,00,000',
   },
   {
     id: 'house',
@@ -32,6 +33,7 @@ describe('SectionMap', () => {
   it('preview is read-only', () => {
     render(<SectionMap sections={[...sections]} mode="preview" />);
     expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText('Acme Systems · ₹12,00,000')).toBeTruthy();
   });
 
   it('interactive opens a card and offers paused actions as siblings', () => {
