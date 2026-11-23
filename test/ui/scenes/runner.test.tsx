@@ -285,6 +285,7 @@ describe('runner — the chrome', () => {
 
     const island = container.querySelector('.dynamic-island');
     expect(island?.getAttribute('data-regime')).toBe('old');
+    expect(container.querySelector('.spine__summary')).toBeTruthy();
     expect(island?.textContent).toContain(formatRupees(real.forms.old.totals.total));
     expect(island?.textContent).toContain('AY 2026-27');
   });
@@ -836,11 +837,11 @@ describe('runner — which screen opens', () => {
 });
 
 describe('runner — the portal shell', () => {
-  it('shows the save status and the hidden-estimate line before a result', async () => {
+  it('shows the save status and no estimate strip before a result', async () => {
     render(<Runner run={vi.fn()} />);
     await waitFor(() => expect(document.querySelector('.spine__save')).toBeTruthy());
     expect(screen.getByText(/saved automatically|not saved to a device/i)).toBeTruthy();
-    expect(screen.getByText(/estimate appears after/i)).toBeTruthy();
+    expect(document.querySelector('.spine__summary')).toBeNull();
   });
 
   it('explains a locked rail point instead of opening it', async () => {

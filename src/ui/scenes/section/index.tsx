@@ -231,9 +231,12 @@ export function Section({
         <fieldset className="section__rows" key={field.id} data-field={field.id} data-kind="rows">
           <legend className="section__label">
             {copy(field.labelKey)}{' '}
-            <span className="section__need" data-required={needed ? 'yes' : 'no'}>
-              {copy(needed ? 'section.required' : 'section.optional')}
-            </span>
+            {needed ? (
+              <span className="section__need" data-required="yes">
+                <span aria-hidden="true">*</span>
+                <span className="section__visually-hidden">{copy('section.required')}</span>
+              </span>
+            ) : null}
           </legend>
           {field.helpKey === undefined ? null : (
             <span className="section__help">{copy(field.helpKey)}</span>
@@ -308,9 +311,12 @@ export function Section({
       <label className="section__field" key={field.id} htmlFor={id} data-field={field.id} data-kind={field.kind}>
         <span className="section__label">
           {copy(field.labelKey)}{' '}
-          <span className="section__need" data-required={needed ? 'yes' : 'no'}>
-            {copy(needed ? 'section.required' : 'section.optional')}
-          </span>
+          {needed ? (
+            <span className="section__need" data-required="yes">
+              <span aria-hidden="true">*</span>
+              <span className="section__visually-hidden">{copy('section.required')}</span>
+            </span>
+          ) : null}
         </span>
         {field.helpKey === undefined ? null : (
           <span className="section__help">{copy(field.helpKey)}</span>

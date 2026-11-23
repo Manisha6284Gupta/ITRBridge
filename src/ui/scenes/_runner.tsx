@@ -1082,13 +1082,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         </motion.div>
       </main>
 
-      <div className="spine__summary">
-        {session.result ? (
+      {session.result ? (
+        <div className="spine__summary">
           <DynamicIsland regime={regime} taxPaise={toIslandVM(session.result, regime).taxPaise} />
-        ) : (
-          <p className="spine__estimate">{copy('shell.estimate.hidden')}</p>
-        )}
-      </div>
+        </div>
+      ) : null}
 
       {canAdvance ? (
         <footer className="spine__forward">

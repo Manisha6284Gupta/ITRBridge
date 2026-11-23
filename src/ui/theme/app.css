@@ -2247,6 +2247,18 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   color: var(--app-gold-text);
 }
 
+.section__visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .section__format {
   color: var(--app-gold-text);
   font-size: var(--ledger-text-sm);

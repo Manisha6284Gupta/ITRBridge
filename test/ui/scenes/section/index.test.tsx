@@ -319,10 +319,15 @@ describe('section labels and formats', () => {
     }
   });
 
-  it('says Required and Optional in words', () => {
+  it('marks a required field quietly, with Required in its readable name', () => {
     render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.getAllByText(new RegExp(copy('section.required'), 'i')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(new RegExp(copy('section.optional'), 'i')).length).toBeGreaterThan(0);
+    const pan = field('pan').querySelector('input') as HTMLInputElement;
+    expect(pan.getAttribute('aria-required')).toBe('true');
+    expect(screen.getByLabelText(/PAN.*Required/i)).toBe(pan);
+    expect(document.querySelector('.section__need[data-required="no"]')).toBeNull();
+
+    const middle = field('middleName').querySelector('input') as HTMLInputElement;
+    expect(middle.getAttribute('aria-required')).toBe('false');
   });
 
   it('shows a plain message for a short mobile and keeps the value', () => {
