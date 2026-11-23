@@ -9,6 +9,7 @@ import {
   bankRowsFromFlat,
   buildManualInputs,
   challanRowsFromFlat,
+  otherRowsFromFlat,
   salaryRowsFromFlat,
   type ManualAnswers,
   type SalaryRowAnswer,
@@ -993,7 +994,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                                 'selfAssessment',
                               ),
                             }
-                          : (session.answers as ManualAnswers)
+                          : sectionId === 'other'
+                            ? {
+                                ...(session.answers as ManualAnswers),
+                                otherRows: otherRowsFromFlat(session.answers as ManualAnswers),
+                              }
+                            : (session.answers as ManualAnswers)
                   }
                   sources={session.answerSources}
                   proposals={session.answerProposals}
