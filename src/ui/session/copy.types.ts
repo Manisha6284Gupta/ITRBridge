@@ -635,6 +635,7 @@ export type CopyKey =
   | "map.state.paused"
   | "map.state.stopped"
   | "map.stopped"
+  | "message.couldNotPlace"
   | "price.perReturn"
   | "price.rule.cardFirst"
   | "price.rule.final"
@@ -1739,6 +1740,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "map.state.paused",
   "map.state.stopped",
   "map.stopped",
+  "message.couldNotPlace",
   "price.perReturn",
   "price.rule.cardFirst",
   "price.rule.final",

@@ -40,8 +40,18 @@ describe('FixThese', () => {
     expect(onAcknowledge).toHaveBeenCalledWith('a');
   });
 
-  it('offers the details screen for the refund bank Must fix', () => {
-    const onOpenDetails = vi.fn();
+  it('turns an employer path into a sentence', () => {
+    render(
+      <FixThese
+        {...props}
+        mustFix={['employers[0] (Acme Systems): TDS unavailable - TDS row not written']}
+      />,
+    );
+    expect(screen.getByText(/TDS for Acme Systems is missing/)).toBeTruthy();
+    expect(screen.queryByText(/employers\[/)).toBeNull();
+  });
+
+  it('offers the details screen for the refund bank Must fix', () => {    const onOpenDetails = vi.fn();
     render(
       <FixThese
         {...props}

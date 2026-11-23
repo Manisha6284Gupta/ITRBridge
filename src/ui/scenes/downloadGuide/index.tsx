@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMotionPrefs } from '../../motion/reduced';
 import { goldShiver } from '../../motion/variants';
 import { copy } from '../../session/copy';
+import { humanMessage } from '../../session/messages';
 import { factsStop } from '../../session/facts';
 import { fixClassification } from '../../session/journey';
 import { deleteAllMyData, saveSession, useSession } from '../../session/store';
@@ -77,7 +78,7 @@ export function DownloadGuide({ onBack }: DownloadGuideProps) {
           <h3 className="guide__acknowledged-title">{copy('guide.acknowledged')}</h3>
           <ul className="guide__acknowledged-list">
             {acknowledged.map((item) => (
-              <li key={item}>{item}</li>
+              <li key={item}>{humanMessage(item)}</li>
             ))}
           </ul>
         </section>
@@ -144,7 +145,7 @@ export function DownloadGuide({ onBack }: DownloadGuideProps) {
         <h3 className="guide__warnings-title">{copy('guide.warnings')}</h3>
         <ul className="guide__warning-list">
           {vm.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
+            <li key={warning}>{humanMessage(warning)}</li>
           ))}
         </ul>
       </section>

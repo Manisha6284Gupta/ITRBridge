@@ -1,4 +1,5 @@
 import { copy } from '../../session/copy';
+import { humanMessage } from '../../session/messages';
 import type { FixTheseProps } from './contract';
 
 /** Must fix blocks the file; Please check only asks for a tick. Nothing here changes the JSON. */
@@ -25,7 +26,7 @@ export function FixThese({
           <ul className="fix-list__items">
             {mustFix.map((item) => (
               <li className="fix-list__item" key={item}>
-                {item}
+                {humanMessage(item)}
                 {item === copy('fix.refundBank') && onOpenDetails !== undefined ? (
                   <button type="button" className="fix-list__link" onClick={onOpenDetails}>
                     {copy('section.details.title')}
@@ -49,7 +50,7 @@ export function FixThese({
                     checked={acknowledged.includes(item)}
                     onChange={() => onAcknowledge(item)}
                   />
-                  <span>{item}</span>
+                  <span>{humanMessage(item)}</span>
                 </label>
               </li>
             ))}
