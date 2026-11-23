@@ -103,6 +103,12 @@ export interface TdsRowAnswer {
   year?: string;
 }
 
+/** One non-salary income entry. Winnings are a stop, never an option here. */
+export interface OtherIncomeRowAnswer {
+  kind?: 'savings' | 'fd' | 'dividend' | 'familyPension' | 'taxRefund' | 'other';
+  amount?: number;
+}
+
 /** One TCS row from a collector other than an employer. */
 export interface TcsRowAnswer {
   collectorName?: string;
@@ -234,6 +240,8 @@ export interface ManualAnswers {
   section10Items?: Array<{ code: string; amount: number }>;
   otherIncome?: number;
   dividend?: number;
+  /** The kinds of other income; the old two boxes below remain readable as rows. */
+  otherRows?: OtherIncomeRowAnswer[];
   nps?: number;
   basicPlusDa?: number;
   advanceRows?: ChallanAnswer[];
@@ -374,6 +382,7 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   section10Items: true,
   otherIncome: true,
   dividend: true,
+  otherRows: true,
   nps: true,
   basicPlusDa: true,
   advanceRows: true,
@@ -526,6 +535,19 @@ export function challanRowsFromFlat(
     return [];
   }
   return [{ amount, bsrCode, serial, date }];
+}
+
+/** The other-income rows, or the old two boxes as rows. An explicit empty list wins. */
+export function otherRowsFromFlat(answers: ManualAnswers): OtherIncomeRowAnswer[] {
+  if (answers.otherRows !== undefined) return answers.otherRows;
+  const rows: OtherIncomeRowAnswer[] = [];
+  if (answers.otherIncome !== undefined && answers.otherIncome > 0) {
+    rows.push({ kind: 'other', amount: answers.otherIncome });
+  }
+  if (answers.dividend !== undefined && answers.dividend > 0) {
+    rows.push({ kind: 'dividend', amount: answers.dividend });
+  }
+  return rows;
 }
 
 export function readyToCompile(answers: ManualAnswers): boolean {
@@ -828,21 +850,41 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
 
   const manual: NonNullable<PipelineInputs['manual']> = {};
-  const otherIncome = positive(answers.otherIncome);
-  const dividend = positive(answers.dividend);
-  if (otherIncome !== undefined) manual.otherIncome = otherIncome;
-  if (dividend !== undefined) manual.dividend = dividend;
+  const otherRows = otherRowsFromFlat(answers);
+  const natureOf: Record<
+    NonNullable<OtherIncomeRowAnswer['kind']>,
+    NonNullable<PipelineInputs['otherSources']>['rows'][number]['nature']
+  > = {
+    savings: 'SAV',
+    fd: 'IFD',
+    dividend: 'DIV',
+    familyPension: 'FAP',
+    taxRefund: 'TAX',
+    other: 'OTH',
+  };
+  let otherIncome = 0;
+  let dividend = 0;
+  let familyPension = 0;
+  const sourceRows: NonNullable<PipelineInputs['otherSources']>['rows'] = [];
+  for (const row of otherRows) {
+    const amount = positive(row.amount);
+    if (row.kind === undefined) {
+      if (amount !== undefined) throw new Error('Other income needs a kind before it can be written.');
+      continue;
+    }
+    if (amount === undefined) continue;
+    if (row.kind === 'dividend') dividend += amount;
+    else if (row.kind === 'familyPension') familyPension += amount;
+    else otherIncome += amount;
+    sourceRows.push({ nature: natureOf[row.kind], amount, source: 'manual' });
+  }
+  if (otherIncome > 0) manual.otherIncome = otherIncome;
+  if (dividend > 0) manual.dividend = dividend;
+  if (familyPension > 0) manual.familyPension = familyPension;
 
   // The engine taxes the head from the scalar and writes the schedule from the rows, so the two
   // must come from the same answers. Rows alone are invisible; a scalar alone refuses (R2).
-  const otherRows: NonNullable<PipelineInputs['otherSources']>['rows'] = [];
-  if (otherIncome !== undefined && otherIncome !== 0) {
-    otherRows.push({ nature: 'OTH', amount: otherIncome, source: 'manual' });
-  }
-  if (dividend !== undefined && dividend !== 0) {
-    otherRows.push({ nature: 'DIV', amount: dividend, source: 'manual' });
-  }
-  if (otherRows.length > 0) inputs.otherSources = { rows: otherRows };
+  if (sourceRows.length > 0) inputs.otherSources = { rows: sourceRows };
 
   if (answers.shareSales !== undefined && answers.shareSales.length > 0) {
     const manualRows = answers.shareSales.map((row, index) => {

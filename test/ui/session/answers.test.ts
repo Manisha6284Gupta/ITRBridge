@@ -500,3 +500,48 @@ describe('a seeded broker share', () => {
     expect(result.warnings.join(' ')).toMatch(/STT/i);
   });
 });
+
+describe('other income kinds', () => {
+  it('maps each kind to its nature and scalar', () => {
+    const inputs = buildManualInputs(
+      answers({
+        otherRows: [
+          { kind: 'savings', amount: 500_000 },
+          { kind: 'fd', amount: 1_500_000 },
+          { kind: 'dividend', amount: 800_000 },
+          { kind: 'familyPension', amount: 2_000_000 },
+          { kind: 'taxRefund', amount: 100_000 },
+          { kind: 'other', amount: 300_000 },
+        ],
+      }),
+      TODAY,
+    );
+
+    expect(inputs.manual).toMatchObject({
+      otherIncome: 2_400_000,
+      dividend: 800_000,
+      familyPension: 2_000_000,
+    });
+    expect(inputs.otherSources?.rows).toEqual([
+      { nature: 'SAV', amount: 500_000, source: 'manual' },
+      { nature: 'IFD', amount: 1_500_000, source: 'manual' },
+      { nature: 'DIV', amount: 800_000, source: 'manual' },
+      { nature: 'FAP', amount: 2_000_000, source: 'manual' },
+      { nature: 'TAX', amount: 100_000, source: 'manual' },
+      { nature: 'OTH', amount: 300_000, source: 'manual' },
+    ]);
+  });
+
+  it('reads the old two boxes as rows when no kinds were asked', () => {
+    const inputs = buildManualInputs(
+      answers({ otherIncome: 1_700_000, dividend: 800_000 }),
+      TODAY,
+    );
+
+    expect(inputs.manual).toMatchObject({ otherIncome: 1_700_000, dividend: 800_000 });
+    expect(inputs.otherSources?.rows).toEqual([
+      { nature: 'OTH', amount: 1_700_000, source: 'manual' },
+      { nature: 'DIV', amount: 800_000, source: 'manual' },
+    ]);
+  });
+});

@@ -4,7 +4,30 @@
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
   "canBeEmpty": true,
   "fields": [
-    { "id": "otherIncome", "labelKey": "q.otherIncome", "kind": "money" },
-    { "id": "dividend", "labelKey": "q.dividend", "kind": "money" }
+    {
+      "id": "otherRows",
+      "labelKey": "section.other.rows",
+      "kind": "rows",
+      "rowTitleKey": "section.other.another",
+      "helpKey": "section.other.help",
+      "rowRequired": ["kind", "amount"],
+      "fields": [
+        {
+          "id": "kind",
+          "labelKey": "q.otherKind",
+          "kind": "choice",
+          "required": true,
+          "options": [
+            { "value": "savings", "labelKey": "q.otherKind.savings" },
+            { "value": "fd", "labelKey": "q.otherKind.fd" },
+            { "value": "dividend", "labelKey": "q.otherKind.dividend" },
+            { "value": "familyPension", "labelKey": "q.otherKind.familyPension" },
+            { "value": "taxRefund", "labelKey": "q.otherKind.taxRefund" },
+            { "value": "other", "labelKey": "q.otherKind.other" }
+          ]
+        },
+        { "id": "amount", "labelKey": "q.otherAmount", "kind": "money", "required": true }
+      ]
+    }
   ]
 }

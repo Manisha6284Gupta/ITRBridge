@@ -789,7 +789,15 @@ export type CopyKey =
   | "q.nps"
   | "q.originalAckNumber"
   | "q.originalFiledDate"
+  | "q.otherAmount"
   | "q.otherIncome"
+  | "q.otherKind"
+  | "q.otherKind.dividend"
+  | "q.otherKind.familyPension"
+  | "q.otherKind.fd"
+  | "q.otherKind.other"
+  | "q.otherKind.savings"
+  | "q.otherKind.taxRefund"
   | "q.otherTds"
   | "q.pan"
   | "q.paymentDate"
@@ -962,6 +970,9 @@ export type CopyKey =
   | "section.losses.title"
   | "section.nothingYet"
   | "section.optional"
+  | "section.other.another"
+  | "section.other.help"
+  | "section.other.rows"
   | "section.other.title"
   | "section.paid.anotherAdvance"
   | "section.paid.anotherSelfAssessment"
@@ -1864,7 +1875,15 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.nps",
   "q.originalAckNumber",
   "q.originalFiledDate",
+  "q.otherAmount",
   "q.otherIncome",
+  "q.otherKind",
+  "q.otherKind.dividend",
+  "q.otherKind.familyPension",
+  "q.otherKind.fd",
+  "q.otherKind.other",
+  "q.otherKind.savings",
+  "q.otherKind.taxRefund",
   "q.otherTds",
   "q.pan",
   "q.paymentDate",
@@ -2037,6 +2056,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.losses.title",
   "section.nothingYet",
   "section.optional",
+  "section.other.another",
+  "section.other.help",
+  "section.other.rows",
   "section.other.title",
   "section.paid.anotherAdvance",
   "section.paid.anotherSelfAssessment",

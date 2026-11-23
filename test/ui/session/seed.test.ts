@@ -128,8 +128,6 @@ describe('seedFromPrefill', () => {
       savings80Ccd1b: 3_000_000,
       savings80D: 2_200_000,
       savingsInterest: 500_000,
-      otherIncome: 1_700_000,
-      dividend: 800_000,
     });
     expect(seeded.answers.bankRows).toEqual([
       { bankName: 'HDFC BANK', accountNumber: '123456789012', ifsc: 'HDFC0001234' },
@@ -139,6 +137,10 @@ describe('seedFromPrefill', () => {
     ]);
     expect(seeded.answers.selfAssessmentRows).toEqual([
       { amount: 500_000, bsrCode: '6390340', serial: '09999', date: '2026-07-20' },
+    ]);
+    expect(seeded.answers.otherRows).toEqual([
+      { kind: 'fd', amount: 1_700_000 },
+      { kind: 'dividend', amount: 800_000 },
     ]);
     expect(seeded.sources['bankRows.0.ifsc']).toBe('prefill');
     expect(seeded.sources.savings80C).toBe('prefill');

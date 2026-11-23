@@ -6,10 +6,12 @@ import {
   FILING_FY,
   bankRowsFromFlat,
   challanRowsFromFlat,
+  otherRowsFromFlat,
   salaryRowsFromFlat,
   type BankRowAnswer,
   type ChallanAnswer,
   type ManualAnswers,
+  type OtherIncomeRowAnswer,
   type SalaryRowAnswer,
   type ShareSaleAnswer,
   type TcsRowAnswer,
@@ -394,8 +396,21 @@ export function seedFromPrefill(documents: DocumentSlots, answers: ManualAnswers
   }
 
   const interest = positive(parsed.mapped.otherIncome);
-  fill('otherIncome', interest);
-  fill('dividend', positive(parsed.mapped.dividend));
+  const otherRows: OtherIncomeRowAnswer[] = otherRowsFromFlat(answers).map((row) => ({ ...row }));
+  const addOther = (kind: NonNullable<OtherIncomeRowAnswer['kind']>, amount: number | undefined): void => {
+    if (amount === undefined) return;
+    let index = otherRows.findIndex((row) => row.kind === kind);
+    if (index < 0) {
+      otherRows.push({ kind });
+      index = otherRows.length - 1;
+    }
+    const row = { ...otherRows[index] };
+    putRow(row, sources, proposals, `otherRows.${index}.amount`, 'amount', amount, 'prefill');
+    otherRows[index] = row;
+  };
+  addOther('fd', interest);
+  addOther('dividend', positive(parsed.mapped.dividend));
+  if (otherRows.length > 0) next.otherRows = otherRows;
   if (interest !== undefined) {
     warnings.push(copy('seed.prefill.combinedInterest', { amount: formatRupees(interest) }));
   }
