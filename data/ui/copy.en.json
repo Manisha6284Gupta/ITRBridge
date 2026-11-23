@@ -845,6 +845,7 @@
   "section.why": "Why we ask",
   "shell.estimate.hidden": "The estimate appears after your first check.",
   "shell.locked": "This point is locked.",
+  "shell.position": "Chapter {chapter} of 4, step {step} of 8",
   "shell.ready": "{done} of {open} ready",
   "shell.save.memory": "Not saved to a device — this tab only",
   "shell.save.saved": "Saved just now",

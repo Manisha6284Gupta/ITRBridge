@@ -34,6 +34,7 @@ describe('the app stylesheet covers what the app renders', () => {
     const files = [
       'src/ui/scenes/_runner.tsx',
       'src/ui/components/JourneyLine/index.tsx',
+      'src/ui/components/LedgerPanel/index.tsx',
       'src/ui/components/DynamicIsland/index.tsx',
       'src/ui/components/ThemeToggle/index.tsx',
     ].map(file);

@@ -1,0 +1,129 @@
+import { copy } from '../../session/copy';
+import type { CopyKey } from '../../session/copy.types';
+import type {
+  JourneyChapterId,
+  JourneyPointId,
+  JourneyPointState,
+  JourneySection,
+} from '../../session/journey';
+
+export interface LedgerPoint {
+  id: JourneyPointId;
+  labelKey: CopyKey;
+  state: JourneyPointState;
+  chapter: JourneyChapterId;
+  sections: JourneySection[];
+  progress?: { done: number; open: number };
+  reasonKey?: CopyKey;
+}
+
+export interface LedgerPanelProps {
+  points: LedgerPoint[];
+  chapters: Array<{ id: JourneyChapterId; labelKey: CopyKey }>;
+  readiness: { done: number; open: number };
+  current: JourneyPointId;
+  onSelect: (id: JourneyPointId) => void;
+  onLocked: (id: JourneyPointId) => void;
+}
+
+/** The persistent left-hand map: every point, its chapter, and the sections under the current one. */
+export function LedgerPanel({
+  points,
+  chapters,
+  readiness,
+  current,
+  onSelect,
+  onLocked,
+}: LedgerPanelProps) {
+  const chapterLabels = new Map(chapters.map((chapter) => [chapter.id, chapter.labelKey]));
+  const currentIndex = Math.max(0, points.findIndex((point) => point.id === current));
+  const chapterIndex = Math.max(
+    0,
+    chapters.findIndex((chapter) => chapter.id === points[currentIndex]?.chapter),
+  );
+  const position = copy('shell.position', {
+    chapter: chapterIndex + 1,
+    step: currentIndex + 1,
+  });
+
+  return (
+    <nav className="ledger-panel" aria-label={position}>
+      <p className="ledger-panel__ready">
+        {copy('shell.ready', { done: readiness.done, open: readiness.open })}
+      </p>
+      <ol className="ledger-panel__list">
+        {points.map((point, index) => {
+          const first = index === 0 || points[index - 1].chapter !== point.chapter;
+          const chapterKey = chapterLabels.get(point.chapter);
+          const isCurrent = point.id === current;
+          return (
+            <li
+              className="ledger-panel__point"
+              key={point.id}
+              data-point={point.id}
+              data-state={point.state}
+              data-chapter={point.chapter}
+              aria-current={isCurrent ? 'step' : undefined}
+            >
+              {first && chapterKey !== undefined ? (
+                <span className="ledger-panel__chapter">{copy(chapterKey)}</span>
+              ) : null}
+              <span className="ledger-panel__tab">
+                {point.state === 'done' ? (
+                  <span className="ledger-panel__tick" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
+                {point.state === 'locked' ? (
+                  <button
+                    type="button"
+                    className="ledger-panel__button"
+                    onClick={() => onLocked(point.id)}
+                  >
+                    {copy(point.labelKey)}
+                  </button>
+                ) : point.state === 'todo' ? (
+                  <span className="ledger-panel__label">{copy(point.labelKey)}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="ledger-panel__button"
+                    onClick={() => onSelect(point.id)}
+                  >
+                    {copy(point.labelKey)}
+                  </button>
+                )}
+                {point.progress !== undefined && point.progress.open > 1 && point.state !== 'done' ? (
+                  <span className="ledger-panel__count">
+                    {point.progress.done}/{point.progress.open}
+                  </span>
+                ) : null}
+              </span>
+              {point.state === 'locked' && point.reasonKey !== undefined ? (
+                <span className="ledger-panel__why">{copy(point.reasonKey)}</span>
+              ) : null}
+              {isCurrent ? (
+                <ol className="ledger-panel__sections">
+                  {point.sections.map((section) => (
+                    <li
+                      className="ledger-panel__section"
+                      key={section.id}
+                      data-state={section.state}
+                    >
+                      {section.state === 'done' ? (
+                        <span className="ledger-panel__tick" aria-hidden="true">
+                          ✓
+                        </span>
+                      ) : null}
+                      {copy(section.titleKey)}
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}

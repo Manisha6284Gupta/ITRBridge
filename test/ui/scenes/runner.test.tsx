@@ -123,9 +123,9 @@ describe('runner — the spine', () => {
     await pastFacts();
 
     await waitFor(() =>
-      expect(container.querySelectorAll('.journey-rail__point')).toHaveLength(8),
+      expect(container.querySelectorAll('.ledger-panel__point')).toHaveLength(8),
     );
-    const labels = [...container.querySelectorAll('.journey-rail__point')].map(
+    const labels = [...container.querySelectorAll('.ledger-panel__point')].map(
       (node) => node.textContent,
     );
     expect(labels).not.toContain('Your documents');
@@ -783,7 +783,7 @@ describe('runner — the injected story', () => {
     // The rail is the 8-point journey now, not the old screen list. The injected story still
     // controls the screens the runner may show; this test pins that the rail does not drift.
     await waitFor(() =>
-      expect(container.querySelectorAll('.journey-rail__point')).toHaveLength(8),
+      expect(container.querySelectorAll('.ledger-panel__point')).toHaveLength(8),
     );
   });
 });
@@ -847,7 +847,7 @@ describe('runner — the portal shell', () => {
     render(<Runner run={vi.fn()} />);
     const tax = (await screen.findAllByRole('button', { name: /your tax/i }))[0];
     fireEvent.click(tax);
-    expect(screen.getByText(/build the return first/i)).toBeTruthy();
+    expect(document.querySelector('.spine__rail-note')?.textContent).toMatch(/build the return first/i);
   });
 
   it('renders the full step list behind the phone disclosure', async () => {

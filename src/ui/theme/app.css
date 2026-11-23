@@ -37,11 +37,121 @@
 
 .spine__scene {
   flex: 1;
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 3rem);
+  align-items: start;
   padding-block: clamp(1.5rem, 4vh, 3rem);
 }
 
 .spine__stage {
+  min-width: 0;
   min-height: 0;
+}
+
+.ledger-panel {
+  position: sticky;
+  top: 7rem;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+}
+
+.ledger-panel__ready {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.ledger-panel__list,
+.ledger-panel__sections {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ledger-panel__point {
+  display: grid;
+  gap: 4px;
+}
+
+.ledger-panel__chapter {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ledger-panel__tab {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ledger-panel__button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ledger-panel__point[data-state='active'] .ledger-panel__button,
+.ledger-panel__point[aria-current='step'] .ledger-panel__label {
+  color: var(--ledger-seal);
+  font-weight: 600;
+}
+
+.ledger-panel__point[data-state='todo'] .ledger-panel__label {
+  color: var(--ledger-ink-2);
+}
+
+.ledger-panel__tick {
+  color: var(--ledger-seal);
+}
+
+.ledger-panel__count {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.ledger-panel__why {
+  color: var(--app-gold-text);
+  font-size: var(--ledger-text-sm);
+}
+
+.ledger-panel__sections {
+  padding-left: 18px;
+  border-left: 1px solid var(--ledger-hairline);
+}
+
+.ledger-panel__section {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+}
+
+.ledger-panel__section[data-state='done'] {
+  color: var(--ledger-ink-2);
+}
+
+@media (max-width: 60rem) {
+  .spine__scene {
+    display: block;
+  }
+
+  .ledger-panel {
+    display: none;
+  }
 }
 
 /* The first screen: one question, two answers, and no dropzone until a door is chosen. */

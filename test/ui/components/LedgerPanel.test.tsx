@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LedgerPanel } from '../../../src/ui/components/LedgerPanel';
+import { journeyData, journeyPlan, partProgress } from '../../../src/ui/session/journey';
+import { emptySession } from '../../../src/ui/session/store';
+
+afterEach(cleanup);
+
+const plan = journeyPlan(emptySession(), 'start', null);
+const points = plan.points.map((point, index) => ({
+  ...point,
+  state: index === 0 ? ('done' as const) : point.state,
+  ...(partProgress(point) === undefined ? {} : { progress: partProgress(point) }),
+}));
+
+describe('the ledger panel', () => {
+  it('shows every point, the chapter captions and the current point’s sections', () => {
+    const { container } = render(
+      <LedgerPanel
+        points={points}
+        chapters={journeyData.chapters}
+        readiness={{ done: 2, open: 4 }}
+        current="income"
+        onSelect={vi.fn()}
+        onLocked={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelectorAll('.ledger-panel__point')).toHaveLength(8);
+    expect(screen.getByText('2 of 4 ready')).toBeTruthy();
+    expect(screen.getByText('Your salary')).toBeTruthy();
+    expect(container.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+    expect(container.querySelector('.ledger-panel__tick')).toBeTruthy();
+    expect(screen.getByRole('navigation').getAttribute('aria-label')).toMatch(
+      /Chapter \d of 4, step 3 of 8/,
+    );
+  });
+
+  it('selects a visited point and explains a locked one', () => {
+    const onSelect = vi.fn();
+    const onLocked = vi.fn();
+    const { container } = render(
+      <LedgerPanel
+        points={points}
+        chapters={journeyData.chapters}
+        readiness={plan.readiness}
+        current="income"
+        onSelect={onSelect}
+        onLocked={onLocked}
+      />,
+    );
+
+    const first = container.querySelector('.ledger-panel__point') as HTMLElement;
+    fireEvent.click(first.querySelector('button') as HTMLButtonElement);
+    expect(onSelect).toHaveBeenCalledWith('start');
+
+    const locked = container.querySelector(
+      '.ledger-panel__point[data-state="locked"]',
+    ) as HTMLElement;
+    fireEvent.click(locked.querySelector('button') as HTMLButtonElement);
+    expect(onLocked).toHaveBeenCalledWith(locked.getAttribute('data-point'));
+  });
+});

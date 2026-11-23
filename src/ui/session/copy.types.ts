@@ -1035,6 +1035,7 @@ export type CopyKey =
   | "seed.use"
   | "shell.estimate.hidden"
   | "shell.locked"
+  | "shell.position"
   | "shell.ready"
   | "shell.save.memory"
   | "shell.save.saved"
@@ -2121,6 +2122,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "seed.use",
   "shell.estimate.hidden",
   "shell.locked",
+  "shell.position",
   "shell.ready",
   "shell.save.memory",
   "shell.save.saved",

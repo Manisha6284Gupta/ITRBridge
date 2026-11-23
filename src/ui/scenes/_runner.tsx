@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DynamicIsland } from '../components/DynamicIsland';
-import { JourneyLine } from '../components/JourneyLine';
+import { LedgerPanel } from '../components/LedgerPanel';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useMotionPrefs } from '../motion/reduced';
 import { chapterTransition } from '../motion/variants';
@@ -665,23 +665,6 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         </div>
         {view === 'resume' ? null : (
           <>
-            <JourneyLine
-              chapters={journeyData.chapters}
-              points={railPlan.points.map((point) => {
-                const progress = partProgress(point);
-                return {
-                  id: point.id,
-                  labelKey: point.labelKey,
-                  state: point.state,
-                  chapter: point.chapter,
-                  ...(progress === undefined ? {} : { progress }),
-                };
-              })}
-              current={railPlan.current ?? 'start'}
-              readiness={railPlan.readiness}
-              onSelect={openPoint}
-              onLocked={explainPoint}
-            />
             <MobileSteps
               plan={railPlan}
               current={railPlan.current}
@@ -704,6 +687,19 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       ) : null}
 
       <main className="spine__scene">
+        {view === 'resume' ? null : (
+          <LedgerPanel
+            points={railPlan.points.map((point) => {
+              const progress = partProgress(point);
+              return { ...point, ...(progress === undefined ? {} : { progress }) };
+            })}
+            chapters={journeyData.chapters}
+            readiness={railPlan.readiness}
+            current={railPlan.current ?? 'start'}
+            onSelect={openPoint}
+            onLocked={explainPoint}
+          />
+        )}
         <motion.div
           className="spine__stage"
           key={view}
