@@ -61,6 +61,42 @@
   background: var(--ledger-card);
 }
 
+.ledger-panel__ring {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ledger-panel__ring-svg {
+  width: 66px;
+  height: 66px;
+  flex: none;
+}
+
+.ledger-panel__ring-arc {
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+html[data-motion='reduced'] .ledger-panel__ring-arc {
+  transition: none;
+}
+
+.ledger-panel__ring-num {
+  display: block;
+  font-family: var(--ledger-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ledger-ink);
+  line-height: 1;
+}
+
+.ledger-panel__ring-cap {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.7rem;
+  color: var(--ledger-ink-2);
+}
+
 .ledger-panel__ready {
   color: var(--ledger-ink-2);
   font-size: var(--ledger-text-sm);

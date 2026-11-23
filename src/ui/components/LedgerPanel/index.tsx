@@ -45,9 +45,32 @@ export function LedgerPanel({
     chapter: chapterIndex + 1,
     step: currentIndex + 1,
   });
+  const percent = readiness.open === 0 ? 0 : Math.round((readiness.done / readiness.open) * 100);
 
   return (
     <nav className="ledger-panel" aria-label={position}>
+      <div className="ledger-panel__ring">
+        <svg className="ledger-panel__ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="var(--ledger-hairline)" strokeWidth="11" />
+          <circle
+            className="ledger-panel__ring-arc"
+            cx="60"
+            cy="60"
+            r="52"
+            fill="none"
+            stroke="var(--ledger-seal)"
+            strokeWidth="11"
+            strokeLinecap="round"
+            strokeDasharray="326.7"
+            strokeDashoffset={326.7 * (1 - percent / 100)}
+            transform="rotate(-90 60 60)"
+          />
+        </svg>
+        <div>
+          <span className="ledger-panel__ring-num">{percent}%</span>
+          <span className="ledger-panel__ring-cap">{copy('shell.readyShort')}</span>
+        </div>
+      </div>
       <p className="ledger-panel__ready">
         {copy('shell.ready', { done: readiness.done, open: readiness.open })}
       </p>

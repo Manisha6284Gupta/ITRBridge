@@ -1055,6 +1055,7 @@ export type CopyKey =
   | "shell.locked"
   | "shell.position"
   | "shell.ready"
+  | "shell.readyShort"
   | "shell.save.memory"
   | "shell.save.saved"
   | "shell.save.saving"
@@ -2160,6 +2161,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "shell.locked",
   "shell.position",
   "shell.ready",
+  "shell.readyShort",
   "shell.save.memory",
   "shell.save.saved",
   "shell.save.saving",
