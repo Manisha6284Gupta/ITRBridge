@@ -257,6 +257,18 @@ export interface ManualAnswers {
   savings80C?: number;
   savings80Ccd1b?: number;
   savingsInterest?: number;
+  /** The seven "does this apply?" gates; stored for a resume, never sent to the engine. */
+  savingsHasInvestments?: 'yes' | 'no';
+  savingsHasInterest?: 'yes' | 'no';
+  savingsHas80D?: 'yes' | 'no';
+  savingsHas80DDB?: 'yes' | 'no';
+  savingsHas80E?: 'yes' | 'no';
+  savingsHasDisability?: 'yes' | 'no';
+  savingsHasDonations?: 'yes' | 'no';
+  /** 80DDB: the specified disease and its amount, for the tax and the schedule. */
+  savings80DdbUserType?: '1' | '2';
+  savings80DdbDisease?: 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm' | 'n';
+  savings80DdbAmount?: number;
   /** 80D: self/family premium, parents premium, and the senior flags that set the caps. */
   savings80D?: number;
   savings80DSenior?: 'Y' | 'N';
@@ -381,6 +393,16 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   savings80C: true,
   savings80Ccd1b: true,
   savingsInterest: true,
+  savingsHasInvestments: true,
+  savingsHasInterest: true,
+  savingsHas80D: true,
+  savingsHas80DDB: true,
+  savingsHas80E: true,
+  savingsHasDisability: true,
+  savingsHasDonations: true,
+  savings80DdbUserType: true,
+  savings80DdbDisease: true,
+  savings80DdbAmount: true,
   savings80D: true,
   savings80DSenior: true,
   savings80DParents: true,
@@ -914,6 +936,21 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       eligibleAmount: eligible80D,
       ...(answers.savings80D === undefined ? {} : { selfFamilyPremium: d80 }),
       ...(answers.savings80DParents === undefined ? {} : { parentsPremium: d80Parents }),
+    };
+  }
+
+  if (answers.savings80DdbAmount !== undefined) {
+    if (
+      answers.savings80DdbUserType === undefined
+      || answers.savings80DdbDisease === undefined
+    ) {
+      throw new Error('80DDB needs who was treated and which specified disease, not just an amount.');
+    }
+    deductionsOld['80ddb'] = answers.savings80DdbAmount;
+    detail.section80DDB = {
+      usrType: answers.savings80DdbUserType,
+      disease: answers.savings80DdbDisease,
+      amount: answers.savings80DdbAmount,
     };
   }
 

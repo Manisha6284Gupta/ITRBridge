@@ -696,6 +696,20 @@ export type CopyKey =
   | "q.disabilityType"
   | "q.disabilityType.autism"
   | "q.disabilityType.other"
+  | "q.disease.a"
+  | "q.disease.b"
+  | "q.disease.c"
+  | "q.disease.d"
+  | "q.disease.e"
+  | "q.disease.f"
+  | "q.disease.g"
+  | "q.disease.h"
+  | "q.disease.i"
+  | "q.disease.j"
+  | "q.disease.k"
+  | "q.disease.l"
+  | "q.disease.m"
+  | "q.disease.n"
   | "q.dividend"
   | "q.dob"
   | "q.donationAnother"
@@ -809,8 +823,20 @@ export type CopyKey =
   | "q.savings80DParents"
   | "q.savings80DParentsSenior"
   | "q.savings80DSenior"
+  | "q.savings80DdbAmount"
+  | "q.savings80DdbDisease"
+  | "q.savings80DdbUserType"
+  | "q.savings80DdbUserType.normal"
+  | "q.savings80DdbUserType.senior"
   | "q.savings80E"
   | "q.savings80U"
+  | "q.savingsHas80D"
+  | "q.savingsHas80DDB"
+  | "q.savingsHas80E"
+  | "q.savingsHasDisability"
+  | "q.savingsHasDonations"
+  | "q.savingsHasInterest"
+  | "q.savingsHasInvestments"
   | "q.savingsInterest"
   | "q.selfAssessmentTax"
   | "q.sellDate"
@@ -956,7 +982,16 @@ export type CopyKey =
   | "section.salary.title"
   | "section.savings.cHelp"
   | "section.savings.ccd1bHelp"
+  | "section.savings.gates"
+  | "section.savings.group.disability"
+  | "section.savings.group.donations"
+  | "section.savings.group.education"
+  | "section.savings.group.health"
+  | "section.savings.group.interest"
+  | "section.savings.group.investments"
+  | "section.savings.group.medical"
   | "section.savings.interestHelp"
+  | "section.savings.nothing"
   | "section.savings.npsHelp"
   | "section.savings.title"
   | "section.shares.another"
@@ -966,6 +1001,7 @@ export type CopyKey =
   | "section.why"
   | "seed.broker.other"
   | "seed.broker.taxes"
+  | "seed.form16.donations"
   | "seed.form16.employerNps"
   | "seed.form16.noField"
   | "seed.form16.personalNps"
@@ -973,6 +1009,7 @@ export type CopyKey =
   | "seed.prefill.address"
   | "seed.prefill.combinedInterest"
   | "seed.prefill.country"
+  | "seed.prefill.donations"
   | "seed.prefill.noField"
   | "seed.prefill.state"
   | "seed.prefill.tds"
@@ -1734,6 +1771,20 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.disabilityType",
   "q.disabilityType.autism",
   "q.disabilityType.other",
+  "q.disease.a",
+  "q.disease.b",
+  "q.disease.c",
+  "q.disease.d",
+  "q.disease.e",
+  "q.disease.f",
+  "q.disease.g",
+  "q.disease.h",
+  "q.disease.i",
+  "q.disease.j",
+  "q.disease.k",
+  "q.disease.l",
+  "q.disease.m",
+  "q.disease.n",
   "q.dividend",
   "q.dob",
   "q.donationAnother",
@@ -1847,8 +1898,20 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.savings80DParents",
   "q.savings80DParentsSenior",
   "q.savings80DSenior",
+  "q.savings80DdbAmount",
+  "q.savings80DdbDisease",
+  "q.savings80DdbUserType",
+  "q.savings80DdbUserType.normal",
+  "q.savings80DdbUserType.senior",
   "q.savings80E",
   "q.savings80U",
+  "q.savingsHas80D",
+  "q.savingsHas80DDB",
+  "q.savingsHas80E",
+  "q.savingsHasDisability",
+  "q.savingsHasDonations",
+  "q.savingsHasInterest",
+  "q.savingsHasInvestments",
   "q.savingsInterest",
   "q.selfAssessmentTax",
   "q.sellDate",
@@ -1994,7 +2057,16 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.salary.title",
   "section.savings.cHelp",
   "section.savings.ccd1bHelp",
+  "section.savings.gates",
+  "section.savings.group.disability",
+  "section.savings.group.donations",
+  "section.savings.group.education",
+  "section.savings.group.health",
+  "section.savings.group.interest",
+  "section.savings.group.investments",
+  "section.savings.group.medical",
   "section.savings.interestHelp",
+  "section.savings.nothing",
   "section.savings.npsHelp",
   "section.savings.title",
   "section.shares.another",
@@ -2004,6 +2076,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.why",
   "seed.broker.other",
   "seed.broker.taxes",
+  "seed.form16.donations",
   "seed.form16.employerNps",
   "seed.form16.noField",
   "seed.form16.personalNps",
@@ -2011,6 +2084,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "seed.prefill.address",
   "seed.prefill.combinedInterest",
   "seed.prefill.country",
+  "seed.prefill.donations",
   "seed.prefill.noField",
   "seed.prefill.state",
   "seed.prefill.tds",

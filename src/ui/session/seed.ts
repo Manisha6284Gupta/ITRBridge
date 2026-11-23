@@ -82,11 +82,9 @@ function putRow<T extends object>(
 
 /** A no-home deduction, by the plain name a person reads. */
 const NO_FIELD_DEDUCTION: Record<string, string> = {
-  '80ddb': '80DDB medical treatment',
   '80ee': '80EE home-loan interest',
   '80eea': '80EEA home-loan interest',
   '80eeb': '80EEB electric-vehicle loan interest',
-  '80g': '80G donations',
   '80gga': '80GGA research donations',
   '80ggc': '80GGC political donations',
   other: 'another Chapter VI-A deduction',
@@ -182,9 +180,26 @@ export function seedFromForm16(documents: DocumentSlots, answers: ManualAnswers)
   setTop('savingsInterest', deductions['80tta_ttb']);
   setTop('nps', deductions['80ccd_1']);
   setTop('savings80D', deductions['80d']);
+  setTop('savings80DdbAmount', deductions['80ddb']);
   setTop('savings80DD', deductions['80dd']);
   setTop('savings80U', deductions['80u']);
   setTop('savings80E', deductions['80e']);
+  const gate = (key: keyof ManualAnswers, open: boolean): void => {
+    if (open) putTop(next, sources, proposals, key, 'yes', 'form16');
+  };
+  gate('savingsHasInvestments',
+    next.savings80C !== undefined || next.savings80Ccd1b !== undefined || next.nps !== undefined);
+  gate('savingsHasInterest', next.savingsInterest !== undefined);
+  gate('savingsHas80D', next.savings80D !== undefined);
+  gate('savingsHas80DDB', next.savings80DdbAmount !== undefined);
+  gate('savingsHas80E', next.savings80E !== undefined);
+  gate('savingsHasDisability', next.savings80DD !== undefined || next.savings80U !== undefined);
+  if ((deductions['80g'] ?? 0) > 0) {
+    gate('savingsHasDonations', true);
+    warnings.push(
+      copy('seed.form16.donations', { amount: formatRupees(deductions['80g'] as number) }),
+    );
+  }
   if ((deductions['80ccd_1'] ?? 0) > 0 && answers.basicPlusDa === undefined) {
     warnings.push(copy('seed.form16.personalNps'));
   }
@@ -197,6 +212,8 @@ export function seedFromForm16(documents: DocumentSlots, answers: ManualAnswers)
       || key === '80tta_ttb'
       || key === '80d'
       || key === '80dd'
+      || key === '80ddb'
+      || key === '80g'
       || key === '80u'
       || key === '80e'
     ) {
@@ -362,14 +379,18 @@ export function seedFromPrefill(documents: DocumentSlots, answers: ManualAnswers
   fill('savings80D', positive(deductions['80d']));
   fill('savings80E', positive(deductions['80e']));
   fill('savingsInterest', positive(deductions['80tta_ttb']));
+  const gate = (key: keyof ManualAnswers, open: boolean): void => {
+    if (open) putTop(next, sources, proposals, key, 'yes', 'prefill');
+  };
+  gate('savingsHasInvestments',
+    next.savings80C !== undefined || next.savings80Ccd1b !== undefined);
+  gate('savingsHasInterest', next.savingsInterest !== undefined);
+  gate('savingsHas80D', next.savings80D !== undefined);
+  gate('savingsHas80E', next.savings80E !== undefined);
   const donations = positive(deductions['80g']);
   if (donations !== undefined) {
-    warnings.push(
-      copy('seed.prefill.noField', {
-        what: '80G donations',
-        amount: formatRupees(donations),
-      }),
-    );
+    gate('savingsHasDonations', true);
+    warnings.push(copy('seed.prefill.donations', { amount: formatRupees(donations) }));
   }
 
   const interest = positive(parsed.mapped.otherIncome);

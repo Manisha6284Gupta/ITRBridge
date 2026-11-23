@@ -373,6 +373,42 @@ describe('a full manual answer set', () => {
     expect(result.forms.old.runs.L2.pass).toBe(true);
     expect(result.forms.new.runs.L2.pass).toBe(true);
   });
+
+  it('writes 80DDB to both the tax claim and the schedule', async () => {
+    const inputs = buildManualInputs(
+      answers({
+        savings80DdbUserType: '1',
+        savings80DdbDisease: 'h',
+        savings80DdbAmount: 4_000_000,
+      }),
+      TODAY,
+    );
+
+    expect(inputs.deductionsDetail?.section80DDB).toEqual({
+      usrType: '1',
+      disease: 'h',
+      amount: 4_000_000,
+    });
+    const before = await compilePipeline(buildManualInputs(answers(), TODAY), ALL_PLUGINS);
+    const after = await compilePipeline(
+      buildManualInputs(
+        answers({
+          savings80DdbUserType: '1',
+          savings80DdbDisease: 'h',
+          savings80DdbAmount: 4_000_000,
+        }),
+        TODAY,
+      ),
+      ALL_PLUGINS,
+    );
+    expect(after.forms.old.totals.total).toBeLessThan(before.forms.old.totals.total);
+  });
+
+  it('refuses an 80DDB amount with no patient or disease', () => {
+    expect(() =>
+      buildManualInputs(answers({ savings80DdbAmount: 4_000_000 }), TODAY),
+    ).toThrow(/80DDB/);
+  });
 });
 
 const brokerShare: BrokerRow = {

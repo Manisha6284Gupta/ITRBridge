@@ -2130,6 +2130,18 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   font-size: var(--ledger-text-sm);
 }
 
+.section__nothing {
+  justify-self: start;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 1px dashed var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: transparent;
+  color: var(--ledger-ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+
 .section__proposal {
   display: flex;
   flex-wrap: wrap;

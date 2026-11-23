@@ -5,54 +5,186 @@
   "canBeEmpty": true,
   "fields": [
     {
+      "id": "savingsHasInvestments",
+      "labelKey": "q.savingsHasInvestments",
+      "kind": "choice",
+      "groupKey": "section.savings.gates",
+      "options": [
+        { "value": "yes", "labelKey": "facts.yes" },
+        { "value": "no", "labelKey": "facts.no" }
+      ]
+    },
+    {
+      "id": "savingsHasInterest",
+      "labelKey": "q.savingsHasInterest",
+      "kind": "choice",
+      "options": [
+        { "value": "yes", "labelKey": "facts.yes" },
+        { "value": "no", "labelKey": "facts.no" }
+      ]
+    },
+    {
+      "id": "savingsHas80D",
+      "labelKey": "q.savingsHas80D",
+      "kind": "choice",
+      "options": [
+        { "value": "yes", "labelKey": "facts.yes" },
+        { "value": "no", "labelKey": "facts.no" }
+      ]
+    },
+    {
+      "id": "savingsHas80DDB",
+      "labelKey": "q.savingsHas80DDB",
+      "kind": "choice",
+      "options": [
+        { "value": "yes", "labelKey": "facts.yes" },
+        { "value": "no", "labelKey": "facts.no" }
+      ]
+    },
+    {
+      "id": "savingsHas80E",
+      "labelKey": "q.savingsHas80E",
+      "kind": "choice",
+      "options": [
+        { "value": "yes", "labelKey": "facts.yes" },
+        { "value": "no", "labelKey": "facts.no" }
+      ]
+    },
+    {
+      "id": "savingsHasDisability",
+      "labelKey": "q.savingsHasDisability",
+      "kind": "choice",
+      "options": [
+        { "value": "yes", "labelKey": "facts.yes" },
+        { "value": "no", "labelKey": "facts.no" }
+      ]
+    },
+    {
+      "id": "savingsHasDonations",
+      "labelKey": "q.savingsHasDonations",
+      "kind": "choice",
+      "options": [
+        { "value": "yes", "labelKey": "facts.yes" },
+        { "value": "no", "labelKey": "facts.no" }
+      ]
+    },
+    {
       "id": "savings80C",
       "labelKey": "q.savings80C",
       "kind": "money",
+      "groupKey": "section.savings.group.investments",
+      "visibleWhen": { "field": "savingsHasInvestments", "equals": "yes" },
       "helpKey": "section.savings.cHelp"
     },
     {
       "id": "savings80Ccd1b",
       "labelKey": "q.savings80Ccd1b",
       "kind": "money",
+      "visibleWhen": { "field": "savingsHasInvestments", "equals": "yes" },
       "helpKey": "section.savings.ccd1bHelp"
     },
     {
       "id": "savingsInterest",
       "labelKey": "q.savingsInterest",
       "kind": "money",
+      "groupKey": "section.savings.group.interest",
+      "visibleWhen": { "field": "savingsHasInterest", "equals": "yes" },
       "helpKey": "section.savings.interestHelp"
     },
     {
       "id": "nps",
       "labelKey": "q.nps",
       "kind": "money",
+      "visibleWhen": { "field": "savingsHasInvestments", "equals": "yes" },
       "helpKey": "section.savings.npsHelp"
     },
-    { "id": "savings80D", "labelKey": "q.savings80D", "kind": "money" },
+    {
+      "id": "savings80D",
+      "labelKey": "q.savings80D",
+      "kind": "money",
+      "groupKey": "section.savings.group.health",
+      "visibleWhen": { "field": "savingsHas80D", "equals": "yes" }
+    },
     {
       "id": "savings80DSenior",
       "labelKey": "q.savings80DSenior",
       "kind": "choice",
+      "visibleWhen": { "field": "savingsHas80D", "equals": "yes" },
       "options": [
         { "value": "Y", "labelKey": "q.senior.yes" },
         { "value": "N", "labelKey": "q.senior.no" }
       ]
     },
-    { "id": "savings80DParents", "labelKey": "q.savings80DParents", "kind": "money" },
+    {
+      "id": "savings80DParents",
+      "labelKey": "q.savings80DParents",
+      "kind": "money",
+      "visibleWhen": { "field": "savingsHas80D", "equals": "yes" }
+    },
     {
       "id": "savings80DParentsSenior",
       "labelKey": "q.savings80DParentsSenior",
       "kind": "choice",
+      "visibleWhen": { "field": "savingsHas80D", "equals": "yes" },
       "options": [
         { "value": "Y", "labelKey": "q.senior.yes" },
         { "value": "N", "labelKey": "q.senior.no" }
       ]
     },
-    { "id": "savings80DD", "labelKey": "q.savings80DD", "kind": "money" },
+    {
+      "id": "savings80DdbUserType",
+      "labelKey": "q.savings80DdbUserType",
+      "kind": "choice",
+      "groupKey": "section.savings.group.medical",
+      "visibleWhen": { "field": "savingsHas80DDB", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHas80DDB", "equals": "yes" },
+      "options": [
+        { "value": "1", "labelKey": "q.savings80DdbUserType.normal" },
+        { "value": "2", "labelKey": "q.savings80DdbUserType.senior" }
+      ]
+    },
+    {
+      "id": "savings80DdbDisease",
+      "labelKey": "q.savings80DdbDisease",
+      "kind": "choice",
+      "visibleWhen": { "field": "savingsHas80DDB", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHas80DDB", "equals": "yes" },
+      "options": [
+        { "value": "a", "labelKey": "q.disease.a" },
+        { "value": "b", "labelKey": "q.disease.b" },
+        { "value": "c", "labelKey": "q.disease.c" },
+        { "value": "d", "labelKey": "q.disease.d" },
+        { "value": "e", "labelKey": "q.disease.e" },
+        { "value": "f", "labelKey": "q.disease.f" },
+        { "value": "g", "labelKey": "q.disease.g" },
+        { "value": "h", "labelKey": "q.disease.h" },
+        { "value": "i", "labelKey": "q.disease.i" },
+        { "value": "j", "labelKey": "q.disease.j" },
+        { "value": "k", "labelKey": "q.disease.k" },
+        { "value": "l", "labelKey": "q.disease.l" },
+        { "value": "m", "labelKey": "q.disease.m" },
+        { "value": "n", "labelKey": "q.disease.n" }
+      ]
+    },
+    {
+      "id": "savings80DdbAmount",
+      "labelKey": "q.savings80DdbAmount",
+      "kind": "money",
+      "visibleWhen": { "field": "savingsHas80DDB", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHas80DDB", "equals": "yes" }
+    },
+    {
+      "id": "savings80DD",
+      "labelKey": "q.savings80DD",
+      "kind": "money",
+      "groupKey": "section.savings.group.disability",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" }
+    },
     {
       "id": "savings80DDSeverity",
       "labelKey": "q.severity",
       "kind": "choice",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" },
       "options": [
         { "value": "1", "labelKey": "q.severity.disability" },
         { "value": "2", "labelKey": "q.severity.severe" }
@@ -62,6 +194,7 @@
       "id": "savings80DDType",
       "labelKey": "q.disabilityType",
       "kind": "choice",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" },
       "options": [
         { "value": "1", "labelKey": "q.disabilityType.autism" },
         { "value": "2", "labelKey": "q.disabilityType.other" }
@@ -71,6 +204,7 @@
       "id": "savings80DDRelation",
       "labelKey": "q.relation",
       "kind": "choice",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" },
       "options": [
         { "value": "1", "labelKey": "q.relation.spouse" },
         { "value": "2", "labelKey": "q.relation.son" },
@@ -82,13 +216,29 @@
         { "value": "8", "labelKey": "q.relation.huf" }
       ]
     },
-    { "id": "savings80DDPan", "labelKey": "q.dependentPan", "kind": "text" },
-    { "id": "savings80DDUdid", "labelKey": "q.udid", "kind": "text" },
-    { "id": "savings80U", "labelKey": "q.savings80U", "kind": "money" },
+    {
+      "id": "savings80DDPan",
+      "labelKey": "q.dependentPan",
+      "kind": "text",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" }
+    },
+    {
+      "id": "savings80DDUdid",
+      "labelKey": "q.udid",
+      "kind": "text",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" }
+    },
+    {
+      "id": "savings80U",
+      "labelKey": "q.savings80U",
+      "kind": "money",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" }
+    },
     {
       "id": "savings80USeverity",
       "labelKey": "q.severity",
       "kind": "choice",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" },
       "options": [
         { "value": "1", "labelKey": "q.severity.disability" },
         { "value": "2", "labelKey": "q.severity.severe" }
@@ -98,31 +248,71 @@
       "id": "savings80UType",
       "labelKey": "q.disabilityType",
       "kind": "choice",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" },
       "options": [
         { "value": "1", "labelKey": "q.disabilityType.autism" },
         { "value": "2", "labelKey": "q.disabilityType.other" }
       ]
     },
-    { "id": "savings80UUdid", "labelKey": "q.udid", "kind": "text" },
-    { "id": "savings80E", "labelKey": "q.savings80E", "kind": "money" },
+    {
+      "id": "savings80UUdid",
+      "labelKey": "q.udid",
+      "kind": "text",
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" }
+    },
+    {
+      "id": "savings80E",
+      "labelKey": "q.savings80E",
+      "kind": "money",
+      "groupKey": "section.savings.group.education",
+      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" }
+    },
     {
       "id": "savings80EType",
       "labelKey": "q.lenderType",
       "kind": "choice",
+      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" },
       "options": [
         { "value": "B", "labelKey": "q.lenderType.bank" },
         { "value": "I", "labelKey": "q.lenderType.institution" }
       ]
     },
-    { "id": "savings80ELender", "labelKey": "q.lenderName", "kind": "text" },
-    { "id": "savings80EAccount", "labelKey": "q.loanAccount", "kind": "text" },
-    { "id": "savings80EDate", "labelKey": "q.loanDate", "kind": "date" },
-    { "id": "savings80ETotal", "labelKey": "q.loanTotal", "kind": "money" },
-    { "id": "savings80EOutstanding", "labelKey": "q.loanOutstanding", "kind": "money" },
+    {
+      "id": "savings80ELender",
+      "labelKey": "q.lenderName",
+      "kind": "text",
+      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" }
+    },
+    {
+      "id": "savings80EAccount",
+      "labelKey": "q.loanAccount",
+      "kind": "text",
+      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" }
+    },
+    {
+      "id": "savings80EDate",
+      "labelKey": "q.loanDate",
+      "kind": "date",
+      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" }
+    },
+    {
+      "id": "savings80ETotal",
+      "labelKey": "q.loanTotal",
+      "kind": "money",
+      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" }
+    },
+    {
+      "id": "savings80EOutstanding",
+      "labelKey": "q.loanOutstanding",
+      "kind": "money",
+      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" }
+    },
     {
       "id": "donations",
       "labelKey": "q.donations",
       "kind": "rows",
+      "groupKey": "section.savings.group.donations",
+      "visibleWhen": { "field": "savingsHasDonations", "equals": "yes" },
       "rowTitleKey": "q.donationAnother",
       "fields": [
         { "id": "doneeName", "labelKey": "q.donationName", "kind": "text", "required": true },

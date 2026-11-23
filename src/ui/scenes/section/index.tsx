@@ -481,6 +481,19 @@ export function Section({
         <p className="section__hint">{copy('section.nothingYet')}</p>
       ) : (
         <>
+          {spec.id === 'savings' ? (
+            <button
+              type="button"
+              className="section__nothing"
+              onClick={() => {
+                setError(null);
+                setMissing([]);
+                onNext();
+              }}
+            >
+              {copy('section.savings.nothing')}
+            </button>
+          ) : null}
           {shownFields.map((field, index) => (
             <Fragment key={field.id}>
               {field.groupKey !== undefined &&

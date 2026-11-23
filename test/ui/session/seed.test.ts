@@ -36,6 +36,7 @@ describe('seedFromForm16', () => {
     expect(seeded.answers.pan).toBe('ABCPE1234F');
     expect(seeded.sources['salaryRows.0.tds']).toBe('form16');
     expect(seeded.sources['savings80C']).toBe('form16');
+    expect(seeded.answers.savingsHasInvestments).toBe('yes');
   });
 
   it('keeps a typed answer and proposes the certificate value instead', () => {
@@ -94,6 +95,16 @@ describe('seedFromForm16', () => {
     );
     expect(seeded.warnings.join(' ')).toMatch(/80EE/);
   });
+
+  it('opens the savings group an 80DDB amount belongs to', () => {
+    const seeded = seedFromForm16(
+      { form16: [slot(form16Summary({ deductionsOld: { '80ddb': 4_000_000 } }))] },
+      {},
+    );
+    expect(seeded.answers.savings80DdbAmount).toBe(4_000_000);
+    expect(seeded.answers.savingsHas80DDB).toBe('yes');
+    expect(seeded.warnings.join(' ')).not.toMatch(/no field/i);
+  });
 });
 
 describe('seedFromPrefill', () => {
@@ -131,6 +142,11 @@ describe('seedFromPrefill', () => {
     ]);
     expect(seeded.sources['bankRows.0.ifsc']).toBe('prefill');
     expect(seeded.sources.savings80C).toBe('prefill');
+    expect(seeded.answers).toMatchObject({
+      savingsHasInvestments: 'yes',
+      savingsHasInterest: 'yes',
+      savingsHas80D: 'yes',
+    });
   });
 
   it('seeds the employer and collector rows the prefill carries', () => {
