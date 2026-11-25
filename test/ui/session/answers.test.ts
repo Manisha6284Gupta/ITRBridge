@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { buildManualInputs, type ManualAnswers, type ShareSaleAnswer } from '../../../src/ui/session/answers';
@@ -318,6 +318,16 @@ describe('buildManualInputs', () => {
     const inputs = buildManualInputs(answers({ houseProperties: 2 }), TODAY);
     expect(inputs.hpCount).toBe(2);
     expect(inputs.today).toBe(TODAY);
+  });
+
+  it('uses the local calendar day when no date is given', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 7, 1, 0, 30));
+      expect(buildManualInputs(answers(), undefined).today).toBe('2026-08-01');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('omits what the user did not answer instead of inventing zeroes', () => {
