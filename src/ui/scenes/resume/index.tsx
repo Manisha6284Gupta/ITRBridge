@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { copy } from '../../session/copy';
 import type { SessionState } from '../../session/store';
-import type { ResumeProps, SessionSummary } from './contract';
+import type { ResumeProps, ResumeStatusRow, SessionSummary } from './contract';
+
+/** The full type surface of the screen, for callers that want it. */
+export type { ResumeProps, ResumeStatusRow, SessionSummary };
 
 /**
  * What is worth resuming, or null when nothing is. A door on its own is not work: it is a screen
@@ -24,49 +27,99 @@ export function summarise(session: SessionState): SessionSummary | null {
   return { answered, documents, screen: session.screen ?? 'dropHero' };
 }
 
-export function Resume({ saved, onContinue, onStartNew }: ResumeProps) {
+function statusOf(state: ResumeStatusRow['state']): 'done' | 'active' | 'locked' {
+  if (state === 'done') return 'done';
+  if (state === 'active') return 'active';
+  return 'locked';
+}
+
+export function Resume({ saved, readiness, rows = [], onContinue, onStartNew }: ResumeProps) {
   const [confirming, setConfirming] = useState(false);
+  const ready = readiness ?? { done: 0, open: 0 };
+  const percent = ready.open === 0 ? 0 : Math.round((ready.done / ready.open) * 100);
 
   return (
     <section className="resume">
-      <h1 className="resume__title">{copy('resume.title')}</h1>
-      {saved.answered === 0 ? null : (
-        <p className="resume__body">
-          {saved.answered === 1
-            ? copy('resume.bodyOne')
-            : copy('resume.body', { count: saved.answered })}
-        </p>
-      )}
-      {saved.documents === 0 ? null : (
-        <p className="resume__body">
-          {saved.documents === 1
-            ? copy('resume.bodyDocumentsOne')
-            : copy('resume.bodyDocuments', { count: saved.documents })}
-        </p>
-      )}
+      <div className="resume__grid">
+        <div className="resume__card">
+          <div className="resume__head">
+            <h1 className="resume__title">{copy('resume.title')}</h1>
+            {saved.answered === 0 ? null : (
+              <p className="resume__body">
+                {saved.answered === 1
+                  ? copy('resume.bodyOne')
+                  : copy('resume.body', { count: saved.answered })}
+              </p>
+            )}
+            {saved.documents === 0 ? null : (
+              <p className="resume__body">
+                {saved.documents === 1
+                  ? copy('resume.bodyDocumentsOne')
+                  : copy('resume.bodyDocuments', { count: saved.documents })}
+              </p>
+            )}
+            {readiness === undefined ? null : (
+              <>
+                <p className="resume__progress">
+                  {copy('resume.progressLabel', {
+                    pct: percent,
+                    ready: ready.done,
+                    total: ready.open,
+                  })}
+                </p>
+                <div className="resume__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                  <span className="resume__bar-fill" style={{ width: `${percent}%` }} />
+                </div>
+              </>
+            )}
+          </div>
 
-      {confirming ? (
-        // A fresh key gives these nodes their own identity: without it React reuses the button the
-        // person just pressed, and a second press lands on "Yes, delete everything".
-        <div className="resume__confirm" key="confirm">
-          <p className="resume__warning">{copy('resume.confirm')}</p>
-          <button type="button" className="resume__danger" onClick={onStartNew}>
-            {copy('resume.confirmYes')}
-          </button>
-          <button type="button" className="resume__quiet" onClick={() => setConfirming(false)} autoFocus>
-            {copy('resume.confirmNo')}
-          </button>
+          {confirming ? (
+            // A fresh key gives these nodes their own identity: without it React reuses the button
+            // the person just pressed, and a second press lands on "Yes, delete everything".
+            <div className="resume__confirm" key="confirm">
+              <p className="resume__warning">{copy('resume.confirm')}</p>
+              <button type="button" className="resume__danger" onClick={onStartNew}>
+                {copy('resume.confirmYes')}
+              </button>
+              <button type="button" className="resume__quiet" onClick={() => setConfirming(false)} autoFocus>
+                {copy('resume.confirmNo')}
+              </button>
+            </div>
+          ) : (
+            <>
+              <button type="button" className="resume__continue" onClick={onContinue}>
+                {copy('resume.continueWith')}
+              </button>
+              <button type="button" className="resume__quiet resume__new-here" onClick={() => setConfirming(true)}>
+                {copy('resume.newHere')}
+              </button>
+            </>
+          )}
         </div>
-      ) : (
-        <div className="resume__choices" key="choices">
-          <button type="button" className="resume__continue" onClick={onContinue}>
-            {copy('resume.continue')}
-          </button>
-          <button type="button" className="resume__quiet" onClick={() => setConfirming(true)}>
-            {copy('resume.new')}
-          </button>
-        </div>
-      )}
+
+        <aside className="resume__saved">
+          <h2 className="resume__saved-title">{copy('resume.savedTitle')}</h2>
+          <ul className="resume__rows">
+            {rows.map((row) => {
+              const status = statusOf(row.state);
+              return (
+                <li className="resume__row" key={row.labelKey} data-state={status}>
+                  <span className="resume__row-label">{copy(row.labelKey)}</span>
+                  <span className="resume__row-status">
+                    {status === 'done'
+                      ? copy('resume.row.done')
+                      : status === 'active'
+                        ? copy('resume.row.active')
+                        : copy('resume.row.locked')}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="resume__timestamp">{copy('resume.timestamp')}</p>
+        </aside>
+      </div>
     </section>
   );
 }

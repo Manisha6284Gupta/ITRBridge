@@ -6,10 +6,12 @@ import type {
   JourneyPointState,
   JourneySection,
 } from '../../session/journey';
+import { Icon } from '../Icon';
 
 export interface LedgerPoint {
   id: JourneyPointId;
   labelKey: CopyKey;
+  icon: string;
   state: JourneyPointState;
   chapter: JourneyChapterId;
   sections: JourneySection[];
@@ -58,7 +60,7 @@ export function LedgerPanel({
             cy="60"
             r="52"
             fill="none"
-            stroke="var(--ledger-seal)"
+            stroke="var(--app-seal-bright)"
             strokeWidth="11"
             strokeLinecap="round"
             strokeDasharray="326.7"
@@ -71,6 +73,9 @@ export function LedgerPanel({
           <span className="ledger-panel__ring-cap">{copy('shell.readyShort')}</span>
         </div>
       </div>
+      <p className="ledger-panel__step">
+        {copy('shell.steps', { step: chapterIndex + 1, total: chapters.length })}
+      </p>
       <p className="ledger-panel__ready">
         {copy('shell.ready', { done: readiness.done, open: readiness.open })}
       </p>
@@ -79,6 +84,10 @@ export function LedgerPanel({
           const first = index === 0 || points[index - 1].chapter !== point.chapter;
           const chapterKey = chapterLabels.get(point.chapter);
           const isCurrent = point.id === current;
+          const reason =
+            point.state === 'locked' && point.reasonKey !== undefined
+              ? copy(point.reasonKey)
+              : undefined;
           return (
             <li
               className="ledger-panel__point"
@@ -91,40 +100,49 @@ export function LedgerPanel({
               {first && chapterKey !== undefined ? (
                 <span className="ledger-panel__chapter">{copy(chapterKey)}</span>
               ) : null}
-              <span className="ledger-panel__tab">
-                {point.state === 'done' ? (
-                  <span className="ledger-panel__tick" aria-hidden="true">
-                    ✓
-                  </span>
-                ) : null}
-                {point.state === 'locked' ? (
-                  <button
-                    type="button"
-                    className="ledger-panel__button"
-                    onClick={() => onLocked(point.id)}
-                  >
-                    {copy(point.labelKey)}
-                  </button>
-                ) : point.state === 'todo' ? (
-                  <span className="ledger-panel__label">{copy(point.labelKey)}</span>
-                ) : (
-                  <button
-                    type="button"
-                    className="ledger-panel__button"
-                    onClick={() => onSelect(point.id)}
-                  >
-                    {copy(point.labelKey)}
-                  </button>
-                )}
-                {point.progress !== undefined && point.progress.open > 1 && point.state !== 'done' ? (
-                  <span className="ledger-panel__count">
-                    {point.progress.done}/{point.progress.open}
-                  </span>
-                ) : null}
+              <span className="ledger-panel__row">
+                <span className="ledger-panel__status" aria-hidden="true">
+                  {point.state === 'done' ? (
+                    <span className="ledger-panel__tick">✓</span>
+                  ) : isCurrent ? (
+                    <span className="ledger-panel__dot" />
+                  ) : point.state === 'locked' ? (
+                    <span className="ledger-panel__lock">
+                      <Icon name="lock" />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="ledger-panel__icon" aria-hidden="true">
+                  <Icon name={point.icon} />
+                </span>
+                <span className="ledger-panel__tab">
+                  {point.state === 'locked' ? (
+                    <button
+                      type="button"
+                      className="ledger-panel__button"
+                      title={reason}
+                      onClick={() => onLocked(point.id)}
+                    >
+                      {copy(point.labelKey)}
+                    </button>
+                  ) : point.state === 'todo' ? (
+                    <span className="ledger-panel__label">{copy(point.labelKey)}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="ledger-panel__button"
+                      onClick={() => onSelect(point.id)}
+                    >
+                      {copy(point.labelKey)}
+                    </button>
+                  )}
+                  {point.progress !== undefined && point.progress.open > 1 && point.state !== 'done' ? (
+                    <span className="ledger-panel__count">
+                      {point.progress.done}/{point.progress.open}
+                    </span>
+                  ) : null}
+                </span>
               </span>
-              {point.state === 'locked' && point.reasonKey !== undefined ? (
-                <span className="ledger-panel__why">{copy(point.reasonKey)}</span>
-              ) : null}
               {isCurrent ? (
                 <ol className="ledger-panel__sections">
                   {point.sections.map((section) => (
@@ -133,6 +151,9 @@ export function LedgerPanel({
                       key={section.id}
                       data-state={section.state}
                     >
+                      <span className="ledger-panel__section-icon" aria-hidden="true">
+                        <Icon name={section.icon} />
+                      </span>
                       {section.state === 'done' ? (
                         <span className="ledger-panel__tick" aria-hidden="true">
                           ✓

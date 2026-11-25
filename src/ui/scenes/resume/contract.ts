@@ -1,3 +1,5 @@
+import type { CopyKey } from '../../session/copy.types';
+import type { JourneyPointState } from '../../session/journey';
 import type { SceneId } from '../_contract';
 
 export interface SessionSummary {
@@ -9,8 +11,21 @@ export interface SessionSummary {
   screen: SceneId;
 }
 
+export interface ResumeReadiness {
+  done: number;
+  open: number;
+}
+
+/** One row of the saved-return summary: a step and its current status. */
+export interface ResumeStatusRow {
+  labelKey: CopyKey;
+  state: JourneyPointState;
+}
+
 export interface ResumeProps {
   saved: SessionSummary;
+  readiness?: ResumeReadiness;
+  rows?: ResumeStatusRow[];
   onContinue: () => void;
   onStartNew: () => void;
 }

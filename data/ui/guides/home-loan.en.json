@@ -1,0 +1,11 @@
+{
+  "id": "homeLoan",
+  "title": "Your home loan interest certificate",
+  "intro": "A home-loan lender gives a yearly certificate showing how much interest and principal you paid. The app does not open this file yet, so any claim is entered by hand.",
+  "steps": [
+    "Ask your lender for the home-loan interest certificate for this financial year.",
+    "Check the certificate shows the interest paid and the principal repaid during the year.",
+    "Enter the eligible interest under Deductions only if you claim it.",
+    "Keep the certificate with your other papers."
+  ]
+}

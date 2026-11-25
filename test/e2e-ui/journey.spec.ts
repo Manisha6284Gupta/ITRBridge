@@ -60,10 +60,9 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
   await page.locator('.section-menu__next').click();
   await expect(page.getByRole('heading', { name: /your salary/i })).toBeVisible();
-  await page.getByRole('button', { name: /add another employer/i }).click();
-  await page.locator('#section-0-employerName').fill('Acme Systems Pvt Ltd');
-  await page.locator('#section-0-grossSalary').fill('1200000');
-  await page.locator('#section-0-tds').fill('0');
+  await page.locator('#section-salaryRows-0-employerName').fill('Acme Systems Pvt Ltd');
+  await page.locator('#section-salaryRows-0-grossSalary').fill('1200000');
+  await page.locator('#section-salaryRows-0-tds').fill('0');
   await continueSection(page, /your salary/i);
 
   await continueSection(page, /your other income/i);
@@ -173,15 +172,35 @@ test('the papers journey asks for each document, then the facts, then the detail
   await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
 });
 
-test('a stop ends the filing and offers What now', async ({ page }) => {
+test('a stop walks the working steps and refuses at the end', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i don't have them/i }).click();
   await page.getByRole('button', { name: /some of these apply/i }).click();
   await page.getByLabel(/crypto or virtual assets/i).check();
 
-  await expect(page.getByRole('button', { name: /continue/i })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /what now/i })).toBeVisible();
-  await expect(page.locator('a[download]')).toHaveCount(0);
+  await answerFacts(page);
+
+  // The special situation no longer blocks the working steps.
+  await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
+
+  for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
+  await page.locator('#section-revised').selectOption('no');
+  await page.locator('#section-state').selectOption('Maharashtra');
+  await page.locator('#section-capacity').selectOption('S');
+  await continueSection(page, /your details/i);
+
+  await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
+  await page.locator('.section-menu__next').click();
+  await continueSection(page, /your salary/i);
+  await continueSection(page, /your other income/i);
+
+  await expect(page.getByRole('heading', { name: /what you can save/i })).toBeVisible();
+  await page.locator('.section-menu__next').click();
+  await continueSection(page, /your savings/i);
+  await continueSection(page, /tax already paid/i);
+
+  await expect(page.getByRole('heading', { name: /needs your attention/i })).toBeVisible();
+  await expect(page.getByText(/needs its own schedule/i)).toBeVisible();
 });
 
 test('every landing start goes to the two-option page', async ({ page }) => {

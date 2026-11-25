@@ -9,6 +9,35 @@ afterEach(cleanup);
 
 const empty: FilingFacts = { business: false, house: 0, shares: false, carriedLoss: false, stops: [] };
 
+describe('facts — the horizontal fact cards', () => {
+  it('shows the About-you icon beside the title', () => {
+    const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(container.querySelector('.facts__title .icon')).toBeTruthy();
+  });
+
+  it('shows a muted subtitle under the heading', () => {
+    render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(
+      screen.getByText(/quick details that aren't always obvious from tax forms or statements/i),
+    ).toBeTruthy();
+  });
+
+  it('renders each settled fact as a horizontal row: statement, status, Change', () => {
+    const { container } = render(
+      <Facts facts={{ ...empty, business: true, shares: false }} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const business = container.querySelector('[data-fact="business"]') as HTMLElement;
+    expect(business).toBeTruthy();
+    expect(screen.getByText('You have business or professional income.')).toBeTruthy();
+    expect(screen.getByText(/^yes$/i)).toBeTruthy();
+    expect(within(business).getByRole('button', { name: /change/i })).toBeTruthy();
+
+    const shares = container.querySelector('[data-fact="shares"]') as HTMLElement;
+    expect(screen.getByText(/did not sell any shares or mutual funds this year/i)).toBeTruthy();
+    expect(within(shares).getByText(/^no$/i)).toBeTruthy();
+  });
+});
+
 describe('facts — what is asked', () => {
   it('asks all four facts in data order and offers not sure', () => {
     const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
@@ -58,9 +87,11 @@ describe('facts — what is asked', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ house: 3 }));
   });
 
-  it('does not offer Continue until all four are answered', () => {
+  it('holds Continue until all four are answered', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
+    expect((screen.getByRole('button', { name: /continue/i }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     expect(screen.getByText(/answer all four/i)).toBeTruthy();
   });
 
@@ -76,11 +107,19 @@ describe('facts — what is asked', () => {
     expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
   });
 
-  it('never shows both the stop and Continue', () => {
+  it('keeps the bottom buttons when a stop is ticked, without the stop sentence', () => {
     const stopped: FilingFacts = { ...empty, stops: ['crypto'] };
-    render(<Facts facts={stopped} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
-    expect(screen.getByText(/needs its own schedule/i)).toBeTruthy();
+    render(<Facts facts={stopped} onChange={vi.fn()} onNext={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /^back$/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
+    expect(screen.queryByText(/needs its own schedule/i)).toBeNull();
+  });
+
+  it('offers Back beside Continue', () => {
+    const onBack = vi.fn();
+    render(<Facts facts={empty} onChange={vi.fn()} onNext={vi.fn()} onBack={onBack} />);
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it('ticks a refusal into the list, and unticks it out again', () => {
@@ -95,6 +134,63 @@ describe('facts — what is asked', () => {
     rerender(<Facts facts={ticked} onChange={onChange} onNext={vi.fn()} />);
     fireEvent.click(screen.getByLabelText(/crypto or virtual assets/i));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ stops: [] }));
+  });
+});
+
+describe('facts — the special situations section', () => {
+  it('shows the bold heading and the muted subtitle', () => {
+    render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByRole('heading', { level: 2, name: /do any of these special situations apply to you\?/i })).toBeTruthy();
+    expect(
+      screen.getByText(/select all that apply so we pick the right ITR form and tax rules/i),
+    ).toBeTruthy();
+  });
+
+  it('shows the footer reassurance under the checklist', () => {
+    render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByText(/you can change these selections anytime before filing/i)).toBeTruthy();
+  });
+
+  it('shows a status banner when nothing is selected', () => {
+    render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByText(/no special tax situations selected/i)).toBeTruthy();
+    expect(screen.queryByRole('checkbox', { name: /nri or rnor/i })).toBeNull();
+  });
+
+  it('shows a live counter once some are selected and hides the banner', () => {
+    const onChange = vi.fn();
+    render(<Facts facts={{ ...empty, stops: ['crypto', 'huf'] }} onChange={onChange} onNext={vi.fn()} />);
+    expect(screen.getByText('2 selected')).toBeTruthy();
+    expect(screen.queryByText(/no special tax situations selected/i)).toBeNull();
+    const crypto = screen.getByRole('checkbox', { name: /crypto or virtual assets/i });
+    expect(crypto).toHaveProperty('checked', true);
+  });
+
+  it('expands the checklist when any segmented button or a checkbox is clicked', () => {
+    render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
+    expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
+  });
+
+  it('collapses the checklist when None is selected again', () => {
+    const { rerender } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
+    expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
+    rerender(<Facts facts={{ ...empty, stops: ['crypto'] }} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
+    expect(screen.getByText('1 selected')).toBeTruthy();
+  });
+
+  it('gives each row a helper under its technical items', () => {
+    render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
+    expect(screen.getByText(/nri or rnor status based on days spent in india/i)).toBeTruthy();
+    expect(screen.getByText(/bitcoin, nfts, or other virtual digital assets/i)).toBeTruthy();
+    expect(screen.getByText(/online gaming, betting, horse races, or crossword puzzles/i)).toBeTruthy();
+    expect(screen.getByText(/agricultural income exceeding/i)).toBeTruthy();
+    expect(screen.getByText(/huf pan/i)).toBeTruthy();
+    expect(screen.getByText(/esops\/rsus of foreign companies/i)).toBeTruthy();
+    expect(screen.getByText(/debt mutual funds, market-linked debentures/i)).toBeTruthy();
   });
 });
 
@@ -145,6 +241,29 @@ describe('formHints', () => {
 });
 
 describe('facts — the journey preview', () => {
+  it('does not repeat the section cards on About You', () => {
+    const { container } = render(
+      <Facts
+        facts={empty}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        sections={[
+          {
+            id: 'salary',
+            titleKey: 'section.salary.title',
+            whyKey: 'journey.why.salary',
+            point: 'income',
+            icon: 'payslip',
+            order: 1,
+            planIndex: 1,
+            state: 'open',
+          } as never,
+        ]}
+      />,
+    );
+    expect(container.querySelectorAll('.section-map__card')).toHaveLength(0);
+  });
+
   it('shows a settled answer and never adds a second Continue', () => {
     render(
       <Facts

@@ -62,6 +62,8 @@ export type CopyKey =
   | "facts.proposal.broker"
   | "facts.remove"
   | "facts.residence"
+  | "facts.row.status.no"
+  | "facts.row.status.yes"
   | "facts.shares"
   | "facts.stop.crypto"
   | "facts.stop.debtFund"
@@ -71,8 +73,21 @@ export type CopyKey =
   | "facts.stop.lottery"
   | "facts.stop.residence"
   | "facts.stops"
+  | "facts.stops.banner"
+  | "facts.stops.count"
+  | "facts.stops.footnote"
+  | "facts.stops.heading"
+  | "facts.stops.helper.crypto"
+  | "facts.stops.helper.debtFund"
+  | "facts.stops.helper.farm"
+  | "facts.stops.helper.foreign"
+  | "facts.stops.helper.huf"
+  | "facts.stops.helper.lottery"
+  | "facts.stops.helper.residence"
   | "facts.stops.none"
   | "facts.stops.some"
+  | "facts.stops.subtitle"
+  | "facts.subtitle"
   | "facts.title"
   | "facts.unlock.businessNo"
   | "facts.unlock.businessYes"
@@ -85,7 +100,6 @@ export type CopyKey =
   | "facts.unlock.unsure"
   | "facts.unsure"
   | "facts.useProposal"
-  | "facts.whatNow"
   | "facts.yes"
   | "fix.intro"
   | "fix.must"
@@ -636,6 +650,17 @@ export type CopyKey =
   | "map.state.stopped"
   | "map.stopped"
   | "message.couldNotPlace"
+  | "need.bankInterest"
+  | "need.capitalGainsFund"
+  | "need.cryptoVda"
+  | "need.donation80g"
+  | "need.educationLoan"
+  | "need.foreignAsset"
+  | "need.form16a"
+  | "need.homeLoan"
+  | "need.note.typed"
+  | "need.note.unsupported"
+  | "need.rentReceipts"
   | "price.perReturn"
   | "price.rule.cardFirst"
   | "price.rule.final"
@@ -904,11 +929,21 @@ export type CopyKey =
   | "resume.bodyDocuments"
   | "resume.bodyDocumentsOne"
   | "resume.bodyOne"
+  | "resume.cardSub"
+  | "resume.cardTitle"
   | "resume.confirm"
   | "resume.confirmNo"
   | "resume.confirmYes"
   | "resume.continue"
+  | "resume.continueWith"
   | "resume.new"
+  | "resume.newHere"
+  | "resume.progressLabel"
+  | "resume.row.active"
+  | "resume.row.done"
+  | "resume.row.locked"
+  | "resume.savedTitle"
+  | "resume.timestamp"
   | "resume.title"
   | "review.answers"
   | "review.change"
@@ -950,14 +985,34 @@ export type CopyKey =
   | "section.business.profitHelp"
   | "section.business.title"
   | "section.business.turnoverHelp"
+  | "section.details.addAccount"
   | "section.details.anotherAccount"
+  | "section.details.badge"
   | "section.details.bankAccounts"
+  | "section.details.card.addressNote"
+  | "section.details.card.bankNote"
+  | "section.details.card.contactNote"
+  | "section.details.card.declarationNote"
+  | "section.details.card.pan"
+  | "section.details.card.panNote"
+  | "section.details.card.permanentNote"
+  | "section.details.collapse"
   | "section.details.declarationDateHelp"
+  | "section.details.dobHint"
+  | "section.details.expand"
   | "section.details.group.address"
   | "section.details.group.bank"
   | "section.details.group.contact"
   | "section.details.group.declaration"
   | "section.details.group.you"
+  | "section.details.ifscVerified"
+  | "section.details.nameHint"
+  | "section.details.nameRow"
+  | "section.details.panHelper"
+  | "section.details.panRequired"
+  | "section.details.primaryBadge"
+  | "section.details.refundBadge"
+  | "section.details.removeAccount"
   | "section.details.title"
   | "section.fromPapers"
   | "section.futureDate"
@@ -1028,6 +1083,7 @@ export type CopyKey =
   | "section.shares.sales"
   | "section.shares.title"
   | "section.why"
+  | "seed.ais.unknown"
   | "seed.broker.other"
   | "seed.broker.taxes"
   | "seed.form16.donations"
@@ -1051,6 +1107,7 @@ export type CopyKey =
   | "seed.source.manual"
   | "seed.source.prefill"
   | "seed.use"
+  | "shell.breadcrumb"
   | "shell.estimate.hidden"
   | "shell.locked"
   | "shell.position"
@@ -1079,10 +1136,16 @@ export type CopyKey =
   | "start.how.two"
   | "start.need.bank"
   | "start.need.form16"
+  | "start.need.lead"
   | "start.need.pan"
   | "start.need.prefill"
   | "start.need.skip"
   | "start.need.title"
+  | "start.path.empty.action"
+  | "start.path.empty.hint"
+  | "start.path.papers.action"
+  | "start.path.papers.badge"
+  | "start.path.papers.hint"
   | "start.question"
   | "start.trust"
   | "state.loading"
@@ -1168,6 +1231,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.proposal.broker",
   "facts.remove",
   "facts.residence",
+  "facts.row.status.no",
+  "facts.row.status.yes",
   "facts.shares",
   "facts.stop.crypto",
   "facts.stop.debtFund",
@@ -1177,8 +1242,21 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.stop.lottery",
   "facts.stop.residence",
   "facts.stops",
+  "facts.stops.banner",
+  "facts.stops.count",
+  "facts.stops.footnote",
+  "facts.stops.heading",
+  "facts.stops.helper.crypto",
+  "facts.stops.helper.debtFund",
+  "facts.stops.helper.farm",
+  "facts.stops.helper.foreign",
+  "facts.stops.helper.huf",
+  "facts.stops.helper.lottery",
+  "facts.stops.helper.residence",
   "facts.stops.none",
   "facts.stops.some",
+  "facts.stops.subtitle",
+  "facts.subtitle",
   "facts.title",
   "facts.unlock.businessNo",
   "facts.unlock.businessYes",
@@ -1191,7 +1269,6 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.unlock.unsure",
   "facts.unsure",
   "facts.useProposal",
-  "facts.whatNow",
   "facts.yes",
   "fix.intro",
   "fix.must",
@@ -1742,6 +1819,17 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "map.state.stopped",
   "map.stopped",
   "message.couldNotPlace",
+  "need.bankInterest",
+  "need.capitalGainsFund",
+  "need.cryptoVda",
+  "need.donation80g",
+  "need.educationLoan",
+  "need.foreignAsset",
+  "need.form16a",
+  "need.homeLoan",
+  "need.note.typed",
+  "need.note.unsupported",
+  "need.rentReceipts",
   "price.perReturn",
   "price.rule.cardFirst",
   "price.rule.final",
@@ -2010,11 +2098,21 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "resume.bodyDocuments",
   "resume.bodyDocumentsOne",
   "resume.bodyOne",
+  "resume.cardSub",
+  "resume.cardTitle",
   "resume.confirm",
   "resume.confirmNo",
   "resume.confirmYes",
   "resume.continue",
+  "resume.continueWith",
   "resume.new",
+  "resume.newHere",
+  "resume.progressLabel",
+  "resume.row.active",
+  "resume.row.done",
+  "resume.row.locked",
+  "resume.savedTitle",
+  "resume.timestamp",
   "resume.title",
   "review.answers",
   "review.change",
@@ -2056,14 +2154,34 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.business.profitHelp",
   "section.business.title",
   "section.business.turnoverHelp",
+  "section.details.addAccount",
   "section.details.anotherAccount",
+  "section.details.badge",
   "section.details.bankAccounts",
+  "section.details.card.addressNote",
+  "section.details.card.bankNote",
+  "section.details.card.contactNote",
+  "section.details.card.declarationNote",
+  "section.details.card.pan",
+  "section.details.card.panNote",
+  "section.details.card.permanentNote",
+  "section.details.collapse",
   "section.details.declarationDateHelp",
+  "section.details.dobHint",
+  "section.details.expand",
   "section.details.group.address",
   "section.details.group.bank",
   "section.details.group.contact",
   "section.details.group.declaration",
   "section.details.group.you",
+  "section.details.ifscVerified",
+  "section.details.nameHint",
+  "section.details.nameRow",
+  "section.details.panHelper",
+  "section.details.panRequired",
+  "section.details.primaryBadge",
+  "section.details.refundBadge",
+  "section.details.removeAccount",
   "section.details.title",
   "section.fromPapers",
   "section.futureDate",
@@ -2134,6 +2252,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.shares.sales",
   "section.shares.title",
   "section.why",
+  "seed.ais.unknown",
   "seed.broker.other",
   "seed.broker.taxes",
   "seed.form16.donations",
@@ -2157,6 +2276,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "seed.source.manual",
   "seed.source.prefill",
   "seed.use",
+  "shell.breadcrumb",
   "shell.estimate.hidden",
   "shell.locked",
   "shell.position",
@@ -2185,10 +2305,16 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "start.how.two",
   "start.need.bank",
   "start.need.form16",
+  "start.need.lead",
   "start.need.pan",
   "start.need.prefill",
   "start.need.skip",
   "start.need.title",
+  "start.path.empty.action",
+  "start.path.empty.hint",
+  "start.path.papers.action",
+  "start.path.papers.badge",
+  "start.path.papers.hint",
   "start.question",
   "start.trust",
   "state.loading",

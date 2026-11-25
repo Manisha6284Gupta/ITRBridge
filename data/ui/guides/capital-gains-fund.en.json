@@ -1,0 +1,11 @@
+{
+  "id": "capitalGainsFund",
+  "title": "Your mutual fund capital gains statement",
+  "intro": "Registrars such as CAMS and KFintech give a capital gains or transaction statement for mutual funds. The drop box does not open that statement yet.",
+  "steps": [
+    "Sign in to the mutual fund registrar and open the capital gains or transaction statement.",
+    "Download the statement for the year as a spreadsheet.",
+    "Check it lists the purchase and sale dates, the units and the amounts.",
+    "Enter the gains by hand for now; the drop box does not open this statement yet."
+  ]
+}

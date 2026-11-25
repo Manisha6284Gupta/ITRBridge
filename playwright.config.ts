@@ -3,7 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = 4328;
 
 /**
- * The smoke runs against the *built* site, not the dev server: the budget, the lazy island
+ * The smoke runs against the *built* site, not the dev server: the lazy island
  * chunks and the worker bundle only exist after `astro build`.
  */
 export default defineConfig({

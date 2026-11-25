@@ -44,9 +44,12 @@ export function SectionMap({ sections, mode, onOpen, onPause, onFacts }: Section
                 <span className="section-map__source">{copy('map.fromPapers')}</span>
               ) : null}
             </span>
-            <span className="section-map__chip" data-state={section.state}>
-              {copy(STATE_KEY[section.state])}
-            </span>
+            {/* On the About You step the stop markers add noise without helping anything. */}
+            {section.state === 'stopped' && mode === 'preview' ? null : (
+              <span className="section-map__chip" data-state={section.state}>
+                {copy(STATE_KEY[section.state])}
+              </span>
+            )}
           </>
         );
 

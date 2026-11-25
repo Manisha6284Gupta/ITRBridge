@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import factsJson from '../../../../data/ui/facts.en.json';
-import { SectionMap } from '../../components/SectionMap';
+import { Icon } from '../../components/Icon';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import type { FilingFacts } from '../../session/record';
-import { factsStop, formHints, type FactsProps } from './contract';
+import { formHints, type FactsProps } from './contract';
 
 /** The four questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
@@ -44,6 +44,13 @@ export const HOUSE: readonly HouseChoice[] = FACTS.houseChoices;
 export const STOP_CHOICES: readonly StopChoice[] = FACTS.stopChoices;
 export const STOPS: readonly FactStop[] = FACTS.stops;
 
+/** The one-word status a settled card shows beside its sentence. */
+function settledStatus(question: FactQuestion, facts: FilingFacts): string {
+  const value = facts[question.field];
+  const yes = value === true || (question.field === 'house' && (value as number) > 0);
+  return copy(yes ? 'facts.row.status.yes' : 'facts.row.status.no');
+}
+
 /** The same seven refusals the record's `stops` field names, and nothing else. */
 const STOP_IDS: readonly string[] = [
   'residence',
@@ -74,6 +81,17 @@ const BASE: FilingFacts = {
   stops: [],
 };
 
+/** The one-line explanation under each checklist row, from the copy deck. */
+const HELPER_KEYS: Record<FactsData['stops'][number]['id'], CopyKey> = {
+  residence: 'facts.stops.helper.residence',
+  crypto: 'facts.stops.helper.crypto',
+  lottery: 'facts.stops.helper.lottery',
+  farm: 'facts.stops.helper.farm',
+  huf: 'facts.stops.helper.huf',
+  foreign: 'facts.stops.helper.foreign',
+  debtFund: 'facts.stops.helper.debtFund',
+};
+
 function truth(value: string): boolean | 'unsure' {
   if (value === 'unsure') return 'unsure';
   return value === 'yes';
@@ -102,12 +120,11 @@ export function Facts({
   onNext,
   sections = [],
   onPause,
-  onStopHelp,
+  onBack,
   proposals = [],
 }: FactsProps) {
   const current = facts ?? BASE;
   const hints = formHints(current);
-  const stopped = factsStop(current);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   // Which questions the person has actually answered. A screen that was never touched must not
   // write its display defaults into the record: `false` and `0` are real answers, and the record
@@ -115,7 +132,9 @@ export function Facts({
   const [answered, setAnswered] = useState<Set<string>>(
     () => new Set(facts === null ? [] : QUESTIONS.map((question) => question.field)),
   );
-  const [stopsOpen, setStopsOpen] = useState<boolean>(() => (facts?.stops.length ?? 0) > 0);
+  const [expanded, setExpanded] = useState<boolean>(() => (facts?.stops.length ?? 0) > 0);
+  const selected = STOP_IDS.filter((id) => current.stops.includes(id));
+  const showChecklist = expanded || selected.length > 0;
   const complete = answered.size === QUESTIONS.length;
 
   const set = (patch: Partial<FilingFacts>, field: string): void => {
@@ -128,7 +147,11 @@ export function Facts({
 
   return (
     <section className="facts">
-      <h1 className="facts__title">{copy('facts.title')}</h1>
+      <h1 className="facts__title">
+        <Icon name="person" />
+        {copy('facts.title')}
+      </h1>
+        <p className="facts__subtitle">{copy('facts.subtitle')}</p>
 
       {QUESTIONS.map((question) => {
         const done = answered.has(question.field);
@@ -140,7 +163,8 @@ export function Facts({
               key={question.field}
               aria-label={copy(question.labelKey)}
             >
-              <p className="facts__sentence">{copy(answerKey(question, current))}</p>
+              <span className="facts__card-text">{copy(answerKey(question, current))}</span>
+                <span className="facts__card-status">{settledStatus(question, current)}</span>
               <button
                 type="button"
                 className="facts__change"
@@ -193,47 +217,62 @@ export function Facts({
       })}
 
       <section className="facts__stops" aria-label={copy('facts.stops')}>
-        <p className="facts__label">{copy('facts.stops')}</p>
-        <div className="facts__choices">
-          {STOP_CHOICES.map((choice) => (
-            <button
-              type="button"
-              className="facts__choice"
-              key={choice.value}
-              aria-pressed={choice.value === 'some' ? stopsOpen : !stopsOpen}
-              onClick={() => {
-                if (choice.value === 'none') {
-                  set({ stops: [] }, 'stops');
-                  setStopsOpen(false);
-                } else {
-                  setStopsOpen(true);
-                }
-              }}
-            >
-              {copy(choice.labelKey)}
-            </button>
-          ))}
+        <h2 className="facts__stops-heading">{copy('facts.stops.heading')}</h2>
+        <p className="facts__stops-subtitle">{copy('facts.stops.subtitle')}</p>
+        <div className="facts__seg">
+          <button
+            type="button"
+            className="facts__seg-btn"
+            aria-pressed={showChecklist && selected.length === 0}
+            onClick={() => setExpanded(false)}
+          >
+            {copy(STOP_CHOICES[0].labelKey)}
+          </button>
+          <button
+            type="button"
+            className="facts__seg-btn"
+            aria-pressed={selected.length > 0}
+            onClick={() => setExpanded(true)}
+          >
+            {copy(STOP_CHOICES[1].labelKey)}
+          </button>
+          {showChecklist ? (
+            <span className="facts__seg-counter" aria-live="polite">
+              {copy('facts.stops.count', { count: selected.length })}
+            </span>
+          ) : null}
         </div>
-        {stopsOpen ? (
-          <div className="facts__stop-list">
+        {showChecklist ? (
+          <ul className="facts__checklist" aria-label={copy('facts.stops')}>
             {STOPS.map((stop) => (
-              <label className="facts__stop" key={stop.id}>
-                <input
-                  type="checkbox"
-                  id={`fact-${stop.id}`}
-                  checked={current.stops.includes(stop.id)}
-                  onChange={(event) => {
-                    const next = event.target.checked
-                      ? [...current.stops, stop.id]
-                      : current.stops.filter((id) => id !== stop.id);
-                    set({ stops: next }, 'skip');
-                  }}
-                />
-                <span>{copy(stop.labelKey)}</span>
-              </label>
+              <li
+                className="facts__checklist-row"
+                data-checked={current.stops.includes(stop.id) ? 'true' : 'false'}
+                key={stop.id}
+              >
+                <label className="facts__checklist-row-label">
+                  <input
+                    type="checkbox"
+                    className="facts__checklist-box"
+                    checked={current.stops.includes(stop.id)}
+                    onChange={() => {
+                      const next = current.stops.includes(stop.id)
+                        ? current.stops.filter((id) => id !== stop.id)
+                        : [...current.stops, stop.id];
+                      set({ stops: next }, 'stops');
+                      setExpanded(true);
+                    }}
+                  />
+                  <span className="facts__checklist-text">{copy(stop.labelKey)}</span>
+                  <p className="facts__checklist-helper">{copy(HELPER_KEYS[stop.id])}</p>
+                </label>
+              </li>
             ))}
-          </div>
-        ) : null}
+          </ul>
+        ) : (
+          <p className="facts__stops-banner">{copy('facts.stops.banner')}</p>
+        )}
+        <p className="facts__stops-footnote">{copy('facts.stops.footnote')}</p>
       </section>
 
       {hints.map((hint) => (
@@ -241,8 +280,6 @@ export function Facts({
           {copy(hint)}
         </p>
       ))}
-
-      {sections.length === 0 ? null : <SectionMap sections={sections} mode="preview" />}
 
       {sections.filter((section) => section.state === 'paused').length === 0 ? null : (
         <section className="facts__paused">
@@ -299,31 +336,18 @@ export function Facts({
           </section>
         ))}
 
-      {stopped === null ? (
-        complete ? (
-          <button type="button" className="facts__next" onClick={onNext}>
-            {copy('action.continue')}
+      {complete ? null : <p className="facts__hint">{copy('facts.needAnswers')}</p>}
+
+      <div className="facts__actions">
+        {onBack === undefined ? null : (
+          <button type="button" className="facts__back" onClick={onBack}>
+            {copy('action.back')}
           </button>
-        ) : (
-          <p className="facts__hint">{copy('facts.needAnswers')}</p>
-        )
-      ) : (
-        <p className="facts__stop" data-stop={stopped.stop}>
-          {copy(stopped.key)}{' '}
-          {onStopHelp === undefined ? null : (
-            <a
-              className="facts__stop-help"
-              href="#needs-your-attention"
-              onClick={(event) => {
-                event.preventDefault();
-                onStopHelp();
-              }}
-            >
-              {copy('facts.whatNow')}
-            </a>
-          )}
-        </p>
-      )}
+        )}
+        <button type="button" className="facts__next" onClick={onNext} disabled={!complete}>
+          {copy('action.continue')}
+        </button>
+      </div>
     </section>
   );
 }

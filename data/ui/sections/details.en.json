@@ -4,7 +4,7 @@
   "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
   "canBeEmpty": false,
   "fields": [
-    { "id": "pan", "labelKey": "q.pan", "kind": "text", "format": "pan", "groupKey": "section.details.group.you", "required": true },
+    { "id": "pan", "labelKey": "q.pan", "kind": "text", "format": "pan", "groupKey": "section.details.group.you", "required": true, "helpKey": "section.details.panHelper" },
     {
       "id": "revised",
       "labelKey": "q.revised",
@@ -21,6 +21,7 @@
       "labelKey": "q.originalAckNumber",
       "kind": "text",
       "groupKey": "section.details.group.you",
+      "visibleWhen": { "field": "revised", "equals": "yes" },
       "requiredWhen": { "field": "revised", "equals": "yes" }
     },
     {
@@ -28,12 +29,13 @@
       "labelKey": "q.originalFiledDate",
       "kind": "date",
       "groupKey": "section.details.group.you",
+      "visibleWhen": { "field": "revised", "equals": "yes" },
       "requiredWhen": { "field": "revised", "equals": "yes" }
     },
     { "id": "firstName", "labelKey": "q.firstName", "kind": "text", "groupKey": "section.details.group.you", "required": true },
     { "id": "middleName", "labelKey": "q.middleName", "kind": "text", "groupKey": "section.details.group.you" },
     { "id": "lastName", "labelKey": "q.lastName", "kind": "text", "groupKey": "section.details.group.you", "required": true },
-    { "id": "dob", "labelKey": "q.dob", "kind": "date", "groupKey": "section.details.group.you", "required": true },
+    { "id": "dob", "labelKey": "q.dob", "kind": "date", "groupKey": "section.details.group.you", "required": true, "helpKey": "section.details.dobHint" },
     { "id": "email", "labelKey": "q.email", "kind": "text", "format": "email", "groupKey": "section.details.group.contact", "required": true },
     { "id": "mobile", "labelKey": "q.mobile", "kind": "text", "format": "mobile", "groupKey": "section.details.group.contact", "required": true },
     { "id": "residenceNo", "labelKey": "q.residenceNo", "kind": "text", "groupKey": "section.details.group.address", "required": true },

@@ -15,8 +15,72 @@ const SOURCE_KEY: Record<AnswerSource, CopyKey> = {
   form16: 'seed.source.form16',
   prefill: 'seed.source.prefill',
   broker: 'seed.source.broker',
+  ais: 'source.ais',
   edited: 'seed.source.edited',
 };
+
+interface DetailsCard {
+  id: string;
+  icon: string;
+  titleKey: CopyKey;
+  noteKey: CopyKey;
+  fields: readonly string[];
+  badge: boolean;
+}
+
+/** The one screen that reads as cards; every other section keeps the plain field stack. */
+const DETAILS_CARDS: readonly DetailsCard[] = [
+  {
+    id: 'pan',
+    icon: 'info',
+    titleKey: 'section.details.card.pan',
+    noteKey: 'section.details.card.panNote',
+    fields: ['pan', 'revised', 'originalAckNumber', 'originalFiledDate'],
+    badge: true,
+  },
+  {
+    id: 'permanent',
+    icon: 'person',
+    titleKey: 'section.details.group.you',
+    noteKey: 'section.details.card.permanentNote',
+    fields: ['firstName', 'middleName', 'lastName', 'dob', 'fatherName'],
+    badge: true,
+  },
+  {
+    id: 'contact',
+    icon: 'mail',
+    titleKey: 'section.details.group.contact',
+    noteKey: 'section.details.card.contactNote',
+    fields: ['email', 'mobile'],
+    badge: true,
+  },
+  {
+    id: 'address',
+    icon: 'pin',
+    titleKey: 'section.details.group.address',
+    noteKey: 'section.details.card.addressNote',
+    fields: ['residenceNo', 'localityOrArea', 'cityOrTownOrDistrict', 'state', 'pinCode'],
+    badge: true,
+  },
+  {
+    id: 'bank',
+    icon: 'bank',
+    titleKey: 'section.details.group.bank',
+    noteKey: 'section.details.card.bankNote',
+    fields: ['bankRows'],
+    badge: false,
+  },
+  {
+    id: 'declaration',
+    icon: 'flag',
+    titleKey: 'section.details.group.declaration',
+    noteKey: 'section.details.card.declarationNote',
+    fields: ['capacity', 'place', 'declarationDate'],
+    badge: true,
+  },
+];
+
+const NAME_FIELDS: readonly string[] = ['firstName', 'middleName', 'lastName'];
 
 function requiredFor(field: SectionField, scope: Record<string, unknown>): boolean {
   if (field.required === true) return true;
@@ -42,6 +106,30 @@ function visible(field: SectionField, scope: Record<string, unknown>): boolean {
 /** A field the likely form does not carry is not rendered, required, or format-checked. */
 function applies(field: SectionField, form: FormKey | null | undefined): boolean {
   return form == null || field.appliesTo === undefined || field.appliesTo.includes(form);
+}
+
+/** True once every answer this row needs has been given, so the next row can be offered. */
+function rowComplete(
+  field: SectionField,
+  row: Record<string, unknown>,
+  form: FormKey | null | undefined,
+): boolean {
+  for (const nested of field.fields ?? []) {
+    if (!applies(nested, form) || !visible(nested, row)) continue;
+    if (requiredFor(nested, row) && blank(row[nested.id])) return false;
+  }
+  for (const name of field.rowRequired ?? []) {
+    const nested = (field.fields ?? []).find((entry) => String(entry.id) === name);
+    if (
+      nested !== undefined &&
+      applies(nested, form) &&
+      visible(nested, row) &&
+      blank(row[name])
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function formatMessage(field: SectionField, value: string): string | null {
@@ -92,7 +180,9 @@ function formatProblem(
         for (const nested of field.fields ?? []) {
           if (!applies(nested, form) || !visible(nested, row)) continue;
           const message = formatMessage(nested, asText(row[nested.id]));
-          if (message !== null) return { field: `section-${index}-${nested.id}`, message };
+          if (message !== null) {
+            return { field: `section-${field.id}-${index}-${nested.id}`, message };
+          }
         }
       }
       continue;
@@ -125,7 +215,7 @@ function missingRequired(
             && requiredFor(nested, row)
             && blank(row[nested.id])
           ) {
-            missing.set(`section-${index}-${nested.id}`, copy(nested.labelKey));
+            missing.set(`section-${field.id}-${index}-${nested.id}`, copy(nested.labelKey));
           }
         }
         for (const name of field.rowRequired ?? []) {
@@ -136,7 +226,7 @@ function missingRequired(
             && visible(nested, row)
             && blank(row[name])
           ) {
-            missing.set(`section-${index}-${name}`, copy(nested.labelKey));
+            missing.set(`section-${field.id}-${index}-${name}`, copy(nested.labelKey));
           }
         }
       });
@@ -169,6 +259,7 @@ export function Section({
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
+  const [closedCards, setClosedCards] = useState<string[]>([]);
 
   function change(field: SectionField, raw: string, set: (value: SectionValue) => void): void {
     setError(null);
@@ -215,7 +306,9 @@ export function Section({
     prefix: string,
     scope: Record<string, unknown> = values,
     path: string = String(field.id),
+    options: { compact?: boolean } = {},
   ): ReactNode {
+    const compact = options.compact === true;
     const needed = requiredFor(field, scope);
     const proposal = proposals?.find((entry) => entry.path === path);
     const sourceTag = sources?.[path];
@@ -225,8 +318,63 @@ export function Section({
         ?? (field.kind === 'money' && typeof proposal.value === 'number'
           ? formatRupees(proposal.value)
           : asText(proposal.value));
+    if (spec.id === 'details' && field.kind === 'rows' && field.id === 'bankRows') {
+      const bankRows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
+      return (
+        <div className="section__bank-cards" data-field="bankRows">
+          {bankRows.map((row, index) => {
+            const setRow = (next: Record<string, unknown>): void => {
+              set(bankRows.map((entry, at) => (at === index ? next : entry)));
+            };
+            const bankId = `${prefix}-${field.id}-${index}`;
+            return (
+              <div className="section__bank-card" key={index} data-index={index}>
+                <div className="section__bank-head">
+                  <span className="section__bank-name">
+                    {copy(field.rowTitleKey ?? field.labelKey)} {index + 1}
+                  </span>
+                  <span className="section__bank-badges">
+                    <span className="section__badge">{copy('section.details.primaryBadge')}</span>
+                    <span className="section__badge">{copy('section.details.refundBadge')}</span>
+                  </span>
+                </div>
+                <div className="section__bank-grid">
+                  {(field.fields ?? [])
+                    .filter((nested) => applies(nested, form) && visible(nested, row))
+                    .map((nested) =>
+                      renderField(
+                        nested,
+                        row[nested.id],
+                        (next) => setRow({ ...row, [nested.id]: next }),
+                        bankId,
+                        row,
+                        `${field.id}.${index}.${nested.id}`,
+                      ),
+                    )}
+                </div>
+                <div className="section__bank-footer">
+                  <button
+                    type="button"
+                    className="section__bank-remove"
+                    onClick={() => set(bankRows.filter((_, at) => at !== index))}
+                  >
+                    {copy('section.details.removeAccount')}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          <button type="button" className="section__add" onClick={() => set([...bankRows, {}])}>
+            {copy('section.details.addAccount')}
+          </button>
+        </div>
+      );
+    }
     if (field.kind === 'rows') {
       const rows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
+      const starter = rows.length === 0;
+      const shownRows = starter ? [{}] : rows;
+      const canAdd = rowComplete(field, shownRows[shownRows.length - 1], form);
       return (
         <fieldset className="section__rows" key={field.id} data-field={field.id} data-kind="rows">
           <legend className="section__label">
@@ -241,7 +389,7 @@ export function Section({
           {field.helpKey === undefined ? null : (
             <span className="section__help">{copy(field.helpKey)}</span>
           )}
-          {rows.map((row, index) => (
+          {shownRows.map((row, index) => (
             <div className="section__row" key={index}>
               <div className="section__row-grid">
                 {(field.fields ?? [])
@@ -251,33 +399,39 @@ export function Section({
                       nested,
                       row[nested.id],
                       (next) => {
-                        const updated = rows.map((entry, at) =>
-                          at === index ? { ...entry, [nested.id]: next } : entry,
-                        );
+                        const updated = starter
+                          ? [{ ...row, [nested.id]: next }]
+                          : rows.map((entry, at) =>
+                              at === index ? { ...entry, [nested.id]: next } : entry,
+                            );
                         onChange(field.id, updated, `${field.id}.${index}.${nested.id}`);
                       },
-                      `${prefix}-${index}`,
+                      `${prefix}-${field.id}-${index}`,
                       row,
                       `${field.id}.${index}.${nested.id}`,
                     ),
                   )}
               </div>
-              <button
-                type="button"
-                className="section__remove"
-                onClick={() => set(rows.filter((_, at) => at !== index))}
-              >
-                {copy('section.removeRow')}
-              </button>
+              {starter ? null : (
+                <button
+                  type="button"
+                  className="section__remove"
+                  onClick={() => set(rows.filter((_, at) => at !== index))}
+                >
+                  {copy('section.removeRow')}
+                </button>
+              )}
             </div>
           ))}
-          <button
-            type="button"
-            className="section__add"
-            onClick={() => set([...rows, {}])}
-          >
-            {copy('section.addRow', { what: copy(field.rowTitleKey ?? field.labelKey) })}
-          </button>
+          {canAdd ? (
+            <button
+              type="button"
+              className="section__add"
+              onClick={() => set([...rows, {}])}
+            >
+              {copy('section.addRow', { what: copy(field.rowTitleKey ?? field.labelKey) })}
+            </button>
+          ) : null}
         </fieldset>
       );
     }
@@ -285,7 +439,10 @@ export function Section({
     const id = `${prefix}-${field.id}`;
     const shown =
       field.kind === 'money' && typeof value === 'number' ? rupeesText(value) : asText(value);
+    const details = spec.id === 'details';
+
     const invalid = formatError?.field === id || missing.includes(id);
+
     const type =
       field.kind === 'date'
         ? 'date'
@@ -309,23 +466,28 @@ export function Section({
 
     return (
       <label className="section__field" key={field.id} htmlFor={id} data-field={field.id} data-kind={field.kind}>
-        <span className="section__label">
-          {copy(field.labelKey)}{' '}
-          {needed ? (
-            <span className="section__need" data-required="yes">
-              <span aria-hidden="true">*</span>
-              <span className="section__visually-hidden">{copy('section.required')}</span>
+        {compact ? null : (
+          <span className="section__field-head">
+            <span className="section__label">
+              {copy(field.labelKey)}{' '}
+              {needed ? (
+                <span className="section__need" data-required="yes">
+                  <span aria-hidden="true">*</span>
+                  <span className="section__visually-hidden">{copy('section.required')}</span>
+                </span>
+              ) : null}
             </span>
-          ) : null}
-        </span>
-        {field.helpKey === undefined ? null : (
-          <span className="section__help">{copy(field.helpKey)}</span>
+            {field.helpKey === undefined ? null : (
+              <span className="section__help">{copy(field.helpKey)}</span>
+            )}
+          </span>
         )}
         {field.kind === 'choice' ? (
           <select
             id={id}
             className="section__input"
             value={asText(value)}
+            aria-label={compact ? copy(field.labelKey) : undefined}
             aria-required={needed}
             aria-invalid={invalid ? true : undefined}
             onChange={(event) => {
@@ -348,7 +510,9 @@ export function Section({
             type={type}
             autoComplete={autoComplete}
             inputMode={inputMode}
+            placeholder={compact ? copy(field.labelKey) : undefined}
             value={shown}
+            aria-label={compact ? copy(field.labelKey) : undefined}
             aria-required={needed}
             aria-invalid={invalid ? true : undefined}
             aria-describedby={formatError?.field === id ? `${id}-format` : undefined}
@@ -362,6 +526,9 @@ export function Section({
             }}
           />
         )}
+        {details && String(field.id) === 'ifsc' && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(asText(value)) ? (
+          <span className="section__ifsc-badge">{copy('section.details.ifscVerified')}</span>
+        ) : null}
         {formatError?.field === id ? (
           <span className="section__format" id={`${id}-format`} role="alert">
             {formatError.message}
@@ -399,6 +566,117 @@ export function Section({
     );
   }
 
+  function detailsCardFields(card: DetailsCard): SectionField[] {
+    return card.fields
+      .map((id) => spec.fields.find((field) => String(field.id) === id))
+      .filter((field): field is SectionField => field !== undefined)
+      .filter((field) => applies(field, form) && visible(field, values));
+  }
+
+  function detailsCardDone(card: DetailsCard): boolean {
+    if (!card.badge) return false;
+    const fields = detailsCardFields(card);
+    return (
+      fields.length > 0 &&
+      fields
+        .filter((field) => requiredFor(field, values))
+        .every((field) => !blank(values[field.id]))
+    );
+  }
+
+  function toggleCard(id: string): void {
+    setClosedCards((ids) =>
+      ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id],
+    );
+  }
+
+  function renderDetailsCard(card: DetailsCard): ReactNode {
+    const open = !closedCards.includes(card.id);
+    const fields = detailsCardFields(card);
+    const nameFields = fields.filter((field) => NAME_FIELDS.includes(String(field.id)));
+    const rest = fields.filter((field) => !NAME_FIELDS.includes(String(field.id)));
+    const bodyId = `details-card-${card.id}`;
+    return (
+      <section
+        className="details-card"
+        data-card={card.id}
+        data-open={open ? 'yes' : 'no'}
+        key={card.id}
+      >
+        <div className="details-card__head">
+          <span className="details-card__icon" aria-hidden="true">
+            <Icon name={card.icon} />
+          </span>
+          <div className="details-card__titles">
+            <div className="details-card__title-row">
+              <h2 className="details-card__title">{copy(card.titleKey)}</h2>
+              {detailsCardDone(card) ? (
+                <span className="details-card__badge">
+                  <Icon name="check" />
+                  {copy('section.details.badge')}
+                </span>
+              ) : null}
+            </div>
+            <p className="details-card__note">{copy(card.noteKey)}</p>
+          </div>
+          <button
+            type="button"
+            className="details-card__toggle"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            aria-label={
+              open
+                ? copy('section.details.collapse', { card: copy(card.titleKey) })
+                : copy('section.details.expand', { card: copy(card.titleKey) })
+            }
+            onClick={() => toggleCard(card.id)}
+          >
+            <Icon name="chevron" />
+          </button>
+        </div>
+        <div className="details-card__body" id={bodyId} hidden={!open}>
+          {nameFields.length === 0 ? null : (
+            <div className="details-card__name-row">
+              <div className="details-card__name-head">
+                <span className="section__label">
+                  {copy('section.details.nameRow')}{' '}
+                  <span className="section__need" data-required="yes">
+                    <span aria-hidden="true">*</span>
+                    <span className="section__visually-hidden">{copy('section.required')}</span>
+                  </span>
+                </span>
+                <span className="section__help">{copy('section.details.nameHint')}</span>
+              </div>
+              <div className="details-card__name-fields">
+                {nameFields.map((field) =>
+                  renderField(
+                    field,
+                    values[field.id],
+                    (value) => onChange(field.id, value, field.id),
+                    'section',
+                    values,
+                    String(field.id),
+                    { compact: true },
+                  ),
+                )}
+              </div>
+            </div>
+          )}
+          {rest.map((field) =>
+            renderField(
+              field,
+              values[field.id],
+              (value) => onChange(field.id, value, field.id),
+              'section',
+              values,
+              String(field.id),
+            ),
+          )}
+        </div>
+      </section>
+    );
+  }
+
   function next(): void {
     // An untouched section that may be empty means "nothing to add". Once anything is answered,
     // every required answer must be there before the screen lets go (D57).
@@ -410,12 +688,17 @@ export function Section({
       onNext();
       return;
     }
+    // A closed card hides its inputs, so open every card before pointing at the one to fix.
+    const detailsClosed = spec.id === 'details' && closedCards.length > 0;
+    if (detailsClosed) setClosedCards([]);
     const bad = formatProblem(spec, values, form);
     if (bad !== null) {
       setFormatError(bad);
-      const input = document.getElementById(bad.field);
-      input?.focus();
-      input?.scrollIntoView?.({ block: 'center' });
+      if (!detailsClosed) {
+        const input = document.getElementById(bad.field);
+        input?.focus();
+        input?.scrollIntoView?.({ block: 'center' });
+      }
       return;
     }
     const absent = missingRequired(spec, values, form);
@@ -426,9 +709,11 @@ export function Section({
           fields: absent.map((entry) => entry.label).join(', '),
         }),
       );
-      const first = document.getElementById(absent[0].id);
-      first?.focus();
-      first?.scrollIntoView?.({ block: 'center' });
+      if (!detailsClosed) {
+        const first = document.getElementById(absent[0].id);
+        first?.focus();
+        first?.scrollIntoView?.({ block: 'center' });
+      }
       return;
     }
     setMissing([]);
@@ -500,22 +785,26 @@ export function Section({
               {copy('section.savings.nothing')}
             </button>
           ) : null}
-          {shownFields.map((field, index) => (
-            <Fragment key={field.id}>
-              {field.groupKey !== undefined &&
-              field.groupKey !== shownFields[index - 1]?.groupKey ? (
-                <h2 className="section__group">{copy(field.groupKey)}</h2>
-              ) : null}
-              {renderField(
-                field,
-                values[field.id],
-                (value) => onChange(field.id, value, field.id),
-                'section',
-                values,
-                String(field.id),
-              )}
-            </Fragment>
-          ))}
+          {spec.id === 'details' ? (
+            <div className="details-cards">{DETAILS_CARDS.map(renderDetailsCard)}</div>
+          ) : (
+            shownFields.map((field, index) => (
+              <Fragment key={field.id}>
+                {field.groupKey !== undefined &&
+                field.groupKey !== shownFields[index - 1]?.groupKey ? (
+                  <h2 className="section__group">{copy(field.groupKey)}</h2>
+                ) : null}
+                {renderField(
+                  field,
+                  values[field.id],
+                  (value) => onChange(field.id, value, field.id),
+                  'section',
+                  values,
+                  String(field.id),
+                )}
+              </Fragment>
+            ))
+          )}
 
           {error === null ? null : (
             <p className="section__hint" role="alert">

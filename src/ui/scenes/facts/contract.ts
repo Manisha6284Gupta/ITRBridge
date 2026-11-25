@@ -15,11 +15,10 @@ export interface FactsProps {
   facts: FilingFacts | null;
   onChange: (facts: FilingFacts) => void;
   onNext: () => void;
-  /** The Income and Deductions cards, previewed read-only below the questions. */
+  onBack?: () => void;
+  /** The journey cards; a paused one offers Keep or Remove under the questions. */
   sections?: JourneySection[];
   onPause?: (section: JourneySection, action: 'keep' | 'remove') => void;
-  /** The stop page's next step; absent when no stop is selected. */
-  onStopHelp?: () => void;
   /** A fact a document suggests. Nothing changes until the person presses Use this. */
   proposals?: FactProposal[];
 }

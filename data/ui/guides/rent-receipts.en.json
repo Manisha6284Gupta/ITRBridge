@@ -1,0 +1,11 @@
+{
+  "id": "rentReceipts",
+  "title": "Your rent receipts and landlord PAN",
+  "intro": "Rent receipts and your landlord's PAN support a house-rent allowance claim. The app does not open these files yet, so the rent is entered by hand.",
+  "steps": [
+    "Ask your landlord for rent receipts covering the months you paid rent.",
+    "Keep the landlord's PAN and the address of the rented home with the receipts.",
+    "Enter the rent you paid under House property.",
+    "Keep the receipts with your other papers."
+  ]
+}

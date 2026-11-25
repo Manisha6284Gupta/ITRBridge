@@ -1,0 +1,11 @@
+{
+  "id": "bankInterest",
+  "title": "Your bank interest certificate",
+  "intro": "Banks and deposit companies issue a yearly certificate showing the interest paid to you and any tax deducted from it. The app does not open this file yet, so the amount is entered by hand.",
+  "steps": [
+    "Ask your bank or deposit company for the interest certificate for this financial year.",
+    "Check the certificate shows the interest credited during the year and any tax deducted.",
+    "Enter the interest amount under What you earned.",
+    "Keep the certificate with your other papers."
+  ]
+}

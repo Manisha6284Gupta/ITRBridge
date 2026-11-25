@@ -1,8 +1,17 @@
 import aisJson from '../../../../data/ui/guides/ais.en.json';
+import bankInterestJson from '../../../../data/ui/guides/bank-interest.en.json';
 import brokerJson from '../../../../data/ui/guides/broker.en.json';
+import capitalGainsFundJson from '../../../../data/ui/guides/capital-gains-fund.en.json';
+import cryptoVdaJson from '../../../../data/ui/guides/crypto-vda.en.json';
 import deductionsJson from '../../../../data/ui/guides/deductions.en.json';
+import donation80gJson from '../../../../data/ui/guides/donation-80g.en.json';
+import educationLoanJson from '../../../../data/ui/guides/education-loan.en.json';
+import foreignAssetJson from '../../../../data/ui/guides/foreign-asset.en.json';
 import form16Json from '../../../../data/ui/guides/form16.en.json';
+import form16aJson from '../../../../data/ui/guides/form16a.en.json';
+import homeLoanJson from '../../../../data/ui/guides/home-loan.en.json';
 import prefillJson from '../../../../data/ui/guides/prefill.en.json';
+import rentReceiptsJson from '../../../../data/ui/guides/rent-receipts.en.json';
 import statementJson from '../../../../data/ui/guides/26as.en.json';
 import utilityJson from '../../../../data/ui/guides/utility-import.en.json';
 
@@ -13,7 +22,16 @@ export type GuideId =
   | 'utility'
   | 'ais'
   | '26as'
-  | 'deductions';
+  | 'deductions'
+  | 'bankInterest'
+  | 'homeLoan'
+  | 'rentReceipts'
+  | 'form16a'
+  | 'donation80g'
+  | 'foreignAsset'
+  | 'educationLoan'
+  | 'capitalGainsFund'
+  | 'cryptoVda';
 
 export interface Guide {
   id: GuideId;
@@ -64,6 +82,15 @@ const GUIDES: Record<GuideId, Guide> = {
   ais: parseGuide(aisJson, 'ais'),
   '26as': parseGuide(statementJson, '26as'),
   deductions: parseGuide(deductionsJson, 'deductions'),
+  bankInterest: parseGuide(bankInterestJson, 'bankInterest'),
+  homeLoan: parseGuide(homeLoanJson, 'homeLoan'),
+  rentReceipts: parseGuide(rentReceiptsJson, 'rentReceipts'),
+  form16a: parseGuide(form16aJson, 'form16a'),
+  donation80g: parseGuide(donation80gJson, 'donation80g'),
+  foreignAsset: parseGuide(foreignAssetJson, 'foreignAsset'),
+  educationLoan: parseGuide(educationLoanJson, 'educationLoan'),
+  capitalGainsFund: parseGuide(capitalGainsFundJson, 'capitalGainsFund'),
+  cryptoVda: parseGuide(cryptoVdaJson, 'cryptoVda'),
 };
 
 export function guideFor(id: GuideId): Guide {

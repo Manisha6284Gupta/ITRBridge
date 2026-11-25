@@ -4,7 +4,7 @@ import { emptySession } from '../../../src/ui/session/store';
 
 describe('the document list', () => {
   it('is read from the data file, in the order the data gives', () => {
-    expect(DOCUMENTS.map((doc) => doc.id)).toEqual(['form16', 'prefill', 'broker']);
+    expect(DOCUMENTS.map((doc) => doc.id)).toEqual(['form16', 'prefill', 'broker', 'ais']);
   });
 
   it('carries its own labels, so no screen needs a title map', () => {

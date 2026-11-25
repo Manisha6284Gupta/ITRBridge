@@ -36,6 +36,26 @@ describe('SectionMap', () => {
     expect(screen.getByText('Acme Systems · ₹12,00,000')).toBeTruthy();
   });
 
+  it('shows no Stopped chip in the About You preview', () => {
+    const { container } = render(
+      <SectionMap
+        sections={[
+          {
+            id: 'salary',
+            titleKey: 'section.salary.title',
+            whyKey: 'journey.why.salary',
+            point: 'income',
+            icon: 'payslip',
+            order: 1,
+            state: 'stopped',
+          } as never,
+        ]}
+        mode="preview"
+      />,
+    );
+    expect(container.querySelectorAll('.section-map__chip')).toHaveLength(0);
+  });
+
   it('interactive opens a card and offers paused actions as siblings', () => {
     const onOpen = vi.fn();
     const onPause = vi.fn();

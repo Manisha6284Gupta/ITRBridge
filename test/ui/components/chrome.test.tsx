@@ -272,6 +272,20 @@ describe('ThemeToggle', () => {
     expect(screen.getByRole('switch').getAttribute('aria-label')).toMatch(/dark/i);
   });
 
+  it('shows a sun or moon icon instead of a loose text glyph', () => {
+    document.documentElement.dataset.theme = 'light';
+    const { container } = render(<ThemeToggle />);
+    const toggle = screen.getByRole('switch');
+
+    expect(toggle.textContent).toBe('');
+    expect(container.querySelector('.theme-toggle__icon svg')).toBeTruthy();
+    expect(toggle.getAttribute('title')).toMatch(/dark/i);
+
+    fireEvent.click(toggle);
+
+    expect(toggle.getAttribute('title')).toMatch(/light/i);
+  });
+
   it('reports its state, not only its label', () => {
     document.documentElement.dataset.theme = 'light';
     render(<ThemeToggle />);

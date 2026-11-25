@@ -16,5 +16,11 @@
     "titleKey": "source.broker",
     "guide": "broker",
     "accept": [".xls", ".xlsx"]
+  },
+  {
+    "id": "ais",
+    "titleKey": "source.ais",
+    "guide": "ais",
+    "accept": [".csv", ".json", ".pdf"]
   }
 ]

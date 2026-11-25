@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { applyTheme, readStoredTheme, resolveTheme, storeTheme, type Theme } from '../../theme/theme';
 import { copy } from '../../session/copy';
+import { Icon } from '../Icon';
 
 function initialTheme(): Theme {
   const fromDocument = document.documentElement.getAttribute('data-theme');
@@ -19,6 +20,7 @@ export function ThemeToggle() {
     typeof document === 'undefined' ? 'light' : initialTheme(),
   );
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
+  const label = copy('a11y.theme.toggle', { theme: next });
 
   return (
     <button
@@ -26,7 +28,8 @@ export function ThemeToggle() {
       className="theme-toggle"
       role="switch"
       aria-checked={theme === 'dark'}
-      aria-label={copy('a11y.theme.toggle', { theme: next })}
+      aria-label={label}
+      title={label}
       suppressHydrationWarning
       onClick={() => {
         applyTheme(document.documentElement, next);
@@ -38,7 +41,7 @@ export function ThemeToggle() {
         <span className="theme-toggle__thumb" />
       </span>
       <span className="theme-toggle__icon" aria-hidden="true">
-        {theme === 'dark' ? '☾' : '☀'}
+        <Icon name={theme === 'dark' ? 'moon' : 'sun'} />
       </span>
     </button>
   );

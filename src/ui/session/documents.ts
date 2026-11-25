@@ -1,5 +1,5 @@
 import { DOCUMENTS, isSkipped } from './record';
-import type { BrokerSlot, DocumentKind, DocumentSlots, Form16Slot, PrefillSlot } from './record';
+import type { AisSlot, BrokerSlot, DocumentKind, DocumentSlots, Form16Slot, PrefillSlot } from './record';
 import type { FilingFile } from './runFiling';
 import type { SessionState } from './store';
 
@@ -15,11 +15,13 @@ export function figuresIn(kind: DocumentKind, slot: SlotValue): number {
       return (slot as BrokerSlot).rows.length;
     case 'prefill':
       return Object.keys((slot as PrefillSlot).mapped as object).length;
+    case 'ais':
+      return (slot as AisSlot).rows.length;
   }
 }
 
 /** What one read file produces. The caller appends it to a list, or replaces a single slot. */
-export type SlotValue = Form16Slot | PrefillSlot | BrokerSlot;
+export type SlotValue = Form16Slot | PrefillSlot | BrokerSlot | AisSlot;
 
 export type DocumentRead =
   | { ok: true; slot: SlotValue; warnings: string[]; seeded?: number }
@@ -27,21 +29,27 @@ export type DocumentRead =
 
 /** These papers now live in the answers; the raw slots must not be counted a second time. */
 export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
-  return { ...documents, form16: undefined, prefill: undefined, broker: undefined };
+  return { ...documents, form16: undefined, prefill: undefined, broker: undefined, ais: undefined };
 }
 
 /**
  * The first document that still needs an answer, in the order the data gives. Filled and skipped
  * documents are done; a deferred one is passed over for this pass and offered again next time, which
  * is what makes "not now" different from "I do not have this".
+ *
+ * A record whose papers loop was already finished keeps it finished. The facts page is answered only
+ * after the loop, so `factsAnswered` marks a finished loop; once it is set, a kind added in a later
+ * version must not send the person back to be asked for a paper the app could not ask for then.
  */
 export function nextDocument(state: SessionState, includeDeferred = false): DocumentKind | null {
+  const loopFinished = state.confirmed.factsAnswered;
   for (const spec of DOCUMENTS) {
     const kind = spec.id;
     if (isSkipped(state, kind)) continue;
     if (!includeDeferred && state.confirmed.documentsDeferred.includes(kind)) continue;
     const slot = state.documents[kind as keyof DocumentSlots];
     if (slot !== undefined && (Array.isArray(slot) ? slot.length > 0 : true)) continue;
+    if (loopFinished) continue;
     return kind;
   }
   return null;
@@ -52,8 +60,8 @@ export function nextDocument(state: SessionState, includeDeferred = false): Docu
  * pdf.js are the reason runFiling is already behind a dynamic import, and a static import here would
  * drag them back into the first paint of `/app` (D47).
  *
- * Batch 2 adds `ais`, batch 4 adds `26as`, batch 5 adds `deductions` — one entry each, and the
- * screen, the record and the data file need no change.
+ * Batch 4 adds `26as`, batch 5 adds `deductions` — one entry each, and the screen, the record and the
+ * data file need no change beyond the places the kind is named by type.
  */
 export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<DocumentRead>> = {
   form16: async (file): Promise<DocumentRead> => {
@@ -97,6 +105,48 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
       warnings: [],
     };
   },
+
+  ais: async (file): Promise<DocumentRead> => {
+    const { aisFromCsv, aisFromJson, aisFromLines } = await import('../../modules/parsers/ais');
+
+    // Decided by content, never by the extension alone, so a misnamed file still reads. A PDF is
+    // checked first: its bytes begin `%PDF` and its body is full of commas, so a comma test would
+    // send every real AIS to the CSV reader and return zero rows.
+    const head = new Uint8Array(file.bytes, 0, Math.min(4, file.bytes.byteLength));
+    const isPdf =
+      head.length === 4 && head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46;
+    const text = new TextDecoder().decode(file.bytes);
+    const trimmed = text.trimStart();
+
+    let result;
+    if (isPdf) {
+      const { readLines } = await import('../../modules/parsers/form16');
+      result = aisFromLines(await readLines(file.bytes));
+    } else if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      result = aisFromJson(JSON.parse(text));
+    } else if (text.includes(',')) {
+      result = aisFromCsv(text);
+    } else {
+      const { readLines } = await import('../../modules/parsers/form16');
+      result = aisFromLines(await readLines(file.bytes));
+    }
+
+    // A zero-row read is a refusal, not a receipt: showing "Read 0 figures" for a successful read was
+    // never honest (see the note above `figuresIn`). The parser's own warning says what was missing.
+    if (result.rows.length === 0) {
+      return {
+        ok: false,
+        code: 'unreadable_document',
+        reasons: [`${file.name}: ${result.warnings[0] ?? PLAIN_NOT_RIGHT.ais}`],
+      };
+    }
+
+    return {
+      ok: true,
+      slot: { name: file.name, rows: result.rows, warnings: result.warnings },
+      warnings: result.warnings,
+    };
+  },
 };
 
 /** §6.2's three cases — close enough to separate detection from unreadability honestly. */
@@ -104,6 +154,7 @@ const PLAIN_NOT_RIGHT: Record<DocumentKind, string> = {
   form16: 'This does not look like a Form 16. It may be a different document, or one from another year.',
   prefill: 'This does not look like a portal prefill file. It may be a different document, or one from another year.',
   broker: 'This does not look like a broker statement. It may be a different document, or one from another broker.',
+  ais: 'This does not look like an AIS. It may be a different document, or one from another year.',
 };
 const PLAIN_UNREADABLE =
   'We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures.';

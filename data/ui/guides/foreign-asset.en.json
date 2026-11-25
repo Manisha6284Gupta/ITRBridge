@@ -1,0 +1,10 @@
+{
+  "id": "foreignAsset",
+  "title": "Your foreign asset or ESOP statement",
+  "intro": "Foreign holdings and ESOPs belong to Schedule FA. This version does not build that schedule, so it cannot file a return that needs it.",
+  "steps": [
+    "Collect the statement of any foreign account, holding or ESOP for the year.",
+    "This version cannot file Schedule FA, so the app will refuse the return rather than leave it out.",
+    "Keep the statement for your records and use the official income-tax utility for a return that needs it."
+  ]
+}

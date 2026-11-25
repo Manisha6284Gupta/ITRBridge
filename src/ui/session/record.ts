@@ -5,14 +5,14 @@ import { guideFor } from '../scenes/docGuides/contract';
 import type { GuideId } from '../scenes/docGuides/contract';
 import type { SessionState } from './store';
 
-/** The kinds that have a reader today. Batch 2 adds `ais`, batch 4 `26as`, batch 5 `deductions`. */
-export type DocumentKind = 'form16' | 'prefill' | 'broker';
+/** The kinds that have a reader today. Batch 4 adds `26as`, batch 5 `deductions`. */
+export type DocumentKind = 'form16' | 'prefill' | 'broker' | 'ais';
 
 /**
  * Exhaustive on purpose: adding a kind to the union fails the compile until it is named here, so the
  * data file cannot name a kind the app cannot read. Task 7's `READERS` is keyed the same way.
  */
-const KINDS: Record<DocumentKind, true> = { form16: true, prefill: true, broker: true };
+const KINDS: Record<DocumentKind, true> = { form16: true, prefill: true, broker: true, ais: true };
 
 export interface DocumentSpec {
   id: DocumentKind;
@@ -48,6 +48,13 @@ export interface BrokerSlot {
   warnings: string[];
 }
 
+/** An AIS is one file per year, but several rows arrive from it, so the slot is a single object. */
+export interface AisSlot {
+  name: string;
+  rows: unknown[];
+  warnings: string[];
+}
+
 export interface FilingFacts {
   business: boolean | 'unsure';
   /** How many homes. A count, not a yes: the form rule reads more than two. */
@@ -70,6 +77,8 @@ export interface DocumentSlots {
   form16?: Form16Slot[];
   prefill?: PrefillSlot;
   broker?: BrokerSlot[];
+  /** One AIS per year. A second file replaces the first, or the same income is counted twice. */
+  ais?: AisSlot;
 }
 
 export interface ConfirmedState {

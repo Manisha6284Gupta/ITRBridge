@@ -68,9 +68,9 @@ const pastFacts = async (
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };
 
-/** The papers loop offers exactly three kinds; skip each until the facts screen. */
+/** The papers loop offers exactly four kinds; skip each until the facts screen. */
 const skipEveryPaper = async (): Promise<void> => {
-  for (const kind of ['form16', 'prefill', 'broker']) {
+  for (const kind of ['form16', 'prefill', 'broker', 'ais']) {
     await waitFor(() => expect(document.querySelector(`[data-document="${kind}"]`)).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /i don't have this/i }));
   }
@@ -299,6 +299,46 @@ describe('runner — the chrome', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
   });
 
+  it('links the brand back to the app home', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    await waitFor(() => expect(container.querySelector('.spine__brand')).toBeTruthy());
+
+    const brand = container.querySelector('.spine__brand') as HTMLAnchorElement;
+    expect(brand.getAttribute('href')).toBe('/app');
+    expect(brand.textContent).toBe('ITRBridge');
+  });
+
+  it('shows the chapter and point, then adds the section on a section screen', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    await waitFor(() => expect(container.querySelector('.spine__crumbs')).toBeTruthy());
+    expect(container.querySelector('.spine__crumbs')?.textContent).toMatch(/you\s*\/\s*start/i);
+
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+    await clickContinue();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+    );
+    await clickContinue();
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your salary/i })).toBeTruthy());
+
+    expect(container.querySelector('.spine__crumbs')?.textContent).toMatch(
+      /income\s*\/\s*what you earned\s*\/\s*your salary/i,
+    );
+  });
+
+  it('hides the breadcrumb on the resume screen', async () => {
+    await saveSession({ door: 'empty', screen: 'questions', answers: { pan: 'ABCPE1234F' } });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
+    expect(container.querySelector('.spine__crumbs')).toBeNull();
+  });
+
   it('brings a new view back to the top', async () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
@@ -379,7 +419,7 @@ describe('runner — the chrome', () => {
     // only the theme toggle. Both entry paths go through nextAfterRestore. Papers now hand over to
     // the facts, not the sections.
     let state = emptySession();
-    for (const kind of ['form16', 'prefill', 'broker'] as const) state = markSkipped(state, kind);
+    for (const kind of ['form16', 'prefill', 'broker', 'ais'] as const) state = markSkipped(state, kind);
     await saveSession({ door: 'papers', screen: 'documents', confirmed: state.confirmed });
 
     const { container } = render(<Runner run={vi.fn()} />);
@@ -536,7 +576,7 @@ describe('runner — the sections are the manual journey', () => {
     render(<Runner run={run} />);
 
     await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^continue →$/i }));
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /your savings/i })).toBeTruthy(),
     );
@@ -574,7 +614,7 @@ describe('runner — the sections are the manual journey', () => {
     render(<Runner run={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^continue →$/i }));
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy(),
     );
@@ -606,7 +646,7 @@ describe('runner — the sections are the manual journey', () => {
     render(<Runner run={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^continue →$/i }));
     await waitFor(() => expect(screen.getByText(/The Form 16 says ZZZZZ9999Z/)).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /keep mine/i }));
 
@@ -841,6 +881,7 @@ describe('runner — the portal shell', () => {
     render(<Runner run={vi.fn()} />);
     await waitFor(() => expect(document.querySelector('.spine__save')).toBeTruthy());
     expect(screen.getByText(/saved automatically|not saved to a device/i)).toBeTruthy();
+    expect(document.querySelector('.spine__save svg')).toBeTruthy();
     expect(document.querySelector('.spine__summary')).toBeNull();
   });
 
@@ -878,18 +919,45 @@ describe('runner — the papers-first order', () => {
     await pastFacts();
     await waitFor(() => expect(getSession().confirmed.factsAnswered).toBe(true));
   });
+
+  it('goes back from the facts to the door', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: /a few facts/i })).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
+    );
+  });
 });
 
 describe('runner — the stop and paused rules', () => {
-  it('does not compile or open the file after a stop', async () => {
+  it('walks a stop through the working steps and refuses at the end', async () => {
     const run = vi.fn();
-    render(<Runner run={run} />);
+    const { container } = render(<Runner run={run} />);
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     fireEvent.click(await screen.findByRole('button', { name: /some of these apply/i }));
     fireEvent.click(await screen.findByLabelText(/crypto or virtual assets/i));
 
-    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull();
-    expect(screen.getByRole('link', { name: /what now/i })).toBeTruthy();
+    await pastFacts();
+
+    // The tick no longer blocks the normal journey: details comes first.
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await walkTo(/tax already paid/i);
+    await clickContinue();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe(
+        'manualReview',
+      ),
+    );
+    expect(screen.getByText(/needs its own schedule/i)).toBeTruthy();
     expect(run).not.toHaveBeenCalled();
   });
 

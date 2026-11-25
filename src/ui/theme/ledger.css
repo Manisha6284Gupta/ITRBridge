@@ -151,9 +151,14 @@ h3 {
 }
 
 .theme-toggle__icon {
-  font-size: 0.85rem;
+  display: inline-flex;
   line-height: 1;
   color: var(--ledger-ink-2);
+}
+
+.theme-toggle__icon .icon {
+  width: 0.95rem;
+  height: 0.95rem;
 }
 
 :root[data-theme='dark'] .theme-toggle__icon {

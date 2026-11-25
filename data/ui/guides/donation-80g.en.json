@@ -1,0 +1,11 @@
+{
+  "id": "donation80g",
+  "title": "Your donation receipts",
+  "intro": "A donation receipt carries the donee's name and PAN and the amount you gave. The app needs one row per donation; it does not open the receipt itself.",
+  "steps": [
+    "Collect the receipt for each donation made during the year.",
+    "Check each receipt carries the donee's name, PAN and the amount paid.",
+    "Enter each donation separately under Savings.",
+    "Keep the receipts with your other papers."
+  ]
+}

@@ -184,11 +184,12 @@ describe('section plan and states', () => {
     expect(states.find((section) => section.id === 'salary')?.state).toBe('open');
   });
 
-  it('marks every section stopped when a stop applies', () => {
+  it('keeps the sections open when a stop applies', () => {
     const states = sectionStates(
       base({ facts: facts({ house: 1, shares: true, stops: ['crypto'] }) }),
     );
-    expect(states.every((section) => section.state === 'stopped')).toBe(true);
+    expect(states.some((section) => section.state === 'stopped')).toBe(false);
+    expect(states.find((section) => section.id === 'salary')?.state).toBe('open');
   });
 
   it('tags a section that came from papers', () => {
@@ -258,13 +259,15 @@ describe('journey plan', () => {
     ]);
   });
 
-  it('carries the stop and locks every point after About', () => {
+  it('carries the stop without locking the working steps', () => {
     const plan = journeyPlan(base({ facts: facts({ stops: ['crypto'] }) }), 'facts', null);
     expect(plan.stopped?.id).toBe('crypto');
-    for (const id of ['income', 'deductions', 'tax', 'regime', 'fix', 'file']) {
+    for (const id of ['income', 'deductions']) {
+      expect(plan.points.find((point) => point.id === id)?.state, id).not.toBe('locked');
+    }
+    for (const id of ['tax', 'regime', 'fix', 'file']) {
       expect(plan.points.find((point) => point.id === id)?.state, id).toBe('locked');
     }
-    expect(plan.readiness.open).toBeLessThan(8);
   });
 
   it('moves the summary points to done with the flags and a clean result', () => {

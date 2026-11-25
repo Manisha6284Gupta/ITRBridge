@@ -35,7 +35,7 @@ describe('nextDocument', () => {
 
   it('returns nothing when every document is done or skipped', () => {
     let state = emptySession();
-    for (const kind of ['form16', 'prefill', 'broker'] as const) state = markSkipped(state, kind);
+    for (const kind of ['form16', 'prefill', 'broker', 'ais'] as const) state = markSkipped(state, kind);
     expect(nextDocument(state)).toBeNull();
   });
 
@@ -103,5 +103,89 @@ describe('readDocument', () => {
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     expect(figuresIn('broker', read.slot)).toBe(10);
+  });
+});
+
+describe('readDocument — the AIS', () => {
+  const csv = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer as ArrayBuffer;
+
+  it('reads an AIS into income rows and never counts TDS as income', async () => {
+    const text = [
+      'Description,Value',
+      'Savings bank interest,12500',
+      'Dividend from MFs,8000',
+      'TDS on interest,2500',
+    ].join('\n');
+
+    const read = await readDocument('ais', { name: 'ais.csv', bytes: csv(text) });
+
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    const slot = read.slot as { rows: Array<{ nature: string }> };
+    expect(slot.rows).toHaveLength(2);
+    expect(slot.rows.map((row) => row.nature)).not.toContain('TAX');
+  });
+
+  it('turns a line it does not recognise into other income rather than dropping it', async () => {
+    // classifyOtherSource answers 'OTH' for anything it does not know (ais.ts:35), so the row is
+    // kept and nothing is lost — that is the promise, and this test pins it.
+    const read = await readDocument('ais', {
+      name: 'ais.csv',
+      bytes: csv(['Description,Value', 'Something new,1200'].join('\n')),
+    });
+
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect((read.slot as { rows: Array<{ nature: string }> }).rows[0].nature).toBe('OTH');
+  });
+
+  it('refuses rather than reporting "Read 0 figures"', async () => {
+    const read = await readDocument('ais', { name: 'ais.csv', bytes: csv('nothing here') });
+
+    // documents.ts:6-9 — showing 0 for a successful read was never honest.
+    expect(read.ok).toBe(false);
+    if (read.ok) return;
+    expect(read.reasons[0]).toContain('ais.csv');
+  });
+
+  it('counts the AIS by its rows', async () => {
+    const read = await readDocument('ais', {
+      name: 'ais.csv',
+      bytes: csv(['Description,Value', 'Savings bank interest,12500'].join('\n')),
+    });
+
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(figuresIn('ais', read.slot)).toBe(1);
+  });
+});
+
+describe('nextDocument — a record from an older version', () => {
+  it('does not reopen a papers loop that was already finished', () => {
+    // The facts page is answered only after the papers loop, so `factsAnswered` is a record of a loop
+    // that ended. The AIS did not exist when this record was written; it must not send the person
+    // back to be asked for a paper the app could not ask for yesterday.
+    const state = {
+      ...emptySession(),
+      confirmed: {
+        ...emptySession().confirmed,
+        documentsSkipped: ['form16', 'prefill', 'broker'] as const,
+        factsAnswered: true,
+      },
+    };
+
+    expect(nextDocument(state as never)).toBeNull();
+  });
+
+  it('still asks for a new paper when the loop was not yet finished', () => {
+    const state = {
+      ...emptySession(),
+      confirmed: {
+        ...emptySession().confirmed,
+        documentsSkipped: ['form16', 'prefill', 'broker'] as const,
+      },
+    };
+
+    expect(nextDocument(state as never)).toBe('ais');
   });
 });

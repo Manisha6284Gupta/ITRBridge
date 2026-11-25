@@ -39,6 +39,201 @@ const COMPLETE: ManualAnswers = {
   grossSalary: 120000000,
 };
 
+describe('the details identity cards', () => {
+  it('groups the screen into six foldable cards, each with an icon and a note', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const cards = [...container.querySelectorAll('.details-card')];
+
+    expect(cards.map((card) => card.getAttribute('data-card'))).toEqual([
+      'pan',
+      'permanent',
+      'contact',
+      'address',
+      'bank',
+      'declaration',
+    ]);
+    for (const card of cards) {
+      expect(card.querySelector('.details-card__icon .icon')).toBeTruthy();
+      expect(card.querySelector('.details-card__note')?.textContent).toBeTruthy();
+      expect(card.querySelector('.details-card__toggle')).toBeTruthy();
+      expect(card.querySelector('.details-card__body')?.hasAttribute('hidden')).toBe(false);
+    }
+    expect(screen.getByRole('heading', { name: copy('section.details.card.pan') })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: copy('section.details.group.you') })).toBeTruthy();
+  });
+
+  it('keeps the PAN input and its helper line inside the PAN card', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const panCard = container.querySelector('[data-card="pan"]');
+
+    expect(panCard?.querySelector('[data-field="pan"] input')).toBeTruthy();
+    expect(panCard?.textContent).toContain(copy('section.details.panHelper'));
+  });
+
+  it('puts the three name fields in one row under the shared Name label', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const row = container.querySelector('[data-card="permanent"] .details-card__name-row');
+
+    expect(row?.querySelectorAll('input')).toHaveLength(3);
+    expect(row?.textContent).toContain(copy('section.details.nameRow'));
+    expect(row?.textContent).toContain(copy('section.details.nameHint'));
+  });
+
+  it('shows the date-of-birth helper line', () => {
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByText(copy('section.details.dobHint'))).toBeTruthy();
+  });
+
+  it('shows Details Added only when the card’s required answers are complete', () => {
+    const { container, rerender } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    expect(container.querySelectorAll('.details-card__badge')).toHaveLength(0);
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{
+          firstName: 'Ravi',
+          lastName: 'Sharma',
+          dob: '1990-01-15',
+          fatherName: 'Suresh Sharma',
+        }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    const permanent = container.querySelector('[data-card="permanent"]');
+    expect(permanent?.querySelector('.details-card__badge')?.textContent).toContain(
+      copy('section.details.badge'),
+    );
+    expect(container.querySelectorAll('.details-card__badge')).toHaveLength(1);
+  });
+
+  it('keeps the PAN card incomplete until the revised-return facts are given', () => {
+    const { container, rerender } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ pan: 'ABCPE1234F', revised: 'yes' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-card="pan"] .details-card__badge')).toBeNull();
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{
+          pan: 'ABCPE1234F',
+          revised: 'yes',
+          originalAckNumber: '123456789012345',
+          originalFiledDate: '2026-07-15',
+        }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-card="pan"] .details-card__badge')).toBeTruthy();
+  });
+
+  it('never marks the optional bank card as added', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{
+          bankRows: [
+            {
+              bankName: 'HDFC Bank',
+              accountNumber: '1234567890',
+              ifsc: 'HDFC0001234',
+              accountType: 'SB',
+            },
+          ],
+        }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-card="bank"] .details-card__badge')).toBeNull();
+  });
+
+  it('folds a card closed and open again', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const card = container.querySelector('[data-card="contact"]') as HTMLElement;
+    const toggle = card.querySelector('.details-card__toggle') as HTMLButtonElement;
+    const body = card.querySelector('.details-card__body') as HTMLElement;
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(body.hidden).toBe(false);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(body.hidden).toBe(true);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(body.hidden).toBe(false);
+  });
+
+  it('opens every card when Continue finds a missing answer', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    for (const toggle of container.querySelectorAll('.details-card__toggle')) {
+      fireEvent.click(toggle);
+    }
+    expect(
+      [...container.querySelectorAll('.details-card__body')].every(
+        (body) => (body as HTMLElement).hidden,
+      ),
+    ).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    expect(
+      [...container.querySelectorAll('.details-card__body')].every(
+        (body) => !(body as HTMLElement).hidden,
+      ),
+    ).toBe(true);
+  });
+
+  it('renders each bank account in its own card with a header and remove control', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{
+          bankRows: [
+            { bankName: 'HDFC Bank', accountNumber: '1234567890', ifsc: 'HDFC0001234', accountType: 'SB' },
+            { bankName: 'ICICI Bank', accountNumber: '0987654321', ifsc: 'ICIC0001234', accountType: 'CA' },
+          ],
+        }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    const cards = container.querySelectorAll('.section__bank-card');
+    expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector('[data-field="bankName"]')).toBeTruthy();
+    expect(cards[0].querySelector('[data-field="accountNumber"]')).toBeTruthy();
+    expect(cards[0].querySelector('[data-field="ifsc"]')).toBeTruthy();
+  });
+
+  it('offers an outlined add-another-account button below the bank cards', () => {
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /add another bank account/i })).toBeTruthy();
+  });
+});
+
 describe('the details section', () => {
   it('writes the mobile it was given, not a zero', () => {
     expect(buildManualInputs(COMPLETE).manualIdentity?.mobile).toBe('9876543210');
@@ -148,6 +343,36 @@ describe('the details section', () => {
     expect(
       buildManualInputs({ ...COMPLETE, declarationDate: '2026-08-15' }).verification,
     ).toMatchObject({ date: '2026-08-15' });
+  });
+
+  it('shows the revised-return fields only after Yes is chosen', () => {
+    const { container, rerender } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    expect(container.querySelector('[data-field="originalAckNumber"]')).toBeNull();
+    expect(container.querySelector('[data-field="originalFiledDate"]')).toBeNull();
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ revised: 'yes' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-field="originalAckNumber"]')).toBeTruthy();
+    expect(container.querySelector('[data-field="originalFiledDate"]')).toBeTruthy();
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ revised: 'no' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-field="originalAckNumber"]')).toBeNull();
+    expect(container.querySelector('[data-field="originalFiledDate"]')).toBeNull();
   });
 
   it('blocks a revised return until the acknowledgement and date are given', () => {

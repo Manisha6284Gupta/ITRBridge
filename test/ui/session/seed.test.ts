@@ -7,7 +7,7 @@ import { COMPLETE_ANSWERS } from '../../fixtures/answers';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 import { withoutSeededPapers } from '../../../src/ui/session/documents';
 import type { BrokerRow } from '../../../src/modules/types';
-import { seedFromBroker, seedFromForm16, seedFromPrefill } from '../../../src/ui/session/seed';
+import { seedFromAis, seedFromBroker, seedFromForm16, seedFromPrefill } from '../../../src/ui/session/seed';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/prefill');
 const prefill = (): Record<string, unknown> =>
@@ -302,3 +302,38 @@ function brokerRowToAnswer() {
     fmv31Jan2018: '1500.0000',
   };
 }
+
+const aisSlot = (rows: Array<{ nature: string; amount: number }> = [
+  { nature: 'SAV', amount: 1_250_000 },
+  { nature: 'DIV', amount: 800_000 },
+]) => ({
+  ais: { name: 'ais.csv', rows: rows.map((row) => ({ ...row, source: 'ais' })), warnings: [] },
+});
+
+describe('seedFromAis', () => {
+  it('seeds AIS rows into other income, so the taxable figure changes', () => {
+    const documents = aisSlot();
+
+    const seeded = seedFromAis(documents, {});
+    expect(seeded.answers.otherRows).toEqual([
+      { kind: 'savings', amount: 1_250_000 },
+      { kind: 'dividend', amount: 800_000 },
+    ]);
+
+    // The scalar and the schedule rows both come from otherRows (answers.ts:866-884), so this one
+    // list is what makes the read reach the return. Signature: (answers, today, documents).
+    const inputs = buildManualInputs(seeded.answers, '2026-03-31', documents);
+    expect(inputs.manual?.otherIncome).toBe(1_250_000);
+    expect(inputs.manual?.dividend).toBe(800_000);
+  });
+
+  it('keeps a row the classifier did not recognise, as other income', () => {
+    const seeded = seedFromAis(aisSlot([{ nature: 'OTH', amount: 120_000 }]), {});
+    expect(seeded.answers.otherRows).toEqual([{ kind: 'other', amount: 120_000 }]);
+  });
+
+  it('adds nothing when there is no AIS slot', () => {
+    const seeded = seedFromAis({}, {});
+    expect(seeded.answers.otherRows).toBeUndefined();
+  });
+});

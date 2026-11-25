@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DynamicIsland } from '../components/DynamicIsland';
+import { Icon } from '../components/Icon';
 import { LedgerPanel } from '../components/LedgerPanel';
 import { ThemeToggle } from '../components/ThemeToggle';
 import { useMotionPrefs } from '../motion/reduced';
@@ -19,7 +20,7 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
 import { likelyForm } from '../session/form';
-import { seedFromBroker, seedFromForm16, seedFromPrefill } from '../session/seed';
+import { seedFromAis, seedFromBroker, seedFromForm16, seedFromPrefill } from '../session/seed';
 import { markDeferred, markSkipped } from '../session/record';
 import {
   fixClassification,
@@ -36,6 +37,7 @@ import {
 } from '../session/journey';
 import { loadSection, type SectionId } from '../session/sections';
 import type {
+  AisSlot,
   BrokerSlot,
   DocumentKind,
   FilingFacts,
@@ -139,9 +141,11 @@ function SaveStatus({ session }: { session: SessionState }) {
         : status === 'saved'
           ? 'shell.save.saved'
           : 'shell.save.stored';
+  const label = copy(key);
   return (
-    <span className="spine__save" data-save={status}>
-      {copy(key)}
+    <span className="spine__save" data-save={status} role="status" title={label}>
+      <Icon name={status === 'saved' || status === 'stored' ? 'check' : 'save'} />
+      <span className="spine__save-text">{label}</span>
     </span>
   );
 }
@@ -576,8 +580,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   async function compileAnswers() {
     try {
       const live = getSession();
+      // The stop is a refusal at the end of the flow, after the person has seen and filled the
+      // details, income and deduction steps. `shownReasons` carries its sentence to the page.
       if (live.facts !== null && factsStop(live.facts) !== null) {
-        go('facts');
+        go('manualReview');
         return;
       }
       const paused = sectionStates(live)
@@ -618,7 +624,13 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     spine.current?.scrollIntoView?.({ block: 'start' });
   }, [view, session.sectionIndex]);
 
-  const shownReasons = ledger.error === null ? reasons : [ledger.error];
+  const stopSentence = session.facts === null ? null : factsStop(session.facts);
+  const shownReasons =
+    ledger.error !== null
+      ? [ledger.error]
+      : stopSentence !== null
+        ? [copy(stopSentence.key)]
+        : reasons;
   const form = session.result?.forms[regime].form ?? 'ITR-1';
   const factsPlan = journeyPlan(session, 'facts', null);
   const factsProposal = proposalFor(session.documents, session.facts ?? EMPTY_FACTS);
@@ -657,26 +669,51 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   /** What the resume screen has to show, or null when the record has nothing left. */
   const resume = summarise(session);
-  const pointLabel = copy(
-    railPlan.points.find((point) => point.id === railPlan.current)?.labelKey ?? 'app.name',
+  const currentPoint = railPlan.points.find((point) => point.id === railPlan.current) ?? null;
+  const pointLabel = copy(currentPoint?.labelKey ?? 'app.name');
+  const chapterLabel = copy(
+    journeyData.chapters.find((chapter) => chapter.id === currentPoint?.chapter)?.labelKey ??
+      'app.name',
   );
+  const sectionLabel =
+    view === 'section' && currentSectionId !== null
+      ? copy(loadSection(currentSectionId).titleKey)
+      : null;
   return (
     <div className="spine" data-view={view} ref={spine}>
       <header className="spine__chrome">
         <div className="spine__topbar">
-          <span className="spine__name">{copy('app.name')}</span>
-          <span className="spine__path">
-            {view === 'section' && currentSectionId !== null ? (
-              <>
-                <span className="spine__path-point">{pointLabel} · </span>
-                {copy(loadSection(currentSectionId).titleKey)}
-              </>
-            ) : (
-              pointLabel
-            )}
-          </span>
-          <SaveStatus session={session} />
-          <ThemeToggle />
+          <a className="spine__brand" href="/app">
+            {copy('app.name')}
+          </a>
+          {currentPoint === null || view === 'resume' ? null : (
+            <nav className="spine__crumbs" aria-label={copy('shell.breadcrumb')}>
+              <span className="spine__crumb">{chapterLabel}</span>
+              <span className="spine__crumb-sep" aria-hidden="true">
+                /
+              </span>
+              <span
+                className="spine__crumb"
+                aria-current={sectionLabel === null ? 'page' : undefined}
+              >
+                {pointLabel}
+              </span>
+              {sectionLabel === null ? null : (
+                <>
+                  <span className="spine__crumb-sep" aria-hidden="true">
+                    /
+                  </span>
+                  <span className="spine__crumb" aria-current="page">
+                    {sectionLabel}
+                  </span>
+                </>
+              )}
+            </nav>
+          )}
+          <div className="spine__tools">
+            <SaveStatus session={session} />
+            <ThemeToggle />
+          </div>
         </div>
         {view === 'resume' ? null : (
           <>
@@ -724,6 +761,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'resume' && resume !== null ? (
             <Resume
               saved={resume}
+              readiness={railPlan.readiness}
+              rows={railPlan.points.slice(0, 4).map((point) => ({
+                labelKey: point.labelKey,
+                state: point.state,
+              }))}
               onContinue={() => go(nextAfterRestore(session.screen ?? firstScreen(session), session))}
               onStartNew={() => void restart()}
             />
@@ -734,7 +776,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               onPapers={() => {
                 // The papers come first; the facts follow the last paper. The door is written before
                 // the scene moves, so the journey line is built from a real record for that frame.
-                void saveSession({ door: 'papers' }).then(() => go('documents'));
+                void saveSession({ door: 'papers' }).then(() =>
+                  go(nextDocument(getSession()) === null ? 'facts' : 'documents'),
+                );
               }}
               onEmpty={() => {
                 void saveSession({ door: 'empty' }).then(() => go('facts'));
@@ -759,7 +803,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 });
               }}
               onPause={pauseSection}
-              onStopHelp={() => go('manualReview')}
+              onBack={() => {
+                const back = factsBack.current;
+                factsBack.current = null;
+                if (back === null) go('start');
+                else openMenu(back);
+              }}
               onNext={() => {
                 // One number, one source: `hpCount` is read from `answers.houseProperties`, so the
                 // count asked here is written into the answers rather than kept as a second answer.
@@ -813,6 +862,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                             ],
                           }
                         : {}),
+                      ...(k === 'ais' ? { ais: receipt.slot as AisSlot } : {}),
                     };
                     const seeded =
                       k === 'form16'
@@ -821,7 +871,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                           ? seedFromPrefill(documents, session.answers as ManualAnswers)
                           : k === 'broker'
                             ? seedFromBroker(documents, session.answers as ManualAnswers)
-                            : null;
+                            : k === 'ais'
+                              ? seedFromAis(documents, session.answers as ManualAnswers)
+                              : null;
                     if (seeded === null) return receipt;
                     const proposals = [
                       ...session.answerProposals.filter(
@@ -849,9 +901,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 }}
                 onStored={(slot) => {
                   // Form 16 and broker files accumulate (several employers, several brokers). A
-                  // prefill is one file, so it replaces rather than grows: an array there would be
-                  // stored under a type that says it is a single object. The switch matters: when
-                  // batch 2 adds a new kind, it must not fall through into the broker slot.
+                  // prefill is one file per year, so it replaces rather than grows; an AIS is the same,
+                  // and two of them would count the same income twice. The switch matters: when a new
+                  // kind is added, it must not fall into another slot.
                   let documents;
                   switch (kind) {
                     case 'prefill':
@@ -868,6 +920,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                         ...session.documents,
                         broker: [...(session.documents.broker ?? []), slot as BrokerSlot],
                       };
+                      break;
+                    case 'ais':
+                      documents = { ...session.documents, ais: slot as AisSlot };
                       break;
                     default: {
                       const unreachable: never = kind;

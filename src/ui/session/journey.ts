@@ -359,7 +359,6 @@ function lockedByFacts(session: SessionState, id: SectionId): boolean {
 }
 
 export function sectionStates(session: SessionState): JourneySection[] {
-  const stopped = session.facts === null ? null : factsStop(session.facts);
   const plan = sectionPlan(session);
   return journeyData.sections.map((section) => {
     const hasAnswers = sectionHasAnswers(session, section.id);
@@ -368,8 +367,7 @@ export function sectionStates(session: SessionState): JourneySection[] {
         section.sourcePrefixes.some((prefix) => alert.path.startsWith(prefix)),
       ) ?? false;
     let state: JourneySectionState;
-    if (stopped !== null) state = 'stopped';
-    else if (lockedByFacts(session, section.id)) state = hasAnswers ? 'paused' : 'locked';
+    if (lockedByFacts(session, section.id)) state = hasAnswers ? 'paused' : 'locked';
     else if (alerted) state = 'needsLook';
     else if (sectionComplete(session, section.id)) state = 'done';
     else state = 'open';
@@ -517,10 +515,6 @@ export function journeyPlan(
       }
     }
 
-    if (stopped !== null && data.id !== 'start' && data.id !== 'about') {
-      state = 'locked';
-      reasonKey = 'journey.locked.stop';
-    }
     // A finished point stays done in the rail; the current marker must not take its readiness away.
     // Active still wins over locked and todo, which is the case the table's note describes.
     if (data.id === active && state !== 'done') state = 'active';

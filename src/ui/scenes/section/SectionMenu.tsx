@@ -1,7 +1,8 @@
+import { Icon } from '../../components/Icon';
 import { SectionMap } from '../../components/SectionMap';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
-import type { JourneySection } from '../../session/journey';
+import { journeyData, type JourneySection } from '../../session/journey';
 
 const POINT_KEY: Record<'income' | 'deductions', CopyKey> = {
   income: 'journey.point.income',
@@ -32,9 +33,13 @@ export function SectionMenu({
     (section) =>
       section.state !== 'locked' && section.state !== 'paused' && section.state !== 'stopped',
   );
+  const icon = journeyData.points.find((entry) => entry.id === point)?.icon;
   return (
     <section className="section-menu">
-      <h2 className="section-menu__title">{copy(POINT_KEY[point])}</h2>
+      <h2 className="section-menu__title">
+        {icon === undefined ? null : <Icon name={icon} />}
+        {copy(POINT_KEY[point])}
+      </h2>
       <p className="section-menu__progress">
         {copy('shell.ready', {
           done: ready.filter((section) => section.state === 'done').length,

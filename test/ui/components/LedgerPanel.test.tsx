@@ -30,12 +30,51 @@ describe('the ledger panel', () => {
     expect(container.querySelectorAll('.ledger-panel__point')).toHaveLength(8);
     expect(screen.getByText('2 of 4 ready')).toBeTruthy();
     expect(screen.getByText('50%')).toBeTruthy();
+    expect(screen.getByText('Step 2 of 4')).toBeTruthy();
     expect(screen.getByText('Your salary')).toBeTruthy();
     expect(container.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
     expect(container.querySelector('.ledger-panel__tick')).toBeTruthy();
     expect(screen.getByRole('navigation').getAttribute('aria-label')).toMatch(
       /Chapter \d of 4, step 3 of 8/,
     );
+  });
+
+  it('shows the step icon for every point and the sections under the current one', () => {
+    const { container } = render(
+      <LedgerPanel
+        points={points}
+        chapters={journeyData.chapters}
+        readiness={plan.readiness}
+        current="income"
+        onSelect={vi.fn()}
+        onLocked={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelectorAll('.ledger-panel__icon .icon')).toHaveLength(8);
+    expect(container.querySelectorAll('.ledger-panel__section-icon .icon').length).toBeGreaterThan(0);
+  });
+
+  it('marks the current step with a dot and keeps locked steps quiet', () => {
+    const { container } = render(
+      <LedgerPanel
+        points={points}
+        chapters={journeyData.chapters}
+        readiness={plan.readiness}
+        current="income"
+        onSelect={vi.fn()}
+        onLocked={vi.fn()}
+      />,
+    );
+
+    const current = container.querySelector('[aria-current="step"]') as HTMLElement;
+    expect(current.querySelector('.ledger-panel__dot')).toBeTruthy();
+
+    const locked = container.querySelector(
+      '.ledger-panel__point[data-state="locked"]',
+    ) as HTMLElement;
+    expect(locked.querySelector('.ledger-panel__lock')).toBeTruthy();
+    expect(locked.querySelector('.ledger-panel__why')).toBeNull();
   });
 
   it('selects a visited point and explains a locked one', () => {

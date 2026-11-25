@@ -19,6 +19,20 @@ const base = {
 const sections = [base] as never;
 
 describe('SectionMenu', () => {
+  it('shows the point icon beside the title', () => {
+    const { container } = render(
+      <SectionMenu
+        point="income"
+        sections={sections}
+        onOpen={vi.fn()}
+        onPause={vi.fn()}
+        onFacts={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('.section-menu__title .icon')).toBeTruthy();
+  });
+
   it('opens the first open section from the menu Continue', () => {
     const onNext = vi.fn();
     render(

@@ -109,6 +109,12 @@
   font-size: var(--ledger-text-sm);
 }
 
+/* The classic page keeps its own quiet glyph; the app header shows the sun and moon. */
+.landing__theme .theme-toggle__icon {
+  width: 0;
+  overflow: hidden;
+}
+
 .landing__price-jump {
   font-size: 0.85rem;
   color: var(--ledger-ink-2);

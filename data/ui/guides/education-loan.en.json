@@ -1,0 +1,11 @@
+{
+  "id": "educationLoan",
+  "title": "Your education loan interest certificate",
+  "intro": "An education-loan lender gives a yearly certificate of the interest you paid. The app does not open this file yet, so the interest is entered by hand.",
+  "steps": [
+    "Ask your lender for the education-loan interest certificate for this financial year.",
+    "Check the certificate shows the interest paid, the lender's name and the loan account number.",
+    "Enter the interest under Savings for Section 80E.",
+    "Keep the certificate with your other papers."
+  ]
+}

@@ -14,13 +14,13 @@ describe('the one section screen', () => {
   it('renders exactly the fields the data gives, and nothing else', () => {
     const spec = loadSection('details');
     const { container } = render(
-      <Section spec={spec} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+      <Section spec={spec} values={{ revised: 'yes' }} onChange={vi.fn()} onNext={vi.fn()} />,
     );
 
-    const labels = [...container.querySelectorAll('[data-field]')].map((node) =>
-      node.getAttribute('data-field'),
-    );
-    expect(labels).toEqual(spec.fields.map((entry) => entry.id));
+    const labels = [...container.querySelectorAll('[data-field]')]
+      .map((node) => node.getAttribute('data-field'))
+      .sort();
+    expect(labels).toEqual(spec.fields.map((entry) => entry.id).sort());
   });
 
   it('hides a field the likely form does not use, and keeps it without a form', () => {
@@ -134,6 +134,60 @@ describe('the one section screen', () => {
       [{ employerName: 'Acme' }],
       'salaryRows.0.employerName',
     );
+  });
+
+  it('starts a repeating group with one blank row and no add button', () => {
+    const onChange = vi.fn();
+    render(<Section spec={loadSection('salary')} values={{}} onChange={onChange} onNext={vi.fn()} />);
+
+    expect(document.querySelectorAll('.section__row')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /add another employer/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /remove this one/i })).toBeNull();
+
+    fireEvent.change(field('employerName').querySelector('input') as HTMLInputElement, {
+      target: { value: 'Acme' },
+    });
+    expect(onChange).toHaveBeenCalledWith(
+      'salaryRows',
+      [{ employerName: 'Acme' }],
+      'salaryRows.0.employerName',
+    );
+  });
+
+  it('offers another row only once the last one is complete', () => {
+    const complete = { employerName: 'Acme', grossSalary: 4_500_000, tds: 0 };
+    const { rerender } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{ employerName: 'Acme' }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        form="ITR-1"
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /add another employer/i })).toBeNull();
+
+    rerender(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [complete] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        form="ITR-1"
+      />,
+    );
+    expect(screen.getByRole('button', { name: /add another employer/i })).toBeTruthy();
+
+    rerender(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [complete, {}] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        form="ITR-1"
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /add another employer/i })).toBeNull();
   });
 
   it('shows a stored amount as the rupees the person typed', () => {

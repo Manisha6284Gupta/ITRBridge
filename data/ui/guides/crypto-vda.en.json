@@ -1,0 +1,10 @@
+{
+  "id": "cryptoVda",
+  "title": "Your crypto or VDA transaction statement",
+  "intro": "Virtual digital assets belong to Schedule VDA. This version cuts that schedule, so it cannot file a return that needs it.",
+  "steps": [
+    "Collect the transaction statement from the exchange for the year.",
+    "This version cannot file Schedule VDA, so the app will refuse the return rather than leave the income out.",
+    "Keep the statement for your records and use the official income-tax utility for a return that needs it."
+  ]
+}

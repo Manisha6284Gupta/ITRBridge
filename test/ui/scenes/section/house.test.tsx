@@ -32,9 +32,26 @@ describe('the house section', () => {
       />,
     );
 
-    expect(container.querySelectorAll('.section__row')).toHaveLength(1);
+    expect(
+      container.querySelectorAll('[data-field="house"] .section__row'),
+    ).toHaveLength(1);
     const rent = container.querySelector('[data-field="rent"] input') as HTMLInputElement;
     expect(rent.value).toBe('24000');
+  });
+
+  it('shows one blank row for each group before offering another', () => {
+    const { container } = render(
+      <Section spec={loadSection('house')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+
+    for (const id of ['house', 'houseCoOwners', 'houseLoans']) {
+      expect(
+        container.querySelectorAll(`[data-field="${id}"] .section__row`),
+        id,
+      ).toHaveLength(1);
+    }
+    expect(screen.queryByRole('button', { name: /add another property/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /remove this one/i })).toBeNull();
   });
 
   it('adds an empty property row and removes one', () => {

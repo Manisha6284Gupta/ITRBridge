@@ -1,0 +1,11 @@
+{
+  "id": "form16a",
+  "title": "Your Form 16A",
+  "intro": "Form 16A is the certificate for tax deducted at source on payments other than salary. The app keeps one row for each deductor; it does not open the certificate itself.",
+  "steps": [
+    "Ask each person or company that deducted tax for their Form 16A for the year.",
+    "Check the deductor's name and TAN, the amount paid and the tax deducted.",
+    "Enter one row per deductor under Tax already paid.",
+    "Check your entries against your 26AS before you finish."
+  ]
+}

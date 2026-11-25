@@ -552,3 +552,53 @@ export function seedFromBroker(documents: DocumentSlots, answers: ManualAnswers)
   if (rows.length > 0) next.shareSales = rows;
   return { answers: next, sources, proposals, warnings };
 }
+
+/** The plain name a person reads, for each nature the AIS classifier can return. */
+const OTHER_KIND: Record<string, NonNullable<OtherIncomeRowAnswer['kind']>> = {
+  SAV: 'savings',
+  IFD: 'fd',
+  DIV: 'dividend',
+  FAP: 'familyPension',
+  TAX: 'taxRefund',
+  OTH: 'other',
+};
+
+/**
+ * An AIS seeds the other-income rows. The rows are what matters: `buildManualInputs` derives both the
+ * head's scalar and its schedule rows from `otherRows` (answers.ts:866-884), so writing the scalar
+ * here as well would count the same income twice.
+ */
+export function seedFromAis(documents: DocumentSlots, answers: ManualAnswers): SeedResult {
+  const next: ManualAnswers = { ...answers };
+  const sources: Record<string, AnswerSource> = {};
+  const proposals: AnswerProposal[] = [];
+  const warnings: string[] = [];
+  const slot = documents.ais;
+  if (slot === undefined) return { answers: next, sources, proposals, warnings };
+
+  const rows: OtherIncomeRowAnswer[] = (answers.otherRows ?? []).map((row) => ({ ...row }));
+  const read = slot.rows as Array<{ nature: string; amount: number; description?: string }>;
+
+  for (const source of read) {
+    const kind = OTHER_KIND[source.nature];
+    if (kind === undefined) {
+      // Nothing is silent: a nature we cannot place is named, and the row is kept as other income.
+      warnings.push(copy('seed.ais.unknown', { nature: source.nature }));
+    }
+    const mapped = kind ?? 'other';
+
+    // The same row arriving twice is the same income, so it is matched, not appended again.
+    let index = rows.findIndex((row) => row.kind === mapped && row.amount === source.amount);
+    if (index < 0) {
+      rows.push({});
+      index = rows.length - 1;
+    }
+    const row = { ...rows[index] };
+    putRow(row, sources, proposals, `otherRows.${index}.kind`, 'kind', mapped, 'ais');
+    putRow(row, sources, proposals, `otherRows.${index}.amount`, 'amount', source.amount, 'ais');
+    rows[index] = row;
+  }
+
+  if (rows.length > 0) next.otherRows = rows;
+  return { answers: next, sources, proposals, warnings };
+}
