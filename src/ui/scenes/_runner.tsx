@@ -20,7 +20,14 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
 import { likelyForm } from '../session/form';
-import { seedFrom26as, seedFromAis, seedFromBroker, seedFromForm16, seedFromPrefill } from '../session/seed';
+import {
+  seedFrom26as,
+  seedFromAis,
+  seedFromBroker,
+  seedFromDeductions,
+  seedFromForm16,
+  seedFromPrefill,
+} from '../session/seed';
 import { markDeferred, markSkipped } from '../session/record';
 import {
   fixClassification,
@@ -39,6 +46,7 @@ import { loadSection, type SectionId } from '../session/sections';
 import type {
   AisSlot,
   BrokerSlot,
+  DeductionsSlot,
   DocumentKind,
   FilingFacts,
   Form16Slot,
@@ -865,6 +873,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                         : {}),
                       ...(k === 'ais' ? { ais: receipt.slot as AisSlot } : {}),
                       ...(k === '26as' ? { '26as': receipt.slot as Statement26asSlot } : {}),
+                      ...(k === 'deductions'
+                        ? {
+                            deductions: [
+                              ...(session.documents.deductions ?? []),
+                              receipt.slot as DeductionsSlot,
+                            ],
+                          }
+                        : {}),
                     };
                     const seeded =
                       k === 'form16'
@@ -877,7 +893,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                               ? seedFromAis(documents, session.answers as ManualAnswers)
                               : k === '26as'
                                 ? seedFrom26as(documents, session.answers as ManualAnswers)
-                                : null;
+                                : k === 'deductions'
+                                  ? seedFromDeductions(documents, session.answers as ManualAnswers)
+                                  : null;
                     if (seeded === null) return receipt;
                     const proposals = [
                       ...session.answerProposals.filter(
@@ -930,6 +948,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                       break;
                     case '26as':
                       documents = { ...session.documents, '26as': slot as Statement26asSlot };
+                      break;
+                    case 'deductions':
+                      documents = {
+                        ...session.documents,
+                        deductions: [...(session.documents.deductions ?? []), slot as DeductionsSlot],
+                      };
                       break;
                     default: {
                       const unreachable: never = kind;

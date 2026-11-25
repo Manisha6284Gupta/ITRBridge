@@ -5,8 +5,8 @@ import { guideFor } from '../scenes/docGuides/contract';
 import type { GuideId } from '../scenes/docGuides/contract';
 import type { SessionState } from './store';
 
-/** The kinds that have a reader today. Batch 5 adds `deductions`. */
-export type DocumentKind = 'form16' | 'prefill' | 'broker' | 'ais' | '26as';
+/** The kinds that have a reader today. */
+export type DocumentKind = 'form16' | 'prefill' | 'broker' | 'ais' | '26as' | 'deductions';
 
 /**
  * Exhaustive on purpose: adding a kind to the union fails the compile until it is named here, so the
@@ -18,6 +18,7 @@ const KINDS: Record<DocumentKind, true> = {
   broker: true,
   ais: true,
   '26as': true,
+  deductions: true,
 };
 
 export interface DocumentSpec {
@@ -68,6 +69,13 @@ export interface Statement26asSlot {
   warnings: string[];
 }
 
+/** One file may hold several receipts, so the proofs are a list. */
+export interface DeductionsSlot {
+  name: string;
+  proofs: unknown[];
+  warnings: string[];
+}
+
 export interface FilingFacts {
   business: boolean | 'unsure';
   /** How many homes. A count, not a yes: the form rule reads more than two. */
@@ -94,6 +102,8 @@ export interface DocumentSlots {
   ais?: AisSlot;
   /** One 26AS per year, for the same reason. */
   '26as'?: Statement26asSlot;
+  /** Receipts accumulate: several insurers, several policies. */
+  deductions?: DeductionsSlot[];
 }
 
 export interface ConfirmedState {

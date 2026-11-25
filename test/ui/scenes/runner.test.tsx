@@ -68,9 +68,9 @@ const pastFacts = async (
   fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 };
 
-/** The papers loop offers exactly five kinds; skip each until the facts screen. */
+/** The papers loop offers exactly six kinds; skip each until the facts screen. */
 const skipEveryPaper = async (): Promise<void> => {
-  for (const kind of ['form16', 'prefill', 'broker', 'ais', '26as']) {
+  for (const kind of ['form16', 'prefill', 'broker', 'ais', '26as', 'deductions']) {
     await waitFor(() => expect(document.querySelector(`[data-document="${kind}"]`)).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /i don't have this/i }));
   }
@@ -419,7 +419,9 @@ describe('runner — the chrome', () => {
     // only the theme toggle. Both entry paths go through nextAfterRestore. Papers now hand over to
     // the facts, not the sections.
     let state = emptySession();
-    for (const kind of ['form16', 'prefill', 'broker', 'ais', '26as'] as const) state = markSkipped(state, kind);
+    for (const kind of ['form16', 'prefill', 'broker', 'ais', '26as', 'deductions'] as const) {
+      state = markSkipped(state, kind);
+    }
     await saveSession({ door: 'papers', screen: 'documents', confirmed: state.confirmed });
 
     const { container } = render(<Runner run={vi.fn()} />);

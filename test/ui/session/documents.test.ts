@@ -35,7 +35,9 @@ describe('nextDocument', () => {
 
   it('returns nothing when every document is done or skipped', () => {
     let state = emptySession();
-    for (const kind of ['form16', 'prefill', 'broker', 'ais', '26as'] as const) state = markSkipped(state, kind);
+    for (const kind of ['form16', 'prefill', 'broker', 'ais', '26as', 'deductions'] as const) {
+      state = markSkipped(state, kind);
+    }
     expect(nextDocument(state)).toBeNull();
   });
 

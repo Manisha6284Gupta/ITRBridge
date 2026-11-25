@@ -28,5 +28,11 @@
     "titleKey": "source.26as",
     "guide": "26as",
     "accept": [".pdf"]
+  },
+  {
+    "id": "deductions",
+    "titleKey": "source.deductions",
+    "guide": "deductions",
+    "accept": [".pdf"]
   }
 ]

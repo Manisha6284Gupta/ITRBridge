@@ -2,6 +2,7 @@ import { DOCUMENTS, isSkipped } from './record';
 import type {
   AisSlot,
   BrokerSlot,
+  DeductionsSlot,
   DocumentKind,
   DocumentSlots,
   Form16Slot,
@@ -11,6 +12,7 @@ import type {
 import type { FilingFile } from './runFiling';
 import type { SessionState } from './store';
 import type { Statement26asResult } from '../../modules/parsers/statement26as';
+import type { ProofResult } from '../../modules/parsers/deductionProof';
 
 /**
  * What a slot reports as figures. A Form 16 counts the fields it carried, a broker statement counts
@@ -36,11 +38,23 @@ export function figuresIn(kind: DocumentKind, slot: SlotValue): number {
         + result.selfAssessment.length
       );
     }
+    case 'deductions': {
+      // Only the receipts that produced a figure count; a section we could not place is not a figure.
+      return ((slot as DeductionsSlot).proofs as ProofResult[]).filter(
+        (proof) => proof.amount !== undefined,
+      ).length;
+    }
   }
 }
 
 /** What one read file produces. The caller appends it to a list, or replaces a single slot. */
-export type SlotValue = Form16Slot | PrefillSlot | BrokerSlot | AisSlot | Statement26asSlot;
+export type SlotValue =
+  | Form16Slot
+  | PrefillSlot
+  | BrokerSlot
+  | AisSlot
+  | Statement26asSlot
+  | DeductionsSlot;
 
 export type DocumentRead =
   | { ok: true; slot: SlotValue; warnings: string[]; seeded?: number }
@@ -55,6 +69,7 @@ export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
     broker: undefined,
     ais: undefined,
     '26as': undefined,
+    deductions: undefined,
   };
 }
 
@@ -201,6 +216,32 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
       warnings: result.warnings,
     };
   },
+
+  deductions: async (file): Promise<DocumentRead> => {
+    const { readLines } = await import('../../modules/parsers/form16');
+    const { parseDeductionProof } = await import('../../modules/parsers/deductionProof');
+    const proofs = parseDeductionProof(await readLines(file.bytes));
+
+    if (proofs.length === 0) {
+      return {
+        ok: false,
+        code: 'unreadable_document',
+        reasons: [`${file.name}: ${PLAIN_NOT_RIGHT.deductions}`],
+      };
+    }
+
+    // Every receipt is kept, including one we could not place: it carries its own warning, and the
+    // person is asked about it rather than the row being dropped.
+    return {
+      ok: true,
+      slot: {
+        name: file.name,
+        proofs,
+        warnings: proofs.flatMap((proof) => proof.warnings),
+      },
+      warnings: proofs.flatMap((proof) => proof.warnings),
+    };
+  },
 };
 
 /** §6.2's three cases — close enough to separate detection from unreadability honestly. */
@@ -210,6 +251,8 @@ const PLAIN_NOT_RIGHT: Record<DocumentKind, string> = {
   broker: 'This does not look like a broker statement. It may be a different document, or one from another broker.',
   ais: 'This does not look like an AIS. It may be a different document, or one from another year.',
   '26as': 'This does not look like a Form 26AS. It may be a different document, or one from another year.',
+  deductions:
+    'This does not look like an 80C or 80D receipt. It may be a different document, or one from another year.',
 };
 const PLAIN_UNREADABLE =
   'We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures.';

@@ -1088,6 +1088,7 @@ export type CopyKey =
   | "seed.ais.unknown"
   | "seed.broker.other"
   | "seed.broker.taxes"
+  | "seed.deductions.80dAge"
   | "seed.form16.donations"
   | "seed.form16.employerNps"
   | "seed.form16.noField"
@@ -2259,6 +2260,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "seed.ais.unknown",
   "seed.broker.other",
   "seed.broker.taxes",
+  "seed.deductions.80dAge",
   "seed.form16.donations",
   "seed.form16.employerNps",
   "seed.form16.noField",

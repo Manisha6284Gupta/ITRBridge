@@ -7,7 +7,14 @@ import { COMPLETE_ANSWERS } from '../../fixtures/answers';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 import { withoutSeededPapers } from '../../../src/ui/session/documents';
 import type { BrokerRow } from '../../../src/modules/types';
-import { seedFrom26as, seedFromAis, seedFromBroker, seedFromForm16, seedFromPrefill } from '../../../src/ui/session/seed';
+import {
+  seedFrom26as,
+  seedFromAis,
+  seedFromBroker,
+  seedFromDeductions,
+  seedFromForm16,
+  seedFromPrefill,
+} from '../../../src/ui/session/seed';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/prefill');
 const prefill = (): Record<string, unknown> =>
@@ -406,5 +413,81 @@ describe('seedFrom26as', () => {
   it('adds nothing when there is no 26AS slot', () => {
     const seeded = seedFrom26as({}, {});
     expect(seeded.answers.tdsRows).toBeUndefined();
+  });
+});
+
+const proofsSlot = (
+  proofs: Array<{ section: string; amount?: number; warnings?: string[]; page?: number }>,
+) => ({
+  deductions: [
+    {
+      name: 'proofs.pdf',
+      proofs: proofs.map((proof, index) => ({
+        section: proof.section,
+        amount: proof.amount,
+        warnings: proof.warnings ?? [],
+        page: proof.page ?? index + 1,
+      })),
+      warnings: [],
+    },
+  ],
+});
+
+describe('seedFromDeductions', () => {
+  it('totals the readable receipts and puts the figure in the deduction answer', () => {
+    const documents = proofsSlot([
+      { section: '80C', amount: 2_500_000 },
+      { section: '80C', amount: 5_000_000 },
+      { section: '80D', amount: 2_180_000 },
+    ]);
+
+    const seeded = seedFromDeductions(documents, {});
+
+    expect(seeded.answers.savings80C).toBe(7_500_000);
+    expect(seeded.answers.savings80D).toBe(2_180_000);
+    expect(seeded.answers.savingsHasInvestments).toBe('yes');
+    expect(seeded.answers.savingsHas80D).toBe('yes');
+    expect(seeded.sources['savings80C']).toBe('deductions');
+
+    // The proof the read reaches the return: the Chapter VI-A figure moves.
+    const inputs = buildManualInputs(seeded.answers, '2026-03-31', documents);
+    expect(inputs.manual?.deductionsOld?.['80c']).toBe(7_500_000);
+    expect(inputs.manual?.deductionsOld?.['80d']).toBe(2_180_000);
+  });
+
+  it('names the receipt it could not read and leaves that section alone', () => {
+    const documents = proofsSlot([
+      { section: 'unknown', warnings: ['This receipt does not say which section it belongs to.'] },
+      { section: '80C', amount: 2_500_000 },
+    ]);
+
+    const seeded = seedFromDeductions(documents, {});
+
+    expect(seeded.answers.savings80C).toBe(2_500_000);
+    expect(seeded.answers.savings80D).toBeUndefined();
+    expect(seeded.warnings.join(' ')).toMatch(/which section it belongs to/i);
+  });
+
+  it('warns that the 80D cap needs the ages a receipt cannot state', () => {
+    const seeded = seedFromDeductions(proofsSlot([{ section: '80D', amount: 2_180_000 }]), {});
+    expect(seeded.warnings.join(' ')).toMatch(/80D cap depends/i);
+  });
+
+  it('keeps a figure the person already typed and proposes the receipt value', () => {
+    const seeded = seedFromDeductions(proofsSlot([{ section: '80C', amount: 2_500_000 }]), {
+      savings80C: 100,
+    });
+
+    expect(seeded.answers.savings80C).toBe(100);
+    expect(seeded.proposals).toContainEqual({
+      path: 'savings80C',
+      value: 2_500_000,
+      source: 'deductions',
+    });
+  });
+
+  it('adds nothing when there is no deductions slot', () => {
+    const seeded = seedFromDeductions({}, {});
+    expect(seeded.answers.savings80C).toBeUndefined();
   });
 });

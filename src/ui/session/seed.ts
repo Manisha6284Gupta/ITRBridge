@@ -1,6 +1,7 @@
 import type { BrokerRow, Form16Summary } from '../../modules/types';
 import type { Statement26asResult } from '../../modules/parsers/statement26as';
 import type { PaymentRow as StatementPaymentRow } from '../../modules/parsers/statement26as';
+import type { ProofResult } from '../../modules/parsers/deductionProof';
 import { mapPrefill } from '../../modules/parsers/prefill';
 import { formatRupees } from '../components/MoneyFig/format';
 import { copy } from './copy';
@@ -678,5 +679,51 @@ export function seedFrom26as(documents: DocumentSlots, answers: ManualAnswers): 
   if (tcsRows.length > 0) next.tcsRows = tcsRows;
   if (advanceRows.length > 0) next.advanceRows = advanceRows;
   if (selfRows.length > 0) next.selfAssessmentRows = selfRows;
+  return { answers: next, sources, proposals, warnings };
+}
+
+/**
+ * 80C and 80D receipts seed one figure per section, because that is what the engine takes
+ * (`deductionsOld['80c']`, `deductionsOld['80d']` — answers.ts:959-983).
+ *
+ * The reader refuses to sum on its own, so this sums **only the receipts it could read** and names
+ * every one it could not. The receipt is shown with those warnings and the person presses Continue
+ * before anything is stored, which is the confirm step in this app: nothing is written behind their
+ * back, and a figure they never saw never changes their tax.
+ */
+export function seedFromDeductions(documents: DocumentSlots, answers: ManualAnswers): SeedResult {
+  const next: ManualAnswers = { ...answers };
+  const sources: Record<string, AnswerSource> = {};
+  const proposals: AnswerProposal[] = [];
+  const warnings: string[] = [];
+  const slots = documents.deductions ?? [];
+  if (slots.length === 0) return { answers: next, sources, proposals, warnings };
+
+  const totals: Record<'80C' | '80D' | '80CCD', number> = { '80C': 0, '80D': 0, '80CCD': 0 };
+
+  for (const slot of slots) {
+    for (const proof of slot.proofs as ProofResult[]) {
+      for (const warning of proof.warnings) warnings.push(warning);
+      if (proof.section === 'unknown' || proof.amount === undefined) continue;
+      totals[proof.section] += proof.amount;
+    }
+  }
+
+  // A section with nothing readable is left alone: writing 0 would claim the person claimed nothing.
+  if (totals['80C'] > 0) {
+    putTop(next, sources, proposals, 'savings80C', totals['80C'], 'deductions');
+    putTop(next, sources, proposals, 'savingsHasInvestments', 'yes', 'deductions');
+  }
+  if (totals['80D'] > 0) {
+    putTop(next, sources, proposals, 'savings80D', totals['80D'], 'deductions');
+    putTop(next, sources, proposals, 'savingsHas80D', 'yes', 'deductions');
+    // The 80D cap depends on age, which a receipt does not state. It is asked on the savings screen.
+    warnings.push(copy('seed.deductions.80dAge'));
+  }
+  if (totals['80CCD'] > 0) {
+    putTop(next, sources, proposals, 'savings80Ccd1b', totals['80CCD'], 'deductions');
+    putTop(next, sources, proposals, 'savingsHasInvestments', 'yes', 'deductions');
+  }
+
   return { answers: next, sources, proposals, warnings };
 }
