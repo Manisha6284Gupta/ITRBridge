@@ -64,6 +64,27 @@ describe('reconcileSources', () => {
     ]);
   });
 
+  it('names every conflicting source when three values disagree', () => {
+    const result = reconcileSources([
+      value('salary', 'prefill', 1_000),
+      value('salary', 'form16', 900),
+      value('salary', 'manual', 1_100),
+    ]);
+    expect(result.alerts).toEqual([
+      {
+        path: 'salary',
+        used: { source: 'manual', value: 1_100 },
+        other: { source: 'form16', value: 900 },
+      },
+      {
+        path: 'salary',
+        used: { source: 'manual', value: 1_100 },
+        other: { source: 'prefill', value: 1_000 },
+      },
+    ]);
+    expect(result.use).toEqual([{ path: 'salary', source: 'manual', value: 1_100 }]);
+  });
+
   it('does not compare a field only one source supplies', () => {
     const result = reconcileSources([
       value('dividend', 'prefill', 50_000),

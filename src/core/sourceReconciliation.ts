@@ -62,8 +62,8 @@ export function reconcileSources(values: SourceValue[]): ReconcileResult {
     const ranked = [...(byPath.get(path) as SourceValue[])].sort((a, b) => RANK[b.source] - RANK[a.source]);
     const winner = ranked[0];
     use.push({ path, source: winner.source, value: winner.value });
-    const other = ranked.find((entry) => entry.value !== winner.value);
-    if (other) {
+    for (const other of ranked.slice(1)) {
+      if (other.value === winner.value) continue;
       alerts.push({
         path,
         used: { source: winner.source, value: winner.value },
