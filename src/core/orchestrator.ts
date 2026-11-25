@@ -18,7 +18,7 @@ import { assembleIncome, IncomeError } from './income';
 import { normalizeHouseProperty } from './houseProperty';
 import { leftOutSchedules, type CheckReport } from './checks';
 import { ageFromDob } from './age';
-import { localToday } from './today';
+import { indiaToday } from './today';
 import { brokerRowsFromWorkbook } from './brokerWorkbook';
 import { PipelineError } from './pipelineError';
 import { mapForm16Set, type Form16Income } from './form16Income';
@@ -741,7 +741,7 @@ export async function compilePipeline(
       ]);
     }
     const dueDate = DUE_DATE[form];
-    const today = inputs.today ?? localToday();
+    const today = inputs.today ?? indiaToday();
     const filingDate = new Date(`${today}T00:00:00Z`);
     const revision = inputs.revisedReturn;
     if (revision) {

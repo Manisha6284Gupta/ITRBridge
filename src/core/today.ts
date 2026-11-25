@@ -1,7 +1,7 @@
-/** Today's calendar date where the person is, as an ISO date. Not the UTC day. */
-export function localToday(now: Date = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+// Filing dates are Indian civil dates. Read the day from the instant itself, not
+// from the device time zone, so a person travelling or using UTC gets the same date.
+const INDIA_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+export function indiaToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + INDIA_OFFSET_MS).toISOString().slice(0, 10);
 }

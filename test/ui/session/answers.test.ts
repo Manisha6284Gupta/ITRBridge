@@ -320,10 +320,10 @@ describe('buildManualInputs', () => {
     expect(inputs.today).toBe(TODAY);
   });
 
-  it('uses the local calendar day when no date is given', () => {
+  it('uses the Indian calendar day when no date is given', () => {
     vi.useFakeTimers();
     try {
-      vi.setSystemTime(new Date(2026, 7, 1, 0, 30));
+      vi.setSystemTime(new Date('2026-08-01T00:30:00+05:30'));
       expect(buildManualInputs(answers(), undefined).today).toBe('2026-08-01');
     } finally {
       vi.useRealTimers();

@@ -14,7 +14,7 @@ import {
 } from '../../modules/engine/constants';
 import { eligible80G } from '../../core/deductions';
 import { normalizeHra } from '../../core/hra';
-import { localToday } from '../../core/today';
+import { indiaToday } from '../../core/today';
 import { BUSINESS_NATURES } from './businessNatures';
 import type { DocumentSlots } from './record';
 import { lookupSecurity } from './securities';
@@ -683,7 +683,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
  * base, credit rows and the declaration the schema demands.
  */export function buildManualInputs(
   answers: ManualAnswers,
-  today: string = localToday(),
+  today: string = indiaToday(),
   documents?: DocumentSlots,
 ): PipelineInputs {
   const inputs: PipelineInputs = { today };
