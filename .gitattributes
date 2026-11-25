@@ -1,0 +1,5 @@
+# The OCR engine and its language model are binary. Git must not touch their line endings: a
+# converted wasm is a corrupt wasm, and the failure looks like a network error at read time.
+*.wasm binary
+*.wasm.js binary
+*.traineddata.gz binary

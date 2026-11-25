@@ -71,7 +71,8 @@ word is needed, explain it the first time. Read your reply again before sending 
 - Before changing shared code, find every caller. Fix the cause, not the symptom.
 - New behaviour ships with its test. Trivial changes need none.
 - Look before you create; reuse the helpers already there. No new dependency
-  unless the plan names it (allowed today: ajv@6, pdfjs-dist, xlsx, js-yaml).
+  unless the plan names it (allowed today: ajv@6, pdfjs-dist, xlsx, js-yaml,
+  tesseract.js).
 - Check a fact against the real source before putting it in a plan or document.
 - No reviewer or other agent without the founder's permission in that chat.
   Keep the plain-English rule above in every reply.
