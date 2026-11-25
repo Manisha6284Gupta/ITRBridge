@@ -4,7 +4,7 @@ import { emptySession } from '../../../src/ui/session/store';
 
 describe('the document list', () => {
   it('is read from the data file, in the order the data gives', () => {
-    expect(DOCUMENTS.map((doc) => doc.id)).toEqual(['form16', 'prefill', 'broker', 'ais']);
+    expect(DOCUMENTS.map((doc) => doc.id)).toEqual(['form16', 'prefill', 'broker', 'ais', '26as']);
   });
 
   it('carries its own labels, so no screen needs a title map', () => {
@@ -15,9 +15,9 @@ describe('the document list', () => {
     }
   });
 
-  it('offers only a kind the record can hold', () => {
-    // Batch 2 adds 26as to the kind list and the data file together, and to neither before then.
-    expect(DOCUMENTS.map((doc) => doc.id)).not.toContain('26as');
+  it('offers the 26AS now that it has a reader', () => {
+    // The kind and the data entry land together, and neither before the reader exists.
+    expect(DOCUMENTS.map((doc) => doc.id)).toContain('26as');
   });
 
   it('refuses a data file naming a kind the record does not hold', () => {

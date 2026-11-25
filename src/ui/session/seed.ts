@@ -1,4 +1,6 @@
 import type { BrokerRow, Form16Summary } from '../../modules/types';
+import type { Statement26asResult } from '../../modules/parsers/statement26as';
+import type { PaymentRow as StatementPaymentRow } from '../../modules/parsers/statement26as';
 import { mapPrefill } from '../../modules/parsers/prefill';
 import { formatRupees } from '../components/MoneyFig/format';
 import { copy } from './copy';
@@ -600,5 +602,81 @@ export function seedFromAis(documents: DocumentSlots, answers: ManualAnswers): S
   }
 
   if (rows.length > 0) next.otherRows = rows;
+  return { answers: next, sources, proposals, warnings };
+}
+
+/**
+ * A 26AS seeds the tax already paid: TDS credits, TCS credits, advance tax and self-assessment tax.
+ *
+ * A row missing any field the engine demands is **not written**. `buildManualInputs` throws on an
+ * incomplete row (answers.ts:1224-1240, 1197-1205), so writing one would fail the whole return. It
+ * becomes a warning naming the field instead, and the person fills that one field.
+ */
+export function seedFrom26as(documents: DocumentSlots, answers: ManualAnswers): SeedResult {
+  const next: ManualAnswers = { ...answers };
+  const sources: Record<string, AnswerSource> = {};
+  const proposals: AnswerProposal[] = [];
+  const warnings: string[] = [];
+  const slot = documents['26as'];
+  if (slot === undefined) return { answers: next, sources, proposals, warnings };
+
+  const result = slot.result as Statement26asResult;
+  const tdsRows: TdsRowAnswer[] = (answers.tdsRows ?? []).map((row) => ({ ...row }));
+  const tcsRows: TcsRowAnswer[] = (answers.tcsRows ?? []).map((row) => ({ ...row }));
+  const advanceRows: ChallanAnswer[] = (answers.advanceRows ?? []).map((row) => ({ ...row }));
+  const selfRows: ChallanAnswer[] = (answers.selfAssessmentRows ?? []).map((row) => ({ ...row }));
+
+  for (const row of [...result.salaryTds, ...result.otherTds]) {
+    const missing: string[] = [];
+    if (row.deductorName === '') missing.push('deductor name');
+    if (row.tan === '') missing.push('TAN');
+    if (row.year === '') missing.push('year');
+    if (missing.length > 0) {
+      warnings.push(copy('seed.26as.incomplete', { what: missing.join(', ') }));
+      continue;
+    }
+    const index = tdsRows.length;
+    tdsRows.push({
+      deductorName: row.deductorName,
+      deductorTan: row.tan,
+      section: row.section,
+      grossAmount: row.grossAmount,
+      tdsAmount: row.amount,
+      year: row.year,
+    });
+    sources[`tdsRows.${index}.tdsAmount`] = '26as';
+  }
+
+  for (const row of result.tcs) {
+    const index = tcsRows.length;
+    tcsRows.push({
+      collectorName: row.collectorName,
+      collectorTan: row.tan,
+      grossAmount: row.grossAmount,
+      tcsAmount: row.amount,
+      year: row.year,
+    });
+    sources[`tcsRows.${index}.tcsAmount`] = '26as';
+  }
+
+  /** A payment is a challan: the engine refuses it without a BSR code as well as the serial and date. */
+  const challan = (rows: StatementPaymentRow[], into: ChallanAnswer[], path: string): void => {
+    for (const row of rows) {
+      if (row.bsrCode === '') {
+        warnings.push(copy('seed.26as.noBsr', { serial: row.serial }));
+        continue;
+      }
+      const index = into.length;
+      into.push({ amount: row.amount, bsrCode: row.bsrCode, serial: row.serial, date: row.date });
+      sources[`${path}.${index}.amount`] = '26as';
+    }
+  };
+  challan(result.advance, advanceRows, 'advanceRows');
+  challan(result.selfAssessment, selfRows, 'selfAssessmentRows');
+
+  if (tdsRows.length > 0) next.tdsRows = tdsRows;
+  if (tcsRows.length > 0) next.tcsRows = tcsRows;
+  if (advanceRows.length > 0) next.advanceRows = advanceRows;
+  if (selfRows.length > 0) next.selfAssessmentRows = selfRows;
   return { answers: next, sources, proposals, warnings };
 }

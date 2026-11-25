@@ -16,6 +16,7 @@ const SOURCE_KEY: Record<AnswerSource, CopyKey> = {
   prefill: 'seed.source.prefill',
   broker: 'seed.source.broker',
   ais: 'source.ais',
+  '26as': 'source.26as',
   edited: 'seed.source.edited',
 };
 

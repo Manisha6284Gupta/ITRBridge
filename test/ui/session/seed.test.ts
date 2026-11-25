@@ -7,7 +7,7 @@ import { COMPLETE_ANSWERS } from '../../fixtures/answers';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 import { withoutSeededPapers } from '../../../src/ui/session/documents';
 import type { BrokerRow } from '../../../src/modules/types';
-import { seedFromAis, seedFromBroker, seedFromForm16, seedFromPrefill } from '../../../src/ui/session/seed';
+import { seedFrom26as, seedFromAis, seedFromBroker, seedFromForm16, seedFromPrefill } from '../../../src/ui/session/seed';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/prefill');
 const prefill = (): Record<string, unknown> =>
@@ -335,5 +335,76 @@ describe('seedFromAis', () => {
   it('adds nothing when there is no AIS slot', () => {
     const seeded = seedFromAis({}, {});
     expect(seeded.answers.otherRows).toBeUndefined();
+  });
+});
+
+const statement = () => ({
+  salaryTds: [
+    { deductorName: 'Acme Systems', tan: 'AAAA12345B', section: '192B', grossAmount: 80_000_00, amount: 80_000, year: '2025-26' },
+  ],
+  otherTds: [
+    { deductorName: 'HDFC Bank', tan: 'BBBB67890C', section: '194A', grossAmount: 2_500_00, amount: 2_500, year: '2025-26' },
+  ],
+  tcs: [
+    { collectorName: 'Dealer', tan: 'CCCC11223D', grossAmount: 1_500_00, amount: 1_500, year: '2025-26' },
+  ],
+  advance: [{ bsrCode: '0001234', serial: '00123', date: '01/03/2026', amount: 40_000_00 }],
+  selfAssessment: [],
+  warnings: [],
+});
+
+const statementSlot = (result: ReturnType<typeof statement> = statement()) => ({
+  '26as': { name: '26as.pdf', result, warnings: [] },
+});
+
+describe('seedFrom26as', () => {
+  it('seeds TDS, TCS and advance tax so the tax already paid reaches the return', () => {
+    const documents = statementSlot();
+    const seeded = seedFrom26as(documents, {});
+
+    expect(seeded.answers.tdsRows).toHaveLength(2);
+    expect(seeded.answers.tdsRows?.[0]).toMatchObject({
+      deductorName: 'Acme Systems',
+      deductorTan: 'AAAA12345B',
+      section: '192B',
+      tdsAmount: 80_000,
+      year: '2025-26',
+    });
+    expect(seeded.answers.tcsRows).toHaveLength(1);
+    expect(seeded.answers.advanceRows?.[0]).toMatchObject({ serial: '00123', bsrCode: '0001234' });
+
+    // The proof the read reaches the return: the credits survive the engine's own checks.
+    const inputs = buildManualInputs(seeded.answers, '2026-03-31', documents);
+    expect(inputs.tdsTcs?.rows).toHaveLength(3);
+    expect(inputs.taxPayments?.rows).toHaveLength(1);
+  });
+
+  it('refuses to write a row the engine would throw on, and says which field is missing', () => {
+    const incomplete = statement();
+    incomplete.salaryTds = [{ ...incomplete.salaryTds[0], deductorName: '' }];
+
+    const seeded = seedFrom26as(statementSlot(incomplete), {});
+
+    expect(seeded.answers.tdsRows).toHaveLength(1);
+    expect(seeded.warnings.join(' ')).toMatch(/deductor name/i);
+    // Nothing is written that would fail the whole return.
+    expect(() =>
+      buildManualInputs(seeded.answers, '2026-03-31', statementSlot(incomplete)),
+    ).not.toThrow();
+  });
+
+  it('does not count a payment without a BSR code, and says so', () => {
+    const noBsr = statement();
+    noBsr.advance = [{ ...noBsr.advance[0], bsrCode: '' }];
+
+    const seeded = seedFrom26as(statementSlot(noBsr), {});
+
+    expect(seeded.answers.advanceRows).toBeUndefined();
+    expect(seeded.warnings.join(' ')).toMatch(/BSR/i);
+  });
+
+  it('adds nothing when there is no 26AS slot', () => {
+    const seeded = seedFrom26as({}, {});
+    expect(seeded.answers.tdsRows).toBeUndefined();
   });
 });

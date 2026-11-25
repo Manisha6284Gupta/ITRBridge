@@ -20,7 +20,7 @@ import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
 import { likelyForm } from '../session/form';
-import { seedFromAis, seedFromBroker, seedFromForm16, seedFromPrefill } from '../session/seed';
+import { seedFrom26as, seedFromAis, seedFromBroker, seedFromForm16, seedFromPrefill } from '../session/seed';
 import { markDeferred, markSkipped } from '../session/record';
 import {
   fixClassification,
@@ -43,6 +43,7 @@ import type {
   FilingFacts,
   Form16Slot,
   PrefillSlot,
+  Statement26asSlot,
 } from '../session/record';
 import type { FilingOutcome } from '../session/runFiling';
 import {
@@ -863,6 +864,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                           }
                         : {}),
                       ...(k === 'ais' ? { ais: receipt.slot as AisSlot } : {}),
+                      ...(k === '26as' ? { '26as': receipt.slot as Statement26asSlot } : {}),
                     };
                     const seeded =
                       k === 'form16'
@@ -873,7 +875,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                             ? seedFromBroker(documents, session.answers as ManualAnswers)
                             : k === 'ais'
                               ? seedFromAis(documents, session.answers as ManualAnswers)
-                              : null;
+                              : k === '26as'
+                                ? seedFrom26as(documents, session.answers as ManualAnswers)
+                                : null;
                     if (seeded === null) return receipt;
                     const proposals = [
                       ...session.answerProposals.filter(
@@ -923,6 +927,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                       break;
                     case 'ais':
                       documents = { ...session.documents, ais: slot as AisSlot };
+                      break;
+                    case '26as':
+                      documents = { ...session.documents, '26as': slot as Statement26asSlot };
                       break;
                     default: {
                       const unreachable: never = kind;

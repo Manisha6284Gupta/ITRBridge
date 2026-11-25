@@ -1083,6 +1083,8 @@ export type CopyKey =
   | "section.shares.sales"
   | "section.shares.title"
   | "section.why"
+  | "seed.26as.incomplete"
+  | "seed.26as.noBsr"
   | "seed.ais.unknown"
   | "seed.broker.other"
   | "seed.broker.taxes"
@@ -2252,6 +2254,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.shares.sales",
   "section.shares.title",
   "section.why",
+  "seed.26as.incomplete",
+  "seed.26as.noBsr",
   "seed.ais.unknown",
   "seed.broker.other",
   "seed.broker.taxes",

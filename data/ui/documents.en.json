@@ -22,5 +22,11 @@
     "titleKey": "source.ais",
     "guide": "ais",
     "accept": [".csv", ".json", ".pdf"]
+  },
+  {
+    "id": "26as",
+    "titleKey": "source.26as",
+    "guide": "26as",
+    "accept": [".pdf"]
   }
 ]

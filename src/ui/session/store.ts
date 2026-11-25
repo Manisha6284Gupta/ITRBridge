@@ -9,7 +9,7 @@ import { SECTION_IDS, type SectionId } from './sections';
 
 export const STORAGE_WARNING = 'storage/idb-unavailable';
 
-export type AnswerSource = 'manual' | 'form16' | 'prefill' | 'broker' | 'ais' | 'edited';
+export type AnswerSource = 'manual' | 'form16' | 'prefill' | 'broker' | 'ais' | '26as' | 'edited';
 
 export interface AnswerProposal {
   /** The answer path, e.g. `salaryRows.0.tds` or `pan`. */

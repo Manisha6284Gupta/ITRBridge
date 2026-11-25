@@ -1008,6 +1008,8 @@
   "section.salary.group.hra": "House rent allowance",
   "seed.keep": "Keep mine",
   "seed.ais.unknown": "The AIS has an entry of type {nature} this return does not recognise; it is counted as other income. Check it against your own record.",
+  "seed.26as.incomplete": "The 26AS has a tax-deducted row missing its {what}; until that is filled in, the row is not counted. Check against the statement.",
+  "seed.26as.noBsr": "The 26AS shows a payment with challan {serial} but no BSR code, so it is not counted. Enter it on Tax already paid if you have the BSR code.",
   "seed.broker.other": "The broker file has an OTHER row for {name}; this version needs an asset class for it.",
   "seed.broker.taxes": "The broker file has taxes for {name} but no STT split; only brokerage is deducted unless you add the STT.",
   "seed.prefill.address": "The portal file has address lines this screen does not ask for: {lines}.",

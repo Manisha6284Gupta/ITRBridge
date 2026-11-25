@@ -1,7 +1,16 @@
 import { DOCUMENTS, isSkipped } from './record';
-import type { AisSlot, BrokerSlot, DocumentKind, DocumentSlots, Form16Slot, PrefillSlot } from './record';
+import type {
+  AisSlot,
+  BrokerSlot,
+  DocumentKind,
+  DocumentSlots,
+  Form16Slot,
+  PrefillSlot,
+  Statement26asSlot,
+} from './record';
 import type { FilingFile } from './runFiling';
 import type { SessionState } from './store';
+import type { Statement26asResult } from '../../modules/parsers/statement26as';
 
 /**
  * What a slot reports as figures. A Form 16 counts the fields it carried, a broker statement counts
@@ -17,11 +26,21 @@ export function figuresIn(kind: DocumentKind, slot: SlotValue): number {
       return Object.keys((slot as PrefillSlot).mapped as object).length;
     case 'ais':
       return (slot as AisSlot).rows.length;
+    case '26as': {
+      const result = (slot as Statement26asSlot).result as Statement26asResult;
+      return (
+        result.salaryTds.length
+        + result.otherTds.length
+        + result.tcs.length
+        + result.advance.length
+        + result.selfAssessment.length
+      );
+    }
   }
 }
 
 /** What one read file produces. The caller appends it to a list, or replaces a single slot. */
-export type SlotValue = Form16Slot | PrefillSlot | BrokerSlot | AisSlot;
+export type SlotValue = Form16Slot | PrefillSlot | BrokerSlot | AisSlot | Statement26asSlot;
 
 export type DocumentRead =
   | { ok: true; slot: SlotValue; warnings: string[]; seeded?: number }
@@ -29,7 +48,14 @@ export type DocumentRead =
 
 /** These papers now live in the answers; the raw slots must not be counted a second time. */
 export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
-  return { ...documents, form16: undefined, prefill: undefined, broker: undefined, ais: undefined };
+  return {
+    ...documents,
+    form16: undefined,
+    prefill: undefined,
+    broker: undefined,
+    ais: undefined,
+    '26as': undefined,
+  };
 }
 
 /**
@@ -147,6 +173,34 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
       warnings: result.warnings,
     };
   },
+
+  '26as': async (file): Promise<DocumentRead> => {
+    const { readLines } = await import('../../modules/parsers/form16');
+    const { parse26as } = await import('../../modules/parsers/statement26as');
+    const result = parse26as(await readLines(file.bytes));
+
+    // A 26AS with nothing placed is a refusal, not a receipt for nothing: a person whose tax paid is
+    // visible on a paper must never be told "Read 0 figures" (see `figuresIn`).
+    const placed =
+      result.salaryTds.length
+      + result.otherTds.length
+      + result.tcs.length
+      + result.advance.length
+      + result.selfAssessment.length;
+    if (placed === 0) {
+      return {
+        ok: false,
+        code: 'unreadable_document',
+        reasons: [`${file.name}: ${result.warnings[0] ?? PLAIN_NOT_RIGHT['26as']}`],
+      };
+    }
+
+    return {
+      ok: true,
+      slot: { name: file.name, result, warnings: result.warnings },
+      warnings: result.warnings,
+    };
+  },
 };
 
 /** §6.2's three cases — close enough to separate detection from unreadability honestly. */
@@ -155,6 +209,7 @@ const PLAIN_NOT_RIGHT: Record<DocumentKind, string> = {
   prefill: 'This does not look like a portal prefill file. It may be a different document, or one from another year.',
   broker: 'This does not look like a broker statement. It may be a different document, or one from another broker.',
   ais: 'This does not look like an AIS. It may be a different document, or one from another year.',
+  '26as': 'This does not look like a Form 26AS. It may be a different document, or one from another year.',
 };
 const PLAIN_UNREADABLE =
   'We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures.';
