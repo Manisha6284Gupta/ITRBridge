@@ -9,6 +9,19 @@ export type CopyKey =
   | "action.skip"
   | "app.name"
   | "app.tagline"
+  | "batch.choose"
+  | "batch.continue"
+  | "batch.continuePlural"
+  | "batch.duplicate"
+  | "batch.hint"
+  | "batch.mismatch"
+  | "batch.status.duplicate"
+  | "batch.status.error"
+  | "batch.status.mismatch"
+  | "batch.status.ready"
+  | "batch.status.unknown"
+  | "batch.title"
+  | "batch.unplaced"
   | "chapter.deductions"
   | "chapter.house"
   | "chapter.other"
@@ -1195,6 +1208,19 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "action.skip",
   "app.name",
   "app.tagline",
+  "batch.choose",
+  "batch.continue",
+  "batch.continuePlural",
+  "batch.duplicate",
+  "batch.hint",
+  "batch.mismatch",
+  "batch.status.duplicate",
+  "batch.status.error",
+  "batch.status.mismatch",
+  "batch.status.ready",
+  "batch.status.unknown",
+  "batch.title",
+  "batch.unplaced",
   "chapter.deductions",
   "chapter.house",
   "chapter.other",

@@ -56,7 +56,7 @@ describe('the app stylesheet covers what the app renders', () => {
   });
 
   it('styles the drop, guide, receipt and refusal scenes', () => {
-    const dirs = ['dropHero', 'docGuides', 'extraction', 'manualReview'].map((name) =>
+    const dirs = ['documents', 'dropHero', 'docGuides', 'extraction', 'manualReview'].map((name) =>
       join(ROOT, 'src/ui/scenes', name),
     );
     expect(missingClasses(dirs.flatMap((dir) => walk(dir)))).toEqual([]);

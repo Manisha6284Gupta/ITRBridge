@@ -1566,6 +1566,171 @@ html[data-motion='reduced'] .details-card__toggle .icon {
 }
 
 /* One document at a time. The drop target and the hidden input are the dropzone's, renamed. */
+/* Several papers in one drop. The card list is the point: every dropped file gets a row, so nothing
+   the person handed over can quietly disappear from the screen. */
+.batch {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 46rem);
+  margin: 0 auto;
+}
+
+.batch__title {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-family: var(--ledger-font-display);
+  font-size: var(--ledger-text-lg);
+}
+
+.batch__hint {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.batch__zone {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 22px 18px;
+  border: 1px dashed var(--ledger-hairline);
+  border-radius: var(--ledger-radius-lg);
+  background: var(--ledger-card);
+  cursor: pointer;
+}
+
+.batch__zone:hover,
+.batch__zone:focus-within {
+  border-color: var(--app-seal-text);
+  background: var(--app-mint-soft);
+}
+
+.batch__browse {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+}
+
+.batch__browse .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--app-seal-text);
+}
+
+.batch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.batch__busy {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.batch__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.batch__card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+}
+
+.batch__card[data-status='duplicate'],
+.batch__card[data-status='mismatch'] {
+  border-color: var(--ledger-gold);
+}
+
+.batch__card[data-status='unknown'] {
+  border-style: dashed;
+}
+
+.batch__card-icon {
+  display: inline-flex;
+  color: var(--app-seal-text);
+}
+
+.batch__card[data-status='unknown'] .batch__card-icon,
+.batch__card[data-status='mismatch'] .batch__card-icon {
+  color: var(--app-gold-text);
+}
+
+.batch__card-icon .icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.batch__card-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.batch__card-name {
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.batch__card-summary {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-xs);
+}
+
+.batch__card-note,
+.batch__card-warn {
+  color: var(--app-gold-text);
+  font-size: var(--ledger-text-xs);
+}
+
+.batch__card-status {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-xs);
+  white-space: nowrap;
+}
+
+.batch__card[data-status='ready'] .batch__card-status {
+  color: var(--app-seal-text);
+}
+
+.batch__forward {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--ledger-radius);
+  background: var(--app-accent);
+  color: var(--ledger-card);
+  font: inherit;
+  font-size: var(--ledger-text-sm);
+  cursor: pointer;
+}
+
+.batch__forward:hover {
+  background: color-mix(in srgb, var(--app-accent) 88%, var(--ledger-ink));
+}
+
 .document {
   display: grid;
   gap: 16px;
