@@ -123,3 +123,71 @@ describe('reconcileSources', () => {
     ])).toThrow(/duplicate/i);
   });
 });
+
+/**
+ * The papers that arrived after the engine's first four sources. Each is named here rather than
+ * folded into `prefill`: an AIS compared as `prefill` against the portal file is prefill-against-
+ * prefill, which the engine refuses to compare, so the disagreement would vanish unmentioned.
+ */
+describe('every paper that can state a figure has its own name', () => {
+  it('reports an AIS that disagrees with the portal file', () => {
+    const result = reconcileSources([
+      value('otherIncome', 'prefill', 50_000_00),
+      value('otherIncome', 'ais', 62_500_00),
+    ]);
+
+    expect(result.alerts).toEqual([{
+      path: 'otherIncome',
+      used: { source: 'ais', value: 62_500_00 },
+      other: { source: 'prefill', value: 50_000_00 },
+    }]);
+  });
+
+  it('keeps the certificate of record above every secondary paper', () => {
+    const result = reconcileSources([
+      value('salary', 'form16', 1_200_000_00),
+      value('salary', 'ais', 1_100_000_00),
+      value('salary', 'prefill', 1_000_000_00),
+    ]);
+
+    expect(result.use).toEqual([{ path: 'salary', source: 'form16', value: 1_200_000_00 }]);
+    expect(result.alerts).toHaveLength(2);
+  });
+
+  it('keeps a person’s own figure above every paper', () => {
+    const result = reconcileSources([
+      value('otherIncome', 'manual', 70_000_00),
+      value('otherIncome', 'ais', 62_500_00),
+      value('otherIncome', 'bankInterest', 60_000_00),
+    ]);
+
+    expect(result.use).toEqual([{ path: 'otherIncome', source: 'manual', value: 70_000_00 }]);
+  });
+
+  it('ranks the department’s own statement above a bank certificate', () => {
+    const result = reconcileSources([
+      value('tds.other', 'bankInterest', 5_000_00),
+      value('tds.other', '26as', 6_000_00),
+    ]);
+
+    expect(result.use).toEqual([{ path: 'tds.other', source: '26as', value: 6_000_00 }]);
+  });
+
+  it('names every disagreeing source when four papers state the same figure', () => {
+    const result = reconcileSources([
+      value('deductionsOld.80c', 'deductions', 150_000_00),
+      value('deductionsOld.80c', 'form16', 120_000_00),
+      value('deductionsOld.80c', 'form12bb', 130_000_00),
+      value('deductionsOld.80c', 'prefill', 100_000_00),
+    ]);
+
+    expect(result.use).toEqual([
+      { path: 'deductionsOld.80c', source: 'form16', value: 120_000_00 },
+    ]);
+    expect(result.alerts.map((alert) => alert.other.source).sort()).toEqual([
+      'deductions',
+      'form12bb',
+      'prefill',
+    ]);
+  });
+});

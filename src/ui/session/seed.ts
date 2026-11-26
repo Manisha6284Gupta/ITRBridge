@@ -126,7 +126,40 @@ export function seedFromForm16(documents: DocumentSlots, answers: ManualAnswers)
   }
 
   const rows = [...salaryRowsFromFlat(answers)];
-  summaries.forEach((summary, index) => {
+
+  /**
+   * Which row belongs to this certificate. Matching on position put a second employer's figures into
+   * the first employer's row, and re-reading one certificate could overwrite another's.
+   *
+   * The TAN is the employer's identity: the printed name varies across years ("Acme Systems",
+   * "ACME SYSTEMS PVT LTD"), and two employers can share a name. So the TAN decides when both sides
+   * carry one; otherwise the name decides, compared case- and punctuation-blind. A row that is
+   * entirely empty is reused, so a certificate does not add a blank row above the one it fills.
+   */
+  const rowFor = (name: string | undefined, tan: string | undefined): number => {
+    const clean = (value: string | undefined): string =>
+      (value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const wantedName = clean(name);
+    const wantedTan = clean(tan);
+
+    if (wantedTan !== '') {
+      const byTan = rows.findIndex((row) => clean(row.employerTan) === wantedTan);
+      if (byTan >= 0) return byTan;
+    }
+    if (wantedName !== '') {
+      const byName = rows.findIndex((row) => clean(row.employerName) === wantedName);
+      if (byName >= 0) return byName;
+    }
+    const empty = rows.findIndex(
+      (row) => row.employerName === undefined && row.employerTan === undefined && row.grossSalary === undefined,
+    );
+    if (empty >= 0) return empty;
+    rows.push({});
+    return rows.length - 1;
+  };
+
+  summaries.forEach((summary) => {
+    const index = rowFor(summary.employerName, summary.employerTan);
     const row: SalaryRowAnswer = rows[index] === undefined ? {} : { ...rows[index] };
     const fields: Partial<SalaryRowAnswer> = {
       employerName: summary.employerName,

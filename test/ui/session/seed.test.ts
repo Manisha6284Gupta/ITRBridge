@@ -83,6 +83,45 @@ describe('seedFromForm16', () => {
     expect(seeded.answers.salaryRows?.[1].employerName).toBe('BETA LTD');
   });
 
+  // Task 8. Rows used to be matched by array position, so re-reading one certificate could write its
+  // figures into another employer's row, and a second employer could overwrite the first.
+  it('writes into the right employer’s row when that row is not the first', () => {
+    const seeded = seedFromForm16(
+      { form16: [slot(form16Summary({ grossSalary: 12_000_000 }))] },
+      {
+        salaryRows: [
+          { employerName: 'BETA LTD', employerTan: 'MUMB12345B', grossSalary: 6_000_000 },
+          { employerName: 'ACME LTD', employerTan: 'HYDD01619C' },
+        ],
+      },
+    );
+
+    expect(seeded.answers.salaryRows?.[1].grossSalary).toBe(12_000_000);
+    expect(seeded.answers.salaryRows?.[0].grossSalary).toBe(6_000_000);
+  });
+
+  it('matches on the TAN when the printed name changed between years', () => {
+    // The same employer prints its name several ways across years; the TAN is the part that stays.
+    const seeded = seedFromForm16(
+      { form16: [slot(form16Summary({ grossSalary: 12_000_000 }))] },
+      { salaryRows: [{ employerName: 'Acme Limited', employerTan: 'HYDD01619C' }] },
+    );
+
+    expect(seeded.answers.salaryRows).toHaveLength(1);
+    expect(seeded.answers.salaryRows?.[0].grossSalary).toBe(12_000_000);
+  });
+
+  it('reuses an empty row instead of adding one above the row it fills', () => {
+    const seeded = seedFromForm16(
+      { form16: [slot(form16Summary({ employerName: 'NEWCO LTD', employerTan: 'DELH99999Z' }))] },
+      { salaryRows: [{}, { employerName: 'BETA LTD', employerTan: 'MUMB12345B' }] },
+    );
+
+    expect(seeded.answers.salaryRows).toHaveLength(2);
+    expect(seeded.answers.salaryRows?.[0].employerName).toBe('NEWCO LTD');
+    expect(seeded.answers.salaryRows?.[1].employerName).toBe('BETA LTD');
+  });
+
   it('drops every raw paper the answers now carry', () => {
     const documents = {
       form16: [{ name: 'form16.pdf', figures: 1, summary: form16Summary() }],
