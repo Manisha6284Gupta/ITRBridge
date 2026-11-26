@@ -120,6 +120,15 @@ async function readAndSeed(
   }
 }
 
+const PAPER_FOR_SECTION: Partial<Record<SectionId, DocumentKind>> = {
+  salary: 'form16',
+  house: 'form12bb',
+  other: 'ais',
+  shares: 'broker',
+  savings: 'deductions',
+  paid: '26as',
+};
+
 const STOP_KEYS: Record<SceneId, CopyKey> = {
   start: 'scene.start',
   resume: 'scene.resume',
@@ -332,6 +341,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const session = useSession();
   const { reduced } = useMotionPrefs();
   const [scene, setScene] = useState<SceneId>('start');
+  const [documentKind, setDocumentKind] = useState<DocumentKind | null>(null);
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
   const [railNote, setRailNote] = useState<{ id: JourneyPointId; key: CopyKey } | null>(null);
@@ -372,6 +382,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
    */
   function go(next: SceneId): void {
     moved.current = true;
+    if (next !== 'documents') setDocumentKind(null);
     setScene(next);
     void saveSession({ screen: next });
   }
@@ -861,7 +872,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           ) : null}
 
           {view === 'documents' ? (() => {
-            const kind = nextDocument(session);
+            const kind = documentKind ?? nextDocument(session);
             if (kind === null) {
               // Nothing left to ask for: go and type the figures.
               return null;
@@ -879,6 +890,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   });
                 }}
                 onSkip={(how) => {
+                  setDocumentKind(null);
                   // "I don't have this" is remembered for good; "not now" only for this pass and
                   // is dropped on reload. Judging this document again is in the person's hands.
                   if (answeredDocument.current.has(kind)) return;
@@ -891,6 +903,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   });
                 }}
                 onDone={() => {
+                  setDocumentKind(null);
                   if (nextDocument(getSession()) === null) go('facts');
                   else go('documents');
                 }}
@@ -1045,6 +1058,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 }}
                 onNext={() => menuNext(menuPoint)}
                 onBack={() => menuBack(menuPoint)}
+                onUpload={(section) => {
+                  const kind = PAPER_FOR_SECTION[section.id];
+                  if (kind === undefined) return;
+                  setDocumentKind(kind);
+                  go('documents');
+                }}
               />
             );
           })() : null}

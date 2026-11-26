@@ -36,7 +36,7 @@ describe('the house section', () => {
       container.querySelectorAll('[data-field="house"] .section__row'),
     ).toHaveLength(1);
     const rent = container.querySelector('[data-field="rent"] input') as HTMLInputElement;
-    expect(rent.value).toBe('24000');
+    expect(rent.value).toBe('24,000');
   });
 
   it('shows one blank row for each group before offering another', () => {

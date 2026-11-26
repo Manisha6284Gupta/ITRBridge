@@ -1353,6 +1353,41 @@ html[data-motion='reduced'] .ledger-panel__row {
   font: inherit;
 }
 
+.section__insights {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-surface-muted);
+}
+
+.section__insight {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.section__insight[data-tone='ok'] {
+  color: var(--ledger-tone-ok);
+}
+
+.section__insight[data-tone='warn'] {
+  color: var(--ledger-tone-warn);
+}
+
+.section__insight-title {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-weight: 600;
+}
+
+.section__insight-warning {
+  margin: 6px 0 0;
+  color: var(--ledger-tone-warn);
+  font-size: var(--ledger-text-xs);
+}
+
 .section__hint {
   margin: 0;
   border-left: 2px solid var(--ledger-gold);
@@ -3867,6 +3902,18 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
 
 .section-map__card-action .section-map__chip::after {
   content: ' →';
+}
+
+.section-map__upload {
+  margin: 0 16px 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--ledger-seal);
+  border-radius: var(--ledger-radius-sm);
+  background: var(--ledger-seal-tint);
+  color: var(--ledger-seal-text);
+  font: inherit;
+  font-size: var(--ledger-text-xs);
+  cursor: pointer;
 }
 
 .section-map__card[data-state='paused'] {

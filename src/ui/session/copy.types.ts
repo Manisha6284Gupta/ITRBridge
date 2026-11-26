@@ -674,6 +674,7 @@ export type CopyKey =
   | "map.state.paused"
   | "map.state.stopped"
   | "map.stopped"
+  | "map.uploadPaper"
   | "message.couldNotPlace"
   | "moneyField.edited"
   | "moneyField.fromPaper"
@@ -1082,6 +1083,12 @@ export type CopyKey =
   | "section.house.self"
   | "section.house.title"
   | "section.house.type"
+  | "section.insight.80gCash"
+  | "section.insight.business"
+  | "section.insight.deductionCaps"
+  | "section.insight.house"
+  | "section.insight.hra"
+  | "section.insight.salaryGross"
   | "section.losses.another"
   | "section.losses.dateHelp"
   | "section.losses.help"
@@ -1908,6 +1915,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "map.state.paused",
   "map.state.stopped",
   "map.stopped",
+  "map.uploadPaper",
   "message.couldNotPlace",
   "moneyField.edited",
   "moneyField.fromPaper",
@@ -2316,6 +2324,12 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.house.self",
   "section.house.title",
   "section.house.type",
+  "section.insight.80gCash",
+  "section.insight.business",
+  "section.insight.deductionCaps",
+  "section.insight.house",
+  "section.insight.hra",
+  "section.insight.salaryGross",
   "section.losses.another",
   "section.losses.dateHelp",
   "section.losses.help",

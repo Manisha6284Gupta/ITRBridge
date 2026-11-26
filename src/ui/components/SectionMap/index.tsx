@@ -13,6 +13,7 @@ const STATE_KEY: Record<JourneySectionState, CopyKey> = {
 };
 
 const OPENABLE: readonly JourneySectionState[] = ['open', 'done', 'needsLook'];
+const UPLOADABLE: ReadonlySet<string> = new Set(['salary', 'house', 'other', 'shares', 'savings', 'paid']);
 
 export interface SectionMapProps {
   sections: JourneySection[];
@@ -20,6 +21,7 @@ export interface SectionMapProps {
   onOpen?: (section: JourneySection) => void;
   onPause?: (section: JourneySection, action: 'keep' | 'remove') => void;
   onFacts?: () => void;
+  onUpload?: (section: JourneySection) => void;
 }
 
 /**
@@ -27,7 +29,7 @@ export interface SectionMapProps {
  * itself the button. A paused or locked card is an article, because those need their own buttons
  * beside it and a button inside a button is invalid.
  */
-export function SectionMap({ sections, mode, onOpen, onPause, onFacts }: SectionMapProps) {
+export function SectionMap({ sections, mode, onOpen, onPause, onFacts, onUpload }: SectionMapProps) {
   return (
     <ul className="section-map" data-mode={mode}>
       {sections.map((section) => {
@@ -68,6 +70,15 @@ export function SectionMap({ sections, mode, onOpen, onPause, onFacts }: Section
               >
                 <span className="section-map__head">{head}</span>
               </button>
+              {onUpload === undefined || !UPLOADABLE.has(section.id) ? null : (
+                <button
+                  type="button"
+                  className="section-map__upload"
+                  onClick={() => onUpload(section)}
+                >
+                  {copy('map.uploadPaper')}
+                </button>
+              )}
             </li>
           );
         }

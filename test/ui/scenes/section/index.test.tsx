@@ -204,7 +204,7 @@ describe('the one section screen', () => {
 
     const input = field('grossSalary').querySelector('input') as HTMLInputElement;
     // Stored as paise; shown as the rupees the person typed.
-    expect(input.value).toBe('45000');
+    expect(input.value).toBe('45,000');
   });
 
   it('shows a choice by its name, not its code', () => {

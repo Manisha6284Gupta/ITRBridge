@@ -17,6 +17,7 @@ export interface SectionMenuProps {
   onFacts: () => void;
   onNext: () => void;
   onBack?: () => void;
+  onUpload?: (section: JourneySection) => void;
 }
 
 /** One point's cards; the runner owns where Continue goes. */
@@ -28,6 +29,7 @@ export function SectionMenu({
   onFacts,
   onNext,
   onBack,
+  onUpload,
 }: SectionMenuProps) {
   const ready = sections.filter(
     (section) =>
@@ -52,6 +54,7 @@ export function SectionMenu({
         onOpen={onOpen}
         onPause={onPause}
         onFacts={onFacts}
+        onUpload={onUpload}
       />
       <div className="section-menu__actions">
         {onBack === undefined ? null : (

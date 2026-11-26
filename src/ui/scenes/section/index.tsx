@@ -1,8 +1,18 @@
 import { Fragment, useState, type ReactNode } from 'react';
+import { CapProgressBar } from '../../components/CapProgressBar';
+import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { Icon } from '../../components/Icon';
+import { MoneyField } from '../../components/MoneyField';
 import { formatRupees, parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
+import { PillSelect } from '../../components/PillSelect';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
+import {
+  businessInsight,
+  houseInsight,
+  salaryInsight,
+  savingsInsights,
+} from '../../session/sectionInsights';
 import type { SectionField, SectionSpec } from '../../session/sections';
 import type { AnswerSource } from '../../session/store';
 import type { FormKey } from '../_contract';
@@ -156,6 +166,24 @@ function formatMessage(field: SectionField, value: string): string | null {
 
 function asText(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+}
+
+function numberValue(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function rowSubtotal(field: SectionField, row: Record<string, unknown>): number | null {
+  if (field.id === 'salaryRows') return numberValue(row.grossSalary);
+  if (field.id === 'house') return numberValue(row.rent);
+  if (field.id === 'shareSales') return numberValue(row.sellValue);
+  if (field.id === 'donations') return numberValue(row.cash) + numberValue(row.other);
+  if (field.id === 'tdsRows') return numberValue(row.tds);
+  if (field.id === 'tcsRows') return numberValue(row.tcs);
+  if (field.id === 'advanceRows' || field.id === 'selfAssessmentRows') {
+    return numberValue(row.amount);
+  }
+  if (field.id === 'otherRows') return numberValue(row.amount);
+  return null;
 }
 
 /** Absent, blank or an empty row list: three ways of saying "not answered". */
@@ -394,40 +422,52 @@ export function Section({
           {field.helpKey === undefined ? null : (
             <span className="section__help">{copy(field.helpKey)}</span>
           )}
-          {shownRows.map((row, index) => (
-            <div className="section__row" key={index}>
-              <div className="section__row-grid">
-                {(field.fields ?? [])
-                  .filter((nested) => applies(nested, form) && visible(nested, row))
-                  .map((nested) =>
-                    renderField(
-                      nested,
-                      row[nested.id],
-                      (next) => {
-                        const updated = starter
-                          ? [{ ...row, [nested.id]: next }]
-                          : rows.map((entry, at) =>
-                              at === index ? { ...entry, [nested.id]: next } : entry,
-                            );
-                        onChange(field.id, updated, `${field.id}.${index}.${nested.id}`);
-                      },
-                      `${prefix}-${field.id}-${index}`,
-                      row,
-                      `${field.id}.${index}.${nested.id}`,
-                    ),
-                  )}
-              </div>
-              {starter ? null : (
-                <button
-                  type="button"
-                  className="section__remove"
-                  onClick={() => set(rows.filter((_, at) => at !== index))}
+          {shownRows.map((row, index) => {
+            const rowTitle =
+              field.id === 'salaryRows' && asText(row.employerName) !== ''
+                ? asText(row.employerName)
+                : `${copy(field.rowTitleKey ?? field.labelKey)} ${index + 1}`;
+            return (
+              <div className="section__row" key={index}>
+                <CollapsibleCard
+                  title={rowTitle}
+                  subtotalPaise={rowSubtotal(field, row)}
+                  defaultOpen={starter || index === 0}
                 >
-                  {copy('section.removeRow')}
-                </button>
-              )}
-            </div>
-          ))}
+                  <div className="section__row-grid">
+                    {(field.fields ?? [])
+                      .filter((nested) => applies(nested, form) && visible(nested, row))
+                      .map((nested) =>
+                        renderField(
+                          nested,
+                          row[nested.id],
+                          (next) => {
+                            const updated = starter
+                              ? [{ ...row, [nested.id]: next }]
+                              : rows.map((entry, at) =>
+                                  at === index ? { ...entry, [nested.id]: next } : entry,
+                                );
+                            onChange(field.id, updated, `${field.id}.${index}.${nested.id}`);
+                          },
+                          `${prefix}-${field.id}-${index}`,
+                          row,
+                          `${field.id}.${index}.${nested.id}`,
+                        ),
+                      )}
+                  </div>
+                  {starter ? null : (
+                    <button
+                      type="button"
+                      className="section__remove"
+                      onClick={() => set(rows.filter((_, at) => at !== index))}
+                    >
+                      {copy('section.removeRow')}
+                    </button>
+                  )}
+                </CollapsibleCard>
+              </div>
+            );
+          })}
           {canAdd ? (
             <button
               type="button"
@@ -468,6 +508,87 @@ export function Section({
       field.kind === 'money' || field.kind === 'number' || field.format === 'pin'
         ? 'numeric'
         : undefined;
+
+    if (field.kind === 'money') {
+      return (
+        <div
+          className="section__field"
+          key={field.id}
+          data-field={field.id}
+          data-kind="money"
+        >
+          <MoneyField
+            id={id}
+            label={copy(field.labelKey)}
+            value={typeof value === 'number' ? value : null}
+            onChange={(next) => set(next ?? undefined)}
+            source={sourceTag}
+            proposal={proposal !== undefined && typeof proposal.value === 'number'
+              ? { value: proposal.value }
+              : undefined}
+            onUseProposal={onUseProposal === undefined || proposal === undefined
+              ? undefined
+              : () => onUseProposal(path, proposal.value)}
+            onDismissProposal={onDismissProposal === undefined || proposal === undefined
+              ? undefined
+              : () => onDismissProposal(path)}
+            error={formatError?.field === id ? formatError.message : undefined}
+            required={needed}
+          />
+          {field.helpKey === undefined ? null : (
+            <span className="section__help">{copy(field.helpKey)}</span>
+          )}
+        </div>
+      );
+    }
+
+    const shortChoices = field.options ?? [];
+    if (
+      field.kind === 'choice' &&
+      field.optionsFrom === undefined &&
+      shortChoices.length > 0 &&
+      shortChoices.length <= 4
+    ) {
+      return (
+        <div
+          className="section__field"
+          key={field.id}
+          data-field={field.id}
+          data-kind="choice"
+        >
+          <PillSelect
+            label={copy(field.labelKey)}
+            value={asText(value) || null}
+            options={shortChoices.map((option) => ({
+              value: option.value,
+              label: option.label ?? (option.labelKey === undefined ? option.value : copy(option.labelKey)),
+            }))}
+            onChange={(next) => {
+              setMissing((ids) => ids.filter((entry) => entry !== id));
+              set(next);
+            }}
+            layoutId={`${spec.id}-${String(field.id)}`}
+          />
+          {field.helpKey === undefined ? null : (
+            <span className="section__help">{copy(field.helpKey)}</span>
+          )}
+          {proposal === undefined ? null : (
+            <span className="section__proposal">
+              <span>{proposal.note ?? copy('seed.proposal', {
+                source: copy(SOURCE_KEY[proposal.source]),
+                value: proposalText,
+              })}</span>
+              <button type="button" className="section__proposal-use" onClick={() => onUseProposal?.(path, proposal.value)}>
+                {copy('seed.use')}
+              </button>
+              <button type="button" className="section__proposal-keep" onClick={() => onDismissProposal?.(path)}>
+                {copy('seed.keep')}
+              </button>
+            </span>
+          )}
+        </div>
+      );
+    }
 
     return (
       <label className="section__field" key={field.id} htmlFor={id} data-field={field.id} data-kind={field.kind}>
@@ -682,6 +803,102 @@ export function Section({
     );
   }
 
+  function renderInsights(): ReactNode {
+    if (spec.id === 'salary') {
+      const insight = salaryInsight(values);
+      if (insight.gross === 0 && insight.parts === 0 && insight.hra === null) return null;
+      return (
+        <div className="section__insights">
+          {insight.gross === 0 && insight.parts === 0 ? null : (
+            <p
+              className="section__insight"
+              data-insight="salary-gross"
+              data-tone={insight.difference === 0 ? 'ok' : 'warn'}
+            >
+              {copy('section.insight.salaryGross', {
+                gross: formatRupees(insight.gross),
+                parts: formatRupees(insight.parts),
+              })}
+            </p>
+          )}
+          {insight.hra === null ? null : (
+            <div className="section__insight" data-insight="hra">
+              <p>
+                {copy('section.insight.hra', {
+                  actual: formatRupees(insight.hra.actual),
+                  rent: formatRupees(insight.hra.rentHeadroom),
+                  salary: formatRupees(insight.hra.percentLimit),
+                  exempt: formatRupees(insight.hra.exempt),
+                })}
+              </p>
+              {insight.hra.warnings.map((warning) => (
+                <p className="section__insight-warning" key={warning}>{warning}</p>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+    if (spec.id === 'savings') {
+      const insight = savingsInsights(values);
+      if (
+        insight.c.used + insight.ccd1b.used + insight.dSelf.used + insight.dParents.used + insight.donationCash ===
+        0
+      ) {
+        return null;
+      }
+      return (
+        <div className="section__insights" data-insight="deduction-caps">
+          <p className="section__insight-title">{copy('section.insight.deductionCaps')}</p>
+          <CapProgressBar label={copy('q.savings80C')} usedPaise={insight.c.used} capPaise={insight.c.cap} />
+          <CapProgressBar label={copy('q.savings80Ccd1b')} usedPaise={insight.ccd1b.used} capPaise={insight.ccd1b.cap} />
+          <CapProgressBar label={copy('q.savings80D')} usedPaise={insight.dSelf.used} capPaise={insight.dSelf.cap} />
+          <CapProgressBar label={copy('q.savings80DParents')} usedPaise={insight.dParents.used} capPaise={insight.dParents.cap} />
+          {insight.donationCash === 0 ? null : (
+            <p className="section__insight" data-insight="80g-cash" data-tone={insight.donationCash > insight.donationCashCap ? 'warn' : 'ok'}>
+              {copy('section.insight.80gCash', {
+                used: formatRupees(insight.donationCash),
+                cap: formatRupees(insight.donationCashCap),
+              })}
+            </p>
+          )}
+        </div>
+      );
+    }
+    if (spec.id === 'house') {
+      const insight = houseInsight(values);
+      if (insight.nav === 0 && insight.selfOccupiedInterest === 0) return null;
+      return (
+        <p className="section__insight" data-insight="house">
+          {copy('section.insight.house', {
+            nav: formatRupees(insight.nav),
+            standard: formatRupees(insight.standardDeduction),
+            interest: formatRupees(insight.selfOccupiedInterest),
+            cap: formatRupees(insight.selfOccupiedCap),
+          })}
+        </p>
+      );
+    }
+    if (spec.id === 'business') {
+      const insight = businessInsight(values);
+      if (insight.minimumProfit === 0 && insight.declaredProfit === 0) return null;
+      return (
+        <p
+          className="section__insight"
+          data-insight="business"
+          data-tone={insight.shortfall > 0 ? 'warn' : 'ok'}
+        >
+          {copy('section.insight.business', {
+            minimum: formatRupees(insight.minimumProfit),
+            declared: formatRupees(insight.declaredProfit),
+            shortfall: formatRupees(insight.shortfall),
+          })}
+        </p>
+      );
+    }
+    return null;
+  }
+
   function next(): void {
     // An untouched section that may be empty means "nothing to add". Once anything is answered,
     // every required answer must be there before the screen lets go (D57).
@@ -811,6 +1028,8 @@ export function Section({
               </Fragment>
             ))
           )}
+
+          {renderInsights()}
 
           {error === null ? null : (
             <p className="section__hint" role="alert">
