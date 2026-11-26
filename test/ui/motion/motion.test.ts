@@ -5,7 +5,10 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AMBIENT, DURATION, EASE, SPRING } from '../../../src/ui/motion/tokens';
 import {
+  barScaleX,
+  cardReveal,
   chapterTransition,
+  dropzoneHover,
   figureWrite,
   goldShiver,
   headlineLine,
@@ -13,22 +16,31 @@ import {
   instantTransition,
   instantize,
   islandPulse,
+  modalPop,
   odometerRoll,
   sealPress,
   sealRing,
+  staggerGrid,
+  tabPanelFade,
 } from '../../../src/ui/motion/variants';
 import { readReducedMotion, useMotionPrefs } from '../../../src/ui/motion/reduced';
 
 const VARIANTS = {
+  barScaleX,
+  cardReveal,
   chapterTransition,
+  dropzoneHover,
   figureWrite,
   goldShiver,
   headlineLine,
   headlineLines,
   islandPulse,
+  modalPop,
   odometerRoll,
   sealPress,
   sealRing,
+  staggerGrid,
+  tabPanelFade,
 };
 
 const ALLOWED_KEYS = new Set([
@@ -84,6 +96,14 @@ describe('motion tokens', () => {
     expect(AMBIENT.gleam.repeat).toBe(Infinity);
     expect(AMBIENT.grainShimmer.repeat).toBe(Infinity);
   });
+
+  it('adds the two new spring presets alongside the existing ones, changing none of them', () => {
+    // The three originals are pinned above; the new ones sit beside them and are springs too.
+    expect(SPRING.snappy.type).toBe('spring');
+    expect(SPRING.snappy.stiffness).toBeGreaterThan(SPRING.island.stiffness);
+    expect(SPRING.settle.type).toBe('spring');
+    expect(SPRING.settle.damping).toBeGreaterThan(SPRING.figure.damping);
+  });
 });
 
 describe('motion law — transform and opacity only', () => {
@@ -129,6 +149,40 @@ describe('motion law — transform and opacity only', () => {
       expect(blocks, css).toHaveLength(1);
       expect(blocks[0][1], css).toMatch(/filter|box-shadow|background/);
     }
+  });
+});
+
+describe('the new variants do what their names promise', () => {
+  it('staggers a grid without moving anything itself', () => {
+    // A parent variant carries only the stagger; the children own the movement.
+    expect(Object.keys(staggerGrid.visible as object)).toEqual(['transition']);
+  });
+
+  it('reveals a card from slightly below, and fades only on exit', () => {
+    expect(cardReveal.hidden).toMatchObject({ opacity: 0, y: 8 });
+    expect(cardReveal.visible).toMatchObject({ opacity: 1, y: 0 });
+  });
+
+  it('lifts the dropzone on hover by scale alone', () => {
+    expect(dropzoneHover.hover).toMatchObject({ scale: 1.01 });
+    expect(dropzoneHover.rest).toMatchObject({ scale: 1 });
+  });
+
+  it('fills a bar with scaleX, never width', () => {
+    expect(barScaleX).toHaveProperty('empty');
+    expect((barScaleX.empty as Record<string, unknown>).scaleX).toBe(0);
+    expect((barScaleX.full as Record<string, unknown>).scaleX).toBe(1);
+  });
+
+  it('pops a modal from below full size, and settles back', () => {
+    expect(modalPop.hidden).toMatchObject({ opacity: 0, scale: 0.96 });
+    expect(modalPop.visible).toMatchObject({ opacity: 1, scale: 1 });
+  });
+
+  it('fades a tab panel in place, with no x or y drift', () => {
+    expect(tabPanelFade.hidden).toMatchObject({ opacity: 0 });
+    expect(tabPanelFade.hidden).not.toHaveProperty('y');
+    expect(tabPanelFade.hidden).not.toHaveProperty('x');
   });
 });
 

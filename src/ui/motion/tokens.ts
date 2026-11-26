@@ -18,6 +18,10 @@ export const SPRING = {
   island: { type: 'spring', stiffness: 220, damping: 26, mass: 0.8 },
   figure: { type: 'spring', stiffness: 120, damping: 20, mass: 1 },
   seal: { type: 'spring', stiffness: 300, damping: 18, mass: 0.9 },
+  /** A tab underline or a segmented pill: quick, and it stops without wobbling. */
+  snappy: { type: 'spring', stiffness: 520, damping: 34, mass: 0.6 },
+  /** An accordion opening: heavy enough to feel settled rather than springy. */
+  settle: { type: 'spring', stiffness: 180, damping: 30, mass: 0.9 },
 } as const;
 
 export const AMBIENT = {
