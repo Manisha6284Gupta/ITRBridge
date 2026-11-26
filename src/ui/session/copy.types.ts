@@ -1001,13 +1001,27 @@ export type CopyKey =
   | "resume.title"
   | "review.answers"
   | "review.change"
+  | "review.compareRegimes"
+  | "review.confirmHead"
+  | "review.confirmedHead"
+  | "review.incomeMix"
+  | "review.kpi.deductions"
+  | "review.kpi.gross"
+  | "review.kpi.paid"
+  | "review.kpi.tax"
+  | "review.kpi.taxable"
   | "review.paused"
   | "review.pausedNote"
+  | "review.regimeIntro"
   | "review.source.broker"
   | "review.source.edited"
   | "review.source.form16"
   | "review.source.manual"
   | "review.source.prefill"
+  | "review.tab.computation"
+  | "review.tab.credits"
+  | "review.tab.overview"
+  | "review.tab.regime"
   | "review.taxChange"
   | "runner.continue"
   | "runner.journey"
@@ -2242,13 +2256,27 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "resume.title",
   "review.answers",
   "review.change",
+  "review.compareRegimes",
+  "review.confirmHead",
+  "review.confirmedHead",
+  "review.incomeMix",
+  "review.kpi.deductions",
+  "review.kpi.gross",
+  "review.kpi.paid",
+  "review.kpi.tax",
+  "review.kpi.taxable",
   "review.paused",
   "review.pausedNote",
+  "review.regimeIntro",
   "review.source.broker",
   "review.source.edited",
   "review.source.form16",
   "review.source.manual",
   "review.source.prefill",
+  "review.tab.computation",
+  "review.tab.credits",
+  "review.tab.overview",
+  "review.tab.regime",
   "review.taxChange",
   "runner.continue",
   "runner.journey",

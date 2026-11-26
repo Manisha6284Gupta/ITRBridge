@@ -125,13 +125,68 @@ describe('review — paused sections', () => {
   });
 });
 
+describe('review — the dashboard', () => {
+  it('shows the five KPI figures and an accessible income chart', () => {
+    const { container } = render(
+      <Review
+        form="ITR-1"
+        chapters={[chapter('salary', [row()])]}
+        summary={{ gross: 1_200_000, deductions: 100_000, taxable: 1_100_000, tax: 50_000, paid: 20_000, refundOrPayable: -30_000 }}
+        onEdit={vi.fn()}
+      />,
+    );
+    expect(container.querySelectorAll('.review__kpi')).toHaveLength(5);
+    expect(container.querySelector('.income-mix__svg')).toBeTruthy();
+    expect(screen.getByText(/estimated total tax/i)).toBeTruthy();
+  });
+
+  it('switches between overview, computation, credits and regime', () => {
+    const onCompare = vi.fn();
+    render(
+      <Review
+        form="ITR-1"
+        chapters={[chapter('taxes', [row({ id: 'tax.total', labelKey: 'ledger.totalTax' })]), chapter('tdsTcs', [row({ id: 'paid.total', labelKey: 'ledger.totalPaid' })])]}
+        onEdit={vi.fn()}
+        onCompare={onCompare}
+      />,
+    );
+    fireEvent.click(screen.getByRole('tab', { name: /tax computation/i }));
+    expect(screen.getByText(/total tax and interest/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /tax credits/i }));
+    expect(screen.getByText(/everything already paid/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: /regime analyser/i }));
+    fireEvent.click(screen.getByRole('button', { name: /compare old and new regimes/i }));
+    expect(onCompare).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirms a populated head once and stays quiet on a zero-only head', async () => {
+    const { container } = render(
+      <Review
+        form="ITR-1"
+        chapters={[
+          chapter('salary', [row({ id: 'salary-zero', paise: 0 })]),
+          chapter('deductions', [row({ id: 'deductions-80c', labelKey: 'ledger.sec80c', paise: 100_000 })]),
+        ]}
+        onEdit={vi.fn()}
+      />,
+    );
+    const salary = container.querySelector('[data-head="salary"]') as HTMLElement;
+    const deductions = container.querySelector('[data-head="deductions"]') as HTMLElement;
+    expect(salary.querySelector('.review__head-confirm')).toBeNull();
+    expect(deductions.querySelector('.review__head-confirm')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /this looks right/i })).toBeNull();
+    fireEvent.click(deductions.querySelector('.review__head-confirm') as HTMLElement);
+    await waitFor(() => expect(getSession().sealedRows).toContain('deductions-80c'));
+  });
+});
+
 describe('review — sealing', () => {
   it('persists a sealed row to the store and shows it sealed', async () => {
     const { container } = render(
       <Review form="ITR-1" chapters={[chapter('salary', [row()])]} onEdit={vi.fn()} />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /this looks right/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirm this head/i }));
 
     await waitFor(() => expect(getSession().sealedRows).toContain('salary-gross'));
     await waitFor(() =>

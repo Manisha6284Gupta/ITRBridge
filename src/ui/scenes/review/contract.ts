@@ -2,6 +2,7 @@ import type { FormKey } from '../_contract';
 import type { FormReasonCode } from '../../../modules/engine/gates';
 import type { CopyKey } from '../../session/copy.types';
 import { headsFor } from '../../session/heads';
+import type { ReviewSummary } from '../../session/ledger';
 import type { SectionId } from '../../session/sections';
 import type { ReviewLedgerVM } from '../../session/vm';
 
@@ -48,4 +49,8 @@ export interface ReviewProps {
   onBack?: () => void;
   /** The difference from the previous compile, in paise; absent when there is nothing to say. */
   taxChangePaise?: number | null;
+  /** Headline figures for the dashboard; absent in small render tests. */
+  summary?: ReviewSummary;
+  /** Opens the full Old/New analyser from the Regime tab. */
+  onCompare?: () => void;
 }

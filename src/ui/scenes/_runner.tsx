@@ -17,7 +17,7 @@ import {
 } from '../session/answers';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
-import { toReviewLedger } from '../session/ledger';
+import { toReviewLedger, toReviewSummary } from '../session/ledger';
 import { addedDocuments, nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
 import { commitSlot } from '../session/docWorkspace';
 import type { DocumentRead } from '../session/documents';
@@ -946,6 +946,8 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               onOpenSection={(id) => openSection(id)}
               onBack={() => openMenu('deductions')}
               taxChangePaise={taxChange}
+              summary={session.result === null ? undefined : toReviewSummary(session.result, regime, ledger.chapters)}
+              onCompare={() => go('regimeCompare')}
               onEdit={() => openSections()}
             />
           ) : null}

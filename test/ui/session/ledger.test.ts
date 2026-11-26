@@ -4,7 +4,7 @@ import { readTotals } from '../../../src/core/readTotals';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { copy } from '../../../src/ui/session/copy';
 import { headsFor } from '../../../src/ui/session/heads';
-import { toReviewLedger } from '../../../src/ui/session/ledger';
+import { toReviewLedger, toReviewSummary } from '../../../src/ui/session/ledger';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 
 const TODAY = '2026-07-01';
@@ -30,6 +30,16 @@ const compiled = async () =>
   );
 
 describe('toReviewLedger', () => {
+  it('builds the dashboard summary from the written ledger and engine taxable total', async () => {
+    const result = await compiled();
+    const ledger = toReviewLedger(result, 'new');
+    const summary = toReviewSummary(result, 'new', ledger);
+    expect(summary.gross).toBe(120_000_000);
+    expect(summary.taxable).toBe(result.forms.new.totals.taxableTotal);
+    expect(summary.tax).toBe(ledger.find((chapter) => chapter.head === 'taxes')?.rows.find((row) => row.id === 'tax.total')?.paise);
+    expect(summary.paid).toBe(ledger.find((chapter) => chapter.head === 'tdsTcs')?.rows.find((row) => row.id === 'paid.total')?.paise);
+  });
+
   it('reads the figures back from the written form, not from the engine', async () => {
     const result = await compiled();
     const root = (result.forms.new.json as { ITR: Record<string, never> }).ITR.ITR1;
