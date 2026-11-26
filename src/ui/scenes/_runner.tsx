@@ -19,6 +19,7 @@ import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
 import { addedDocuments, nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
+import { commitSlot } from '../session/docWorkspace';
 import type { DocumentRead } from '../session/documents';
 import { likelyForm } from '../session/form';
 import {
@@ -89,39 +90,11 @@ import { Section } from './section';
 import { SectionMenu } from './section/SectionMenu';
 import { Start } from './start';
 
-/** Put a read document into the slot the record keeps for its kind. */
-function storeSlot(documents: DocumentSlots, kind: DocumentKind, slot: unknown): DocumentSlots {
-  switch (kind) {
-    case 'prefill':
-      return { ...documents, prefill: slot as PrefillSlot };
-    case 'form16':
-      return { ...documents, form16: [...(documents.form16 ?? []), slot as Form16Slot] };
-    case 'broker':
-      return { ...documents, broker: [...(documents.broker ?? []), slot as BrokerSlot] };
-    case 'ais':
-      return { ...documents, ais: slot as AisSlot };
-    case '26as':
-      return { ...documents, '26as': slot as Statement26asSlot };
-    case 'deductions':
-      return { ...documents, deductions: [...(documents.deductions ?? []), slot as DeductionsSlot] };
-    case 'bankInterest':
-      return {
-        ...documents,
-        bankInterest: [...(documents.bankInterest ?? []), slot as BankInterestSlot],
-      };
-    case 'form12bb':
-      return { ...documents, form12bb: [...(documents.form12bb ?? []), slot as Form12bbSlot] };
-    default: {
-      const unreachable: never = kind;
-      throw new Error(`unknown document kind ${String(unreachable)}`);
-    }
-  }
-}
-
 /**
- * Read one file and seed the answers it carries. The slot is not stored here: the documents screen
- * stores it on Continue, and the start screen stores it as soon as the read succeeds, so both paths
- * use one reader and one seed and a paper is never asked for twice.
+ * Read one file and commit it with the answers it carries.
+ *
+ * The paper and its figures are stored in one write. Saving the figures first and the paper on
+ * Continue used to leave answers whose source named a paper that was never stored.
  */
 async function readAndSeed(
   kind: DocumentKind,
@@ -131,37 +104,12 @@ async function readAndSeed(
   const receipt = await readDocument(kind, file);
   if (!receipt.ok) return receipt;
   try {
-    const documents = storeSlot(session.documents, kind, receipt.slot);
-    const seeded =
-      kind === 'form16'
-        ? seedFromForm16(documents, session.answers as ManualAnswers)
-        : kind === 'prefill'
-          ? seedFromPrefill(documents, session.answers as ManualAnswers)
-          : kind === 'broker'
-            ? seedFromBroker(documents, session.answers as ManualAnswers)
-            : kind === 'ais'
-              ? seedFromAis(documents, session.answers as ManualAnswers)
-              : kind === '26as'
-                ? seedFrom26as(documents, session.answers as ManualAnswers)
-                : kind === 'deductions'
-                  ? seedFromDeductions(documents, session.answers as ManualAnswers)
-                  : null;
-    if (seeded === null) return receipt;
-    const proposals = [
-      ...session.answerProposals.filter(
-        (entry) => !seeded.proposals.some((next) => next.path === entry.path),
-      ),
-      ...seeded.proposals,
-    ];
-    await saveSession({
-      answers: seeded.answers as Record<string, unknown>,
-      answerSources: { ...session.answerSources, ...seeded.sources },
-      answerProposals: proposals,
-    });
+    const commit = commitSlot(session, kind, receipt.slot);
+    await saveSession(commit);
     return {
       ...receipt,
-      seeded: Object.keys(seeded.sources).length,
-      warnings: [...receipt.warnings, ...seeded.warnings],
+      seeded: commit.seeded,
+      warnings: [...receipt.warnings, ...commit.warnings],
     };
   } catch (error) {
     return {
@@ -857,20 +805,14 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 void saveSession({ door: 'empty' }).then(() => go('facts'));
               }}
               added={addedDocuments(session.documents)}
-              onUpload={async (kind, file) => {
-                const receipt = await readAndSeed(
+              onUpload={async (kind, file) =>
+                // readAndSeed stores the paper and its figures together, in one write.
+                readAndSeed(
                   kind,
                   { name: file.name, bytes: await file.arrayBuffer() },
                   getSession(),
-                );
-                if (receipt.ok) {
-                  const latest = getSession();
-                  await saveSession({
-                    documents: storeSlot(latest.documents, kind, receipt.slot),
-                  });
-                }
-                return receipt;
-              }}
+                )
+              }
             />
           ) : null}
 
@@ -929,10 +871,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 kind={kind}
                 read={(k, file) => readAndSeed(k, file, session)}
                 onStored={(slot) => {
-                  // Form 16 and broker files accumulate (several employers, several brokers). A
-                  // prefill is one file per year, so it replaces rather than grows; an AIS is the same,
-                  // and two of them would count the same income twice.
-                  void saveSession({ documents: storeSlot(session.documents, kind, slot) });
+                  // The paper and its figures were stored together when the file was read, so this
+                  // only clears a result the new paper has outdated.
+                  void saveSession({
+                    result: null,
+                    confirmed: { ...session.confirmed, reviewed: false, downloaded: false },
+                  });
                 }}
                 onSkip={(how) => {
                   // "I don't have this" is remembered for good; "not now" only for this pass and

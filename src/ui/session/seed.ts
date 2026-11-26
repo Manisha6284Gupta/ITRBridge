@@ -591,8 +591,10 @@ export function seedFromAis(documents: DocumentSlots, answers: ManualAnswers): S
     }
     const mapped = kind ?? 'other';
 
-    // The same row arriving twice is the same income, so it is matched, not appended again.
-    let index = rows.findIndex((row) => row.kind === mapped && row.amount === source.amount);
+    // One row per kind. Matching on the amount as well appended a second savings row whenever the
+    // paper disagreed with what the person typed, instead of proposing the paper's figure against
+    // the row they already have. `putRow` is what decides to keep theirs and propose the paper's.
+    let index = rows.findIndex((row) => row.kind === mapped);
     if (index < 0) {
       rows.push({});
       index = rows.length - 1;
@@ -748,7 +750,9 @@ export function seedFromBankInterest(documents: DocumentSlots, answers: ManualAn
     for (const warning of slot.warnings) warnings.push(warning);
     for (const source of slot.rows as Array<{ nature: string; amount: number }>) {
       const kind = OTHER_KIND[source.nature] ?? 'other';
-      let index = rows.findIndex((row) => row.kind === kind && row.amount === source.amount);
+      // One row per kind, for the same reason as the AIS: a second bank certificate that disagrees
+      // must propose its figure, not add a duplicate row.
+      let index = rows.findIndex((row) => row.kind === kind);
       if (index < 0) {
         rows.push({});
         index = rows.length - 1;
