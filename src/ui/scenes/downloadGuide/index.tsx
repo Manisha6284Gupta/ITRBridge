@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Icon } from '../../components/Icon';
 import { useMotionPrefs } from '../../motion/reduced';
 import { goldShiver } from '../../motion/variants';
 import { copy } from '../../session/copy';
@@ -8,7 +9,7 @@ import { factsStop } from '../../session/facts';
 import { fixClassification } from '../../session/journey';
 import { deleteAllMyData, saveSession, useSession } from '../../session/store';
 import { toGuideVM, type Regime } from '../../session/vm';
-import { buildDownload, utilityGuide, type DownloadGuideProps } from './contract';
+import { buildDownload, utilityGuide, type DownloadGuideProps, type DownloadPayload } from './contract';
 
 /** The file, what the checks said, and the way to take it to the utility. */
 export function DownloadGuide({ onBack }: DownloadGuideProps) {
@@ -55,22 +56,21 @@ export function DownloadGuide({ onBack }: DownloadGuideProps) {
       <h2 className="guide__title">{copy('guide.title')}</h2>
       <p className="guide__badge">{copy('island.estimate.badge')}</p>
       <p className="guide__caveat">{copy('island.estimate.note')}</p>
+      {vm.warnings.some((warning) => warning.includes('manual_review_needed')) || vm.checks.leftOut.length > 0 ? (
+        <p className="guide__review">{copy('guide.reviewNeeded')}</p>
+      ) : null}
 
       {blocked ? (
         <p className="guide__blocked">{copy('guide.blocked')}</p>
       ) : (
-        <a
-          className="guide__download"
-          href={payload.href}
-          download={payload.fileName}
-          onClick={() =>
+        <DownloadAction
+          payload={payload}
+          onDownload={() =>
             void saveSession({
               confirmed: { ...session.confirmed, downloaded: true },
             })
           }
-        >
-          {copy('guide.download')} — {payload.fileName}
-        </a>
+        />
       )}
 
       {acknowledged.length === 0 ? null : (
@@ -84,7 +84,9 @@ export function DownloadGuide({ onBack }: DownloadGuideProps) {
         </section>
       )}
 
-      <section className="guide__layers">
+      <section className="guide__trust">
+        <h3 className="guide__trust-title">{copy('guide.trustTitle')}</h3>
+        <div className="guide__layers">
         {([
           ['L1', vm.l1, 'guide.layerL1'],
           ['L2', vm.l2, 'guide.layerL2'],
@@ -132,6 +134,7 @@ export function DownloadGuide({ onBack }: DownloadGuideProps) {
             </section>
           );
         })}
+        </div>
       </section>
 
       {/* §6.5: a clean claim only when every check ran clean and nothing was removed. */}
@@ -148,6 +151,20 @@ export function DownloadGuide({ onBack }: DownloadGuideProps) {
             <li key={warning}>{humanMessage(warning)}</li>
           ))}
         </ul>
+      </section>
+
+      <section className="guide__import">
+        {([
+          ['document', 'guide.import.one', 'guide.import.oneText'],
+          ['upload', 'guide.import.two', 'guide.import.twoText'],
+          ['check', 'guide.import.three', 'guide.import.threeText'],
+        ] as const).map(([icon, titleKey, textKey]) => (
+          <article className="guide__import-card" key={titleKey}>
+            <Icon name={icon} />
+            <h3>{copy(titleKey)}</h3>
+            <p>{copy(textKey)}</p>
+          </article>
+        ))}
       </section>
 
       <section className="guide__utility">
@@ -177,5 +194,46 @@ export function DownloadGuide({ onBack }: DownloadGuideProps) {
         </button>
       </div>
     </section>
+  );
+}
+
+function DownloadAction({
+  payload,
+  onDownload,
+}: {
+  payload: DownloadPayload;
+  onDownload: () => void;
+}) {
+  const [sha, setSha] = useState('');
+  useEffect(() => {
+    let active = true;
+    if (typeof crypto === 'undefined' || crypto.subtle === undefined) return;
+    const bytes = new TextEncoder().encode(JSON.stringify(payload.json, null, 2));
+    void crypto.subtle.digest('SHA-256', bytes).then((buffer) => {
+      if (!active) return;
+      setSha([...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, '0')).join(''));
+    });
+    return () => {
+      active = false;
+    };
+  }, [payload.json]);
+
+  return (
+    <div className="guide__download-wrap">
+      <a
+        className="guide__download"
+        href={payload.href}
+        download={payload.fileName}
+        onClick={onDownload}
+      >
+        <Icon name="document" />
+        {copy('guide.download')} — {payload.fileName}
+      </a>
+      <p className="guide__download-size">
+        {copy('guide.downloadSize', { bytes: payload.sizeBytes })}{' '}
+        {sha === '' ? copy('guide.hashPending') : copy('guide.downloadHash', { hash: sha })}
+      </p>
+      <p className="guide__privacy">{copy('guide.privacy')}</p>
+    </div>
   );
 }

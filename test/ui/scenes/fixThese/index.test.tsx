@@ -63,6 +63,32 @@ describe('FixThese', () => {
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
   });
 
+  it('offers a direct fix for the refund bank Must fix', () => {
+    const onFix = vi.fn();
+    render(
+      <FixThese
+        {...props}
+        mustFix={[copy('fix.refundBank')]}
+        onFix={onFix}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /fix this now/i }));
+    expect(onFix).toHaveBeenCalledWith('details', 'bankRows');
+  });
+
+  it('points an employer TDS error back to the salary row', () => {
+    const onFix = vi.fn();
+    render(
+      <FixThese
+        {...props}
+        mustFix={['employers[1] (Acme Systems): TDS unavailable - TDS row not written']}
+        onFix={onFix}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /fix this now/i }));
+    expect(onFix).toHaveBeenCalledWith('salary', 'salaryRows.1.tds');
+  });
+
   it('says Nothing to fix when both lists are empty', () => {
     render(<FixThese {...props} />);
     expect(screen.getByText(/nothing to fix/i)).toBeTruthy();

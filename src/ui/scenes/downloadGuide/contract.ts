@@ -12,6 +12,7 @@ export interface DownloadPayload {
   json: object;
   /** A data URL, so the file never touches a server and needs no Blob plumbing. */
   href: string;
+  sizeBytes: number;
 }
 
 /** `${form}-AY2026-27.json` — the form name already carries its ITR prefix exactly once. */
@@ -23,6 +24,7 @@ export function buildDownload(result: PipelineResult, regime: Regime): DownloadP
     fileName,
     json: side.json,
     href: `data:application/json;charset=utf-8,${encodeURIComponent(text)}`,
+    sizeBytes: new TextEncoder().encode(text).byteLength,
   };
 }
 

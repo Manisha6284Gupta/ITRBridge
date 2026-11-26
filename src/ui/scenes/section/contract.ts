@@ -44,4 +44,6 @@ export interface SectionProps {
   source?: string;
   /** The other answers under the same point, shown as a small strip above the fields. */
   steps?: SectionSteps;
+  /** A Fix these deep link: open the owning group and focus this answer path. */
+  focusField?: string;
 }

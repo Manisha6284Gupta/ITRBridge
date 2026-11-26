@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { CapProgressBar } from '../../components/CapProgressBar';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { Icon } from '../../components/Icon';
@@ -287,12 +287,28 @@ export function Section({
   proposals,
   onUseProposal,
   onDismissProposal,
+  focusField,
 }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [closedCards, setClosedCards] = useState<string[]>(DETAILS_CARDS.map((card) => card.id));
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (focusField === undefined || focusField === '') return;
+    if (spec.id === 'details') setClosedCards([]);
+    if (typeof requestAnimationFrame !== 'function') return;
+    const frame = requestAnimationFrame(() => {
+      const id = `section-${focusField.split('.').join('-')}`;
+      const element =
+        document.getElementById(id) ??
+        document.querySelector<HTMLInputElement>(`[data-field="${focusField}"] input`);
+      element?.focus();
+      element?.scrollIntoView?.({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusField, spec.id]);
 
   function change(field: SectionField, raw: string, set: (value: SectionValue) => void): void {
     setError(null);
@@ -432,7 +448,7 @@ export function Section({
                 <CollapsibleCard
                   title={rowTitle}
                   subtotalPaise={rowSubtotal(field, row)}
-                  defaultOpen={starter || index === 0}
+                  defaultOpen={starter || index === 0 || focusField?.startsWith(String(field.id)) === true}
                 >
                   <div className="section__row-grid">
                     {(field.fields ?? [])

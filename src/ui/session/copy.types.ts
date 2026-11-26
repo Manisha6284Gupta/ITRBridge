@@ -126,6 +126,7 @@ export type CopyKey =
   | "facts.unsure"
   | "facts.useProposal"
   | "facts.yes"
+  | "fix.fixNow"
   | "fix.intro"
   | "fix.must"
   | "fix.nothing"
@@ -157,13 +158,25 @@ export type CopyKey =
   | "guide.delete"
   | "guide.deleted"
   | "guide.download"
+  | "guide.downloadHash"
+  | "guide.downloadSize"
   | "guide.empty"
   | "guide.fail"
+  | "guide.hashPending"
+  | "guide.import.one"
+  | "guide.import.oneText"
+  | "guide.import.three"
+  | "guide.import.threeText"
+  | "guide.import.two"
+  | "guide.import.twoText"
   | "guide.layerL1"
   | "guide.layerL2"
   | "guide.layerL3"
   | "guide.pass"
+  | "guide.privacy"
+  | "guide.reviewNeeded"
   | "guide.title"
+  | "guide.trustTitle"
   | "guide.utilityNote"
   | "guide.warnings"
   | "island.ay"
@@ -1381,6 +1394,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.unsure",
   "facts.useProposal",
   "facts.yes",
+  "fix.fixNow",
   "fix.intro",
   "fix.must",
   "fix.nothing",
@@ -1412,13 +1426,25 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "guide.delete",
   "guide.deleted",
   "guide.download",
+  "guide.downloadHash",
+  "guide.downloadSize",
   "guide.empty",
   "guide.fail",
+  "guide.hashPending",
+  "guide.import.one",
+  "guide.import.oneText",
+  "guide.import.three",
+  "guide.import.threeText",
+  "guide.import.two",
+  "guide.import.twoText",
   "guide.layerL1",
   "guide.layerL2",
   "guide.layerL3",
   "guide.pass",
+  "guide.privacy",
+  "guide.reviewNeeded",
   "guide.title",
+  "guide.trustTitle",
   "guide.utilityNote",
   "guide.warnings",
   "island.ay",

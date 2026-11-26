@@ -342,6 +342,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const { reduced } = useMotionPrefs();
   const [scene, setScene] = useState<SceneId>('start');
   const [documentKind, setDocumentKind] = useState<DocumentKind | null>(null);
+  const [fixField, setFixField] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
   const [railNote, setRailNote] = useState<{ id: JourneyPointId; key: CopyKey } | null>(null);
@@ -408,6 +409,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       sectionPoint: point === 'income' || point === 'deductions' ? point : null,
       sectionIndex: index < 0 ? 0 : index,
     }).then(() => go('section'));
+  }
+
+  function openFix(id: SectionId, field?: string): void {
+    setFixField(field ?? null);
+    openSection(id);
   }
 
   /** A paper value the person chose to use: write it on the answer path and clear the proposal. */
@@ -966,6 +972,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               return (
                 <Section
                   spec={loadSection(sectionId)}
+                  focusField={fixField ?? undefined}
                   icon={journeySection?.icon}
                   whyKey={journeySection?.whyKey}
                   source={journeySection?.source}
@@ -1089,6 +1096,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                     }
                     onNext={() => go('downloadGuide')}
                     onBack={() => go('regimeCompare')}
+                    onFix={openFix}
                     onOpenDetails={() => openSection('details')}
                   />
                 );

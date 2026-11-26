@@ -70,6 +70,16 @@ describe('downloadGuide — the payload', () => {
 });
 
 describe('downloadGuide — the checks', () => {
+  it('shows the local file size and three utility import steps', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    const { container } = render(<DownloadGuide />);
+    expect(container.querySelector('.guide__download-size')?.textContent).toMatch(/bytes/i);
+    expect(container.querySelectorAll('.guide__import-card')).toHaveLength(3);
+    expect(screen.getByText(/open the offline utility/i)).toBeTruthy();
+    expect(screen.getByText(/import the downloaded json/i)).toBeTruthy();
+    expect(screen.getByText(/verify and submit/i)).toBeTruthy();
+  });
+
   it('shows L1 and L2 verbatim, including their errors', async () => {
     await saveSession({
       result: result({
