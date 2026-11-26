@@ -1,6 +1,7 @@
 import type { BrokerRow, Form16Summary } from '../../modules/types';
 import type { Statement26asResult } from '../../modules/parsers/statement26as';
 import type { PaymentRow as StatementPaymentRow } from '../../modules/parsers/statement26as';
+import type { TdsRow as StatementTdsRow } from '../../modules/parsers/statement26as';
 import type { ProofResult } from '../../modules/parsers/deductionProof';
 import type { Form12BBSummary } from '../../modules/parsers/form12bb';
 import { mapPrefill } from '../../modules/parsers/prefill';
@@ -663,26 +664,37 @@ export function seedFrom26as(documents: DocumentSlots, answers: ManualAnswers): 
   const advanceRows: ChallanAnswer[] = (answers.advanceRows ?? []).map((row) => ({ ...row }));
   const selfRows: ChallanAnswer[] = (answers.selfAssessmentRows ?? []).map((row) => ({ ...row }));
 
-  for (const row of [...result.salaryTds, ...result.otherTds]) {
-    const missing: string[] = [];
-    if (row.deductorName === '') missing.push('deductor name');
-    if (row.tan === '') missing.push('TAN');
-    if (row.year === '') missing.push('year');
-    if (missing.length > 0) {
-      warnings.push(copy('seed.26as.incomplete', { what: missing.join(', ') }));
-      continue;
+  /**
+   * An employer's tax is salary TDS and belongs on ScheduleTDS1, beside the Form 16's figure for the
+   * same employer, so the two can be compared. Marking it `other` put it on a different path, where
+   * the engine could not compare it with the certificate and added it to the total as well -- the
+   * same tax counted twice while both schedules disagreed with the certificate.
+   */
+  const addCredit = (rows: StatementTdsRow[], head: 'salary' | 'other'): void => {
+    for (const row of rows) {
+      const missing: string[] = [];
+      if (row.deductorName === '') missing.push('deductor name');
+      if (row.tan === '') missing.push('TAN');
+      if (row.year === '') missing.push('year');
+      if (missing.length > 0) {
+        warnings.push(copy('seed.26as.incomplete', { what: missing.join(', ') }));
+        continue;
+      }
+      const index = tdsRows.length;
+      tdsRows.push({
+        head,
+        deductorName: row.deductorName,
+        deductorTan: row.tan,
+        section: row.section,
+        grossAmount: row.grossAmount,
+        tdsAmount: row.amount,
+        year: row.year,
+      });
+      sources[`tdsRows.${index}.tdsAmount`] = '26as';
     }
-    const index = tdsRows.length;
-    tdsRows.push({
-      deductorName: row.deductorName,
-      deductorTan: row.tan,
-      section: row.section,
-      grossAmount: row.grossAmount,
-      tdsAmount: row.amount,
-      year: row.year,
-    });
-    sources[`tdsRows.${index}.tdsAmount`] = '26as';
-  }
+  };
+  addCredit(result.salaryTds, 'salary');
+  addCredit(result.otherTds, 'other');
 
   for (const row of result.tcs) {
     const index = tcsRows.length;

@@ -92,10 +92,16 @@ export interface DonationAnswer {
   other?: number;
 }
 
-/** One TDS row from a deductor other than an employer. */
+/** One TDS credit. An employer's is salary TDS; any other deductor is not. */
 export interface TdsRowAnswer {
   deductorName?: string;
   deductorTan?: string;
+  /**
+   * Which schedule the credit belongs to. An employer's deduction is salary TDS and is written to
+   * ScheduleTDS1; everything else goes to ScheduleTDS2. `undefined` means non-salary, which is what
+   * a person typing a deductor other than their employer expects.
+   */
+  head?: 'salary' | 'other';
   /** The schema section code, chosen from the plain-word list on the screen. */
   section?: string;
   grossAmount?: number;
@@ -1221,7 +1227,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   const credits: NonNullable<NonNullable<PipelineInputs>['tdsTcs']>['rows'] = [];
   if (answers.tdsRows !== undefined && answers.tdsRows.length > 0) {
     answers.tdsRows.forEach((row, index) => {
-      const { deductorName, deductorTan, section, grossAmount, tdsAmount, year } = row;
+      const { deductorName, deductorTan, head, section, grossAmount, tdsAmount, year } = row;
       if (
         !deductorName
         || !deductorTan
@@ -1241,7 +1247,9 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       }
       credits.push({
         kind: 'tds',
-        head: 'other',
+        // An employer's credit is salary TDS and belongs on ScheduleTDS1. Writing it as `other` put
+        // the same tax on ScheduleTDS2 as well, so the two schedules contradicted the certificates.
+        head: head === 'salary' ? 'salary' : 'other',
         deductorTan,
         deductorName,
         grossAmount,
