@@ -4,80 +4,262 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PipelineResult, RegimeSide } from '../../../../src/core/orchestrator';
 import { RegimeCompare } from '../../../../src/ui/scenes/regimeCompare';
 import { clearSession, getSession, saveSession } from '../../../../src/ui/session/store';
+import type { Regime } from '../../../../src/ui/session/vm';
 
 afterEach(async () => {
   cleanup();
   await clearSession();
 });
 
-const side = (taxPaise: number, totalIncomePaise: number): RegimeSide =>
-  ({
-    regime: 'new',
+interface SideOptions {
+  grossPaise?: number;
+  standardPaise?: number;
+  hraPaise?: number;
+  viaPaise?: number;
+  cessPaise?: number;
+  interestPaise?: number;
+}
+
+const rupees = (paise: number): number => paise / 100;
+
+const side = (
+  regime: Regime,
+  totalTaxPaise: number,
+  {
+    grossPaise = 200_000_000,
+    standardPaise = regime === 'old' ? 500_000 : 750_000,
+    hraPaise = regime === 'old' ? 1_000_000 : 0,
+    viaPaise = regime === 'old' ? 1_500_000 : 0,
+    cessPaise = 0,
+    interestPaise = 0,
+  }: SideOptions = {},
+): RegimeSide => {
+  const taxablePaise = grossPaise - viaPaise;
+  const taxBeforeCessPaise = totalTaxPaise - cessPaise - interestPaise;
+  const netTaxPaise = totalTaxPaise - interestPaise;
+  const income = {
+    GrossSalary: rupees(grossPaise + standardPaise + hraPaise),
+    AllwncExemptUs10: {
+      TotalAllwncExemptUs10: rupees(hraPaise),
+      AllwncExemptUs10Dtls: hraPaise === 0
+        ? []
+        : [{ SalNatureDesc: '10(13A)', SalOthAmount: rupees(hraPaise) }],
+    },
+    DeductionUs16ia: rupees(standardPaise),
+    ProfessionalTaxUs16iii: 0,
+    IncomeFromSal: rupees(grossPaise),
+    GrossTotIncomeIncLTCG112A: rupees(grossPaise),
+    TotalIncome: rupees(taxablePaise),
+    UsrDeductUndChapVIA: {},
+    DeductUndChapVIA: { TotalChapVIADeductions: rupees(viaPaise) },
+  };
+  return {
+    regime,
     form: 'ITR-1',
-    json: {},
+    json: {
+      ITR: {
+        ITR1: {
+          ITR1_IncomeDeductions: income,
+          ITR1_TaxComputation: {
+            TotalTaxPayable: rupees(taxBeforeCessPaise),
+            Rebate87A: 0,
+            EducationCess: rupees(cessPaise),
+            TotalIntrstPay: rupees(interestPaise),
+            TotTaxPlusIntrstPay: rupees(totalTaxPaise),
+          },
+          TaxPaid: {
+            TaxesPaid: {
+              TotalTaxesPaid: 0,
+              TDS: 0,
+              TCS: 0,
+              AdvanceTax: 0,
+              SelfAssessmentTax: 0,
+            },
+            BalTaxPayable: rupees(totalTaxPaise),
+          },
+          Refund: { RefundDue: 0 },
+        },
+      },
+    },
     reasons: [],
-    totals: { total: taxPaise, taxableTotal: totalIncomePaise },
+    totals: {
+      total: netTaxPaise,
+      taxableTotal: taxablePaise,
+      slabTax: taxBeforeCessPaise,
+      specialTaxTotal: 0,
+      rebate87a: 0,
+      surcharge: 0,
+      cess: cessPaise,
+      relief89: 0,
+      special: { '111a': 0, '112a': 0, '112': 0 },
+      ccd1Allowed: 0,
+      warnings: [],
+    },
+    paid: {
+      totalPaid: 0,
+      taxAndInterest: totalTaxPaise,
+      refundOrPayable: -totalTaxPaise,
+      tds: 0,
+      tcs: 0,
+      advance: 0,
+      selfAssessment: 0,
+    },
     runs: {},
     warnings: [],
-  }) as unknown as RegimeSide;
+  } as unknown as RegimeSide;
+};
 
-const result = (oldTax: number, newTax: number, reasonCode = 'lower_total'): PipelineResult =>
+const result = (
+  oldTax: number,
+  newTax: number,
+  reasonCode = 'lower_total',
+  oldOptions: SideOptions = {},
+  newOptions: SideOptions = {},
+): PipelineResult =>
   ({
-    forms: { old: side(oldTax, 100000000), new: side(newTax, 110000000) },
-    recommended: { regime: newTax <= oldTax ? 'new' : 'old', reasonCode },
+    forms: {
+      old: side('old', oldTax, oldOptions),
+      new: side('new', newTax, newOptions),
+    },
+    recommended: {
+      regime: reasonCode === 'belated_locked' || newTax <= oldTax ? 'new' : 'old',
+      reasonCode,
+    },
     warnings: [],
     alerts: [],
     prefill: { unknownKeys: [], errors: [] },
   }) as unknown as PipelineResult;
 
-const heights = (container: HTMLElement): string[] =>
-  [...container.querySelectorAll('[data-bar]')].map((node) => node.getAttribute('data-height') ?? '');
+const scales = (container: HTMLElement): string[] =>
+  [...container.querySelectorAll('[data-bar]')].map((node) => node.getAttribute('data-scale') ?? '');
+
+const rowValues = (container: HTMLElement, row: string): string[] =>
+  [...container.querySelectorAll(`[data-row="${row}"] .regime__number`)].map(
+    (node) => node.textContent ?? '',
+  );
 
 describe('regimeCompare — the bars', () => {
-  it('scales each side against the larger tax, not against the income', async () => {
-    await saveSession({ result: result(10000000, 4000000) });
+  it('scales each side horizontally against the larger tax, not against the income', async () => {
+    await saveSession({ result: result(10_000_000, 4_000_000) });
     const { container } = render(<RegimeCompare onNext={vi.fn()} />);
 
-    expect(heights(container)).toEqual(['100', '40']);
+    expect(scales(container)).toEqual(['100', '40']);
+    expect(container.querySelectorAll('.regime__track')).toHaveLength(2);
+    for (const bar of container.querySelectorAll('[data-bar]')) {
+      expect(bar.getAttribute('style')).not.toMatch(/width|height/i);
+    }
   });
 
   it('guards the zero case instead of producing NaN', async () => {
     await saveSession({ result: result(0, 0) });
     const { container } = render(<RegimeCompare onNext={vi.fn()} />);
 
-    expect(heights(container)).toEqual(['0', '0']);
+    expect(scales(container)).toEqual(['0', '0']);
     expect(container.textContent).not.toContain('NaN');
   });
+});
 
-  it('gives each bar its own height inside a fixed track', async () => {
-    await saveSession({ result: result(10000000, 4000000) });
+describe('regimeCompare — the savings and comparison table', () => {
+  it('says exactly how much the new regime saves', async () => {
+    await saveSession({ result: result(10_000_000, 4_000_000) });
     const { container } = render(<RegimeCompare onNext={vi.fn()} />);
 
-    const bars = [...container.querySelectorAll('[data-bar]')] as HTMLElement[];
-    expect(bars.map((bar) => bar.style.height)).toEqual(['100%', '40%']);
-    expect(container.querySelectorAll('.regime__track')).toHaveLength(2);
+    expect(container.querySelector('.regime__savings')?.textContent).toContain(
+      'New regime saves ₹60,000',
+    );
+  });
+
+  it('names the old regime when it saves more', async () => {
+    await saveSession({ result: result(4_000_000, 10_000_000) });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    expect(container.querySelector('.regime__savings')?.textContent).toContain(
+      'Old regime saves ₹60,000',
+    );
+  });
+
+  it('says when both regimes cost the same', async () => {
+    await saveSession({ result: result(4_000_000, 4_000_000, 'tie_default_new') });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    expect(container.querySelector('.regime__savings')?.textContent).toContain(
+      'Both regimes cost the same',
+    );
+  });
+
+  it('compares the displayed total tax, including interest and fees', async () => {
+    await saveSession({
+      result: result(10_000_000, 9_000_000, 'lower_total', { interestPaise: 1_000_000 }),
+    });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    expect(container.querySelector('.regime__savings')?.textContent).toContain(
+      'New regime saves ₹10,000',
+    );
+  });
+
+  it('reads every comparison line from the written return in integer paise', async () => {
+    await saveSession({
+      result: result(
+        10_000_000,
+        4_000_000,
+        'lower_total',
+        { cessPaise: 400_000, interestPaise: 100_000 },
+        { cessPaise: 160_000 },
+      ),
+    });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    expect(rowValues(container, 'gross')).toEqual(['₹20,00,000', '₹20,00,000', '₹0']);
+    expect(rowValues(container, 'salary')).toEqual(['₹15,000', '₹7,500', '−₹7,500']);
+    expect(rowValues(container, 'via')).toEqual(['₹15,000', '₹0', '−₹15,000']);
+    expect(rowValues(container, 'taxable')).toEqual(['₹19,85,000', '₹20,00,000', '₹15,000']);
+    expect(rowValues(container, 'slab')).toEqual(['₹95,000', '₹38,400', '−₹56,600']);
+    expect(rowValues(container, 'cessInterest')).toEqual(['₹5,000', '₹1,600', '−₹3,400']);
+    expect(rowValues(container, 'total')).toEqual(['₹1,00,000', '₹40,000', '−₹60,000']);
+    expect(container.querySelector('[data-regime="old"] .regime__tax')?.textContent).toContain(
+      '₹1,00,000',
+    );
+    expect(container.querySelector('[data-regime="new"] .regime__tax')?.textContent).toContain(
+      '₹40,000',
+    );
+    expect(container.textContent).toContain('234-I');
+  });
+
+  it('shows the section 115BAC(6) lock and prevents an old-regime choice', async () => {
+    await saveSession({ result: result(10_000_000, 4_000_000, 'belated_locked') });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    expect(container.textContent).toContain('115BAC(6)');
+    expect((screen.getByRole('radio', { name: /old regime/i }) as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect(container.querySelector('[data-regime="old"]')?.getAttribute('data-locked')).toBe('true');
   });
 });
 
 describe('regimeCompare — the advice', () => {
   it('shows the reason on the recommended side only', async () => {
-    await saveSession({ result: result(10000000, 4000000) });
+    await saveSession({ result: result(10_000_000, 4_000_000) });
     const { container } = render(<RegimeCompare onNext={vi.fn()} />);
 
     const reason = container.querySelector('[data-reason]');
     expect(reason?.textContent).toMatch(/costs less tax/i);
     expect(container.querySelectorAll('[data-reason]')).toHaveLength(1);
+    expect(container.querySelector('[data-regime="new"] .regime__badge')?.textContent).toBe(
+      'Recommended',
+    );
   });
 
   it('names a lock-out reason in the user’s words', async () => {
-    await saveSession({ result: result(10000000, 4000000, 'belated_locked') });
+    await saveSession({ result: result(10_000_000, 4_000_000, 'belated_locked') });
     const { container } = render(<RegimeCompare onNext={vi.fn()} />);
 
     expect(container.querySelector('[data-reason]')?.textContent).toMatch(/filed late/i);
   });
 
   it('shows an unknown reason code as-is rather than hiding it', async () => {
-    await saveSession({ result: result(10000000, 4000000, 'something_new') });
+    await saveSession({ result: result(10_000_000, 4_000_000, 'something_new') });
     const { container } = render(<RegimeCompare onNext={vi.fn()} />);
 
     expect(container.querySelector('[data-reason]')?.textContent).toContain('something_new');
@@ -86,7 +268,7 @@ describe('regimeCompare — the advice', () => {
 
 describe('regimeCompare — the user confirms', () => {
   it('starts with the saved regime and keeps it when going back', async () => {
-    await saveSession({ result: result(10000000, 4000000), chosenRegime: 'new' });
+    await saveSession({ result: result(10_000_000, 4_000_000), chosenRegime: 'new' });
     const onBack = vi.fn();
     render(<RegimeCompare onNext={vi.fn()} onBack={onBack} />);
 
@@ -98,28 +280,44 @@ describe('regimeCompare — the user confirms', () => {
   });
 
   it('pre-selects nothing, not even the recommendation', async () => {
-    await saveSession({ result: result(10000000, 4000000) });
-    render(<RegimeCompare onNext={vi.fn()} />);
+    await saveSession({ result: result(10_000_000, 4_000_000) });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
 
     const radios = screen.getAllByRole('radio') as HTMLInputElement[];
     expect(radios).toHaveLength(2);
     expect(radios.every((radio) => radio.checked)).toBe(false);
+    expect(container.querySelectorAll('[data-selected="true"]')).toHaveLength(0);
     expect((screen.getByRole('button', { name: /use this regime/i }) as HTMLButtonElement).disabled).toBe(
       true,
     );
   });
 
-  it('writes the chosen regime to the store and moves on', async () => {
+  it('marks the chosen card and writes the regime to the store before moving on', async () => {
     const onNext = vi.fn();
-    await saveSession({ result: result(10000000, 4000000) });
-    render(<RegimeCompare onNext={onNext} />);
+    await saveSession({ result: result(10_000_000, 4_000_000) });
+    const { container } = render(<RegimeCompare onNext={onNext} />);
 
     fireEvent.click(screen.getByRole('radio', { name: /old regime/i }));
+    expect(container.querySelector('[data-regime="old"]')?.getAttribute('data-selected')).toBe('true');
+    expect(container.querySelector('[data-regime="new"]')?.getAttribute('data-selected')).toBe('false');
     const confirm = screen.getByRole('button', { name: /use this regime/i }) as HTMLButtonElement;
     await waitFor(() => expect(confirm.disabled).toBe(false));
     fireEvent.click(confirm);
 
     await waitFor(() => expect(getSession().chosenRegime).toBe('old'));
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not confirm a saved old regime after the late-filing lock applies', async () => {
+    await saveSession({
+      result: result(10_000_000, 4_000_000, 'belated_locked'),
+      chosenRegime: 'old',
+    });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    expect(container.querySelectorAll('[data-selected="true"]')).toHaveLength(0);
+    expect((screen.getByRole('button', { name: /use this regime/i }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 });

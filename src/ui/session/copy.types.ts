@@ -953,12 +953,28 @@ export type CopyKey =
   | "receipt.warnings"
   | "regime.confirm"
   | "regime.empty"
+  | "regime.estimateNote"
   | "regime.income"
+  | "regime.lock"
   | "regime.pick"
+  | "regime.pickLabel"
   | "regime.reason.belatedLocked"
   | "regime.reason.lowerTotal"
   | "regime.reason.tieDefaultNew"
   | "regime.recommended"
+  | "regime.row.cessInterest"
+  | "regime.row.gross"
+  | "regime.row.salary"
+  | "regime.row.slab"
+  | "regime.row.taxable"
+  | "regime.row.total"
+  | "regime.row.via"
+  | "regime.savings.new"
+  | "regime.savings.old"
+  | "regime.savings.same"
+  | "regime.table.caption"
+  | "regime.table.difference"
+  | "regime.table.measure"
   | "regime.tax"
   | "regime.title"
   | "resume.body"
@@ -2171,12 +2187,28 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "receipt.warnings",
   "regime.confirm",
   "regime.empty",
+  "regime.estimateNote",
   "regime.income",
+  "regime.lock",
   "regime.pick",
+  "regime.pickLabel",
   "regime.reason.belatedLocked",
   "regime.reason.lowerTotal",
   "regime.reason.tieDefaultNew",
   "regime.recommended",
+  "regime.row.cessInterest",
+  "regime.row.gross",
+  "regime.row.salary",
+  "regime.row.slab",
+  "regime.row.taxable",
+  "regime.row.total",
+  "regime.row.via",
+  "regime.savings.new",
+  "regime.savings.old",
+  "regime.savings.same",
+  "regime.table.caption",
+  "regime.table.difference",
+  "regime.table.measure",
   "regime.tax",
   "regime.title",
   "resume.body",
