@@ -66,3 +66,21 @@ describe('the seal is a fill colour, not a text colour', () => {
     expect(landing).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 });
+
+describe('the app seal tint', () => {
+  const ledger = css('ledger.css');
+  const darkBlocks = [
+    ledger.match(
+      /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme='light'\]\)\s*\{([\s\S]*?)\}/,
+    )?.[1],
+    ledger.match(/:root\[data-theme='dark'\]\s*\{([\s\S]*?)\}/)?.[1],
+  ];
+
+  it('keeps both dark selectors at AA on the dark canvas', () => {
+    for (const block of darkBlocks) {
+      const tint = block?.match(/--ledger-seal-text:\s*(#[0-9a-f]{3,8})/i)?.[1];
+      expect(tint, 'dark seal text token').toBeDefined();
+      expect(contrast(hex(tint as string), hex('#12100c'))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

@@ -74,6 +74,7 @@ export type CopyKey =
   | "facts.stop.residence"
   | "facts.stops"
   | "facts.stops.banner"
+  | "facts.stops.continue"
   | "facts.stops.count"
   | "facts.stops.footnote"
   | "facts.stops.heading"
@@ -650,6 +651,7 @@ export type CopyKey =
   | "map.state.stopped"
   | "map.stopped"
   | "message.couldNotPlace"
+  | "need.added"
   | "need.bankInterest"
   | "need.capitalGainsFund"
   | "need.cryptoVda"
@@ -658,8 +660,11 @@ export type CopyKey =
   | "need.foreignAsset"
   | "need.form16a"
   | "need.homeLoan"
+  | "need.notRead"
   | "need.note.typed"
   | "need.note.unsupported"
+  | "need.other"
+  | "need.reading"
   | "need.rentReceipts"
   | "price.perReturn"
   | "price.rule.cardFirst"
@@ -908,6 +913,9 @@ export type CopyKey =
   | "q.tenIea.no"
   | "q.tenIea.yes"
   | "q.udid"
+  | "rail.privacy"
+  | "rail.switch"
+  | "rail.upload"
   | "receipt.clean"
   | "receipt.conflicts"
   | "receipt.empty.body"
@@ -1116,11 +1124,13 @@ export type CopyKey =
   | "shell.position"
   | "shell.ready"
   | "shell.readyShort"
+  | "shell.save.confirm"
   | "shell.save.memory"
   | "shell.save.saved"
   | "shell.save.saving"
   | "shell.save.stored"
   | "shell.steps"
+  | "shell.youStart"
   | "source.26as"
   | "source.ais"
   | "source.bank"
@@ -1151,6 +1161,9 @@ export type CopyKey =
   | "start.path.papers.hint"
   | "start.question"
   | "start.trust"
+  | "start.walk.one"
+  | "start.walk.three"
+  | "start.walk.two"
   | "state.loading"
   | "state.manualReview"
   | "stuck.back"
@@ -1246,6 +1259,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.stop.residence",
   "facts.stops",
   "facts.stops.banner",
+  "facts.stops.continue",
   "facts.stops.count",
   "facts.stops.footnote",
   "facts.stops.heading",
@@ -1822,6 +1836,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "map.state.stopped",
   "map.stopped",
   "message.couldNotPlace",
+  "need.added",
   "need.bankInterest",
   "need.capitalGainsFund",
   "need.cryptoVda",
@@ -1830,8 +1845,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "need.foreignAsset",
   "need.form16a",
   "need.homeLoan",
+  "need.notRead",
   "need.note.typed",
   "need.note.unsupported",
+  "need.other",
+  "need.reading",
   "need.rentReceipts",
   "price.perReturn",
   "price.rule.cardFirst",
@@ -2080,6 +2098,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.tenIea.no",
   "q.tenIea.yes",
   "q.udid",
+  "rail.privacy",
+  "rail.switch",
+  "rail.upload",
   "receipt.clean",
   "receipt.conflicts",
   "receipt.empty.body",
@@ -2288,11 +2309,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "shell.position",
   "shell.ready",
   "shell.readyShort",
+  "shell.save.confirm",
   "shell.save.memory",
   "shell.save.saved",
   "shell.save.saving",
   "shell.save.stored",
   "shell.steps",
+  "shell.youStart",
   "source.26as",
   "source.ais",
   "source.bank",
@@ -2323,6 +2346,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "start.path.papers.hint",
   "start.question",
   "start.trust",
+  "start.walk.one",
+  "start.walk.three",
+  "start.walk.two",
   "state.loading",
   "state.manualReview",
   "stuck.back",

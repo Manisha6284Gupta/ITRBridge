@@ -64,8 +64,8 @@ const pastFacts = async (
   fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
   fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
   fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: answers.carriedLoss === 'yes' ? /^yes$/i : /^no$/i }));
-  await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
-  fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+  await waitFor(() => expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
 };
 
 /** The papers loop offers exactly six kinds; skip each until the facts screen. */
@@ -279,15 +279,19 @@ describe('runner — the spine', () => {
 });
 
 describe('runner — the chrome', () => {
-  it('mounts the island with the chosen side’s estimate once a return exists', async () => {
+  it('mounts the rail with the chosen side’s estimate once a return exists', async () => {
     await saveSession({ door: 'papers', result: real, chosenRegime: 'old' });
     const { container } = render(<Runner run={vi.fn()} />);
 
-    const island = container.querySelector('.dynamic-island');
-    expect(island?.getAttribute('data-regime')).toBe('old');
-    expect(container.querySelector('.spine__summary')).toBeTruthy();
-    expect(island?.textContent).toContain(formatRupees(real.forms.old.totals.total));
-    expect(island?.textContent).toContain('AY 2026-27');
+    // The island used to float over the fields. The rail sits beside them instead, and no island may
+    // be left anywhere on the page.
+    const rail = container.querySelector('.context-rail');
+    expect(rail).toBeTruthy();
+    expect(container.querySelector('.dynamic-island')).toBeNull();
+    expect(container.querySelector('.spine__summary')).toBeNull();
+    expect(rail?.textContent).toContain(formatRupees(real.forms.old.totals.total));
+    expect(rail?.textContent).toContain('AY 2026-27');
+    expect(rail?.textContent).toContain('Old regime');
   });
 
   it('mounts the theme toggle on every view', async () => {
@@ -301,17 +305,21 @@ describe('runner — the chrome', () => {
 
   it('links the brand back to the app home', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
-    await waitFor(() => expect(container.querySelector('.spine__brand')).toBeTruthy());
+    await waitFor(() => expect(container.querySelector('.app-header__brand')).toBeTruthy());
 
-    const brand = container.querySelector('.spine__brand') as HTMLAnchorElement;
+    const brand = container.querySelector('.app-header__brand') as HTMLAnchorElement;
     expect(brand.getAttribute('href')).toBe('/app');
     expect(brand.textContent).toBe('ITRBridge');
   });
 
   it('shows the chapter and point, then adds the section on a section screen', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
-    await waitFor(() => expect(container.querySelector('.spine__crumbs')).toBeTruthy());
-    expect(container.querySelector('.spine__crumbs')?.textContent).toMatch(/you\s*\/\s*start/i);
+    // Before a point is chosen the header carries the pill; once one is chosen it carries crumbs.
+    // On the start screen the crumbs read "You / Start", which is the same statement.
+    await waitFor(() => expect(container.querySelector('.app-header__pill, .app-header__crumbs')).toBeTruthy());
+    expect(
+      container.querySelector('.app-header__pill, .app-header__crumbs')?.textContent,
+    ).toMatch(/you\s*\/\s*start/i);
 
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
     await pastFacts();
@@ -326,7 +334,7 @@ describe('runner — the chrome', () => {
     await clickContinue();
     await waitFor(() => expect(screen.getByRole('heading', { name: /your salary/i })).toBeTruthy());
 
-    expect(container.querySelector('.spine__crumbs')?.textContent).toMatch(
+    expect(container.querySelector('.app-header__crumbs')?.textContent).toMatch(
       /income\s*\/\s*what you earned\s*\/\s*your salary/i,
     );
   });
@@ -645,11 +653,12 @@ describe('runner — the sections are the manual journey', () => {
       answers: { ...COMPLETE },
       answerProposals: [{ path: 'pan', value: 'ZZZZZ9999Z', source: 'form16' }],
     });
-    render(<Runner run={vi.fn()} />);
+    const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /^continue →$/i }));
     await waitFor(() => expect(screen.getByText(/The Form 16 says ZZZZZ9999Z/)).toBeTruthy());
+    fireEvent.click(container.querySelector('[data-card="pan"] .details-card__toggle') as HTMLElement);
     fireEvent.click(screen.getByRole('button', { name: /keep mine/i }));
 
     await waitFor(() => expect(getSession().answerProposals).toEqual([]));
@@ -881,10 +890,10 @@ describe('runner — which screen opens', () => {
 describe('runner — the portal shell', () => {
   it('shows the save status and no estimate strip before a result', async () => {
     render(<Runner run={vi.fn()} />);
-    await waitFor(() => expect(document.querySelector('.spine__save')).toBeTruthy());
+    await waitFor(() => expect(document.querySelector('.app-header__save')).toBeTruthy());
     expect(screen.getByText(/saved automatically|not saved to a device/i)).toBeTruthy();
-    expect(document.querySelector('.spine__save svg')).toBeTruthy();
-    expect(document.querySelector('.spine__summary')).toBeNull();
+    expect(document.querySelector('.app-header__save svg')).toBeTruthy();
+    expect(document.querySelector('.context-rail')).toBeNull();
   });
 
   it('explains a locked rail point instead of opening it', async () => {
@@ -940,7 +949,6 @@ describe('runner — the stop and paused rules', () => {
     const run = vi.fn();
     const { container } = render(<Runner run={run} />);
     fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /some of these apply/i }));
     fireEvent.click(await screen.findByLabelText(/crypto or virtual assets/i));
 
     await pastFacts();

@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { DynamicIsland } from '../components/DynamicIsland';
+import { AppHeader } from '../components/AppHeader';
+import { ContextRail } from '../components/ContextRail';
 import { Icon } from '../components/Icon';
 import { LedgerPanel } from '../components/LedgerPanel';
-import { ThemeToggle } from '../components/ThemeToggle';
 import { useMotionPrefs } from '../motion/reduced';
 import { chapterTransition } from '../motion/variants';
 import {
@@ -18,7 +18,8 @@ import {
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger } from '../session/ledger';
-import { nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
+import { addedDocuments, nextDocument, readDocument, withoutSeededPapers } from '../session/documents';
+import type { DocumentRead } from '../session/documents';
 import { likelyForm } from '../session/form';
 import {
   seedFrom26as,
@@ -48,12 +49,13 @@ import type {
   BrokerSlot,
   DeductionsSlot,
   DocumentKind,
+  DocumentSlots,
   FilingFacts,
   Form16Slot,
   PrefillSlot,
   Statement26asSlot,
 } from '../session/record';
-import type { FilingOutcome } from '../session/runFiling';
+import type { FilingOutcome, FilingFile } from '../session/runFiling';
 import {
   clearSession,
   getSession,
@@ -82,6 +84,82 @@ import { Review } from './review';
 import { Section } from './section';
 import { SectionMenu } from './section/SectionMenu';
 import { Start } from './start';
+
+/** Put a read document into the slot the record keeps for its kind. */
+function storeSlot(documents: DocumentSlots, kind: DocumentKind, slot: unknown): DocumentSlots {
+  switch (kind) {
+    case 'prefill':
+      return { ...documents, prefill: slot as PrefillSlot };
+    case 'form16':
+      return { ...documents, form16: [...(documents.form16 ?? []), slot as Form16Slot] };
+    case 'broker':
+      return { ...documents, broker: [...(documents.broker ?? []), slot as BrokerSlot] };
+    case 'ais':
+      return { ...documents, ais: slot as AisSlot };
+    case '26as':
+      return { ...documents, '26as': slot as Statement26asSlot };
+    case 'deductions':
+      return { ...documents, deductions: [...(documents.deductions ?? []), slot as DeductionsSlot] };
+    default: {
+      const unreachable: never = kind;
+      throw new Error(`unknown document kind ${String(unreachable)}`);
+    }
+  }
+}
+
+/**
+ * Read one file and seed the answers it carries. The slot is not stored here: the documents screen
+ * stores it on Continue, and the start screen stores it as soon as the read succeeds, so both paths
+ * use one reader and one seed and a paper is never asked for twice.
+ */
+async function readAndSeed(
+  kind: DocumentKind,
+  file: FilingFile,
+  session: SessionState,
+): Promise<DocumentRead> {
+  const receipt = await readDocument(kind, file);
+  if (!receipt.ok) return receipt;
+  try {
+    const documents = storeSlot(session.documents, kind, receipt.slot);
+    const seeded =
+      kind === 'form16'
+        ? seedFromForm16(documents, session.answers as ManualAnswers)
+        : kind === 'prefill'
+          ? seedFromPrefill(documents, session.answers as ManualAnswers)
+          : kind === 'broker'
+            ? seedFromBroker(documents, session.answers as ManualAnswers)
+            : kind === 'ais'
+              ? seedFromAis(documents, session.answers as ManualAnswers)
+              : kind === '26as'
+                ? seedFrom26as(documents, session.answers as ManualAnswers)
+                : kind === 'deductions'
+                  ? seedFromDeductions(documents, session.answers as ManualAnswers)
+                  : null;
+    if (seeded === null) return receipt;
+    const proposals = [
+      ...session.answerProposals.filter(
+        (entry) => !seeded.proposals.some((next) => next.path === entry.path),
+      ),
+      ...seeded.proposals,
+    ];
+    await saveSession({
+      answers: seeded.answers as Record<string, unknown>,
+      answerSources: { ...session.answerSources, ...seeded.sources },
+      answerProposals: proposals,
+    });
+    return {
+      ...receipt,
+      seeded: Object.keys(seeded.sources).length,
+      warnings: [...receipt.warnings, ...seeded.warnings],
+    };
+  } catch (error) {
+    return {
+      ok: false as const,
+      code: 'seed_refused',
+      reasons: [(error as Error).message],
+    };
+  }
+}
 
 const STOP_KEYS: Record<SceneId, CopyKey> = {
   start: 'scene.start',
@@ -299,6 +377,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const [reasons, setReasons] = useState<string[]>([]);
   const [railNote, setRailNote] = useState<{ id: JourneyPointId; key: CopyKey } | null>(null);
   const [taxChange, setTaxChange] = useState<number | null>(null);
+  const [savedNotice, setSavedNotice] = useState(false);
   const booted = useRef(false);
   const moved = useRef(false);
   const lastTax = useRef<number | null>(null);
@@ -691,39 +770,13 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   return (
     <div className="spine" data-view={view} ref={spine}>
       <header className="spine__chrome">
-        <div className="spine__topbar">
-          <a className="spine__brand" href="/app">
-            {copy('app.name')}
-          </a>
-          {currentPoint === null || view === 'resume' ? null : (
-            <nav className="spine__crumbs" aria-label={copy('shell.breadcrumb')}>
-              <span className="spine__crumb">{chapterLabel}</span>
-              <span className="spine__crumb-sep" aria-hidden="true">
-                /
-              </span>
-              <span
-                className="spine__crumb"
-                aria-current={sectionLabel === null ? 'page' : undefined}
-              >
-                {pointLabel}
-              </span>
-              {sectionLabel === null ? null : (
-                <>
-                  <span className="spine__crumb-sep" aria-hidden="true">
-                    /
-                  </span>
-                  <span className="spine__crumb" aria-current="page">
-                    {sectionLabel}
-                  </span>
-                </>
-              )}
-            </nav>
-          )}
-          <div className="spine__tools">
-            <SaveStatus session={session} />
-            <ThemeToggle />
-          </div>
-        </div>
+        <AppHeader
+          saveState={saveStatus(session)}
+          currentPoint={currentPoint?.id ?? null}
+          pointLabel={pointLabel}
+          chapterLabel={chapterLabel}
+          sectionLabel={sectionLabel}
+        />
         {view === 'resume' ? null : (
           <>
             <MobileSteps
@@ -792,6 +845,21 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               onEmpty={() => {
                 void saveSession({ door: 'empty' }).then(() => go('facts'));
               }}
+              added={addedDocuments(session.documents)}
+              onUpload={async (kind, file) => {
+                const receipt = await readAndSeed(
+                  kind,
+                  { name: file.name, bytes: await file.arrayBuffer() },
+                  getSession(),
+                );
+                if (receipt.ok) {
+                  const latest = getSession();
+                  await saveSession({
+                    documents: storeSlot(latest.documents, kind, receipt.slot),
+                  });
+                }
+                return receipt;
+              }}
             />
           ) : null}
 
@@ -848,119 +916,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             return (
               <Documents
                 kind={kind}
-                read={async (k, file) => {
-                  const receipt = await readDocument(k, file);
-                  if (!receipt.ok) return receipt;
-                  try {
-                    const documents = {
-                      ...session.documents,
-                      ...(k === 'form16'
-                        ? {
-                            form16: [
-                              ...(session.documents.form16 ?? []),
-                              receipt.slot as Form16Slot,
-                            ],
-                          }
-                        : {}),
-                      ...(k === 'prefill' ? { prefill: receipt.slot as PrefillSlot } : {}),
-                      ...(k === 'broker'
-                        ? {
-                            broker: [
-                              ...(session.documents.broker ?? []),
-                              receipt.slot as BrokerSlot,
-                            ],
-                          }
-                        : {}),
-                      ...(k === 'ais' ? { ais: receipt.slot as AisSlot } : {}),
-                      ...(k === '26as' ? { '26as': receipt.slot as Statement26asSlot } : {}),
-                      ...(k === 'deductions'
-                        ? {
-                            deductions: [
-                              ...(session.documents.deductions ?? []),
-                              receipt.slot as DeductionsSlot,
-                            ],
-                          }
-                        : {}),
-                    };
-                    const seeded =
-                      k === 'form16'
-                        ? seedFromForm16(documents, session.answers as ManualAnswers)
-                        : k === 'prefill'
-                          ? seedFromPrefill(documents, session.answers as ManualAnswers)
-                          : k === 'broker'
-                            ? seedFromBroker(documents, session.answers as ManualAnswers)
-                            : k === 'ais'
-                              ? seedFromAis(documents, session.answers as ManualAnswers)
-                              : k === '26as'
-                                ? seedFrom26as(documents, session.answers as ManualAnswers)
-                                : k === 'deductions'
-                                  ? seedFromDeductions(documents, session.answers as ManualAnswers)
-                                  : null;
-                    if (seeded === null) return receipt;
-                    const proposals = [
-                      ...session.answerProposals.filter(
-                        (entry) => !seeded.proposals.some((next) => next.path === entry.path),
-                      ),
-                      ...seeded.proposals,
-                    ];
-                    await saveSession({
-                      answers: seeded.answers as Record<string, unknown>,
-                      answerSources: { ...session.answerSources, ...seeded.sources },
-                      answerProposals: proposals,
-                    });
-                    return {
-                      ...receipt,
-                      seeded: Object.keys(seeded.sources).length,
-                      warnings: [...receipt.warnings, ...seeded.warnings],
-                    };
-                  } catch (error) {
-                    return {
-                      ok: false as const,
-                      code: 'seed_refused',
-                      reasons: [(error as Error).message],
-                    };
-                  }
-                }}
+                read={(k, file) => readAndSeed(k, file, session)}
                 onStored={(slot) => {
                   // Form 16 and broker files accumulate (several employers, several brokers). A
                   // prefill is one file per year, so it replaces rather than grows; an AIS is the same,
-                  // and two of them would count the same income twice. The switch matters: when a new
-                  // kind is added, it must not fall into another slot.
-                  let documents;
-                  switch (kind) {
-                    case 'prefill':
-                      documents = { ...session.documents, prefill: slot as PrefillSlot };
-                      break;
-                    case 'form16':
-                      documents = {
-                        ...session.documents,
-                        form16: [...(session.documents.form16 ?? []), slot as Form16Slot],
-                      };
-                      break;
-                    case 'broker':
-                      documents = {
-                        ...session.documents,
-                        broker: [...(session.documents.broker ?? []), slot as BrokerSlot],
-                      };
-                      break;
-                    case 'ais':
-                      documents = { ...session.documents, ais: slot as AisSlot };
-                      break;
-                    case '26as':
-                      documents = { ...session.documents, '26as': slot as Statement26asSlot };
-                      break;
-                    case 'deductions':
-                      documents = {
-                        ...session.documents,
-                        deductions: [...(session.documents.deductions ?? []), slot as DeductionsSlot],
-                      };
-                      break;
-                    default: {
-                      const unreachable: never = kind;
-                      throw new Error(`unknown document kind ${String(unreachable)}`);
-                    }
-                  }
-                  void saveSession({ documents });
+                  // and two of them would count the same income twice.
+                  void saveSession({ documents: storeSlot(session.documents, kind, slot) });
                 }}
                 onSkip={(how) => {
                   // "I don't have this" is remembered for good; "not now" only for this pass and
@@ -1172,19 +1133,35 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             />
           ) : null}
         </motion.div>
+        {session.result ? (
+          <ContextRail
+            regime={regime}
+            taxPaise={toIslandVM(session.result, regime).taxPaise}
+            regimeLabel={copy(regime === 'old' ? 'island.regime.old' : 'island.regime.new')}
+            onSwap={() => go('regimeCompare')}
+          />
+        ) : null}
       </main>
-
-      {session.result ? (
-        <div className="spine__summary">
-          <DynamicIsland regime={regime} taxPaise={toIslandVM(session.result, regime).taxPaise} />
-        </div>
-      ) : null}
 
       {canAdvance ? (
         <footer className="spine__forward">
-          <button type="button" className="spine__continue" onClick={() => go(forward)}>
+          <button
+            type="button"
+            className="spine__continue"
+            onClick={() => {
+              setSavedNotice(true);
+              go(forward);
+            }}
+          >
+            <Icon name="check" />
             {copy('runner.continue')}
           </button>
+          {savedNotice ? (
+            <p className="spine__toast" role="status">
+              <Icon name="save" />
+              {copy('shell.save.confirm')}
+            </p>
+          ) : null}
         </footer>
       ) : null}
     </div>

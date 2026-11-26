@@ -33,9 +33,10 @@ describe('the app stylesheet covers what the app renders', () => {
   it('styles the shell and the chrome', () => {
     const files = [
       'src/ui/scenes/_runner.tsx',
+      'src/ui/components/AppHeader/index.tsx',
+      'src/ui/components/ContextRail/index.tsx',
       'src/ui/components/JourneyLine/index.tsx',
       'src/ui/components/LedgerPanel/index.tsx',
-      'src/ui/components/DynamicIsland/index.tsx',
       'src/ui/components/ThemeToggle/index.tsx',
     ].map(file);
     expect(missingClasses(files)).toEqual([]);
@@ -86,5 +87,100 @@ describe('the app stylesheet covers what the app renders', () => {
   it('app.css uses tokens, never a literal hex colour', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  });
+});
+
+describe('the Ledger surface tokens and app primitives', () => {
+  const tokens = (block: string): Record<string, string> =>
+    Object.fromEntries(
+      [...block.matchAll(/(--ledger-[\w-]+)\s*:\s*([^;]+);/g)].map((match) => [
+        match[1],
+        match[2].trim(),
+      ]),
+    );
+
+  const sheet = () => readFileSync(file('src/ui/theme/ledger.css'), 'utf8');
+  const root = () => tokens(sheet().match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '');
+  const mediaDark = () =>
+    tokens(
+      sheet().match(
+        /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme='light'\]\)\s*\{([\s\S]*?)\}/,
+      )?.[1] ?? '',
+    );
+  const attrDark = () =>
+    tokens(sheet().match(/:root\[data-theme='dark'\]\s*\{([\s\S]*?)\}/)?.[1] ?? '');
+
+  it('uses the editorial radius scale and keeps the paper surface', () => {
+    expect(root()['--ledger-radius']).toBe('14px');
+    expect(root()['--ledger-radius-xs']).toBe('6px');
+    expect(root()['--ledger-radius-sm']).toBe('10px');
+    expect(root()['--ledger-radius-lg']).toBe('20px');
+    expect(root()['--ledger-card']).toBe('#fffefa');
+    expect(root()['--ledger-ink']).toBe('#16140f');
+    expect(mediaDark()['--ledger-card']).toBe('#1a1712');
+    expect(attrDark()['--ledger-card']).toBe('#1a1712');
+    expect(mediaDark()['--ledger-ink']).toBe('#f7f5f0');
+    expect(attrDark()['--ledger-ink']).toBe('#f7f5f0');
+  });
+
+  it('declares the same semantic tokens in both dark selectors', () => {
+    const semantic = [
+      '--ledger-radius-xs',
+      '--ledger-radius-sm',
+      '--ledger-radius-lg',
+      '--ledger-surface-muted',
+      '--ledger-surface-hover',
+      '--ledger-seal-tint',
+      '--ledger-seal-text',
+      '--ledger-brass-tint',
+      '--ledger-shadow-paper',
+      '--ledger-shadow-xs',
+      '--ledger-shadow-sm',
+      '--ledger-shadow-md',
+      '--ledger-tone-ok',
+      '--ledger-tone-ok-bg',
+      '--ledger-tone-warn',
+      '--ledger-tone-warn-bg',
+      '--ledger-tone-error',
+      '--ledger-tone-error-bg',
+      '--ledger-glass-bg',
+    ];
+    const media = mediaDark();
+    const attr = attrDark();
+    for (const key of semantic) {
+      expect(media[key], `${key} in the media dark selector`).toBeDefined();
+      expect(attr[key], `${key} in the attribute dark selector`).toBeDefined();
+    }
+    expect(attr['--ledger-shadow-paper']).toBe(media['--ledger-shadow-paper']);
+  });
+
+  it('widens the shell on a desktop without shrinking the working section', () => {
+    expect(sheet()).toMatch(
+      /@media \(min-width: 80rem\)\s*\{\s*:root\s*\{[^}]*--ledger-max:\s*84rem;/,
+    );
+  });
+
+  it('ships state-driven app primitives with no dynamic class computation', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    for (const name of [
+      'ib-header',
+      'ib-shell',
+      'ib-rail',
+      'ib-context-rail',
+      'ib-card',
+      'ib-card-muted',
+      'ib-pill',
+      'ib-money-field',
+      'ib-pill-select',
+      'ib-collapsible',
+      'ib-dropzone',
+      'ib-tabs',
+      'ib-kpi-grid',
+    ]) {
+      expect(css, `.${name}`).toContain(`.${name}`);
+    }
+    for (const selector of ['[data-state=', '[data-tone=', '[data-selected=']) {
+      expect(css, selector).toContain(selector);
+    }
   });
 });

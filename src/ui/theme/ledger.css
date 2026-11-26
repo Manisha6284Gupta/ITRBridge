@@ -16,6 +16,22 @@
   --ledger-seal-ink: #f7f5f0;
   --ledger-gold: #b08d57;
 
+  --ledger-surface-muted: #f1eee6;
+  --ledger-surface-hover: #ebe6da;
+  --ledger-seal-tint: #e4f0e9;
+  --ledger-seal-text: #0f5132;
+  --ledger-brass-tint: #f4ecd9;
+  --ledger-shadow-xs: 0 1px 2px rgb(10 17 24 / 6%);
+  --ledger-shadow-sm: 0 1px 2px rgb(10 17 24 / 6%), 0 8px 18px -14px rgb(10 17 24 / 28%);
+  --ledger-shadow-md: 0 2px 4px rgb(10 17 24 / 5%), 0 22px 44px -28px rgb(10 17 24 / 32%);
+  --ledger-tone-ok: #0f5132;
+  --ledger-tone-ok-bg: #e8f3ec;
+  --ledger-tone-warn: #7a5200;
+  --ledger-tone-warn-bg: #f8efdb;
+  --ledger-tone-error: #9b2c2c;
+  --ledger-tone-error-bg: #f9e7e7;
+  --ledger-glass-bg: color-mix(in srgb, var(--ledger-card) 88%, transparent);
+
   --ledger-font-display: 'Fraunces', Georgia, serif;
   --ledger-font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --ledger-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -28,11 +44,21 @@
   --ledger-text-2xl: 3.5rem;
 
   --ledger-max: 72rem;
-  --ledger-gutter: clamp(1rem, 4vw, 3rem);
-  --ledger-radius: 2px;
+  --ledger-gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --ledger-radius: 14px;
+  --ledger-radius-xs: 6px;
+  --ledger-radius-sm: 10px;
+  --ledger-radius-lg: 20px;
   --ledger-shadow-paper: 0 1px 0 var(--ledger-hairline), 0 24px 48px -36px var(--ledger-ink);
 
   color-scheme: light;
+}
+
+/* A wide desktop gets more room without shrinking the working column on smaller screens. */
+@media (min-width: 80rem) {
+  :root {
+    --ledger-max: 84rem;
+  }
 }
 
 /* Dark tokens are declared twice on purpose: the media query covers a no-JS
@@ -44,7 +70,25 @@
     --ledger-ink: #f7f5f0;
     --ledger-ink-2: #a8a396;
     --ledger-hairline: #2a2721;
+    --ledger-radius-xs: 6px;
+    --ledger-radius-sm: 10px;
+    --ledger-radius-lg: 20px;
+    --ledger-surface-muted: #201d17;
+    --ledger-surface-hover: #26231c;
+    --ledger-seal-tint: #143126;
+    --ledger-seal-text: #7fc9a4;
+    --ledger-brass-tint: #2e2618;
     --ledger-shadow-paper: 0 1px 0 var(--ledger-hairline), 0 24px 48px -36px rgb(0 0 0 / 55%);
+    --ledger-shadow-xs: 0 1px 2px rgb(0 0 0 / 30%);
+    --ledger-shadow-sm: 0 1px 2px rgb(0 0 0 / 35%), 0 8px 18px -14px rgb(0 0 0 / 60%);
+    --ledger-shadow-md: 0 2px 4px rgb(0 0 0 / 40%), 0 22px 44px -28px rgb(0 0 0 / 65%);
+    --ledger-tone-ok: #7fc9a4;
+    --ledger-tone-ok-bg: #142a1e;
+    --ledger-tone-warn: #e0b058;
+    --ledger-tone-warn-bg: #2c2312;
+    --ledger-tone-error: #ef8c8c;
+    --ledger-tone-error-bg: #2e1717;
+    --ledger-glass-bg: color-mix(in srgb, var(--ledger-card) 88%, transparent);
     color-scheme: dark;
   }
 }
@@ -55,6 +99,25 @@
   --ledger-ink: #f7f5f0;
   --ledger-ink-2: #a8a396;
   --ledger-hairline: #2a2721;
+  --ledger-radius-xs: 6px;
+  --ledger-radius-sm: 10px;
+  --ledger-radius-lg: 20px;
+  --ledger-surface-muted: #201d17;
+  --ledger-surface-hover: #26231c;
+  --ledger-seal-tint: #143126;
+  --ledger-seal-text: #7fc9a4;
+  --ledger-brass-tint: #2e2618;
+  --ledger-shadow-paper: 0 1px 0 var(--ledger-hairline), 0 24px 48px -36px rgb(0 0 0 / 55%);
+  --ledger-shadow-xs: 0 1px 2px rgb(0 0 0 / 30%);
+  --ledger-shadow-sm: 0 1px 2px rgb(0 0 0 / 35%), 0 8px 18px -14px rgb(0 0 0 / 60%);
+  --ledger-shadow-md: 0 2px 4px rgb(0 0 0 / 40%), 0 22px 44px -28px rgb(0 0 0 / 65%);
+  --ledger-tone-ok: #7fc9a4;
+  --ledger-tone-ok-bg: #142a1e;
+  --ledger-tone-warn: #e0b058;
+  --ledger-tone-warn-bg: #2c2312;
+  --ledger-tone-error: #ef8c8c;
+  --ledger-tone-error-bg: #2e1717;
+  --ledger-glass-bg: color-mix(in srgb, var(--ledger-card) 88%, transparent);
   color-scheme: dark;
 }
 
