@@ -18,6 +18,8 @@ const SOURCE_KEY: Record<AnswerSource, CopyKey> = {
   ais: 'source.ais',
   '26as': 'source.26as',
   deductions: 'source.deductions',
+  bankInterest: 'source.bank',
+  form12bb: 'source.form12bb',
   edited: 'seed.source.edited',
 };
 
@@ -261,7 +263,8 @@ export function Section({
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
-  const [closedCards, setClosedCards] = useState<string[]>([]);
+  const [closedCards, setClosedCards] = useState<string[]>(DETAILS_CARDS.map((card) => card.id));
+  const [saved, setSaved] = useState(false);
 
   function change(field: SectionField, raw: string, set: (value: SectionValue) => void): void {
     setError(null);
@@ -720,6 +723,7 @@ export function Section({
     }
     setMissing([]);
     setError(null);
+    setSaved(true);
     onNext();
   }
 
@@ -821,9 +825,16 @@ export function Section({
               </button>
             )}
             <button type="button" className="section__next" onClick={next}>
+              <Icon name="check" />
               {copy('action.continue')}
             </button>
           </div>
+          {saved ? (
+            <p className="spine__toast" role="status">
+              <Icon name="save" />
+              {copy('shell.save.confirm')}
+            </p>
+          ) : null}
         </>
       )}
     </section>

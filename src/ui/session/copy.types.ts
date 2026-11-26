@@ -1137,6 +1137,7 @@ export type CopyKey =
   | "source.broker"
   | "source.deductions"
   | "source.engine"
+  | "source.form12bb"
   | "source.form16"
   | "source.manual"
   | "source.prefill"
@@ -2322,6 +2323,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "source.broker",
   "source.deductions",
   "source.engine",
+  "source.form12bb",
   "source.form16",
   "source.manual",
   "source.prefill",

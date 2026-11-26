@@ -2,6 +2,7 @@ import type { BrokerRow, Form16Summary } from '../../modules/types';
 import type { Statement26asResult } from '../../modules/parsers/statement26as';
 import type { PaymentRow as StatementPaymentRow } from '../../modules/parsers/statement26as';
 import type { ProofResult } from '../../modules/parsers/deductionProof';
+import type { Form12BBSummary } from '../../modules/parsers/form12bb';
 import { mapPrefill } from '../../modules/parsers/prefill';
 import { formatRupees } from '../components/MoneyFig/format';
 import { copy } from './copy';
@@ -723,6 +724,73 @@ export function seedFromDeductions(documents: DocumentSlots, answers: ManualAnsw
   if (totals['80CCD'] > 0) {
     putTop(next, sources, proposals, 'savings80Ccd1b', totals['80CCD'], 'deductions');
     putTop(next, sources, proposals, 'savingsHasInvestments', 'yes', 'deductions');
+  }
+
+  return { answers: next, sources, proposals, warnings };
+}
+
+/**
+ * A bank interest certificate seeds the same other-income rows the AIS does, but keeps savings and
+ * fixed deposit apart: they carry different reporting and, in places, different treatment. Several
+ * certificates are pooled, so two banks do not replace each other.
+ */
+export function seedFromBankInterest(documents: DocumentSlots, answers: ManualAnswers): SeedResult {
+  const next: ManualAnswers = { ...answers };
+  const sources: Record<string, AnswerSource> = {};
+  const proposals: AnswerProposal[] = [];
+  const warnings: string[] = [];
+  const slots = documents.bankInterest ?? [];
+  if (slots.length === 0) return { answers: next, sources, proposals, warnings };
+
+  const rows: OtherIncomeRowAnswer[] = (answers.otherRows ?? []).map((row) => ({ ...row }));
+
+  for (const slot of slots) {
+    for (const warning of slot.warnings) warnings.push(warning);
+    for (const source of slot.rows as Array<{ nature: string; amount: number }>) {
+      const kind = OTHER_KIND[source.nature] ?? 'other';
+      let index = rows.findIndex((row) => row.kind === kind && row.amount === source.amount);
+      if (index < 0) {
+        rows.push({});
+        index = rows.length - 1;
+      }
+      const row = { ...rows[index] };
+      putRow(row, sources, proposals, `otherRows.${index}.kind`, 'kind', kind, 'bankInterest');
+      putRow(row, sources, proposals, `otherRows.${index}.amount`, 'amount', source.amount, 'bankInterest');
+      rows[index] = row;
+    }
+  }
+
+  if (rows.length > 0) next.otherRows = rows;
+  return { answers: next, sources, proposals, warnings };
+}
+
+/**
+ * Form 12BB seeds the two figures it declares: the rent paid, which is the HRA starting point, and
+ * the home-loan interest, which belongs on the first house row rather than a top-level answer. Both
+ * are proposals when the person has already typed a figure, because a declaration is the employer's
+ * copy, not the final word.
+ */
+export function seedFromForm12bb(documents: DocumentSlots, answers: ManualAnswers): SeedResult {
+  const next: ManualAnswers = { ...answers };
+  const sources: Record<string, AnswerSource> = {};
+  const proposals: AnswerProposal[] = [];
+  const warnings: string[] = [];
+  const slots = documents.form12bb ?? [];
+  if (slots.length === 0) return { answers: next, sources, proposals, warnings };
+
+  for (const slot of slots) {
+    for (const warning of slot.warnings) warnings.push(warning);
+    const summary = slot.summary as Form12BBSummary;
+    putTop(next, sources, proposals, 'hraRent', summary.rentPaid, 'form12bb');
+
+    if (summary.homeLoanInterest === undefined) continue;
+    // Interest is a field of a house row, so the row is created when there is none yet.
+    const house = (answers.house ?? []).map((row) => ({ ...row }));
+    if (house.length === 0) house.push({});
+    const row = { ...house[0] };
+    putRow(row, sources, proposals, 'house.0.interestPaid', 'interestPaid', summary.homeLoanInterest, 'form12bb');
+    house[0] = row;
+    next.house = house;
   }
 
   return { answers: next, sources, proposals, warnings };

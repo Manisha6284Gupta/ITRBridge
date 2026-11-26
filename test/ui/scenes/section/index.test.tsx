@@ -54,6 +54,7 @@ describe('the one section screen', () => {
     expect(field('employerAddress')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     expect(onNext).toHaveBeenCalled();
+    expect(screen.getByText(/saved automatically in this browser/i)).toBeTruthy();
 
     rerender(
       <Section
@@ -95,7 +96,7 @@ describe('the one section screen', () => {
   it('shows where a seeded answer came from and offers a conflict', () => {
     const onUseProposal = vi.fn();
     const onDismissProposal = vi.fn();
-    render(
+    const { container } = render(
       <Section
         spec={loadSection('details')}
         values={{ pan: 'MINE1234F' }}
@@ -108,6 +109,7 @@ describe('the one section screen', () => {
       />,
     );
 
+    fireEvent.click(container.querySelector('[data-card="pan"] .details-card__toggle') as HTMLElement);
     expect(screen.getByText(copy('seed.source.form16'))).toBeTruthy();
     expect(screen.getByText(/The Form 16 says THEIRS1234F/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: copy('seed.use') }));

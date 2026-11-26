@@ -7,9 +7,11 @@ import deductionsJson from '../../../../data/ui/guides/deductions.en.json';
 import donation80gJson from '../../../../data/ui/guides/donation-80g.en.json';
 import educationLoanJson from '../../../../data/ui/guides/education-loan.en.json';
 import foreignAssetJson from '../../../../data/ui/guides/foreign-asset.en.json';
+import form12bbJson from '../../../../data/ui/guides/form12bb.en.json';
 import form16Json from '../../../../data/ui/guides/form16.en.json';
 import form16aJson from '../../../../data/ui/guides/form16a.en.json';
 import homeLoanJson from '../../../../data/ui/guides/home-loan.en.json';
+import otherJson from '../../../../data/ui/guides/other.en.json';
 import prefillJson from '../../../../data/ui/guides/prefill.en.json';
 import rentReceiptsJson from '../../../../data/ui/guides/rent-receipts.en.json';
 import statementJson from '../../../../data/ui/guides/26as.en.json';
@@ -24,6 +26,7 @@ export type GuideId =
   | '26as'
   | 'deductions'
   | 'bankInterest'
+  | 'form12bb'
   | 'homeLoan'
   | 'rentReceipts'
   | 'form16a'
@@ -31,7 +34,8 @@ export type GuideId =
   | 'foreignAsset'
   | 'educationLoan'
   | 'capitalGainsFund'
-  | 'cryptoVda';
+  | 'cryptoVda'
+  | 'other';
 
 export interface Guide {
   id: GuideId;
@@ -83,6 +87,7 @@ const GUIDES: Record<GuideId, Guide> = {
   '26as': parseGuide(statementJson, '26as'),
   deductions: parseGuide(deductionsJson, 'deductions'),
   bankInterest: parseGuide(bankInterestJson, 'bankInterest'),
+  form12bb: parseGuide(form12bbJson, 'form12bb'),
   homeLoan: parseGuide(homeLoanJson, 'homeLoan'),
   rentReceipts: parseGuide(rentReceiptsJson, 'rentReceipts'),
   form16a: parseGuide(form16aJson, 'form16a'),
@@ -91,6 +96,7 @@ const GUIDES: Record<GuideId, Guide> = {
   educationLoan: parseGuide(educationLoanJson, 'educationLoan'),
   capitalGainsFund: parseGuide(capitalGainsFundJson, 'capitalGainsFund'),
   cryptoVda: parseGuide(cryptoVdaJson, 'cryptoVda'),
+  other: parseGuide(otherJson, 'other'),
 };
 
 export function guideFor(id: GuideId): Guide {

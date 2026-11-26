@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Start } from '../../../../src/ui/scenes/start';
 
@@ -34,9 +34,9 @@ describe('start — one question, two answers', () => {
 describe('start — what you need', () => {
   it('shows the needs, how it works and the trust line', () => {
     render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
-    expect(screen.getByText(/^pan$/i)).toBeTruthy();
     expect(screen.getAllByText(/form 16/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/bank details/i)).toBeTruthy();
+    expect(screen.queryByText(/^pan$/i)).toBeNull();
+    expect(screen.queryByText(/bank details/i)).toBeNull();
     expect(screen.getByText(/no portal password/i)).toBeTruthy();
     expect(screen.getByText(/three steps/i)).toBeTruthy();
   });
@@ -87,7 +87,7 @@ describe('start — what you need', () => {
   it('names the extra papers and says plainly which are typed or unsupported', () => {
     render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
     const bank = screen.getByRole('button', { name: /^bank interest certificate$/i });
-    const crypto = screen.getByRole('button', { name: /^crypto \/ vda transaction statement$/i });
+    const foreign = screen.getByRole('button', { name: /^foreign asset \/ esop statement$/i });
 
     fireEvent.click(bank);
     expect(
@@ -95,16 +95,75 @@ describe('start — what you need', () => {
     ).toBeTruthy();
     expect(screen.getByText(/no reader for this paper/i)).toBeTruthy();
 
-    fireEvent.click(crypto);
-    expect(screen.getByText(/this version cannot file schedule vda/i)).toBeTruthy();
+    fireEvent.click(foreign);
+    expect(screen.getByText(/this version cannot file schedule fa/i)).toBeTruthy();
     expect(screen.getByText(/not supported in this version/i)).toBeTruthy();
   });
 
-  it('ends with the local-only promise and the how-it-works accordion', () => {
-    render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
+  it('reads a paper from its chip and offers no second upload once it is added', async () => {
+    const onUpload = vi.fn(async () => ({
+      ok: true as const,
+      slot: { name: 'form16.pdf', figures: 14, summary: {} },
+      warnings: [],
+    }));
+    const { container, rerender } = render(
+      <Start onPapers={vi.fn()} onEmpty={vi.fn()} onUpload={onUpload} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^form 16$/i }));
+    const input = container.querySelector('.start__need-file') as HTMLInputElement;
+    const file = new File(['pdf'], 'form16.pdf', { type: 'application/pdf' });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => expect(screen.getByText(/read 14 figures/i)).toBeTruthy());
+    expect(onUpload).toHaveBeenCalledWith('form16', file);
+
+    rerender(
+      <Start
+        onPapers={vi.fn()}
+        onEmpty={vi.fn()}
+        onUpload={onUpload}
+        added={['form16']}
+      />,
+    );
+    expect(screen.getByText(/added\. the figures from this paper/i)).toBeTruthy();
+    expect(container.querySelector('.start__need-file')).toBeNull();
+  });
+
+  it('takes a file for a paper with no reader and says it is not opened', () => {
+    const { container } = render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^bank interest certificate$/i }));
+    const input = container.querySelector('.start__need-file') as HTMLInputElement;
+    fireEvent.change(input, {
+      target: { files: [new File(['pdf'], 'bank.pdf', { type: 'application/pdf' })] },
+    });
+
+    expect(
+      screen.getByText(/selected: bank\.pdf\. the app does not open this file yet/i),
+    ).toBeTruthy();
+    expect(container.querySelector('.start__need-file')).toBeNull();
+  });
+
+  it('offers no upload for a schedule this version refuses, and keeps an other-paper chip', () => {
+    const { container } = render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /^other document$/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^foreign asset \/ esop statement$/i }));
+    expect(container.querySelector('.start__need-file')).toBeNull();
+  });
+
+  it('shows one clear next action, a short walkthrough with checked numbers and no time claim', () => {
+    const { container } = render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
+    const papers = screen.getByRole('button', { name: /i have my papers/i });
+    const manual = screen.getByRole('button', { name: /i don't have them/i });
+    expect(papers.className).toContain('start__answer');
+    expect(manual.className).toContain('start__answer');
+    expect(container.querySelector('.start__answer[data-door="papers"]')?.className).toContain(
+      'start__answer',
+    );
+    expect(screen.getByText(/Form 16 \(PDF\), portal prefill \(JSON\)/i)).toBeTruthy();
+    expect(screen.getByText(/₹12,50,000 salary gives a ₹75,000 standard deduction/i)).toBeTruthy();
     expect(screen.getByText(/nothing is uploaded to any server/i)).toBeTruthy();
     expect(screen.getByText(/stays locally in this browser/i)).toBeTruthy();
-    const summary = screen.getByText(/how this works/i);
-    expect(summary.closest('summary')).toBeTruthy();
+    expect(container.textContent).not.toMatch(/minutes?|hours?/i);
+    expect((container.querySelector('.start__need-drawer') as HTMLDetailsElement).open).toBe(false);
   });
 });

@@ -10,7 +10,7 @@ async function pastFacts(page: Page): Promise<void> {
   await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
   await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();
-  await facts.getByRole('button', { name: /continue/i }).click();
+  await facts.getByRole('button', { name: /^continue$/i }).click();
   await expect(page.locator('.section')).toBeVisible();
 }
 

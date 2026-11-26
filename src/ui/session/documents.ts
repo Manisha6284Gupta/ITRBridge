@@ -1,10 +1,12 @@
 import { DOCUMENTS, isSkipped } from './record';
 import type {
   AisSlot,
+  BankInterestSlot,
   BrokerSlot,
   DeductionsSlot,
   DocumentKind,
   DocumentSlots,
+  Form12bbSlot,
   Form16Slot,
   PrefillSlot,
   Statement26asSlot,
@@ -13,6 +15,7 @@ import type { FilingFile } from './runFiling';
 import type { SessionState } from './store';
 import type { Statement26asResult } from '../../modules/parsers/statement26as';
 import type { ProofResult } from '../../modules/parsers/deductionProof';
+import type { Form12BBSummary } from '../../modules/parsers/form12bb';
 
 /**
  * What a slot reports as figures. A Form 16 counts the fields it carried, a broker statement counts
@@ -44,6 +47,15 @@ export function figuresIn(kind: DocumentKind, slot: SlotValue): number {
         (proof) => proof.amount !== undefined,
       ).length;
     }
+    case 'bankInterest':
+      return (slot as BankInterestSlot).rows.length;
+    case 'form12bb': {
+      // A declaration that named neither figure told us nothing, so it is not counted as one.
+      const summary = (slot as Form12bbSlot).summary as Form12BBSummary;
+      return [summary.rentPaid, summary.homeLoanInterest].filter(
+        (value) => value !== undefined,
+      ).length;
+    }
   }
 }
 
@@ -54,11 +66,21 @@ export type SlotValue =
   | BrokerSlot
   | AisSlot
   | Statement26asSlot
-  | DeductionsSlot;
+  | DeductionsSlot
+  | BankInterestSlot
+  | Form12bbSlot;
 
 export type DocumentRead =
   | { ok: true; slot: SlotValue; warnings: string[]; seeded?: number }
   | { ok: false; code: string; reasons: string[] };
+
+/** The kinds that already hold a file, so a second upload of the same paper is not offered. */
+export function addedDocuments(documents: DocumentSlots): DocumentKind[] {
+  return DOCUMENTS.map((spec) => spec.id).filter((kind) => {
+    const slot = documents[kind];
+    return slot !== undefined && (Array.isArray(slot) ? slot.length > 0 : true);
+  });
+}
 
 /** These papers now live in the answers; the raw slots must not be counted a second time. */
 export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
@@ -70,6 +92,8 @@ export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
     ais: undefined,
     '26as': undefined,
     deductions: undefined,
+    bankInterest: undefined,
+    form12bb: undefined,
   };
 }
 
@@ -242,6 +266,47 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
       warnings: proofs.flatMap((proof) => proof.warnings),
     };
   },
+
+  bankInterest: async (file): Promise<DocumentRead> => {
+    const { parseBankInterestPdf } = await import('../../modules/parsers/bankInterest');
+    const result = await parseBankInterestPdf(file.bytes);
+
+    // A certificate with no interest row is a refusal: "Read 0 figures" for a successful read was
+    // never honest, and the person would rather be told the file could not be read.
+    if (result.rows.length === 0) {
+      return {
+        ok: false,
+        code: 'unreadable_document',
+        reasons: [`${file.name}: ${result.warnings[0] ?? PLAIN_NOT_RIGHT.bankInterest}`],
+      };
+    }
+
+    return {
+      ok: true,
+      slot: { name: file.name, rows: result.rows, warnings: result.warnings },
+      warnings: result.warnings,
+    };
+  },
+
+  form12bb: async (file): Promise<DocumentRead> => {
+    const { parseForm12bb } = await import('../../modules/parsers/form12bb');
+    const summary = await parseForm12bb(file.bytes);
+
+    // A declaration that named neither figure is not a declaration we can use.
+    if (summary.rentPaid === undefined && summary.homeLoanInterest === undefined) {
+      return {
+        ok: false,
+        code: 'unreadable_document',
+        reasons: [`${file.name}: ${PLAIN_NOT_RIGHT.form12bb}`],
+      };
+    }
+
+    return {
+      ok: true,
+      slot: { name: file.name, summary, warnings: summary.warnings },
+      warnings: summary.warnings,
+    };
+  },
 };
 
 /** §6.2's three cases — close enough to separate detection from unreadability honestly. */
@@ -253,6 +318,10 @@ const PLAIN_NOT_RIGHT: Record<DocumentKind, string> = {
   '26as': 'This does not look like a Form 26AS. It may be a different document, or one from another year.',
   deductions:
     'This does not look like an 80C or 80D receipt. It may be a different document, or one from another year.',
+  bankInterest:
+    'This does not look like a bank interest certificate. It may be a different document, or one from another year.',
+  form12bb:
+    'This does not look like a Form 12BB declaration. It may be a different document, or one from another year.',
 };
 const PLAIN_UNREADABLE =
   'We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures.';

@@ -1,0 +1,11 @@
+{
+  "id": "other",
+  "title": "Another paper",
+  "intro": "Use this when your paper is not named above. The app does not open this file yet, so you type the figures it shows.",
+  "steps": [
+    "Keep the paper open and find the figure you need.",
+    "Open the section it belongs to: About you, What you earned, or What you can save.",
+    "Type the figure and use the paper to check it.",
+    "Keep the paper with your records."
+  ]
+}

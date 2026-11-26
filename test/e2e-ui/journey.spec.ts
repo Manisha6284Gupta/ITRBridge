@@ -34,7 +34,7 @@ async function answerFacts(page: Page): Promise<void> {
   await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
   await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();
-  await facts.getByRole('button', { name: /continue/i }).click();
+  await facts.getByRole('button', { name: /^continue$/i }).click();
 }
 
 async function continueSection(page: Page, title: RegExp): Promise<void> {
@@ -175,7 +175,6 @@ test('the papers journey asks for each document, then the facts, then the detail
 test('a stop walks the working steps and refuses at the end', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i don't have them/i }).click();
-  await page.getByRole('button', { name: /some of these apply/i }).click();
   await page.getByLabel(/crypto or virtual assets/i).check();
 
   await answerFacts(page);

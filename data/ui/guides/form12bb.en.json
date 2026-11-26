@@ -1,0 +1,11 @@
+{
+  "id": "form12bb",
+  "title": "Your Form 12BB declaration",
+  "intro": "Form 12BB is the declaration you give your employer each year so the right tax is withheld: the rent you pay, the home-loan interest you owe and the investments you claim. The app reads the amounts printed on it.",
+  "steps": [
+    "Ask your employer's payroll or HR team for the Form 12BB you submitted for this year, or for the blank form they accept.",
+    "Fill in the rent you actually paid to your landlord, and keep the landlord's PAN if the rent is above one lakh a year.",
+    "Enter the home-loan interest your lender charged you for the year, which is on their interest certificate.",
+    "Drop the form here. If an amount cannot be read, it is a warning and you type that one figure."
+  ]
+}

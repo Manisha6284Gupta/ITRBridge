@@ -1,11 +1,12 @@
 import { guideFor, type GuideId } from '../docGuides/contract';
 import type { CopyKey } from '../../session/copy.types';
+import type { DocumentKind } from '../../session/record';
 
 /**
- * The papers named under "What you need". `mode` is honest: `upload` files can be read by the drop
- * box; `typed` papers have no reader yet and are entered by hand; `unsupported` papers belong to a
- * schedule this version does not build. Every paper shares a guide file with the landing page, so
- * the two screens cannot show different steps.
+ * The papers named under "What you need". A need with a `reader` can be given to the app now; a
+ * plain need has no reader yet and is typed by hand; a `refused` need belongs to a schedule this
+ * version does not build. Every need shares a guide file with the landing page, so the two screens
+ * cannot show different steps.
  */
 export interface Need {
   id:
@@ -23,30 +24,31 @@ export interface Need {
     | 'foreignAsset'
     | 'educationLoan'
     | 'capitalGainsFund'
-    | 'cryptoVda';
+    | 'other';
   name: CopyKey;
-  mode: 'upload' | 'typed' | 'unsupported';
-  /** The extensions the drop box accepts for this paper; absent when it cannot be uploaded. */
-  files?: readonly string[];
+  /** The document kind the app can read; the chip offers a real file picker only when set. */
+  reader?: DocumentKind;
+  /** The schedule this version refuses to file. */
+  refused?: true;
   guide: GuideId;
 }
 
 export const NEEDS: readonly Need[] = [
-  { id: 'form16', name: 'source.form16', mode: 'upload', files: ['.pdf'], guide: 'form16' },
-  { id: 'prefill', name: 'source.prefill', mode: 'upload', files: ['.json'], guide: 'prefill' },
-  { id: 'broker', name: 'source.broker', mode: 'upload', files: ['.xls', '.xlsx'], guide: 'broker' },
-  { id: '26as', name: 'source.26as', mode: 'typed', guide: '26as' },
-  { id: 'ais', name: 'source.ais', mode: 'typed', guide: 'ais' },
-  { id: 'deductions', name: 'source.deductions', mode: 'typed', guide: 'deductions' },
-  { id: 'bankInterest', name: 'need.bankInterest', mode: 'typed', guide: 'bankInterest' },
-  { id: 'homeLoan', name: 'need.homeLoan', mode: 'typed', guide: 'homeLoan' },
-  { id: 'rentReceipts', name: 'need.rentReceipts', mode: 'typed', guide: 'rentReceipts' },
-  { id: 'form16a', name: 'need.form16a', mode: 'typed', guide: 'form16a' },
-  { id: 'donation80g', name: 'need.donation80g', mode: 'typed', guide: 'donation80g' },
-  { id: 'foreignAsset', name: 'need.foreignAsset', mode: 'unsupported', guide: 'foreignAsset' },
-  { id: 'educationLoan', name: 'need.educationLoan', mode: 'typed', guide: 'educationLoan' },
-  { id: 'capitalGainsFund', name: 'need.capitalGainsFund', mode: 'typed', guide: 'capitalGainsFund' },
-  { id: 'cryptoVda', name: 'need.cryptoVda', mode: 'unsupported', guide: 'cryptoVda' },
+  { id: 'form16', name: 'source.form16', reader: 'form16', guide: 'form16' },
+  { id: 'prefill', name: 'source.prefill', reader: 'prefill', guide: 'prefill' },
+  { id: 'broker', name: 'source.broker', reader: 'broker', guide: 'broker' },
+  { id: '26as', name: 'source.26as', reader: '26as', guide: '26as' },
+  { id: 'ais', name: 'source.ais', reader: 'ais', guide: 'ais' },
+  { id: 'deductions', name: 'source.deductions', reader: 'deductions', guide: 'deductions' },
+  { id: 'bankInterest', name: 'need.bankInterest', guide: 'bankInterest' },
+  { id: 'homeLoan', name: 'need.homeLoan', guide: 'homeLoan' },
+  { id: 'rentReceipts', name: 'need.rentReceipts', guide: 'rentReceipts' },
+  { id: 'form16a', name: 'need.form16a', guide: 'form16a' },
+  { id: 'donation80g', name: 'need.donation80g', guide: 'donation80g' },
+  { id: 'foreignAsset', name: 'need.foreignAsset', refused: true, guide: 'foreignAsset' },
+  { id: 'educationLoan', name: 'need.educationLoan', guide: 'educationLoan' },
+  { id: 'capitalGainsFund', name: 'need.capitalGainsFund', guide: 'capitalGainsFund' },
+  { id: 'other', name: 'need.other', guide: 'other' },
 ];
 
 /** The steps for a need, read from the guide file it names. */

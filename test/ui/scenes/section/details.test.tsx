@@ -58,7 +58,10 @@ describe('the details identity cards', () => {
       expect(card.querySelector('.details-card__icon .icon')).toBeTruthy();
       expect(card.querySelector('.details-card__note')?.textContent).toBeTruthy();
       expect(card.querySelector('.details-card__toggle')).toBeTruthy();
-      expect(card.querySelector('.details-card__body')?.hasAttribute('hidden')).toBe(false);
+      expect(card.querySelector('.details-card__body')?.hasAttribute('hidden')).toBe(true);
+    }
+    for (const toggle of container.querySelectorAll('.details-card__toggle')) {
+      fireEvent.click(toggle);
     }
     expect(screen.getByRole('heading', { name: copy('section.details.card.pan') })).toBeTruthy();
     expect(screen.getByRole('heading', { name: copy('section.details.group.you') })).toBeTruthy();
@@ -173,25 +176,22 @@ describe('the details identity cards', () => {
     const toggle = card.querySelector('.details-card__toggle') as HTMLButtonElement;
     const body = card.querySelector('.details-card__body') as HTMLElement;
 
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(body.hidden).toBe(false);
-
-    fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(body.hidden).toBe(true);
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(body.hidden).toBe(false);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(body.hidden).toBe(true);
   });
 
   it('opens every card when Continue finds a missing answer', () => {
     const { container } = render(
       <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
     );
-    for (const toggle of container.querySelectorAll('.details-card__toggle')) {
-      fireEvent.click(toggle);
-    }
     expect(
       [...container.querySelectorAll('.details-card__body')].every(
         (body) => (body as HTMLElement).hidden,
@@ -229,7 +229,10 @@ describe('the details identity cards', () => {
   });
 
   it('offers an outlined add-another-account button below the bank cards', () => {
-    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
     expect(screen.getByRole('button', { name: /add another bank account/i })).toBeTruthy();
   });
 });

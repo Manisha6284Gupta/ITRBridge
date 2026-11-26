@@ -132,9 +132,7 @@ export function Facts({
   const [answered, setAnswered] = useState<Set<string>>(
     () => new Set(facts === null ? [] : QUESTIONS.map((question) => question.field)),
   );
-  const [expanded, setExpanded] = useState<boolean>(() => (facts?.stops.length ?? 0) > 0);
   const selected = STOP_IDS.filter((id) => current.stops.includes(id));
-  const showChecklist = expanded || selected.length > 0;
   const complete = answered.size === QUESTIONS.length;
 
   const set = (patch: Partial<FilingFacts>, field: string): void => {
@@ -219,59 +217,54 @@ export function Facts({
       <section className="facts__stops" aria-label={copy('facts.stops')}>
         <h2 className="facts__stops-heading">{copy('facts.stops.heading')}</h2>
         <p className="facts__stops-subtitle">{copy('facts.stops.subtitle')}</p>
-        <div className="facts__seg">
-          <button
-            type="button"
-            className="facts__seg-btn"
-            aria-pressed={showChecklist && selected.length === 0}
-            onClick={() => setExpanded(false)}
-          >
-            {copy(STOP_CHOICES[0].labelKey)}
-          </button>
-          <button
-            type="button"
-            className="facts__seg-btn"
-            aria-pressed={selected.length > 0}
-            onClick={() => setExpanded(true)}
-          >
-            {copy(STOP_CHOICES[1].labelKey)}
-          </button>
-          {showChecklist ? (
-            <span className="facts__seg-counter" aria-live="polite">
-              {copy('facts.stops.count', { count: selected.length })}
-            </span>
-          ) : null}
-        </div>
-        {showChecklist ? (
-          <ul className="facts__checklist" aria-label={copy('facts.stops')}>
-            {STOPS.map((stop) => (
-              <li
-                className="facts__checklist-row"
-                data-checked={current.stops.includes(stop.id) ? 'true' : 'false'}
-                key={stop.id}
-              >
-                <label className="facts__checklist-row-label">
-                  <input
-                    type="checkbox"
-                    className="facts__checklist-box"
-                    checked={current.stops.includes(stop.id)}
-                    onChange={() => {
-                      const next = current.stops.includes(stop.id)
-                        ? current.stops.filter((id) => id !== stop.id)
-                        : [...current.stops, stop.id];
-                      set({ stops: next }, 'stops');
-                      setExpanded(true);
-                    }}
-                  />
-                  <span className="facts__checklist-text">{copy(stop.labelKey)}</span>
-                  <p className="facts__checklist-helper">{copy(HELPER_KEYS[stop.id])}</p>
-                </label>
-              </li>
-            ))}
-          </ul>
-        ) : (
+        <span className="facts__seg-counter" aria-live="polite">
+          {copy('facts.stops.count', { count: selected.length })}
+        </span>
+        <ul className="facts__checklist" aria-label={copy('facts.stops')}>
+          {STOPS.map((stop) => (
+            <li
+              className="facts__checklist-row"
+              data-checked={current.stops.includes(stop.id) ? 'true' : 'false'}
+              key={stop.id}
+            >
+              <label className="facts__checklist-row-label">
+                <input
+                  type="checkbox"
+                  className="facts__checklist-box"
+                  checked={current.stops.includes(stop.id)}
+                  onChange={() => {
+                    const next = current.stops.includes(stop.id)
+                      ? current.stops.filter((id) => id !== stop.id)
+                      : [...current.stops, stop.id];
+                    set({ stops: next }, 'stops');
+                  }}
+                />
+                <span className="facts__checklist-text">{copy(stop.labelKey)}</span>
+                <p className="facts__checklist-helper">{copy(HELPER_KEYS[stop.id])}</p>
+              </label>
+            </li>
+          ))}
+        </ul>
+        {selected.length === 0 ? (
           <p className="facts__stops-banner">{copy('facts.stops.banner')}</p>
-        )}
+        ) : null}
+        <div className="facts__stops-actions">
+          <button
+            type="button"
+            className="facts__stops-continue"
+            onClick={onNext}
+            disabled={!complete}
+          >
+            {copy('facts.stops.continue')}
+          </button>
+          <button
+            type="button"
+            className="facts__seg-btn"
+            onClick={() => set({ stops: [] }, 'stops')}
+          >
+            {copy('facts.stops.none')}
+          </button>
+        </div>
         <p className="facts__stops-footnote">{copy('facts.stops.footnote')}</p>
       </section>
 
@@ -345,6 +338,7 @@ export function Facts({
           </button>
         )}
         <button type="button" className="facts__next" onClick={onNext} disabled={!complete}>
+          <Icon name="check" />
           {copy('action.continue')}
         </button>
       </div>

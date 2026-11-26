@@ -20,8 +20,8 @@ const pastFacts = async (): Promise<void> => {
   fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
   fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
   fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: /^no$/i }));
-  await waitFor(() => expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy());
-  fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+  await waitFor(() => expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
 };
 
 describe('where the empty-handed answer lands', () => {
@@ -56,9 +56,9 @@ describe('where the empty-handed answer lands', () => {
     fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
     fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: /^no$/i }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy(),
+      expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy(),
     );
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
 
     // `hpCount` is read from `answers.houseProperties`; the facts count must land there, or the
     // question on the facts screen is decoration and two numbers could disagree.

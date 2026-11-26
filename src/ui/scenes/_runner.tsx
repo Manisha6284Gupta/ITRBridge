@@ -24,8 +24,10 @@ import { likelyForm } from '../session/form';
 import {
   seedFrom26as,
   seedFromAis,
+  seedFromBankInterest,
   seedFromBroker,
   seedFromDeductions,
+  seedFromForm12bb,
   seedFromForm16,
   seedFromPrefill,
 } from '../session/seed';
@@ -46,11 +48,13 @@ import {
 import { loadSection, type SectionId } from '../session/sections';
 import type {
   AisSlot,
+  BankInterestSlot,
   BrokerSlot,
   DeductionsSlot,
   DocumentKind,
   DocumentSlots,
   FilingFacts,
+  Form12bbSlot,
   Form16Slot,
   PrefillSlot,
   Statement26asSlot,
@@ -100,6 +104,13 @@ function storeSlot(documents: DocumentSlots, kind: DocumentKind, slot: unknown):
       return { ...documents, '26as': slot as Statement26asSlot };
     case 'deductions':
       return { ...documents, deductions: [...(documents.deductions ?? []), slot as DeductionsSlot] };
+    case 'bankInterest':
+      return {
+        ...documents,
+        bankInterest: [...(documents.bankInterest ?? []), slot as BankInterestSlot],
+      };
+    case 'form12bb':
+      return { ...documents, form12bb: [...(documents.form12bb ?? []), slot as Form12bbSlot] };
     default: {
       const unreachable: never = kind;
       throw new Error(`unknown document kind ${String(unreachable)}`);

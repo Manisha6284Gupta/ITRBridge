@@ -17,6 +17,8 @@ export type AnswerSource =
   | 'ais'
   | '26as'
   | 'deductions'
+  | 'bankInterest'
+  | 'form12bb'
   | 'edited';
 
 export interface AnswerProposal {

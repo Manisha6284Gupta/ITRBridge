@@ -51,10 +51,8 @@ describe('facts — what is asked', () => {
     expect(screen.getAllByRole('button', { name: /not sure/i })).toHaveLength(3);
   });
 
-  it('asks the refusals only after the person opens them', () => {
+  it('shows the refusals under the checklist', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.queryByLabelText(/crypto or virtual assets/i)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
     expect(screen.getByLabelText(/resident of india/i)).toBeTruthy();
     expect(screen.getByLabelText(/crypto or virtual assets/i)).toBeTruthy();
     expect(screen.getByLabelText(/lottery or game show/i)).toBeTruthy();
@@ -89,7 +87,7 @@ describe('facts — what is asked', () => {
 
   it('holds Continue until all four are answered', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect((screen.getByRole('button', { name: /continue/i }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled).toBe(
       true,
     );
     expect(screen.getByText(/answer all four/i)).toBeTruthy();
@@ -104,14 +102,14 @@ describe('facts — what is asked', () => {
       carriedLoss: false,
     };
     render(<Facts facts={answered} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy();
   });
 
   it('keeps the bottom buttons when a stop is ticked, without the stop sentence', () => {
     const stopped: FilingFacts = { ...empty, stops: ['crypto'] };
     render(<Facts facts={stopped} onChange={vi.fn()} onNext={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getByRole('button', { name: /^back$/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy();
     expect(screen.queryByText(/needs its own schedule/i)).toBeNull();
   });
 
@@ -126,7 +124,6 @@ describe('facts — what is asked', () => {
     const onChange = vi.fn();
     const { rerender } = render(<Facts facts={null} onChange={onChange} onNext={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
     fireEvent.click(screen.getByLabelText(/crypto or virtual assets/i));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ stops: ['crypto'] }));
 
@@ -151,10 +148,10 @@ describe('facts — the special situations section', () => {
     expect(screen.getByText(/you can change these selections anytime before filing/i)).toBeTruthy();
   });
 
-  it('shows a status banner when nothing is selected', () => {
+  it('shows the status banner and the checklist when nothing is selected', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(screen.getByText(/no special tax situations selected/i)).toBeTruthy();
-    expect(screen.queryByRole('checkbox', { name: /nri or rnor/i })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
   });
 
   it('shows a live counter once some are selected and hides the banner', () => {
@@ -166,24 +163,33 @@ describe('facts — the special situations section', () => {
     expect(crypto).toHaveProperty('checked', true);
   });
 
-  it('expands the checklist when any segmented button or a checkbox is clicked', () => {
+  it('puts the continue and none buttons after the checklist', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
-    expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
+    const keep = screen.getByRole('button', { name: /continue with selected options/i });
+    const none = screen.getByRole('button', { name: /^none of these$/i });
+    const checklist = document.querySelector('.facts__checklist') as HTMLElement;
+    expect(checklist.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(checklist.compareDocumentPosition(none) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('collapses the checklist when None is selected again', () => {
-    const { rerender } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
-    expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
-    rerender(<Facts facts={{ ...empty, stops: ['crypto'] }} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
-    expect(screen.getByText('1 selected')).toBeTruthy();
+  it('clears the ticks when None of these is pressed', () => {
+    const onChange = vi.fn();
+    const onNext = vi.fn();
+    render(<Facts facts={{ ...empty, stops: ['crypto'] }} onChange={onChange} onNext={onNext} />);
+    fireEvent.click(screen.getByRole('button', { name: /^none of these$/i }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ stops: [] }));
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('continues with the selected options when that button is pressed', () => {
+    const onNext = vi.fn();
+    render(<Facts facts={empty} onChange={vi.fn()} onNext={onNext} />);
+    fireEvent.click(screen.getByRole('button', { name: /continue with selected options/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
   });
 
   it('gives each row a helper under its technical items', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /some of these apply/i }));
     expect(screen.getByText(/nri or rnor status based on days spent in india/i)).toBeTruthy();
     expect(screen.getByText(/bitcoin, nfts, or other virtual digital assets/i)).toBeTruthy();
     expect(screen.getByText(/online gaming, betting, horse races, or crossword puzzles/i)).toBeTruthy();
@@ -274,7 +280,7 @@ describe('facts — the journey preview', () => {
       />,
     );
     expect(screen.getByText('You own one house or flat.')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /continue/i })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^continue$/i })).toHaveLength(1);
   });
 
   it('offers Keep paused and Remove for a paused section', () => {

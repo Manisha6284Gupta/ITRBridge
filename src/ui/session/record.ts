@@ -5,12 +5,20 @@ import { guideFor } from '../scenes/docGuides/contract';
 import type { GuideId } from '../scenes/docGuides/contract';
 import type { SessionState } from './store';
 
-/** The kinds that have a reader today. */
-export type DocumentKind = 'form16' | 'prefill' | 'broker' | 'ais' | '26as' | 'deductions';
+/** Every kind that has a reader. Three were the first batch; the rest followed its shape. */
+export type DocumentKind =
+  | 'form16'
+  | 'prefill'
+  | 'broker'
+  | 'ais'
+  | '26as'
+  | 'deductions'
+  | 'bankInterest'
+  | 'form12bb';
 
 /**
  * Exhaustive on purpose: adding a kind to the union fails the compile until it is named here, so the
- * data file cannot name a kind the app cannot read. Task 7's `READERS` is keyed the same way.
+ * data file cannot name a kind the app cannot read. `READERS` is keyed the same way.
  */
 const KINDS: Record<DocumentKind, true> = {
   form16: true,
@@ -19,6 +27,8 @@ const KINDS: Record<DocumentKind, true> = {
   ais: true,
   '26as': true,
   deductions: true,
+  bankInterest: true,
+  form12bb: true,
 };
 
 export interface DocumentSpec {
@@ -76,6 +86,20 @@ export interface DeductionsSlot {
   warnings: string[];
 }
 
+/** A bank or deposit interest certificate. Several banks mean several files. */
+export interface BankInterestSlot {
+  name: string;
+  rows: unknown[];
+  warnings: string[];
+}
+
+/** The employer declaration: rent paid and home-loan interest. One per employer, so a list. */
+export interface Form12bbSlot {
+  name: string;
+  summary: unknown;
+  warnings: string[];
+}
+
 export interface FilingFacts {
   business: boolean | 'unsure';
   /** How many homes. A count, not a yes: the form rule reads more than two. */
@@ -104,6 +128,10 @@ export interface DocumentSlots {
   '26as'?: Statement26asSlot;
   /** Receipts accumulate: several insurers, several policies. */
   deductions?: DeductionsSlot[];
+  /** Several banks, so several certificates. */
+  bankInterest?: BankInterestSlot[];
+  /** One declaration per employer. */
+  form12bb?: Form12bbSlot[];
 }
 
 export interface ConfirmedState {

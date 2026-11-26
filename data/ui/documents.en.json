@@ -34,5 +34,17 @@
     "titleKey": "source.deductions",
     "guide": "deductions",
     "accept": [".pdf"]
+  },
+  {
+    "id": "bankInterest",
+    "titleKey": "source.bank",
+    "guide": "bankInterest",
+    "accept": [".pdf"]
+  },
+  {
+    "id": "form12bb",
+    "titleKey": "source.form12bb",
+    "guide": "form12bb",
+    "accept": [".pdf"]
   }
 ]

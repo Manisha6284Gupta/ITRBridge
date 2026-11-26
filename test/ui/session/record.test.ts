@@ -11,6 +11,8 @@ describe('the document list', () => {
       'ais',
       '26as',
       'deductions',
+      'bankInterest',
+      'form12bb',
     ]);
   });
 
