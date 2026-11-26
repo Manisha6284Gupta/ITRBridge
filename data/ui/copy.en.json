@@ -26,7 +26,7 @@
   "documents.skip": "Skip",
   "batch.title": "Drop several papers at once",
   "batch.hint": "Form 16, the portal download, a broker file, an AIS, a 26AS, a bank certificate, a Form 12BB or 80C and 80D proofs. Each file is placed on its own.",
-  "batch.choose": "Choose files",
+  "batch.choose": "Choose several files",
   "batch.continue": "Continue with {count} file",
   "batch.continuePlural": "Continue with {count} files",
   "batch.unplaced": "could not be placed",

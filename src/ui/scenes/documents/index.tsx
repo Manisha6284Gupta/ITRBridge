@@ -6,6 +6,7 @@ import { DOCUMENTS } from '../../session/record';
 import type { DocumentKind } from '../../session/record';
 import type { FilingFile } from '../../session/runFiling';
 import { guideFor } from '../docGuides/contract';
+import { BatchDrop } from './BatchDrop';
 import type { DocumentsProps } from './contract';
 
 async function readFiles(file: File): Promise<FilingFile> {
@@ -39,6 +40,10 @@ export function Documents({ kind, read, onStored, onSkip, onDone }: DocumentsPro
 
   return (
     <section className="document" data-document={kind}>
+      {/* Several papers at once, above the one-at-a-time card. The person may give everything they
+          hold in a single drop, and this is the path that reads all of it. */}
+      <BatchDrop onRead={read} onDone={onDone} />
+
       <h1 className="document__title">{copy(spec.titleKey)}</h1>
       <p className="document__help">{guide.intro}</p>
 

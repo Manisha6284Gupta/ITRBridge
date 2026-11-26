@@ -172,6 +172,41 @@ test('the papers journey asks for each document, then the facts, then the detail
   await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
 });
 
+test('several papers can be given in one drop, and each is read under its own kind', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /i have my papers/i }).click();
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'documents');
+
+  // One drop holding the portal file. The batch zone, not the per-paper one: they are separate
+  // controls with separate wording, which is why this selector names the batch input.
+  await page.locator('.batch__input').setInputFiles('test/fixtures/prefill/sample_itr1.json');
+
+  // A card for the file, marked ready, and it says what kind it was taken to be.
+  const card = page.locator('.batch__card').first();
+  await expect(card).toHaveAttribute('data-status', 'ready');
+  await expect(card).toContainText(/portal download/i);
+
+  // Continue shows the count, and taking it moves the journey on.
+  await expect(page.getByRole('button', { name: /continue with 1 file/i })).toBeVisible();
+  await page.getByRole('button', { name: /continue with 1 file/i }).click();
+
+  await expect(page.getByRole('heading', { name: /a few facts/i })).toBeVisible();
+});
+
+test('a file the app cannot place is named, not dropped', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /i have my papers/i }).click();
+  await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'documents');
+
+  await page.locator('.batch__input').setInputFiles('package.json');
+
+  const card = page.locator('.batch__card').first();
+  await expect(card).toHaveAttribute('data-status', 'unknown');
+  await expect(card).toContainText('package.json');
+  // Nothing was read, so nothing may be continued with.
+  await expect(page.getByRole('button', { name: /continue with/i })).toHaveCount(0);
+});
+
 test('a stop walks the working steps and refuses at the end', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /i don't have them/i }).click();

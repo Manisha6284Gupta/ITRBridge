@@ -57,6 +57,9 @@ describe('BatchDrop with the real readers', () => {
   it('agrees on the kind for a file the reader then refuses, and says so honestly', async () => {
     // A PDF heading sends this to the Form 16 reader, which cannot read a one-line text file. The
     // card must say it was refused, not that it was ready.
+    //
+    // The Form 16 reader loads pdf.js on first use, which is slower than the default wait. The
+    // timeout is raised rather than the assertion loosened: a flaky test is worse than a failing one.
     const onRead = vi.fn(readDocument);
     const { container } = render(<BatchDrop onRead={onRead} onDone={vi.fn()} />);
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
@@ -65,8 +68,10 @@ describe('BatchDrop with the real readers', () => {
       target: { files: [new File(['FORM NO. 16 Certificate under section 203'], 'fake.pdf')] },
     });
 
-    await waitFor(() =>
-      expect(container.querySelector('.batch__card')?.getAttribute('data-status')).toBe('refused'),
+    await waitFor(
+      () =>
+        expect(container.querySelector('.batch__card')?.getAttribute('data-status')).toBe('refused'),
+      { timeout: 5000 },
     );
     expect(onRead.mock.calls[0][0]).toBe('form16');
     expect(screen.queryByRole('button', { name: /continue with/i })).toBeNull();

@@ -7,10 +7,11 @@ afterEach(cleanup);
 
 describe('documents — one at a time', () => {
   it('shows one document and names it', () => {
-    render(
+    const { container } = render(
       <Documents kind="form16" read={vi.fn()} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
-    expect(screen.getAllByRole('heading').length).toBe(1);
+    // Two headings now: the batch drop's, and the paper's own. The paper's is the one named after it.
+    expect(container.querySelector('.document__title')?.textContent).toBe('Form 16');
     expect(screen.getByLabelText(/choose file/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /i don't have this/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^skip$/i })).toBeTruthy();
@@ -33,7 +34,7 @@ describe('documents — one at a time', () => {
       <Documents kind="form16" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
 
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('.document__input') as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [new File(['%PDF-1.4'], 'form16.pdf', { type: 'application/pdf' })] },
     });
@@ -51,7 +52,7 @@ describe('documents — one at a time', () => {
     render(
       <Documents kind="form16" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('.document__input') as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [new File(['%PDF-1.4'], 'form16.pdf', { type: 'application/pdf' })] },
     });
@@ -68,7 +69,7 @@ describe('documents — one at a time', () => {
       <Documents kind="form16" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
 
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('.document__input') as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [new File(['x'], 'form16.pdf', { type: 'application/pdf' })] },
     });
@@ -94,7 +95,7 @@ describe('documents — one at a time', () => {
     render(
       <Documents kind="broker" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('.document__input') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'upstox.xlsx')] } });
 
     expect(await screen.findByText(/read 3 figures/i)).toBeTruthy();
@@ -110,7 +111,7 @@ describe('documents — one at a time', () => {
     render(
       <Documents kind="form16" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('.document__input') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'form16.pdf')] } });
 
     expect(await screen.findByText(/professional tax could not be read/i)).toBeTruthy();
@@ -140,7 +141,7 @@ describe('documents — one at a time', () => {
     const { rerender, container } = render(
       <Documents kind="form16" read={read} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = container.querySelector('.document__input') as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [new File(['x'], 'form16.pdf', { type: 'application/pdf' })] },
     });
@@ -159,7 +160,7 @@ describe('documents — one at a time', () => {
     rerender(
       <Documents kind="broker" read={vi.fn()} onStored={vi.fn()} onSkip={vi.fn()} onDone={vi.fn()} />,
     );
-    expect(container.querySelector('input[type="file"]')?.getAttribute('accept')).toBe('.xls,.xlsx');
+    expect(container.querySelector('.document__input')?.getAttribute('accept')).toBe('.xls,.xlsx');
   });
 
   it('offers no "Next document" button, which could only re-open the same document', () => {
