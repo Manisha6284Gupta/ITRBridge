@@ -44,7 +44,7 @@ async function continueSection(page: Page, title: RegExp): Promise<void> {
 
 test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await page.goto('/app');
-  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await page.getByRole('button', { name: /fill step by step/i }).click();
   await answerFacts(page);
 
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'section');
@@ -124,7 +124,7 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
 test('the form uses the laptop width, with one column on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/app');
-  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await page.getByRole('button', { name: /fill step by step/i }).click();
   await answerFacts(page);
   await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
 
@@ -148,7 +148,7 @@ test('the form uses the laptop width, with one column on a phone', async ({ page
 
 test('the papers journey asks for each document, then the facts, then the details', async ({ page }) => {
   await page.goto('/app');
-  await page.getByRole('button', { name: /i have my papers/i }).click();
+  await page.getByRole('button', { name: /upload your tax papers/i }).click();
 
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'documents');
   await expect(page.locator('.document')).toBeVisible();
@@ -174,7 +174,7 @@ test('the papers journey asks for each document, then the facts, then the detail
 
 test('several papers can be given in one drop, and each is read under its own kind', async ({ page }) => {
   await page.goto('/app');
-  await page.getByRole('button', { name: /i have my papers/i }).click();
+  await page.getByRole('button', { name: /upload your tax papers/i }).click();
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'documents');
 
   // One drop holding the portal file. The batch zone, not the per-paper one: they are separate
@@ -195,7 +195,7 @@ test('several papers can be given in one drop, and each is read under its own ki
 
 test('a file the app cannot place is named, not dropped', async ({ page }) => {
   await page.goto('/app');
-  await page.getByRole('button', { name: /i have my papers/i }).click();
+  await page.getByRole('button', { name: /upload your tax papers/i }).click();
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'documents');
 
   await page.locator('.batch__input').setInputFiles('package.json');
@@ -209,7 +209,7 @@ test('a file the app cannot place is named, not dropped', async ({ page }) => {
 
 test('a stop walks the working steps and refuses at the end', async ({ page }) => {
   await page.goto('/app');
-  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await page.getByRole('button', { name: /fill step by step/i }).click();
   await page.getByLabel(/crypto or virtual assets/i).check();
 
   await answerFacts(page);
@@ -245,8 +245,8 @@ test('every landing start goes to the two-option page', async ({ page }) => {
   await starts.first().click();
 
   await expect(page).toHaveURL(/\/app/);
-  await expect(page.getByRole('button', { name: /i have my papers/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: /i don't have them/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /upload your tax papers/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /fill step by step/i })).toBeVisible();
 });
 
 test('reduced motion reaches the DOM signal and unpins the stage', async ({ page }) => {

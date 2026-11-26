@@ -1,5 +1,8 @@
+import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Icon } from '../../components/Icon';
+import { cardReveal, staggerGrid } from '../../motion/variants';
+import { useMotionPrefs } from '../../motion/reduced';
 import { copy } from '../../session/copy';
 import { figuresIn } from '../../session/documents';
 import { DOCUMENTS } from '../../session/record';
@@ -20,6 +23,7 @@ interface Picked {
 
 /** The first screen: one question and two answers. Nothing else, so no answer can be ignored (S1). */
 export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
+  const motionPrefs = useMotionPrefs();
   const [openGuide, setOpenGuide] = useState<GuideId | null>(null);
   const [busy, setBusy] = useState<GuideId | null>(null);
   const [picked, setPicked] = useState<Partial<Record<GuideId, Picked>>>({});
@@ -74,11 +78,19 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
         </p>
       </header>
 
-      <div className="start__answers">
-        <button
+      <motion.div
+        className="start__answers"
+        variants={motionPrefs.reduced ? undefined : staggerGrid}
+        initial={motionPrefs.reduced ? false : 'hidden'}
+        animate="visible"
+      >
+        <motion.button
           type="button"
           className="start__answer"
           data-door="papers"
+          variants={motionPrefs.reduced ? undefined : cardReveal}
+          whileHover={motionPrefs.reduced ? undefined : { y: -3 }}
+          whileTap={motionPrefs.reduced ? undefined : { scale: 0.99 }}
           onClick={onPapers}
         >
           <span className="start__badge">{copy('start.path.papers.badge')}</span>
@@ -86,26 +98,29 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
             <Icon name="document" />
           </span>
           <span className="start__answer-body">
-            <span className="start__answer-title">{copy('door.papers')}</span>
+            <span className="start__answer-title">{copy('start.path.papers.title')}</span>
             <span className="start__answer-hint">{copy('start.path.papers.hint')}</span>
           </span>
           <span className="start__answer-action">
             <Icon name="upload" />
             <span>{copy('start.path.papers.action')}</span>
           </span>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
           className="start__answer"
           data-door="empty"
+          variants={motionPrefs.reduced ? undefined : cardReveal}
+          whileHover={motionPrefs.reduced ? undefined : { y: -3 }}
+          whileTap={motionPrefs.reduced ? undefined : { scale: 0.99 }}
           onClick={onEmpty}
         >
           <span className="start__answer-icon">
             <Icon name="keyboard" />
           </span>
           <span className="start__answer-body">
-            <span className="start__answer-title">{copy('door.empty')}</span>
+            <span className="start__answer-title">{copy('start.path.empty.title')}</span>
             <span className="start__answer-hint">{copy('start.path.empty.hint')}</span>
           </span>
           <span className="start__answer-action">
@@ -114,8 +129,8 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
               →
             </span>
           </span>
-        </button>
-      </div>
+        </motion.button>
+      </motion.div>
 
       <section className="start__walk" aria-label={copy('start.how.steps')}>
         <h2 className="start__strip-title">{copy('start.how.steps')}</h2>

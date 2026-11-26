@@ -30,7 +30,7 @@ test('the app shell and start screen are styled', async ({ page }) => {
 
 test('the answers form is a form grid', async ({ page }) => {
   await page.goto('/app');
-  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await page.getByRole('button', { name: /fill step by step/i }).click();
   await pastFacts(page);
   await expect(page.locator('.section')).toBeVisible();
 
@@ -45,7 +45,7 @@ test('dark mode and a phone keep the answers usable', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/app');
-  await page.getByRole('button', { name: /i don't have them/i }).click();
+  await page.getByRole('button', { name: /fill step by step/i }).click();
   await pastFacts(page);
   await expect(page.locator('.section')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);

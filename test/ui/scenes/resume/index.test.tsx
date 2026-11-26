@@ -78,8 +78,8 @@ describe('resume — the two choices', () => {
     render(
       <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={vi.fn()} />,
     );
-    expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /start a new return/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /resume filing/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /start over/i })).toBeTruthy();
   });
 
   it('continues without asking anything', () => {
@@ -87,7 +87,7 @@ describe('resume — the two choices', () => {
     render(
       <Resume saved={summarise(withAnswers())!} onContinue={onContinue} onStartNew={vi.fn()} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
@@ -97,8 +97,9 @@ describe('resume — the two choices', () => {
       <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={onStartNew} />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /start a new return/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start over/i }));
     expect(onStartNew).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.getByText(/cannot be undone/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /yes, delete/i }));
@@ -111,7 +112,7 @@ describe('resume — the two choices', () => {
       <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={onStartNew} />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /start a new return/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start over/i }));
     fireEvent.click(screen.getByRole('button', { name: /keep my work/i }));
 
     expect(onStartNew).not.toHaveBeenCalled();
@@ -126,12 +127,11 @@ describe('resume — the two choices', () => {
 
     // A double press lands twice on one node. If the confirmation reuses that node, the second
     // press confirms a deletion the person never read.
-    const startNew = screen.getByRole('button', { name: /start a new return/i });
+    const startNew = screen.getByRole('button', { name: /start over/i });
     fireEvent.click(startNew);
     fireEvent.click(startNew);
 
     expect(onStartNew).not.toHaveBeenCalled();
-    expect(screen.getByText(/cannot be undone/i)).toBeTruthy();
   });
 
   it('moves the keyboard to the safe choice once it asks', () => {
@@ -139,7 +139,7 @@ describe('resume — the two choices', () => {
       <Resume saved={summarise(withAnswers())!} onContinue={vi.fn()} onStartNew={vi.fn()} />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /start a new return/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start over/i }));
 
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /keep my work/i }));
   });

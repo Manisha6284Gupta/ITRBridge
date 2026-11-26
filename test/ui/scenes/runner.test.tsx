@@ -115,7 +115,7 @@ describe('runner — the spine', () => {
   it('opens the papers door at the documents, then the facts', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    fireEvent.click(screen.getByRole('button', { name: /upload your tax papers/i }));
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
@@ -128,7 +128,7 @@ describe('runner — the spine', () => {
   it('keeps the eight journey points visible on the empty-handed door', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
 
     await waitFor(() =>
@@ -182,7 +182,7 @@ describe('runner — the spine', () => {
     await saveSession({ door: 'empty', screen: 'review', result: real, answers: { pan: 'ABCPE1234F' } });
     render(<Runner run={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/continue where you left off/i)).toBeTruthy());
     expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
   });
 
@@ -243,7 +243,7 @@ describe('runner — the spine', () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
@@ -253,7 +253,7 @@ describe('runner — the spine', () => {
     const { container } = render(<Runner run={vi.fn()} />);
     const first = container.querySelector('.spine__stage');
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
 
     await waitFor(() =>
@@ -265,7 +265,7 @@ describe('runner — the spine', () => {
   it('shows the documents before the facts on the papers door', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    fireEvent.click(screen.getByRole('button', { name: /upload your tax papers/i }));
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
     );
@@ -330,7 +330,7 @@ describe('runner — the chrome', () => {
       container.querySelector('.app-header__pill, .app-header__crumbs')?.textContent,
     ).toMatch(/you\s*\/\s*start/i);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
@@ -362,7 +362,7 @@ describe('runner — the chrome', () => {
     const { container } = render(<Runner run={vi.fn()} />);
     scrollIntoView.mockClear();
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
 
     await waitFor(() =>
@@ -377,7 +377,7 @@ describe('runner — the chrome', () => {
 
     await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
 
-    fireEvent.click(screen.getByRole('button', { name: /start a new return/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start over/i }));
     fireEvent.click(screen.getByRole('button', { name: /yes, delete everything/i }));
 
     await waitFor(() =>
@@ -401,7 +401,7 @@ describe('runner — the chrome', () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
@@ -413,7 +413,7 @@ describe('runner — the chrome', () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
     await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
 
     await waitFor(() => expect(container.querySelector('.section')).toBeTruthy());
   });
@@ -481,7 +481,7 @@ describe('runner — the chrome', () => {
 
     const { container } = render(<Runner run={vi.fn()} />);
     await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('review'),
@@ -500,7 +500,7 @@ describe('runner — the doors', () => {
   it('takes the empty-handed door straight to the sections', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
 
     await waitFor(() =>
@@ -511,7 +511,7 @@ describe('runner — the doors', () => {
   it('takes the papers door to the document loop, one paper at a time', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    fireEvent.click(screen.getByRole('button', { name: /upload your tax papers/i }));
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
@@ -526,7 +526,7 @@ describe('runner — the doors', () => {
     await saveSession({ door: 'empty', screen: 'review', result: real, answers: { pan: 'ABCPE1234F' } });
     render(<Runner run={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/continue where you left off/i)).toBeTruthy());
     expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
   });
 });
@@ -603,8 +603,8 @@ describe('runner — the sections are the manual journey', () => {
     });
     render(<Runner run={run} />);
 
-    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /^continue →$/i }));
+    await waitFor(() => expect(screen.getByText(/continue where you left off/i)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /your savings/i })).toBeTruthy(),
     );
@@ -641,8 +641,8 @@ describe('runner — the sections are the manual journey', () => {
     });
     render(<Runner run={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /^continue →$/i }));
+    await waitFor(() => expect(screen.getByText(/continue where you left off/i)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy(),
     );
@@ -673,8 +673,8 @@ describe('runner — the sections are the manual journey', () => {
     });
     const { container } = render(<Runner run={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText(/pick up where you left off/i)).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: /^continue →$/i }));
+    await waitFor(() => expect(screen.getByText(/continue where you left off/i)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
     await waitFor(() => expect(screen.getByText(/The Form 16 says ZZZZZ9999Z/)).toBeTruthy());
     fireEvent.click(container.querySelector('[data-card="pan"] .details-card__toggle') as HTMLElement);
     fireEvent.click(screen.getByRole('button', { name: /keep mine/i }));
@@ -687,7 +687,7 @@ describe('runner — the sections are the manual journey', () => {
     const run = vi.fn().mockResolvedValue(committed());
     render(<Runner run={run} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
@@ -717,7 +717,7 @@ describe('runner — the sections are the manual journey', () => {
     } satisfies FilingOutcome);
     const { container } = render(<Runner run={run} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
@@ -735,7 +735,7 @@ describe('runner — the sections are the manual journey', () => {
   it('walks back to the screen before it, and to the facts at the start', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
@@ -766,7 +766,7 @@ describe('runner — the sections are the manual journey', () => {
   it('returns to the point menu after a fact is changed there', async () => {
     render(<Runner run={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
@@ -792,7 +792,7 @@ describe('runner — the sections are the manual journey', () => {
     const run = vi.fn();
     const { container } = render(<Runner run={run} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts({ business: 'yes' });
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
@@ -816,7 +816,7 @@ describe('runner — the sections are the manual journey', () => {
     const run = vi.fn();
     const { container } = render(<Runner run={run} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts({ carriedLoss: 'yes' });
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
@@ -931,7 +931,7 @@ describe('runner — the portal shell', () => {
 describe('runner — the papers-first order', () => {
   it('opens papers at documents, then facts when the loop is done', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
+    fireEvent.click(screen.getByRole('button', { name: /upload your tax papers/i }));
 
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('documents'),
@@ -944,14 +944,14 @@ describe('runner — the papers-first order', () => {
 
   it('opens the manual door at facts and marks it answered on Continue', async () => {
     render(<Runner run={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
     await waitFor(() => expect(getSession().confirmed.factsAnswered).toBe(true));
   });
 
   it('goes back from the facts to the door', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await waitFor(() => expect(screen.getByRole('heading', { name: /a few facts/i })).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
@@ -966,7 +966,7 @@ describe('runner — the stop and paused rules', () => {
   it('walks a stop through the working steps and refuses at the end', async () => {
     const run = vi.fn();
     const { container } = render(<Runner run={run} />);
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     fireEvent.click(await screen.findByLabelText(/crypto or virtual assets/i));
 
     await pastFacts();
@@ -1009,7 +1009,7 @@ describe('runner — the stop and paused rules', () => {
       sectionPoint: 'income',
     });
     render(<Runner run={vi.fn()} />);
-    fireEvent.click(await screen.findByRole('button', { name: /continue/i })); // saved-work screen
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i })); // saved-work screen
     const gross = await screen.findByLabelText(/gross salary/i);
     fireEvent.change(gross, { target: { value: '1200001' } });
 
@@ -1029,7 +1029,7 @@ describe('runner — the stop and paused rules', () => {
       screen: 'facts',
     });
     render(<Runner run={vi.fn()} />);
-    fireEvent.click(await screen.findByRole('button', { name: /continue/i })); // saved-work screen
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i })); // saved-work screen
     fireEvent.click(await screen.findByRole('button', { name: /^remove$/i }));
 
     await waitFor(() => expect(getSession().answers.house).toBeUndefined());
@@ -1040,7 +1040,7 @@ describe('runner — the stop and paused rules', () => {
 describe('runner — the section walk', () => {
   it('walks details, opens the income menu, then salary', async () => {
     render(<Runner run={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });

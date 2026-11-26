@@ -1,10 +1,14 @@
+import { motion } from 'framer-motion';
 import { useState } from 'react';
 import factsJson from '../../../../data/ui/facts.en.json';
 import { Icon } from '../../components/Icon';
+import { DURATION } from '../../motion/tokens';
+import { useMotionPrefs } from '../../motion/reduced';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
+import { likelyForm } from '../../session/form';
 import type { FilingFacts } from '../../session/record';
-import { formHints, type FactsProps } from './contract';
+import { factsStop, formHints, type FactsProps } from './contract';
 
 /** The four questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
@@ -103,6 +107,23 @@ const TRUTH: ReadonlyArray<['yes' | 'no' | 'unsure', CopyKey]> = [
   ['unsure', 'facts.unsure'],
 ];
 
+const QUESTION_ICONS: Record<FactQuestion['field'], string> = {
+  business: 'chart',
+  house: 'roof',
+  shares: 'chart',
+  carriedLoss: 'flag',
+};
+
+const STOP_ICONS: Record<string, string> = {
+  residence: 'person',
+  crypto: 'document',
+  lottery: 'receipt',
+  farm: 'roof',
+  huf: 'person',
+  foreign: 'bank',
+  debtFund: 'chart',
+};
+
 /** The sentence a settled card shows, from the answer itself. */
 function answerKey(question: FactQuestion, facts: FilingFacts): CopyKey {
   if (question.field === 'house') {
@@ -134,6 +155,10 @@ export function Facts({
   );
   const selected = STOP_IDS.filter((id) => current.stops.includes(id));
   const complete = answered.size === QUESTIONS.length;
+  const motionPrefs = useMotionPrefs();
+  const stop = factsStop(current);
+  const form = complete ? likelyForm(current, {}) : null;
+  const estimateState = stop !== null ? 'refusal' : !complete ? 'waiting' : form === null ? 'unsure' : 'ready';
 
   const set = (patch: Partial<FilingFacts>, field: string): void => {
     setAnswered((previous) => {
@@ -150,6 +175,9 @@ export function Facts({
         {copy('facts.title')}
       </h1>
         <p className="facts__subtitle">{copy('facts.subtitle')}</p>
+        <p className="facts__progress" aria-live="polite">
+          {copy('facts.progress', { count: answered.size, total: QUESTIONS.length })}
+        </p>
 
       {QUESTIONS.map((question) => {
         const done = answered.has(question.field);
@@ -161,6 +189,9 @@ export function Facts({
               key={question.field}
               aria-label={copy(question.labelKey)}
             >
+              <span className="facts__card-icon" aria-hidden="true">
+                <Icon name={QUESTION_ICONS[question.field]} />
+              </span>
               <span className="facts__card-text">{copy(answerKey(question, current))}</span>
                 <span className="facts__card-status">{settledStatus(question, current)}</span>
               <button
@@ -181,34 +212,71 @@ export function Facts({
         }
         return (
           <fieldset className="facts__card" data-fact={question.field} key={question.field}>
-            <legend className="facts__label">{copy(question.labelKey)}</legend>
+            <legend className="facts__label">
+              <span className="facts__card-icon" aria-hidden="true">
+                <Icon name={QUESTION_ICONS[question.field]} />
+              </span>
+              <span>{copy(question.labelKey)}</span>
+            </legend>
             <div className="facts__choices">
               {question.kind === 'yesNo'
-                ? TRUTH.map(([value, key]) => (
-                    <button
-                      type="button"
-                      className="facts__choice"
-                      key={value}
-                      onClick={() =>
-                        set(
-                          { [question.field]: truth(value) } as Partial<FilingFacts>,
-                          question.field,
-                        )
-                      }
-                    >
-                      {copy(key)}
-                    </button>
-                  ))
-                : HOUSE.map((row) => (
-                    <button
-                      type="button"
-                      className="facts__choice"
-                      key={row.value}
-                      onClick={() => set({ house: row.count }, question.field)}
-                    >
-                      {copy(row.labelKey)}
-                    </button>
-                  ))}
+                ? TRUTH.map(([value, key]) => {
+                    const active = facts !== null && current[question.field] === truth(value);
+                    return (
+                      <button
+                        type="button"
+                        className="facts__choice"
+                        key={value}
+                        aria-pressed={active}
+                        data-selected={active ? 'true' : 'false'}
+                        onClick={() =>
+                          set(
+                            { [question.field]: truth(value) } as Partial<FilingFacts>,
+                            question.field,
+                          )
+                        }
+                      >
+                        {copy(key)}
+                        {active ? (
+                          <motion.span
+                            className="facts__choice-check"
+                            aria-hidden="true"
+                            initial={motionPrefs.reduced ? false : { opacity: 0, scale: 0.7 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: motionPrefs.reduced ? 0 : DURATION.fast }}
+                          >
+                            <Icon name="check" />
+                          </motion.span>
+                        ) : null}
+                      </button>
+                    );
+                  })
+                : HOUSE.map((row) => {
+                    const active = facts !== null && current.house === row.count;
+                    return (
+                      <button
+                        type="button"
+                        className="facts__choice"
+                        key={row.value}
+                        aria-pressed={active}
+                        data-selected={active ? 'true' : 'false'}
+                        onClick={() => set({ house: row.count }, question.field)}
+                      >
+                        {copy(row.labelKey)}
+                        {active ? (
+                          <motion.span
+                            className="facts__choice-check"
+                            aria-hidden="true"
+                            initial={motionPrefs.reduced ? false : { opacity: 0, scale: 0.7 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: motionPrefs.reduced ? 0 : DURATION.fast }}
+                          >
+                            <Icon name="check" />
+                          </motion.span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
             </div>
           </fieldset>
         );
@@ -225,9 +293,13 @@ export function Facts({
             <li
               className="facts__checklist-row"
               data-checked={current.stops.includes(stop.id) ? 'true' : 'false'}
+              data-selected={current.stops.includes(stop.id) ? 'true' : 'false'}
               key={stop.id}
             >
               <label className="facts__checklist-row-label">
+                <span className="facts__checklist-icon" aria-hidden="true">
+                  <Icon name={STOP_ICONS[stop.id]} />
+                </span>
                 <input
                   type="checkbox"
                   className="facts__checklist-box"
@@ -266,6 +338,19 @@ export function Facts({
           </button>
         </div>
         <p className="facts__stops-footnote">{copy('facts.stops.footnote')}</p>
+      </section>
+
+      <section className="facts__estimate" data-state={estimateState} aria-live="polite">
+        <Icon name={estimateState === 'refusal' ? 'shield' : 'info'} />
+        <p>
+          {estimateState === 'refusal' && stop !== null
+            ? copy(stop.key)
+            : estimateState === 'waiting'
+              ? copy('facts.estimate.waiting')
+              : estimateState === 'unsure'
+                ? copy('facts.estimate.unsure')
+                : copy('facts.estimate', { form: form ?? '' })}
+        </p>
       </section>
 
       {hints.map((hint) => (

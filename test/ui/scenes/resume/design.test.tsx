@@ -28,7 +28,7 @@ const props: ResumeProps = {
 describe('resume — the two-column return layout', () => {
   it('shows the bold hero title and the answer count line', () => {
     render(<Resume {...props} />);
-    expect(screen.getByRole('heading', { level: 1, name: /pick up where you left off/i })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: /continue where you left off/i })).toBeTruthy();
     expect(screen.getByText(/questions are answered/i)).toBeTruthy();
   });
 
@@ -39,8 +39,8 @@ describe('resume — the two-column return layout', () => {
 
   it('renders a primary card, aContinue CTA and the new-return link', () => {
     render(<Resume {...props} />);
-    expect(screen.getByRole('button', { name: /continue →/i })).toBeTruthy();
-    expect(screen.getByText(/start a new return/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /resume filing/i })).toBeTruthy();
+    expect(screen.getByText(/start over/i)).toBeTruthy();
   });
 
   it('lists the saved return summary with per-step status', () => {
@@ -58,6 +58,6 @@ describe('resume — the two-column return layout', () => {
 
   it('falls back to a simpler card when the plan is not given', () => {
     render(<Resume saved={saved} onContinue={vi.fn()} onStartNew={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /resume filing/i })).toBeTruthy();
   });
 });

@@ -31,7 +31,7 @@ describe('where the empty-handed answer lands', () => {
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
 
     await waitFor(() =>
@@ -46,7 +46,7 @@ describe('where the empty-handed answer lands', () => {
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await waitFor(() => expect(document.querySelector('[data-fact="house"]')).toBeTruthy());
     const card = (field: string): HTMLElement =>
       document.querySelector(`[data-fact="${field}"]`) as HTMLElement;

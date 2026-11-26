@@ -39,6 +39,42 @@ describe('facts — the horizontal fact cards', () => {
 });
 
 describe('facts — what is asked', () => {
+  it('uses icon-led tiles and shows a quiet progress count', () => {
+    const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByText('0 of 4 answered')).toBeTruthy();
+    for (const card of container.querySelectorAll('[data-fact]')) {
+      expect(card.querySelector('.facts__card-icon .icon')).toBeTruthy();
+    }
+  });
+
+  it('marks the chosen tile and draws its checkmark', () => {
+    const { container } = render(<Facts facts={empty} onChange={vi.fn()} onNext={vi.fn()} />);
+    const card = container.querySelector('[data-fact="business"]') as HTMLElement;
+    fireEvent.click(within(card).getByRole('button', { name: /change/i }));
+    const reopened = container.querySelector('[data-fact="business"]') as HTMLElement;
+    const no = within(reopened).getByRole('button', { name: /^no$/i });
+    expect(no.getAttribute('data-selected')).toBe('true');
+    expect(no.getAttribute('aria-pressed')).toBe('true');
+    expect(no.querySelector('.facts__choice-check')).toBeTruthy();
+  });
+
+  it('names a form only after all four answers and no refusal', () => {
+    const { rerender } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.queryByText(/we will prepare/i)).toBeNull();
+    rerender(<Facts key="answered" facts={empty} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByText(/we will prepare ITR-1/i)).toBeTruthy();
+    rerender(<Facts facts={{ ...empty, shares: true }} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByText(/we will prepare ITR-2/i)).toBeTruthy();
+    rerender(<Facts facts={{ ...empty, business: true }} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByText(/we will prepare ITR-3/i)).toBeTruthy();
+  });
+
+  it('shows the refusal instead of naming a form', () => {
+    render(<Facts facts={{ ...empty, stops: ['crypto'] }} onChange={vi.fn()} onNext={vi.fn()} />);
+    expect(screen.getByText(/needs its own schedule/i)).toBeTruthy();
+    expect(screen.queryByText(/we will prepare/i)).toBeNull();
+  });
+
   it('asks all four facts in data order and offers not sure', () => {
     const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(
@@ -90,7 +126,7 @@ describe('facts — what is asked', () => {
     expect((screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled).toBe(
       true,
     );
-    expect(screen.getByText(/answer all four/i)).toBeTruthy();
+    expect(screen.getByText(/answer all four questions to see the form/i)).toBeTruthy();
   });
 
   it('offers Continue once all four are answered', () => {
@@ -105,12 +141,12 @@ describe('facts — what is asked', () => {
     expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy();
   });
 
-  it('keeps the bottom buttons when a stop is ticked, without the stop sentence', () => {
+  it('keeps the bottom buttons and shows the refusal sentence when a stop is ticked', () => {
     const stopped: FilingFacts = { ...empty, stops: ['crypto'] };
     render(<Facts facts={stopped} onChange={vi.fn()} onNext={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getByRole('button', { name: /^back$/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy();
-    expect(screen.queryByText(/needs its own schedule/i)).toBeNull();
+    expect(screen.getByText(/needs its own schedule/i)).toBeTruthy();
   });
 
   it('offers Back beside Continue', () => {

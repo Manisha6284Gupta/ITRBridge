@@ -56,6 +56,9 @@ export type CopyKey =
   | "facts.choice"
   | "facts.crypto"
   | "facts.debtFund"
+  | "facts.estimate"
+  | "facts.estimate.unsure"
+  | "facts.estimate.waiting"
   | "facts.farm"
   | "facts.foreign"
   | "facts.house"
@@ -72,6 +75,7 @@ export type CopyKey =
   | "facts.no"
   | "facts.noProposal"
   | "facts.paused"
+  | "facts.progress"
   | "facts.proposal.broker"
   | "facts.remove"
   | "facts.residence"
@@ -954,6 +958,7 @@ export type CopyKey =
   | "resume.cardTitle"
   | "resume.confirm"
   | "resume.confirmNo"
+  | "resume.confirmTitle"
   | "resume.confirmYes"
   | "resume.continue"
   | "resume.continueWith"
@@ -1170,9 +1175,11 @@ export type CopyKey =
   | "start.need.title"
   | "start.path.empty.action"
   | "start.path.empty.hint"
+  | "start.path.empty.title"
   | "start.path.papers.action"
   | "start.path.papers.badge"
   | "start.path.papers.hint"
+  | "start.path.papers.title"
   | "start.question"
   | "start.seal"
   | "start.trust"
@@ -1256,6 +1263,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.choice",
   "facts.crypto",
   "facts.debtFund",
+  "facts.estimate",
+  "facts.estimate.unsure",
+  "facts.estimate.waiting",
   "facts.farm",
   "facts.foreign",
   "facts.house",
@@ -1272,6 +1282,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.no",
   "facts.noProposal",
   "facts.paused",
+  "facts.progress",
   "facts.proposal.broker",
   "facts.remove",
   "facts.residence",
@@ -2154,6 +2165,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "resume.cardTitle",
   "resume.confirm",
   "resume.confirmNo",
+  "resume.confirmTitle",
   "resume.confirmYes",
   "resume.continue",
   "resume.continueWith",
@@ -2370,9 +2382,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "start.need.title",
   "start.path.empty.action",
   "start.path.empty.hint",
+  "start.path.empty.title",
   "start.path.papers.action",
   "start.path.papers.badge",
   "start.path.papers.hint",
+  "start.path.papers.title",
   "start.question",
   "start.seal",
   "start.trust",

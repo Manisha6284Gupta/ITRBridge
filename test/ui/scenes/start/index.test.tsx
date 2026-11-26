@@ -9,8 +9,8 @@ describe('start — one question, two answers', () => {
   it('asks the question and offers both answers', () => {
     render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
     expect(screen.getByText(/what do you have for this year/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /i have my papers/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /i don't have them/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /upload your tax papers/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /fill step by step/i })).toBeTruthy();
   });
 
   it('shows no dropzone before a choice is made', () => {
@@ -23,8 +23,8 @@ describe('start — one question, two answers', () => {
     const onEmpty = vi.fn();
     render(<Start onPapers={onPapers} onEmpty={onEmpty} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /i have my papers/i }));
-    fireEvent.click(screen.getByRole('button', { name: /i don't have them/i }));
+    fireEvent.click(screen.getByRole('button', { name: /upload your tax papers/i }));
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
 
     expect(onPapers).toHaveBeenCalledTimes(1);
     expect(onEmpty).toHaveBeenCalledTimes(1);
@@ -43,17 +43,17 @@ describe('start — what you need', () => {
 
   it('marks the papers path as recommended and names its files', () => {
     const { container } = render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
-    const papers = screen.getByRole('button', { name: /i have my papers/i });
+    const papers = screen.getByRole('button', { name: /upload your tax papers/i });
     expect(container.querySelector('.start__badge')?.textContent).toMatch(/recommended/i);
     expect(papers.textContent).toMatch(/form 16/i);
-    expect(papers.textContent).toMatch(/drop files or select/i);
+    expect(papers.textContent).toMatch(/choose files/i);
   });
 
   it('gives the manual path a reassurance and a typing cue', () => {
     render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
-    const manual = screen.getByRole('button', { name: /i don't have them/i });
+    const manual = screen.getByRole('button', { name: /fill step by step/i });
     expect(manual.textContent).toMatch(/no problem/i);
-    expect(manual.textContent).toMatch(/start typing manually/i);
+    expect(manual.textContent).toMatch(/start answering/i);
   });
 
   it('groups the documents under one keep-these-handy note', () => {
@@ -185,8 +185,8 @@ describe('start — what you need', () => {
 
   it('shows one clear next action, a short walkthrough with checked numbers and no time claim', () => {
     const { container } = render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
-    const papers = screen.getByRole('button', { name: /i have my papers/i });
-    const manual = screen.getByRole('button', { name: /i don't have them/i });
+    const papers = screen.getByRole('button', { name: /upload your tax papers/i });
+    const manual = screen.getByRole('button', { name: /fill step by step/i });
     expect(papers.className).toContain('start__answer');
     expect(manual.className).toContain('start__answer');
     expect(container.querySelector('.start__answer[data-door="papers"]')?.className).toContain(

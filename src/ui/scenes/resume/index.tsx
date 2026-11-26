@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import { copy } from '../../session/copy';
 import type { SessionState } from '../../session/store';
@@ -74,28 +75,44 @@ export function Resume({ saved, readiness, rows = [], onContinue, onStartNew }: 
             )}
           </div>
 
-          {confirming ? (
-            // A fresh key gives these nodes their own identity: without it React reuses the button
-            // the person just pressed, and a second press lands on "Yes, delete everything".
-            <div className="resume__confirm" key="confirm">
-              <p className="resume__warning">{copy('resume.confirm')}</p>
-              <button type="button" className="resume__danger" onClick={onStartNew}>
-                {copy('resume.confirmYes')}
-              </button>
-              <button type="button" className="resume__quiet" onClick={() => setConfirming(false)} autoFocus>
-                {copy('resume.confirmNo')}
-              </button>
-            </div>
-          ) : (
-            <>
+          <Dialog.Root open={confirming} onOpenChange={setConfirming}>
+            <div className="resume__choices">
               <button type="button" className="resume__continue" onClick={onContinue}>
                 {copy('resume.continueWith')}
               </button>
-              <button type="button" className="resume__quiet resume__new-here" onClick={() => setConfirming(true)}>
-                {copy('resume.newHere')}
-              </button>
-            </>
-          )}
+              <Dialog.Trigger asChild>
+                <button type="button" className="resume__quiet resume__new-here">
+                  {copy('resume.newHere')}
+                </button>
+              </Dialog.Trigger>
+            </div>
+            <Dialog.Portal>
+              <Dialog.Overlay className="resume__dialog-overlay" />
+              <Dialog.Content className="resume__dialog" aria-describedby="resume-confirm-description">
+                <Dialog.Title className="resume__dialog-title">{copy('resume.confirmTitle')}</Dialog.Title>
+                <Dialog.Description className="resume__dialog-description" id="resume-confirm-description">
+                  {copy('resume.confirm')}
+                </Dialog.Description>
+                <div className="resume__dialog-actions">
+                  <Dialog.Close asChild>
+                    <button type="button" className="resume__quiet" autoFocus>
+                      {copy('resume.confirmNo')}
+                    </button>
+                  </Dialog.Close>
+                  <button
+                    type="button"
+                    className="resume__danger"
+                    onClick={() => {
+                      setConfirming(false);
+                      onStartNew();
+                    }}
+                  >
+                    {copy('resume.confirmYes')}
+                  </button>
+                </div>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
         </div>
 
         <aside className="resume__saved">
