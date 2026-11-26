@@ -17,6 +17,7 @@ export interface Need {
     | 'ais'
     | 'deductions'
     | 'bankInterest'
+    | 'form12bb'
     | 'homeLoan'
     | 'rentReceipts'
     | 'form16a'
@@ -40,7 +41,11 @@ export const NEEDS: readonly Need[] = [
   { id: '26as', name: 'source.26as', reader: '26as', guide: '26as' },
   { id: 'ais', name: 'source.ais', reader: 'ais', guide: 'ais' },
   { id: 'deductions', name: 'source.deductions', reader: 'deductions', guide: 'deductions' },
-  { id: 'bankInterest', name: 'need.bankInterest', guide: 'bankInterest' },
+  // This paper has a reader at documents.ts:341. It used to name none, so the screen offered it as a
+  // typing job and said "no reader for this paper" — the red-line case: a paper that can be read is
+  // never a typing job.
+  { id: 'bankInterest', name: 'need.bankInterest', reader: 'bankInterest', guide: 'bankInterest' },
+  { id: 'form12bb', name: 'source.form12bb', reader: 'form12bb', guide: 'form12bb' },
   { id: 'homeLoan', name: 'need.homeLoan', guide: 'homeLoan' },
   { id: 'rentReceipts', name: 'need.rentReceipts', guide: 'rentReceipts' },
   { id: 'form16a', name: 'need.form16a', guide: 'form16a' },

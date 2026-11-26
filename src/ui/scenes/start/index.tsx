@@ -63,8 +63,15 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
   return (
     <section className="start">
       <header className="start__intro">
+        <p className="start__ay">{copy('island.ay')}</p>
         <h1 className="start__question">{copy('start.question')}</h1>
         <p className="start__hint">{copy('start.hint')}</p>
+        {/* The hard fact, in bytes. The footer carries the fuller promise, so this strip does not
+            repeat it — two statements of the same thing read as a sales pitch, not a fact. */}
+        <p className="start__seal">
+          <Icon name="lock" />
+          <span className="start__seal-value">{copy('start.seal')}</span>
+        </p>
       </header>
 
       <div className="start__answers">

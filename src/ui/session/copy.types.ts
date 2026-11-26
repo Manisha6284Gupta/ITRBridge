@@ -1174,6 +1174,7 @@ export type CopyKey =
   | "start.path.papers.badge"
   | "start.path.papers.hint"
   | "start.question"
+  | "start.seal"
   | "start.trust"
   | "start.walk.one"
   | "start.walk.three"
@@ -2373,6 +2374,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "start.path.papers.badge",
   "start.path.papers.hint",
   "start.question",
+  "start.seal",
   "start.trust",
   "start.walk.one",
   "start.walk.three",

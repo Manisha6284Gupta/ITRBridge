@@ -587,6 +587,45 @@ html[data-motion='reduced'] .ledger-panel__row {
   font-size: var(--ledger-text-xs);
 }
 
+/* The assessment year, stated once so no screen below has to repeat it. */
+.start__ay {
+  margin: 0;
+  font-family: var(--ledger-font-body);
+  font-size: var(--ledger-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ledger-seal-text);
+}
+
+/* A quiet strip of fact under the question: what the app did with the papers, in bytes. The footer
+   carries the fuller privacy promise, so this stays one line and does not compete with it. */
+.start__seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  margin: 2px 0 0;
+  padding: 5px 10px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 999px;
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-xs);
+}
+
+.start__seal .icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  color: var(--ledger-seal-text);
+}
+
+.start__seal-value {
+  font-weight: 600;
+  color: var(--ledger-ink);
+}
+
 .start__answers {
   display: grid;
   gap: 14px;

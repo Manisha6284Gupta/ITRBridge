@@ -86,18 +86,51 @@ describe('start — what you need', () => {
 
   it('names the extra papers and says plainly which are typed or unsupported', () => {
     render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
-    const bank = screen.getByRole('button', { name: /^bank interest certificate$/i });
+    const homeLoan = screen.getByRole('button', { name: /^home loan interest certificate$/i });
     const foreign = screen.getByRole('button', { name: /^foreign asset \/ esop statement$/i });
 
-    fireEvent.click(bank);
+    fireEvent.click(homeLoan);
     expect(
-      screen.getByText(/ask your bank or deposit company for the interest certificate/i),
+      screen.getByText(/a home-loan lender gives a yearly certificate/i),
     ).toBeTruthy();
     expect(screen.getByText(/no reader for this paper/i)).toBeTruthy();
 
     fireEvent.click(foreign);
     expect(screen.getByText(/this version cannot file schedule fa/i)).toBeTruthy();
     expect(screen.getByText(/not supported in this version/i)).toBeTruthy();
+  });
+
+  it('offers the reader a paper already has, instead of calling it typed', () => {
+    // `bankInterest` has a reader at documents.ts:341, so the red-line rule applies: a paper that can
+    // be read must never be presented as a typing job. A need that names no reader while one exists
+    // is a missing-reader bug, and this screen must not say "no reader for this paper" about it.
+    const { container } = render(
+      <Start onPapers={vi.fn()} onEmpty={vi.fn()} onUpload={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^bank interest certificate$/i }));
+
+    expect(container.querySelector('.start__need-file')).toBeTruthy();
+    expect(screen.queryByText(/no reader for this paper/i)).toBeNull();
+  });
+
+  it('offers a reader for every kind the app can read', () => {
+    // The needs list is hand-written, so a reader added to `READERS` can be missed here. This walks
+    // the list and fails by name, which is the only way an omission is visible before a person hits it.
+    render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} onUpload={vi.fn()} />);
+    const readable = [
+      /^form 16$/i,
+      /^portal download$/i,
+      /^broker file$/i,
+      /^form 26as$/i,
+      /^ais$/i,
+      /^80c and 80d proofs$/i,
+      /^bank interest certificate$/i,
+    ];
+
+    for (const name of readable) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.queryByText(/no reader for this paper/i), String(name)).toBeNull();
+    }
   });
 
   it('reads a paper from its chip and offers no second upload once it is added', async () => {
@@ -131,14 +164,14 @@ describe('start — what you need', () => {
 
   it('takes a file for a paper with no reader and says it is not opened', () => {
     const { container } = render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /^bank interest certificate$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^home loan interest certificate$/i }));
     const input = container.querySelector('.start__need-file') as HTMLInputElement;
     fireEvent.change(input, {
-      target: { files: [new File(['pdf'], 'bank.pdf', { type: 'application/pdf' })] },
+      target: { files: [new File(['pdf'], 'homeloan.pdf', { type: 'application/pdf' })] },
     });
 
     expect(
-      screen.getByText(/selected: bank\.pdf\. the app does not open this file yet/i),
+      screen.getByText(/selected: homeloan\.pdf\. the app does not open this file yet/i),
     ).toBeTruthy();
     expect(container.querySelector('.start__need-file')).toBeNull();
   });
@@ -159,11 +192,21 @@ describe('start — what you need', () => {
     expect(container.querySelector('.start__answer[data-door="papers"]')?.className).toContain(
       'start__answer',
     );
-    expect(screen.getByText(/Form 16 \(PDF\), portal prefill \(JSON\)/i)).toBeTruthy();
+    const hint = container.querySelector('.start__answer[data-door="papers"] .start__answer-hint');
+    expect(hint?.textContent).toMatch(/Form 16, portal prefill, broker statement/i);
     expect(screen.getByText(/₹12,50,000 salary gives a ₹75,000 standard deduction/i)).toBeTruthy();
     expect(screen.getByText(/nothing is uploaded to any server/i)).toBeTruthy();
     expect(screen.getByText(/stays locally in this browser/i)).toBeTruthy();
     expect(container.textContent).not.toMatch(/minutes?|hours?/i);
     expect((container.querySelector('.start__need-drawer') as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it('states the year once and the bytes uploaded once', () => {
+    const { container } = render(<Start onPapers={vi.fn()} onEmpty={vi.fn()} />);
+
+    expect(container.querySelector('.start__ay')?.textContent).toBe('AY 2026-27');
+    // The seal is the hard fact. The footer carries the promise, so the seal must not repeat it.
+    expect(container.querySelector('.start__seal')?.textContent).toMatch(/0 bytes uploaded/i);
+    expect(container.querySelectorAll('.start__seal').length).toBe(1);
   });
 });
