@@ -22,6 +22,9 @@ export type CopyKey =
   | "batch.status.unknown"
   | "batch.title"
   | "batch.unplaced"
+  | "capProgress.full"
+  | "capProgress.over"
+  | "capProgress.used"
   | "chapter.deductions"
   | "chapter.house"
   | "chapter.other"
@@ -29,6 +32,10 @@ export type CopyKey =
   | "chapter.salary"
   | "chapter.shares"
   | "chapter.tax"
+  | "collapsible.collapse"
+  | "collapsible.count"
+  | "collapsible.countOne"
+  | "collapsible.expand"
   | "documents.absent"
   | "documents.charges"
   | "documents.read"
@@ -668,6 +675,10 @@ export type CopyKey =
   | "map.state.stopped"
   | "map.stopped"
   | "message.couldNotPlace"
+  | "moneyField.edited"
+  | "moneyField.fromPaper"
+  | "moneyField.rupee"
+  | "moneyField.usePaper"
   | "need.added"
   | "need.bankInterest"
   | "need.capitalGainsFund"
@@ -1229,6 +1240,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "batch.status.unknown",
   "batch.title",
   "batch.unplaced",
+  "capProgress.full",
+  "capProgress.over",
+  "capProgress.used",
   "chapter.deductions",
   "chapter.house",
   "chapter.other",
@@ -1236,6 +1250,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "chapter.salary",
   "chapter.shares",
   "chapter.tax",
+  "collapsible.collapse",
+  "collapsible.count",
+  "collapsible.countOne",
+  "collapsible.expand",
   "documents.absent",
   "documents.charges",
   "documents.read",
@@ -1875,6 +1893,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "map.state.stopped",
   "map.stopped",
   "message.couldNotPlace",
+  "moneyField.edited",
+  "moneyField.fromPaper",
+  "moneyField.rupee",
+  "moneyField.usePaper",
   "need.added",
   "need.bankInterest",
   "need.capitalGainsFund",

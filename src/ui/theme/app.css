@@ -5112,3 +5112,319 @@ html[data-motion='reduced'] .start__answer[data-door='empty']:focus-visible {
   color: var(--ledger-tone-error);
 }
 
+/* Task 13: money entry keeps its symbol attached and its grouping out of the value. */
+.money-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.money-field__label {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.money-field__control {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius-sm);
+  background: var(--ledger-card);
+}
+
+.money-field__control:focus-within {
+  outline: 2px solid var(--ledger-seal-text);
+  outline-offset: 1px;
+}
+
+.money-field__control[data-invalid='true'] {
+  border-color: var(--ledger-tone-error);
+  background: var(--ledger-tone-error-bg);
+}
+
+.money-field__prefix {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding-inline: 10px;
+  border-right: 1px solid var(--ledger-hairline);
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-ink-2);
+  font-family: var(--ledger-font-mono);
+}
+
+.money-field__input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ledger-ink);
+  font: inherit;
+  font-family: var(--ledger-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.money-field__source {
+  justify-self: start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ledger-seal-tint);
+  color: var(--ledger-seal-text);
+  font-size: var(--ledger-text-xs);
+  font-weight: 600;
+}
+
+.money-field__source[data-source='edited'] {
+  background: var(--ledger-brass-tint);
+  color: color-mix(in srgb, var(--ledger-gold) 65%, var(--ledger-ink));
+}
+
+.money-field__error {
+  margin: 0;
+  color: var(--ledger-tone-error);
+  font-size: var(--ledger-text-sm);
+}
+
+.money-field__proposal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-left: 2px solid var(--ledger-tone-warn);
+  background: var(--ledger-tone-warn-bg);
+}
+
+.money-field__proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.money-field__proposal-use,
+.money-field__proposal-keep {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius-sm);
+  background: var(--ledger-card);
+  color: var(--ledger-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.money-field__proposal-use:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* A segmented radio group: the selected pill is drawn by one shared Framer indicator. */
+.pill-select {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pill-select__label {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+.pill-select__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius-sm);
+  background: var(--ledger-surface-muted);
+}
+
+.pill-select__option {
+  position: relative;
+  isolation: isolate;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ledger-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pill-select__option:hover {
+  background: var(--ledger-surface-hover);
+}
+
+.pill-select__option[data-selected='true'] {
+  color: var(--ledger-seal-ink);
+}
+
+.pill-select__indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ledger-seal);
+  box-shadow: var(--ledger-shadow-xs);
+}
+
+.pill-select__text {
+  position: relative;
+}
+
+/* Repeater and group cards keep the amount at the right edge of the header. */
+.collapsible-card {
+  overflow: hidden;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-card);
+  box-shadow: var(--ledger-shadow-sm);
+}
+
+.collapsible-card__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--ledger-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.collapsible-card__titles {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.collapsible-card__title {
+  font-weight: 600;
+}
+
+.collapsible-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-xs);
+}
+
+.collapsible-card__subtotal {
+  justify-self: end;
+  margin-left: auto;
+  font-family: var(--ledger-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.collapsible-card__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-ink-2);
+}
+
+.collapsible-card__chevron .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.collapsible-card__body {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+  border-top: 1px solid var(--ledger-hairline);
+}
+
+/* The track never changes size; only its fill is transformed on the GPU. */
+.cap-progress {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cap-progress__label {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.cap-progress__track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ledger-surface-muted);
+}
+
+.cap-progress__fill {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ledger-seal);
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cap-progress[data-tone='brass'] .cap-progress__fill {
+  background: var(--ledger-gold);
+}
+
+.cap-progress[data-tone='warn'] .cap-progress__fill {
+  background: var(--ledger-tone-warn);
+}
+
+.cap-progress__status {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-xs);
+}
+
+.cap-progress[data-tone='warn'] .cap-progress__status {
+  color: var(--ledger-tone-warn);
+}
+
+@media (max-width: 34rem) {
+  .collapsible-card__header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .collapsible-card__subtotal {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    margin-left: 0;
+  }
+
+  .collapsible-card__chevron {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-progress__fill {
+    transition: none;
+  }
+}
+
+html[data-motion='reduced'] .cap-progress__fill {
+  transition: none;
+}
+
