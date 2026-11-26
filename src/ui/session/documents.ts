@@ -82,6 +82,77 @@ export function addedDocuments(documents: DocumentSlots): DocumentKind[] {
   });
 }
 
+/** How many files each kind holds. A kind holding nothing is left out, so a count of 0 never shows. */
+export function documentCounts(session: SessionState): Partial<Record<DocumentKind, number>> {
+  const counts: Partial<Record<DocumentKind, number>> = {};
+  for (const spec of DOCUMENTS) {
+    const slot = session.documents[spec.id];
+    if (slot === undefined) continue;
+    const count = Array.isArray(slot) ? slot.length : 1;
+    if (count > 0) counts[spec.id] = count;
+  }
+  return counts;
+}
+
+/** True once any paper has been read, which is what the papers screen needs to know. */
+export function hasAnyDocument(session: SessionState): boolean {
+  return addedDocuments(session.documents).length > 0;
+}
+
+/**
+ * Drop one file. A kind that holds a list loses only that entry; a single-file kind loses the slot
+ * itself, because leaving an empty object behind would read as a paper that was read.
+ */
+export function removeDocument(
+  documents: DocumentSlots,
+  kind: DocumentKind,
+  index: number,
+): DocumentSlots {
+  const slot = documents[kind];
+  if (slot === undefined) return documents;
+
+  if (!Array.isArray(slot)) {
+    return index === 0 ? { ...documents, [kind]: undefined } : documents;
+  }
+  if (index < 0 || index >= slot.length) return documents;
+
+  const rest = slot.filter((_entry, position) => position !== index);
+  return { ...documents, [kind]: rest.length === 0 ? undefined : rest };
+}
+
+/**
+ * Move a file that was classified wrongly. The slot's own contents are kept as they are: a person
+ * correcting a mistaken kind does not expect the figures to be read again.
+ */
+export function setDocumentKind(
+  documents: DocumentSlots,
+  from: DocumentKind,
+  index: number,
+  to: DocumentKind,
+): DocumentSlots {
+  if (from === to) return documents;
+  const slot = documents[from];
+  if (slot === undefined) return documents;
+
+  const moving = Array.isArray(slot) ? slot[index] : index === 0 ? slot : undefined;
+  if (moving === undefined) return documents;
+
+  const without = removeDocument(documents, from, index);
+  const target = without[to];
+  const moved =
+    target === undefined
+      ? Array.isArray(slot)
+        ? [moving]
+        : moving
+      : Array.isArray(target)
+        ? [...target, moving]
+        : // The destination holds one file of its own kind. Two papers of a single-file kind cannot
+          // both live under one key, so the newcomer joins as a list and the record keeps both.
+          [target, moving];
+
+  return { ...without, [to]: moved };
+}
+
 /** These papers now live in the answers; the raw slots must not be counted a second time. */
 export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
   return {
