@@ -103,6 +103,11 @@ export function instantTransition(transition: TransitionLike = {}): TransitionLi
   delete rest.repeatType;
   delete rest.repeatDelay;
   delete rest.delay;
+  // A stagger is still motion: left in place, children would cascade in one after another even
+  // though every child is instant. Reducing motion must remove the whole cascade, not just each step.
+  delete rest.staggerChildren;
+  delete rest.delayChildren;
+  delete rest.staggerDirection;
   return { ...rest, duration: 0, delay: 0 };
 }
 
