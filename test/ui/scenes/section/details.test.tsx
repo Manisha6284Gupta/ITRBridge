@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
+import { Facts } from '../../../../src/ui/scenes/facts';
 import { Section } from '../../../../src/ui/scenes/section';
 import {
   buildManualInputs,
@@ -66,6 +67,40 @@ describe('the details identity cards', () => {
     }
     expect(screen.getByRole('heading', { name: copy('section.details.card.pan') })).toBeTruthy();
     expect(screen.getByRole('heading', { name: copy('section.details.group.you') })).toBeTruthy();
+  });
+
+  it('accepts embedded facts and one disabled continue action', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        intro={<div data-testid="about-facts">Facts</div>}
+        continueDisabled
+        continueHint="facts.needAnswers"
+      />,
+    );
+
+    expect(screen.getByTestId('about-facts')).toBeTruthy();
+    expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText(copy('facts.needAnswers'))).toBeTruthy();
+  });
+
+  it('keeps embedded fact controls interactive', () => {
+    const onChange = vi.fn();
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        intro={<Facts facts={null} onChange={onChange} onNext={vi.fn()} embedded />}
+      />,
+    );
+
+    fireEvent.click(screen.getByLabelText(/crypto or virtual assets/i));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ stops: ['crypto'] }));
   });
 
   it('keeps the PAN input and its helper line inside the PAN card', () => {

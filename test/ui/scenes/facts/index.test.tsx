@@ -15,6 +15,24 @@ describe('facts — the horizontal fact cards', () => {
     expect(container.querySelector('.facts__title .icon')).toBeTruthy();
   });
 
+  it('embeds without a second page heading or duplicate actions', () => {
+    const onCompleteChange = vi.fn();
+    const { container } = render(
+      <Facts
+        facts={empty}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        embedded
+        onCompleteChange={onCompleteChange}
+      />,
+    );
+
+    expect(container.querySelector('.facts__title')).toBeNull();
+    expect(container.querySelector('.facts__actions')).toBeNull();
+    expect(container.querySelector('.facts__stops-actions')).toBeNull();
+    expect(onCompleteChange).toHaveBeenCalledWith(true);
+  });
+
   it('shows a muted subtitle under the heading', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(

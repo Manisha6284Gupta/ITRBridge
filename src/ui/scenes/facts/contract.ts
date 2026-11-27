@@ -21,6 +21,10 @@ export interface FactsProps {
   onPause?: (section: JourneySection, action: 'keep' | 'remove') => void;
   /** A fact a document suggests. Nothing changes until the person presses Use this. */
   proposals?: FactProposal[];
+  /** Inside About you: no second page heading and no duplicate Continue or Back. */
+  embedded?: boolean;
+  /** Reports whether all four facts are answered so the one page action can enable. */
+  onCompleteChange?: (complete: boolean) => void;
 }
 
 const UNLOCKS = (factsJson as { unlocks: Record<string, CopyKey> }).unlocks;

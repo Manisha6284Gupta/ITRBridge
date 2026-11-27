@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { FormKey } from '../_contract';
 import type { ManualAnswers } from '../../session/answers';
 import type { CopyKey } from '../../session/copy.types';
@@ -46,4 +47,9 @@ export interface SectionProps {
   steps?: SectionSteps;
   /** A Fix these deep link: open the owning group and focus this answer path. */
   focusField?: string;
+  /** Content that belongs to the same page, shown between the heading and the fields. */
+  intro?: ReactNode;
+  /** Blocks the single Continue action while another part of the page is incomplete. */
+  continueDisabled?: boolean;
+  continueHint?: CopyKey;
 }

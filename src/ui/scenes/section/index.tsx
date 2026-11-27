@@ -288,6 +288,9 @@ export function Section({
   onUseProposal,
   onDismissProposal,
   focusField,
+  intro,
+  continueDisabled = false,
+  continueHint,
 }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
@@ -1006,6 +1009,8 @@ export function Section({
         </div>
       </header>
 
+      {intro}
+
       {spec.fields.length === 0 ? (
         // No questions yet: a Continue here would mark the section done without asking anything.
         <p className="section__hint">{copy('section.nothingYet')}</p>
@@ -1053,13 +1058,17 @@ export function Section({
             </p>
           )}
 
+          {continueDisabled && continueHint !== undefined ? (
+            <p className="section__hint">{copy(continueHint)}</p>
+          ) : null}
+
           <div className="section__actions">
             {onBack === undefined ? null : (
               <button type="button" className="section__back" onClick={onBack}>
                 {copy('action.back')}
               </button>
             )}
-            <button type="button" className="section__next" onClick={next}>
+            <button type="button" className="section__next" onClick={next} disabled={continueDisabled}>
               <Icon name="check" />
               {copy('action.continue')}
             </button>

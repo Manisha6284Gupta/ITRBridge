@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import factsJson from '../../../../data/ui/facts.en.json';
 import { Icon } from '../../components/Icon';
 import { DURATION } from '../../motion/tokens';
@@ -143,8 +143,11 @@ export function Facts({
   onPause,
   onBack,
   proposals = [],
+  embedded = false,
+  onCompleteChange,
 }: FactsProps) {
   const current = facts ?? BASE;
+  const latest = useRef(current);
   const hints = formHints(current);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   // Which questions the person has actually answered. A screen that was never touched must not
@@ -155,6 +158,15 @@ export function Facts({
   );
   const selected = STOP_IDS.filter((id) => current.stops.includes(id));
   const complete = answered.size === QUESTIONS.length;
+
+  useEffect(() => {
+    latest.current = facts ?? BASE;
+  }, [facts]);
+
+  useEffect(() => {
+    onCompleteChange?.(complete);
+  }, [complete]);
+
   const motionPrefs = useMotionPrefs();
   const stop = factsStop(current);
   const form = complete ? likelyForm(current, {}) : null;
@@ -165,19 +177,23 @@ export function Facts({
       if (!QUESTIONS.some((question) => question.field === field)) return previous;
       return new Set(previous).add(field);
     });
-    onChange({ ...current, ...patch });
+    const next = { ...latest.current, ...patch };
+    latest.current = next;
+    onChange(next);
   };
 
   return (
-    <section className="facts">
-      <h1 className="facts__title">
-        <Icon name="person" />
-        {copy('facts.title')}
-      </h1>
-        <p className="facts__subtitle">{copy('facts.subtitle')}</p>
-        <p className="facts__progress" aria-live="polite">
-          {copy('facts.progress', { count: answered.size, total: QUESTIONS.length })}
-        </p>
+    <section className="facts" data-embedded={embedded ? 'yes' : 'no'}>
+      {embedded ? null : (
+        <h1 className="facts__title">
+          <Icon name="person" />
+          {copy('facts.title')}
+        </h1>
+      )}
+      {embedded ? null : <p className="facts__subtitle">{copy('facts.subtitle')}</p>}
+      <p className="facts__progress" aria-live="polite">
+        {copy('facts.progress', { count: answered.size, total: QUESTIONS.length })}
+      </p>
 
       {QUESTIONS.map((question) => {
         const done = answered.has(question.field);
@@ -320,23 +336,25 @@ export function Facts({
         {selected.length === 0 ? (
           <p className="facts__stops-banner">{copy('facts.stops.banner')}</p>
         ) : null}
-        <div className="facts__stops-actions">
-          <button
-            type="button"
-            className="facts__stops-continue"
-            onClick={onNext}
-            disabled={!complete}
-          >
-            {copy('facts.stops.continue')}
-          </button>
-          <button
-            type="button"
-            className="facts__seg-btn"
-            onClick={() => set({ stops: [] }, 'stops')}
-          >
-            {copy('facts.stops.none')}
-          </button>
-        </div>
+        {embedded ? null : (
+          <div className="facts__stops-actions">
+            <button
+              type="button"
+              className="facts__stops-continue"
+              onClick={onNext}
+              disabled={!complete}
+            >
+              {copy('facts.stops.continue')}
+            </button>
+            <button
+              type="button"
+              className="facts__seg-btn"
+              onClick={() => set({ stops: [] }, 'stops')}
+            >
+              {copy('facts.stops.none')}
+            </button>
+          </div>
+        )}
         <p className="facts__stops-footnote">{copy('facts.stops.footnote')}</p>
       </section>
 
@@ -416,17 +434,19 @@ export function Facts({
 
       {complete ? null : <p className="facts__hint">{copy('facts.needAnswers')}</p>}
 
-      <div className="facts__actions">
-        {onBack === undefined ? null : (
-          <button type="button" className="facts__back" onClick={onBack}>
-            {copy('action.back')}
+      {embedded ? null : (
+        <div className="facts__actions">
+          {onBack === undefined ? null : (
+            <button type="button" className="facts__back" onClick={onBack}>
+              {copy('action.back')}
+            </button>
+          )}
+          <button type="button" className="facts__next" onClick={onNext} disabled={!complete}>
+            <Icon name="check" />
+            {copy('action.continue')}
           </button>
-        )}
-        <button type="button" className="facts__next" onClick={onNext} disabled={!complete}>
-          <Icon name="check" />
-          {copy('action.continue')}
-        </button>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

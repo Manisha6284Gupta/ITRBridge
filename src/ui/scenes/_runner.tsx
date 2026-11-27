@@ -411,6 +411,16 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     }).then(() => go('section'));
   }
 
+  function openAboutYou(back: 'income' | 'deductions' | null = null): void {
+    factsBack.current = back;
+    void saveSession({
+      screen: 'section',
+      sectionId: 'details',
+      sectionPoint: null,
+      sectionIndex: 0,
+    }).then(() => go('section'));
+  }
+
   function openFix(id: SectionId, field?: string): void {
     setFixField(field ?? null);
     openSection(id);
@@ -476,6 +486,22 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         skipped: now.confirmed.skipped.filter((id) => id !== section.id),
       },
     });
+  }
+
+  async function advanceAboutYou(): Promise<void> {
+    const now = getSession();
+    if (!now.confirmed.factsAnswered) return;
+    const house = (now.facts ?? { house: 0 }).house;
+    await saveSession({
+      answers: { ...now.answers, houseProperties: house },
+      confirmed: {
+        ...now.confirmed,
+        factsAnswered: true,
+        savedSections: [...new Set([...now.confirmed.savedSections, 'details'])],
+        skipped: now.confirmed.skipped.filter((entry) => entry !== 'details'),
+      },
+    });
+    openMenu('income');
   }
 
   async function advanceSection(id: SectionId): Promise<void> {
@@ -576,8 +602,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       return;
     }
     if (id === 'about') {
-      factsBack.current = null;
-      go('facts');
+      openAboutYou();
       return;
     }
     if (id === 'income' || id === 'deductions') {
@@ -743,6 +768,80 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     view === 'section' && currentSectionId !== null && currentSectionId !== 'details'
       ? copy(loadSection(currentSectionId).titleKey)
       : null;
+  const aboutSection = journeyPlan(session, 'section', 'details').sections.find(
+    (section) => section.id === 'details',
+  );
+  const aboutYou = (
+    <Section
+      spec={loadSection('details')}
+      intro={
+        <Facts
+          facts={session.facts}
+          sections={factsPlan.sections.filter(
+            (section) => section.point === 'income' || section.point === 'deductions',
+          )}
+          proposals={factsProposal === null ? [] : [factsProposal]}
+          embedded
+          onChange={(next) => {
+            setTaxChange(null);
+            const now = getSession();
+            void saveSession({
+              facts: next,
+              answers: { ...now.answers, houseProperties: next.house },
+              result: null,
+              confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
+            });
+          }}
+          onCompleteChange={(complete) => {
+            const now = getSession();
+            if (now.confirmed.factsAnswered === complete) return;
+            void saveSession({
+              confirmed: { ...now.confirmed, factsAnswered: complete },
+            });
+          }}
+          onPause={pauseSection}
+          onNext={() => undefined}
+        />
+      }
+      values={{
+        ...(session.answers as ManualAnswers),
+        bankRows: bankRowsFromFlat(session.answers as ManualAnswers),
+      }}
+      onChange={(id, value, path) => {
+        setTaxChange(null);
+        const now = getSession();
+        const live = now.answers as ManualAnswers;
+        const key = path ?? String(id);
+        const sources = { ...now.answerSources };
+        if (sources[key] !== undefined) sources[key] = 'edited';
+        void saveSession({
+          answers: { ...live, [id]: value },
+          answerSources: sources,
+          answerProposals: now.answerProposals.filter((entry) => entry.path !== key),
+          result: null,
+          confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
+        });
+      }}
+      onNext={() => void advanceAboutYou()}
+      onBack={() => {
+        const back = factsBack.current;
+        factsBack.current = null;
+        if (back === null) go('start');
+        else openMenu(back);
+      }}
+      icon={aboutSection?.icon}
+      whyKey={aboutSection?.whyKey}
+      source={aboutSection?.source}
+      form={likelyForm(session.facts, session.documents)}
+      sources={session.answerSources}
+      proposals={session.answerProposals}
+      onUseProposal={applyProposal}
+      onDismissProposal={dismissProposal}
+      focusField={fixField ?? undefined}
+      continueDisabled={!session.confirmed.factsAnswered}
+      continueHint="facts.needAnswers"
+    />
+  );
   return (
     <div className="spine" data-view={view} ref={spine}>
       <header className="spine__chrome">
@@ -819,7 +918,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 );
               }}
               onEmpty={() => {
-                void saveSession({ door: 'empty' }).then(() => go('facts'));
+                void saveSession({ door: 'empty' }).then(() => openAboutYou());
               }}
               added={addedDocuments(session.documents)}
               onUpload={async (kind, file) =>
@@ -833,49 +932,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             />
           ) : null}
 
-          {view === 'facts' ? (
-            <Facts
-              facts={session.facts}
-              sections={factsPlan.sections.filter(
-                (section) => section.point === 'income' || section.point === 'deductions',
-              )}
-              proposals={factsProposal === null ? [] : [factsProposal]}
-              onChange={(next) => {
-                setTaxChange(null);
-                const now = getSession();
-                void saveSession({
-                  facts: next,
-                  result: null,
-                  confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
-                });
-              }}
-              onPause={pauseSection}
-              onBack={() => {
-                const back = factsBack.current;
-                factsBack.current = null;
-                if (back === null) go('start');
-                else openMenu(back);
-              }}
-              onNext={() => {
-                // One number, one source: `hpCount` is read from `answers.houseProperties`, so the
-                // count asked here is written into the answers rather than kept as a second answer.
-                const house = (session.facts ?? { house: 0 }).house;
-                const back = factsBack.current;
-                factsBack.current = null;
-                void saveSession({
-                  answers: { ...session.answers, houseProperties: house },
-                  confirmed: { ...session.confirmed, factsAnswered: true },
-                  ...(back === null
-                    ? { sectionIndex: 0, sectionId: 'details' as const, sectionPoint: null }
-                    : {}),
-                }).then(() => {
-                  // A fact changed from a menu returns to that menu, not to the start of the form.
-                  if (back !== null) openMenu(back);
-                  else go('section');
-                });
-              }}
-            />
-          ) : null}
+          {view === 'facts' ? aboutYou : null}
 
           {view === 'documents' ? (() => {
             const kind = documentKind ?? nextDocument(session);
@@ -904,13 +961,13 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   const next =
                     how === 'absent' ? markSkipped(session, kind) : markDeferred(session, kind);
                   void saveSession({ confirmed: next.confirmed }).then(() => {
-                    if (nextDocument(next) === null) go('facts');
+                    if (nextDocument(next) === null) openAboutYou();
                     else go('documents');
                   });
                 }}
                 onDone={() => {
                   setDocumentKind(null);
-                  if (nextDocument(getSession()) === null) go('facts');
+                  if (nextDocument(getSession()) === null) openAboutYou();
                   else go('documents');
                 }}
               />
@@ -962,6 +1019,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             const sectionId =
               session.sectionId ?? (session.sectionPoint === null ? 'details' : null);
             if (sectionId !== null) {
+              if (sectionId === 'details') return aboutYou;
               const sectionPlanNow = journeyPlan(session, 'section', sectionId);
               const journeySection = sectionPlanNow.sections.find(
                 (section) => section.id === sectionId,
@@ -1004,12 +1062,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                           ...(session.answers as ManualAnswers),
                           salaryRows: salaryRowsFromFlat(session.answers as ManualAnswers),
                         }
-                      : sectionId === 'details'
-                        ? {
-                            ...(session.answers as ManualAnswers),
-                            bankRows: bankRowsFromFlat(session.answers as ManualAnswers),
-                          }
-                        : sectionId === 'paid'
+                      : sectionId === 'paid'
                           ? {
                               ...(session.answers as ManualAnswers),
                               advanceRows: challanRowsFromFlat(session.answers as ManualAnswers, 'advance'),
@@ -1061,10 +1114,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 sections={own}
                 onOpen={(section) => openSection(section.id)}
                 onPause={pauseSection}
-                onFacts={() => {
-                  factsBack.current = menuPoint;
-                  go('facts');
-                }}
+                onFacts={() => openAboutYou(menuPoint)}
                 onNext={() => menuNext(menuPoint)}
                 onBack={() => menuBack(menuPoint)}
                 onUpload={(section) => {

@@ -26,7 +26,7 @@ const MANUAL = {
   'section-place': 'Pune',
 };
 
-/** The facts screen sits after the door and before the first section. */
+/** Answer the four facts on the combined About you page. */
 async function answerFacts(page: Page): Promise<void> {
   const facts = page.locator('.facts');
   await expect(facts).toBeVisible();
@@ -34,7 +34,6 @@ async function answerFacts(page: Page): Promise<void> {
   await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
   await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();
-  await facts.getByRole('button', { name: /^continue$/i }).click();
 }
 
 async function continueSection(page: Page, title: RegExp): Promise<void> {

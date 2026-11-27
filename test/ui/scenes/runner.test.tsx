@@ -50,10 +50,7 @@ beforeAll(async () => {
 
 const committed = (): FilingOutcome => ({ status: 'committed', result: real, warnings: [] });
 
-/**
- * The facts screen asks four questions before it offers Continue. These answer them all: none is a
- * default, because the app must not invent answers. Straight choices, no refusals.
- */
+/** Answer the four facts on the combined About you page. None is a default. */
 const pastFacts = async (
   answers: { business?: 'yes' | 'no'; carriedLoss?: 'yes' | 'no' } = {},
 ): Promise<void> => {
@@ -64,8 +61,6 @@ const pastFacts = async (
   fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
   fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
   fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: answers.carriedLoss === 'yes' ? /^yes$/i : /^no$/i }));
-  await waitFor(() => expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy());
-  fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
 };
 
 /** The papers loop now offers eight kinds; skip each until the facts screen. */
@@ -121,7 +116,7 @@ describe('runner — the spine', () => {
     );
     await skipEveryPaper();
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
   });
 
@@ -503,6 +498,22 @@ describe('runner — the chrome', () => {
 });
 
 describe('runner — the doors', () => {
+  it('shows facts and all detail cards on one About you page', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    expect(container.querySelectorAll('[data-fact]')).toHaveLength(4);
+    expect(container.querySelectorAll('.details-card')).toHaveLength(6);
+    expect(screen.getAllByRole('button', { name: /^continue$/i })).toHaveLength(1);
+    expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(true);
+
+    await pastFacts();
+    await waitFor(() =>
+      expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(false),
+    );
+  });
+
   it('takes the empty-handed door straight to the sections', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
 
@@ -765,7 +776,7 @@ describe('runner — the sections are the manual journey', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
     );
   });
 
@@ -944,11 +955,11 @@ describe('runner — the papers-first order', () => {
     );
     await skipEveryPaper();
     await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
   });
 
-  it('opens the manual door at facts and marks it answered on Continue', async () => {
+  it('opens the manual door at About you and marks the facts answered', async () => {
     render(<Runner run={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await pastFacts();
@@ -958,7 +969,7 @@ describe('runner — the papers-first order', () => {
   it('goes back from the facts to the door', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
-    await waitFor(() => expect(screen.getByRole('heading', { name: /a few facts/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
 
@@ -973,7 +984,9 @@ describe('runner — the stop and paused rules', () => {
     const run = vi.fn();
     const { container } = render(<Runner run={run} />);
     fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
     fireEvent.click(await screen.findByLabelText(/crypto or virtual assets/i));
+    await waitFor(() => expect(getSession().facts?.stops).toContain('crypto'));
 
     await pastFacts();
 
@@ -991,6 +1004,7 @@ describe('runner — the stop and paused rules', () => {
         'manualReview',
       ),
     );
+    expect(getSession().facts?.stops).toContain('crypto');
     expect(screen.getByText(/needs its own schedule/i)).toBeTruthy();
     expect(run).not.toHaveBeenCalled();
   });
