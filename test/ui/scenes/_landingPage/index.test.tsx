@@ -7,7 +7,11 @@ import { STEPS } from '../../../../src/ui/scenes/_landingPage/data';
 import { LANDING } from '../../../../src/ui/scenes/_landingPage/contract';
 import { copy } from '../../../../src/ui/session/copy';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  document.documentElement.removeAttribute('data-land-palette');
+  localStorage.removeItem('itrbridge-land-palette');
+});
 
 const renders = () => render(<LandingRoot />);
 
@@ -27,7 +31,7 @@ describe('the landing page', () => {
 
     expect(blocks.indexOf('statement')).toBe(blocks.indexOf('sources') + 1);
     expect(container.querySelector('.land-statement')?.textContent).toContain(
-      `${copy('land.statement.lead')} ${copy('land.statement.accent')}`,
+      copy('land.statement.lead'),
     );
   });
 
@@ -38,13 +42,14 @@ describe('the landing page', () => {
     expect(into.length).toBeGreaterThan(0);
   });
 
-  it('uses Cinematic Midnight without exposing a palette picker', () => {
+  it('switches between four saved colour palettes', () => {
     const { container } = renders();
-    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('radio', { name: /midnight blue/i }));
     const root = container.querySelector('.land') as HTMLElement;
-    expect(root.getAttribute('data-land-palette')).toBeNull();
-    expect(root.getAttribute('style')).toContain('--land-accent: #c8ff63');
-    expect(root.getAttribute('style')).toContain('--land-dark-bg: #0b0f0c');
+    expect(root.getAttribute('data-land-palette')).toBe('midnight');
+    expect(root.getAttribute('style')).toContain('--land-accent: #2457a6');
+    expect(localStorage.getItem('itrbridge-land-palette')).toBe('midnight');
   });
 
   it('prints every price from data, and the four-form limits', () => {

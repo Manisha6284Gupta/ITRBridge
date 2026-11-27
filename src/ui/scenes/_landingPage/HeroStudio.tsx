@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { formatRupees } from '../../components/MoneyFig/format';
 import { DURATION, EASE } from '../../motion/tokens';
@@ -63,41 +63,21 @@ const PAPERS: readonly StudioPaper[] = [
 export function HeroStudio() {
   const { reduced } = useMotionPrefs();
   const [active, setActive] = useState<StudioPaper>(PAPERS[0]);
-  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const index = PAPERS.findIndex((paper) => paper.id === active.id);
-  const percent = Math.round((active.rows.length / 3) * 100);
-
-  function choose(next: number): void {
-    const wrapped = (next + PAPERS.length) % PAPERS.length;
-    setActive(PAPERS[wrapped]);
-    tabs.current[wrapped]?.focus();
-  }
 
   return (
     <div className="land-studio">
       <div className="land-studio__papers" role="tablist" aria-label={copy('land.studio.pick')}>
-        {PAPERS.map((paper, paperIndex) => (
+        {PAPERS.map((paper) => (
           <button
             key={paper.id}
-            ref={(node) => { tabs.current[paperIndex] = node; }}
-            id={`land-studio-tab-${paper.id}`}
             type="button"
             role="tab"
             className="land-studio__paper"
             data-selected={paper.id === active.id ? 'true' : 'false'}
             aria-selected={paper.id === active.id}
-            aria-controls="land-studio-panel"
             aria-label={copy(paper.name)}
-            tabIndex={paper.id === active.id ? 0 : -1}
             onClick={() => setActive(paper)}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowRight') choose(paperIndex + 1);
-              else if (event.key === 'ArrowLeft') choose(paperIndex - 1);
-              else if (event.key === 'Home') choose(0);
-              else if (event.key === 'End') choose(PAPERS.length - 1);
-              else return;
-              event.preventDefault();
-            }}
           >
             <span className="land-studio__paper-icon"><Icon name={paper.icon} /></span>
             <span>
@@ -108,12 +88,7 @@ export function HeroStudio() {
         ))}
       </div>
 
-      <div
-        className="land-studio__board"
-        id="land-studio-panel"
-        role="tabpanel"
-        aria-labelledby={`land-studio-tab-${active.id}`}
-      >
+      <div className="land-studio__board">
         <svg className="land-studio__wires" viewBox="0 0 600 360" aria-hidden="true">
           <motion.path
             d="M110 92 C210 92 210 180 300 180"
@@ -137,10 +112,6 @@ export function HeroStudio() {
             transition={{ duration: reduced ? 0 : DURATION.slow, delay: reduced ? 0 : 0.16, ease: EASE.standard }}
           />
         </svg>
-
-        <div className="land-studio__back" aria-hidden="true">
-          <Icon name="ledger" /><span>Portal download</span><small>JSON</small>
-        </div>
 
         <motion.div
           className="land-studio__sheet"
@@ -173,54 +144,52 @@ export function HeroStudio() {
           </div>
           <p className="land-studio__path">{copy('land.demo.path')}</p>
           <div className="land-studio__return-body">
-            <div className="land-studio__rail" aria-hidden="true">
-              <span className="land-studio__rail-done"><Icon name="check" />{copy('land.demo.step.bank')}</span>
-              <span className="land-studio__rail-active">{copy('land.demo.step.income')}</span>
-              <span>{copy('land.demo.step.savings')}</span>
-              <span>{copy('land.demo.step.review')}</span>
+            <div className="land-studio__ring" aria-hidden="true">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="var(--land-line)" strokeWidth="10" />
+                <motion.circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  fill="none"
+                  stroke="var(--land-accent)"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray="326.7"
+                  initial={reduced ? false : { strokeDashoffset: 326.7 }}
+                  animate={{ strokeDashoffset: 326.7 * (1 - (active.rows.length / 3)) }}
+                  transition={{ duration: reduced ? 0 : DURATION.slow, ease: EASE.standard }}
+                  transform="rotate(-90 60 60)"
+                />
+              </svg>
+              <b>{Math.round((active.rows.length / 3) * 100)}%</b>
             </div>
-            <div className="land-studio__content" aria-live="polite">
-              <div className="land-studio__content-head">
-                <div><small>{copy('land.demo.step.income')}</small><b>{copy(active.name)}</b></div>
-                <span>{active.format}</span>
-              </div>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  className="land-studio__fields"
-                  key={active.id}
-                  initial={reduced ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: reduced ? 0 : DURATION.fast }}
-                >
-                  {active.rows.map((row) => (
-                    <div className="land-studio__field" key={row.label}>
-                      <span>{copy(row.label, row.label === 'land.studio.trades' ? { count: row.value } : {})}</span>
-                      <b>{typeof row.value === 'number' && row.label !== 'land.studio.trades' ? formatRupees(row.value) : row.value}</b>
-                    </div>
-                  ))}
-                </motion.div>
-              </AnimatePresence>
-              <div className="land-studio__source"><Icon name="check" />{copy('land.studio.ready')}</div>
-            </div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                className="land-studio__fields"
+                key={active.id}
+                initial={reduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: reduced ? 0 : DURATION.fast }}
+              >
+                {active.rows.map((row) => (
+                  <div className="land-studio__field" key={row.label}>
+                    <span>{copy(row.label, row.label === 'land.studio.trades' ? { count: row.value } : {})}</span>
+                    <b>{typeof row.value === 'number' && row.label !== 'land.studio.trades' ? formatRupees(row.value) : row.value}</b>
+                  </div>
+                ))}
+              </motion.div>
+            </AnimatePresence>
           </div>
-          <div className="land-studio__progress">
-            <span>
-              <motion.span
-                initial={reduced ? false : { scaleX: 0 }}
-                animate={{ scaleX: active.rows.length / 3 }}
-                transition={{ duration: reduced ? 0 : DURATION.slow, ease: EASE.standard }}
-              />
-            </span>
-            <b>{percent}%</b>
+          <div className="land-studio__status">
+            <span className="land-studio__status-dot" />
+            {copy('land.studio.ready')}
+            <small>{String(index + 1).padStart(2, '0')} / {String(PAPERS.length).padStart(2, '0')}</small>
           </div>
         </div>
-
-        <div className="land-studio__proof"><Icon name="check" />{copy('land.studio.proof')}</div>
       </div>
-      <p className="land-studio__local">
-        <Icon name="lock" />{copy('land.studio.local')}<b>{copy('land.screen.zero')}</b>
-      </p>
+      <p className="land-studio__local"><Icon name="lock" />{copy('land.studio.local')}</p>
     </div>
   );
 }
