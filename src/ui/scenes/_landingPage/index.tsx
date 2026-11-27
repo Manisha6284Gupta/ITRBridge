@@ -21,7 +21,6 @@ import {
 } from './data';
 import {
   LANDING,
-  configForPalette,
   themeFor,
   themeStyle,
   type BlockId,
@@ -29,10 +28,8 @@ import {
 } from './contract';
 import { FactIcon, type FactShape } from './FactIcon';
 import { PapersTable } from './PapersTable';
-import { PaletteSwitcher } from './PaletteSwitcher';
 import { ScreenSection } from './ScreenSection';
 import { Dots } from './Dots';
-import { useGrowPanel } from './useGrowPanel';
 
 interface PriceRow {
   form: string;
@@ -78,13 +75,7 @@ function ScrollProgress({ reduced }: { reduced: boolean }) {
   return <motion.div className="land-scroll-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />;
 }
 
-function Header({
-  palette,
-  onPalette,
-}: {
-  palette: string;
-  onPalette: (palette: string) => void;
-}) {
+function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -119,9 +110,6 @@ function Header({
         </nav>
 
         <div className="land-header__actions">
-          <span className="land-header__palette">
-            <PaletteSwitcher value={palette} onChange={onPalette} />
-          </span>
           <ThemeToggle />
           <a className="land-btn land-btn--primary land-btn--sm" href="/app">
             {copy('land.nav.start')}
@@ -154,9 +142,6 @@ function Header({
         <a className="land-mnav__link" href="#land-price" onClick={() => setOpen(false)}>
           {copy('land.nav.price')}
         </a>
-        <div className="land-mnav__palette">
-          <PaletteSwitcher value={palette} onChange={onPalette} />
-        </div>
         <a className="land-btn land-btn--primary land-btn--block" href="/app">
           {copy('land.hero.start')}
         </a>
@@ -167,11 +152,9 @@ function Header({
 
 // --- the hero ---------------------------------------------------------------
 
-function Hero({ grown }: { grown: boolean }) {
-  const hero = useGrowPanel(grown);
-
+function Hero() {
   return (
-    <section className="land-hero" id="land-top" ref={hero}>
+    <section className="land-hero" id="land-top">
       <div className="land-box">
         <div className="land-hero__copy">
           <p className="land-pill">
@@ -469,13 +452,10 @@ function Footer() {
 
 // --- the page ---------------------------------------------------------------
 
-const BLOCKS: Record<
-  BlockId,
-  (pinned: boolean, palette: string, onPalette: (palette: string) => void) => JSX.Element
-> = {
+const BLOCKS: Record<BlockId, (pinned: boolean) => JSX.Element> = {
   notice: () => <Notice />,
-  header: (_pinned, palette, onPalette) => <Header palette={palette} onPalette={onPalette} />,
-  hero: (pinned) => <Hero grown={pinned} />,
+  header: () => <Header />,
+  hero: () => <Hero />,
   sources: () => <Sources />,
   statement: (pinned) => <Statement animated={pinned} />,
   stage: (pinned) => (
@@ -611,31 +591,15 @@ export function LandingRoot({ config = LANDING }: LandingRootProps) {
   const { reduced } = useMotionPrefs();
   const revealing = config.motion.reveal && !reduced;
   const pinned = config.motion.scrollStage && !reduced;
-  const [palette, setPalette] = useState(() => {
-    if (typeof document === 'undefined') return config.preset;
-    const selected =
-      document.documentElement.getAttribute('data-land-palette') ??
-      globalThis.localStorage?.getItem('itrbridge-land-palette');
-    return selected !== null && selected !== undefined && config.palettes[selected]
-      ? selected
-      : config.preset;
-  });
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-land-palette', palette);
-    globalThis.localStorage?.setItem('itrbridge-land-palette', palette);
-  }, [palette]);
-
   const armed = useReveal(revealing);
   const dark = useDarkTheme();
-  const theme = themeFor(configForPalette(config, palette), dark);
+  const theme = themeFor(config, dark);
 
   return (
     <div
       className="land"
       data-motion={reduced ? 'reduced' : 'full'}
       data-reveal={armed ? 'yes' : 'no'}
-      data-land-palette={palette}
       style={themeStyle(theme)}
       suppressHydrationWarning
     >
@@ -647,7 +611,7 @@ export function LandingRoot({ config = LANDING }: LandingRootProps) {
           data-static={STATIC_BLOCKS.includes(id) ? 'yes' : 'no'}
           key={id}
         >
-          {BLOCKS[id](pinned, palette, setPalette)}
+          {BLOCKS[id](pinned)}
         </div>
       ))}
     </div>

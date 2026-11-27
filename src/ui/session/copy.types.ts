@@ -596,6 +596,7 @@ export type CopyKey =
   | "land.steps.why.4"
   | "land.studio.local"
   | "land.studio.pick"
+  | "land.studio.proof"
   | "land.studio.ready"
   | "land.studio.scan"
   | "land.studio.trades"
@@ -1881,6 +1882,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.steps.why.4",
   "land.studio.local",
   "land.studio.pick",
+  "land.studio.proof",
   "land.studio.ready",
   "land.studio.scan",
   "land.studio.trades",

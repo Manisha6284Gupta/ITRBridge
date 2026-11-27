@@ -1,5 +1,5 @@
 import { useMotionValueEvent, useScroll } from 'framer-motion';
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { copy } from '../../session/copy';
 
 export interface StatementProps {
@@ -39,34 +39,36 @@ export function Statement({ animated }: StatementProps) {
             {lines.map((line, index) => {
               const words = line.split(' ');
               return (
-                <span
-                  key={line}
-                  className="land-statement__word"
-                  data-accent={index === 1 ? 'yes' : 'no'}
-                >
-                  {words.map((word, wordIndex) => (
-                    <span key={`${word}-${wordIndex}`}>
-                      <span className="land-statement__slot">
-                        {[...word].map((character, charIndex) => {
-                          const reached = cursor < shown;
-                          cursor += 1;
-                          return (
-                            <span
-                              className="land-statement__char"
-                              data-shown={reached ? 'yes' : 'no'}
-                              key={`${character}-${charIndex}`}
-                            >
-                              {character}
-                            </span>
-                          );
-                        })}
+                <Fragment key={line}>
+                  <span
+                    className="land-statement__word"
+                    data-accent={index === 1 ? 'yes' : 'no'}
+                  >
+                    {words.map((word, wordIndex) => (
+                      <span key={`${word}-${wordIndex}`}>
+                        <span className="land-statement__slot">
+                          {[...word].map((character, charIndex) => {
+                            const reached = cursor < shown;
+                            cursor += 1;
+                            return (
+                              <span
+                                className="land-statement__char"
+                                data-shown={reached ? 'yes' : 'no'}
+                                key={`${character}-${charIndex}`}
+                              >
+                                {character}
+                              </span>
+                            );
+                          })}
+                        </span>
+                        {wordIndex === words.length - 1 ? null : (
+                          <span className="land-statement__space"> </span>
+                        )}
                       </span>
-                      {wordIndex === words.length - 1 ? null : (
-                        <span className="land-statement__space"> </span>
-                      )}
-                    </span>
-                  ))}
-                </span>
+                    ))}
+                  </span>
+                  {index < lines.length - 1 ? ' ' : null}
+                </Fragment>
               );
             })}
           </p>

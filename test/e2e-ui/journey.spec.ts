@@ -327,31 +327,26 @@ test('the header stays see-through, but blurs what passes behind it', async ({ p
   expect(bar.blur).toContain('blur');
 });
 
-test('the hero sits in its own box, with a faint grid and all three facts', async ({ page }) => {
+test('the hero is a full-bleed cinematic stage with a faint grid and all three facts', async ({ page }) => {
   await page.goto('/');
 
-  const box = await page.locator('.land-box').evaluate((el) => {
+  const stage = await page.locator('.land-hero').evaluate((el) => {
     const style = getComputedStyle(el);
     const grid = getComputedStyle(el, '::before');
     const rect = el.getBoundingClientRect();
     return {
       bg: style.backgroundColor,
-      radius: style.borderRadius,
       left: Math.round(rect.left),
       gridImage: grid.backgroundImage,
       gridOpacity: Number(grid.opacity),
     };
   });
 
-  // A panel, inset from the screen edge, with real corners, filled by the theme.
-  expect(box.bg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(Number.parseFloat(box.radius)).toBeGreaterThan(8);
-  expect(box.left).toBeGreaterThan(0);
-  expect(box.left).toBeLessThan(40);
-  // The founder asked for a wash with a faint grid, so the grid must be drawn and stay faint.
-  expect(box.gridImage).toContain('radial-gradient');
-  expect(box.gridOpacity).toBeGreaterThan(0);
-  expect(box.gridOpacity).toBeLessThanOrEqual(0.6);
+  expect(stage.bg).not.toBe('rgba(0, 0, 0, 0)');
+  expect(stage.left).toBe(0);
+  expect(stage.gridImage).toContain('radial-gradient');
+  expect(stage.gridOpacity).toBeGreaterThan(0);
+  expect(stage.gridOpacity).toBeLessThanOrEqual(0.6);
 
   // The three promises are the reason the hero was allowed to keep its extra row.
   for (const claim of [
@@ -383,41 +378,34 @@ test('the hero sits in its own box, with a faint grid and all three facts', asyn
   }
 });
 
-test('the hero panel stays compact while its inside scrolls through it', async ({ page }) => {
+test('the cinematic product stage stays stable and readable while the page scrolls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
   const read = () =>
     page.evaluate(() => {
-      const box = document.querySelector('.land-box') as HTMLElement;
-      const foot = document.querySelector('.land-demo__foot') as HTMLElement;
-      const rect = box.getBoundingClientRect();
-      const footRect = foot.getBoundingClientRect();
+      const board = document.querySelector('.land-studio__board') as HTMLElement;
+      const returned = document.querySelector('.land-studio__return') as HTMLElement;
+      const rect = board.getBoundingClientRect();
+      const returnedRect = returned.getBoundingClientRect();
       return {
         height: Math.round(rect.height),
-        shift: Number.parseFloat(getComputedStyle(box.parentElement as HTMLElement).getPropertyValue('--land-shift')) || 0,
-        footInPanel: footRect.top >= rect.top && footRect.bottom <= rect.bottom,
+        shift: Number.parseFloat(getComputedStyle(board.parentElement as HTMLElement).getPropertyValue('--land-shift')) || 0,
+        returnInside: returnedRect.top >= rect.top && returnedRect.bottom <= rect.bottom,
       };
     });
 
   const start = await read();
-  expect(start.footInPanel).toBe(false);
+  expect(start.returnInside).toBe(true);
 
-  // Scrolling moves the panel's inside, not the panel.
   await page.evaluate(() => window.scrollTo(0, 298));
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(300);
   const end = await read();
 
   expect(end.height).toBe(start.height);
-  expect(end.shift).toBeGreaterThan(200);
-  // The whole example, including its own foot note, is now inside the same panel.
-  expect(end.footInPanel).toBe(true);
-
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForTimeout(600);
-  const back = await read();
-  expect(back.shift).toBe(0);
-  expect(back.height).toBe(start.height);
+  expect(end.shift).toBe(0);
+  expect(end.returnInside).toBe(true);
+  await expect(page.locator('.land-studio__field').first()).toBeVisible();
 });
 
 test('the hero headline and its sentence each hold one line on a laptop', async ({ page }) => {
@@ -436,41 +424,50 @@ test('the hero headline and its sentence each hold one line on a laptop', async 
     return { h1Lines: count(h1), subLines: count(sub), h1Overflow: h1.scrollWidth - room };
   });
 
-  // The founder asked for both on one line, like the reference site.
-  expect(lines.h1Lines).toBe(1);
-  expect(lines.subLines).toBe(1);
-  // One line must not be bought by pushing the words out of the box.
+  // The cinematic headline is deliberately large and balanced over several lines.
+  expect(lines.h1Lines).toBeGreaterThanOrEqual(2);
+  expect(lines.subLines).toBeLessThanOrEqual(4);
   expect(lines.h1Overflow).toBeLessThanOrEqual(0);
 });
 
-test('the hero box ends on the same screen, so all four corners are seen', async ({ page }) => {
+test('the cinematic hero ends on the same screen, without cutting the product stage', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
 
-  const box = await page.locator('.land-box').evaluate((el) => {
+  const hero = await page.locator('.land-hero').evaluate((el) => {
     const rect = el.getBoundingClientRect();
     return { top: Math.round(rect.top), bottom: Math.round(rect.bottom) };
   });
 
-  // The founder asked for the reference site's panel: seen whole, not cut by the fold.
-  expect(box.top).toBeGreaterThan(0);
-  expect(box.bottom).toBeLessThanOrEqual(900);
-  expect(box.bottom).toBeGreaterThan(700);
+  expect(hero.top).toBeGreaterThan(0);
+  expect(hero.bottom).toBeLessThanOrEqual(900);
+  expect(hero.bottom).toBeGreaterThan(700);
 });
 
-test('the hero box takes the dark paper shade', async ({ page }) => {
+test('the hero keeps its dark stage while the page follows the theme toggle', async ({ page }) => {
   await page.goto('/');
-  const light = await page
-    .locator('.land-box')
+  const lightHero = await page
+    .locator('.land-hero')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  const lightPaper = await page
+    .locator('.land')
     .evaluate((el) => getComputedStyle(el).backgroundColor);
 
   await page.locator('.theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-  const dark = await page
-    .locator('.land-box')
+  const darkHero = await page
+    .locator('.land-hero')
     .evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(dark).not.toBe(light);
+  const darkPaper = await page
+    .locator('.land')
+    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  for (const colour of [lightHero, darkHero]) {
+    const channels = colour.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
+    expect(channels).toHaveLength(3);
+    expect(Math.max(...channels)).toBeLessThan(40);
+  }
+  expect(darkPaper).not.toBe(lightPaper);
 });
 
 test('the statement fills in letter by letter as the page scrolls', async ({ page }) => {
@@ -539,27 +536,26 @@ test('the theme control is a switch that changes the page', async ({ page }) => 
   expect(dark).not.toBe(paper);
 });
 
-test('the stage pins and advances through its four steps', async ({ page }) => {
-  // A desktop viewport, which is where the pinned track is meant to run.
+test('the stage keeps its visual in place and advances through four readable steps', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
   const stage = page.locator('.land-stage');
   await expect(stage).toHaveAttribute('data-pinned', 'yes');
-
-  const height = await stage.evaluate((el) => el.getBoundingClientRect().height);
-  expect(height).toBeGreaterThan(page.viewportSize()!.height * 2);
+  await expect(stage.locator('.land-stage__step')).toHaveCount(4);
 
   const stageTop = await stage.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   await page.evaluate((y) => window.scrollTo(0, y), stageTop + 120);
   const topWhilePinned = await page
-    .locator('.land-stage__panel')
+    .locator('.land-stage__aside')
     .evaluate((el) => Math.round(el.getBoundingClientRect().top));
 
-  await page.evaluate(() => window.scrollBy(0, 900));
+  await page.evaluate(() => window.scrollBy(0, 300));
   const stillPinned = await page
-    .locator('.land-stage__panel')
+    .locator('.land-stage__aside')
     .evaluate((el) => Math.round(el.getBoundingClientRect().top));
   expect(Math.abs(stillPinned - topWhilePinned)).toBeLessThan(8);
+
+  await page.evaluate(() => window.scrollBy(0, 900));
   await expect(page.locator('.land-stage__step[data-active="yes"]')).not.toHaveAttribute(
     'data-step',
     'papers',
@@ -600,9 +596,9 @@ test('a phone keeps the page readable and unclipped', async ({ page }) => {
   );
 
   await expect(page.locator('.land-h1')).toBeVisible();
-  await expect(page.locator('.land-demo')).toBeVisible();
-  // A stuck panel plus a 340svh track is unusable on a phone, so the stage is a plain stack there.
-  await expect(page.locator('.land-stage__hold')).toHaveCSS('position', 'static');
+  await expect(page.locator('.land-studio')).toBeVisible();
+  // A stuck visual plus a long track is unusable on a phone, so the stage is a plain stack there.
+  await expect(page.locator('.land-stage__aside')).toHaveCSS('position', 'static');
   await expect(page.locator('.land-stage__step')).toHaveCount(4);
 });
 
