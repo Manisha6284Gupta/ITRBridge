@@ -171,6 +171,17 @@ describe('the Ledger surface tokens and app primitives', () => {
     expect(scroll).toContain('overflow-y: auto');
   });
 
+  it('makes the open subsection prominent and locked subsections quiet', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const open = css.match(/\.ledger-panel__section\[data-state='open'\]\s*\{([^}]*)\}/)?.[1] ?? '';
+    const locked = css.match(/\.ledger-panel__section\[data-state='locked'\]\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(open).toContain('color: var(--ledger-seal)');
+    expect(open).toContain('font-weight: 600');
+    expect(css).toContain(".ledger-panel__section[data-state='open']::before");
+    expect(locked).toContain('opacity: 0.65');
+  });
+
   it('ships state-driven app primitives with no dynamic class computation', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     for (const name of [

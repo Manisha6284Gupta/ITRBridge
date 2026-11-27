@@ -403,8 +403,8 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 
 .ledger-panel__point[data-state='active'] .ledger-panel__row,
 .ledger-panel__point[aria-current='step'] .ledger-panel__row {
-  background: var(--app-accent-soft);
-  box-shadow: inset 3px 0 0 var(--app-accent);
+  background: var(--ledger-seal-tint);
+  box-shadow: inset 3px 0 0 var(--ledger-seal);
 }
 
 /* A step marker is a circle, so the rail reads as a trail rather than a list. Each state carries a
@@ -561,6 +561,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 }
 
 .ledger-panel__section {
+  position: relative;
   display: flex;
   gap: 6px;
   align-items: center;
@@ -571,6 +572,26 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 
 .ledger-panel__section[data-state='done'] {
   color: var(--ledger-ink-2);
+}
+
+.ledger-panel__section[data-state='open'] {
+  color: var(--ledger-seal);
+  font-weight: 600;
+}
+
+.ledger-panel__section[data-state='open']::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -23px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--ledger-seal);
+}
+
+.ledger-panel__section[data-state='locked'] {
+  opacity: 0.65;
 }
 
 @media (prefers-reduced-motion: reduce) {
