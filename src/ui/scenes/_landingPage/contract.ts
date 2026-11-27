@@ -55,6 +55,8 @@ export interface LandingConfig {
   /** Used instead of `preset` when the document says `data-theme="dark"`. */
   darkPreset?: string;
   presets: Record<string, LandingTheme>;
+  /** Named light/dark preset pairs the visitor can switch between. */
+  palettes: Record<string, { light: string; dark: string }>;
   /**
    * The three facts under the hero buttons, in order. Each names a copy key and a drawing, so
    * both the words and the symbols are a data edit.
@@ -65,6 +67,13 @@ export interface LandingConfig {
 }
 
 export const LANDING = landing as unknown as LandingConfig;
+
+/** A config that points at the selected palette's light and dark presets. */
+export function configForPalette(config: LandingConfig, palette: string): LandingConfig {
+  const pair = config.palettes[palette] ?? config.palettes[config.preset];
+  if (pair === undefined) return config;
+  return { ...config, preset: pair.light, darkPreset: pair.dark };
+}
 
 /** The preset a given colour scheme should draw. */
 export function presetNameFor(dark: boolean, config: LandingConfig = LANDING): string {

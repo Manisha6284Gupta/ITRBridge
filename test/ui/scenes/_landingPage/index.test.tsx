@@ -7,7 +7,11 @@ import { STEPS } from '../../../../src/ui/scenes/_landingPage/data';
 import { LANDING } from '../../../../src/ui/scenes/_landingPage/contract';
 import { copy } from '../../../../src/ui/session/copy';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  document.documentElement.removeAttribute('data-land-palette');
+  localStorage.removeItem('itrbridge-land-palette');
+});
 
 const renders = () => render(<LandingRoot />);
 
@@ -36,6 +40,16 @@ describe('the landing page', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(copy('land.hero.title.accent'));
     const into = screen.getAllByRole('link').filter((link) => link.getAttribute('href') === '/app');
     expect(into.length).toBeGreaterThan(0);
+  });
+
+  it('switches between four saved colour palettes', () => {
+    const { container } = renders();
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('radio', { name: /midnight blue/i }));
+    const root = container.querySelector('.land') as HTMLElement;
+    expect(root.getAttribute('data-land-palette')).toBe('midnight');
+    expect(root.getAttribute('style')).toContain('--land-accent: #2457a6');
+    expect(localStorage.getItem('itrbridge-land-palette')).toBe('midnight');
   });
 
   it('prints every price from data, and the four-form limits', () => {

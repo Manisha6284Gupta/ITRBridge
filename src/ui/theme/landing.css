@@ -392,6 +392,37 @@
   margin-left: auto;
 }
 
+.land-palettes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.land-palette {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid var(--land-card);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--land-line-strong);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.land-palette:hover,
+.land-palette:focus-visible {
+  transform: scale(1.12);
+}
+
+.land-palette[data-selected='true'] {
+  box-shadow: 0 0 0 2px var(--land-accent);
+  transform: scale(1.08);
+}
+
+.land-mnav__palette {
+  margin-top: 14px;
+}
+
 .land-burger {
   display: none;
   padding: 9px;
@@ -629,8 +660,13 @@
 
 /* The interactive studio is the hero now; never clip it into a sticky viewport. */
 @media (min-width: 700px) and (min-height: 700px) {
+  .land-hero {
+    min-height: 0;
+  }
+
   .land-box {
     position: relative;
+    top: auto;
     max-height: none;
   }
 
@@ -4235,6 +4271,10 @@
   /* The toggle's full label needs a wide header; on a phone it wraps to three lines and pushes
      the bar. The menu carries the honest route instead. */
   .land-header .theme-toggle {
+    display: none;
+  }
+
+  .land-header__palette {
     display: none;
   }
 

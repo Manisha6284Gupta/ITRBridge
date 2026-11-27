@@ -462,6 +462,11 @@ export type CopyKey =
   | "land.nav.start"
   | "land.notice.link"
   | "land.notice.text"
+  | "land.palette.label"
+  | "land.palette.ledger"
+  | "land.palette.midnight"
+  | "land.palette.paper"
+  | "land.palette.plum"
   | "land.papers.26as.gives"
   | "land.papers.26as.what"
   | "land.papers.ais.gives"
@@ -1742,6 +1747,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.nav.start",
   "land.notice.link",
   "land.notice.text",
+  "land.palette.label",
+  "land.palette.ledger",
+  "land.palette.midnight",
+  "land.palette.paper",
+  "land.palette.plum",
   "land.papers.26as.gives",
   "land.papers.26as.what",
   "land.papers.ais.gives",
