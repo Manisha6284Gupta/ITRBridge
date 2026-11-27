@@ -1,0 +1,817 @@
+---
+import Base from './_layout.astro';
+import '../ui/theme/fonts-ledger.css';
+
+const options = [
+  {
+    id: 'bar',
+    number: '01',
+    title: 'Visible thin scrollbar',
+    line: 'The smallest change. A narrow scrollbar makes the hidden steps easy to discover.',
+    best: 'Best for clarity and the smallest engineering change.',
+    watch: 'The scrollbar takes a little width, so labels must stay on one line.',
+  },
+  {
+    id: 'fade',
+    number: '02',
+    title: 'Bottom fade + scroll hint',
+    line: 'The sidebar stays visually quiet. A soft fade and small hint show that more steps continue below.',
+    best: 'Best for a clean, premium look without a visible browser scrollbar.',
+    watch: 'The hint must be obvious enough for mouse and touch users.',
+  },
+  {
+    id: 'split',
+    number: '03',
+    title: 'Sticky summary + scrolling steps',
+    line: 'Progress stays at the top. Only the chapter list scrolls, so the visitor never loses orientation.',
+    best: 'Best overall orientation on short screens.',
+    watch: 'Needs a small structural change to separate the summary from the step list.',
+  },
+];
+
+const chapters = [
+  {
+    label: 'YOU',
+    points: [
+      { label: 'Start', state: 'done', icon: 'start' },
+      { label: 'About you', state: 'done', icon: 'user' },
+    ],
+  },
+  {
+    label: 'INCOME',
+    points: [{ label: 'What you earned', state: 'todo', icon: 'income', count: '2/3' }],
+  },
+  {
+    label: 'DEDUCTIONS',
+    points: [
+      {
+        label: 'What you can save',
+        state: 'active',
+        icon: 'shield',
+        count: '1/2',
+        sections: [
+          { label: 'Your savings', state: 'done' },
+          { label: 'Tax already paid', state: 'open' },
+          { label: 'Losses', state: 'locked' },
+        ],
+      },
+    ],
+  },
+  {
+    label: 'SUMMARY',
+    points: [
+      { label: 'Your tax', state: 'locked', icon: 'tax' },
+      { label: 'Old or new', state: 'locked', icon: 'compare' },
+      { label: 'Fix these', state: 'locked', icon: 'fix' },
+      { label: 'Your file', state: 'locked', icon: 'file' },
+    ],
+  },
+];
+---
+
+<Base>
+  <main class="previews">
+    <header class="previews__intro">
+      <p class="previews__kicker">ITRBridge · sidebar fit options</p>
+      <h1>Three ways to keep the sidebar usable on a short laptop screen.</h1>
+      <p>
+        Same content, same hierarchy and same colours. Only the height and scrolling behaviour changes.
+        The live <a href="/app">/app</a> page is untouched.
+      </p>
+      <nav class="previews__nav" aria-label="Sidebar preview options">
+        {options.map((option) => (
+          <a href={`#${option.id}`}>{option.number} · {option.title}</a>
+        ))}
+      </nav>
+    </header>
+
+    {options.map((option) => (
+      <section class="option" id={option.id}>
+        <header class="option__head">
+          <span>{option.number}</span>
+          <div>
+            <h2>{option.title}</h2>
+            <p>{option.line}</p>
+          </div>
+        </header>
+
+        <div class="laptop">
+          <div class="laptop__bar">
+            <span class="laptop__dots"><i /><i /><i /></span>
+            <span>1366 × 768 · sidebar fit preview</span>
+            <span>Static preview</span>
+          </div>
+
+          <div class="app">
+            <header class="app__header">
+              <span class="app__brand">ITRBridge</span>
+              <span class="app__crumbs">Deductions <b>/</b> What you can save <b>/</b> Tax already paid</span>
+              <span class="app__tools"><i class="app__save">✓</i><i class="app__toggle" /><i class="app__sun">☼</i></span>
+            </header>
+
+            <div class="app__body">
+              <aside class={`rail rail--${option.id}`} aria-label={`${option.title} preview`}>
+                <div class="rail__summary">
+                  <div class="rail__progress">
+                    <svg viewBox="0 0 120 120" aria-hidden="true">
+                      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--ledger-hairline)" stroke-width="11" />
+                      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--ledger-seal)" stroke-width="11" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="163.35" transform="rotate(-90 60 60)" />
+                    </svg>
+                    <div><b>50%</b><small>ready</small></div>
+                  </div>
+                  <p class="rail__step">Step 3 of 4</p>
+                  <p class="rail__ready">2 of 4 ready</p>
+                </div>
+
+                <div class="rail__scroll">
+                  <ol class="rail__list">
+                    {chapters.map((chapter) => (
+                      <li class="rail__chapter">
+                        <p class="rail__chapter-label">{chapter.label}</p>
+                        {chapter.points.map((point) => (
+                          <div class="rail__point" data-state={point.state}>
+                            <div class="rail__row">
+                              <span class="rail__status" aria-hidden="true">
+                                {point.state === 'done' ? '✓' : point.state === 'active' ? '●' : point.state === 'locked' ? '⌑' : '○'}
+                              </span>
+                              <span class="rail__point-icon" aria-hidden="true">
+                                {point.state === 'active' ? '⬡' : point.state === 'done' ? (point.icon === 'user' ? '♙' : '▤') : point.icon === 'income' ? '▤' : point.icon === 'tax' ? '₹' : point.icon === 'compare' ? '⇄' : point.icon === 'fix' ? '✓' : '▤'}
+                              </span>
+                              <span class="rail__point-label">{point.label}</span>
+                              {point.count ? <span class="rail__count">{point.count}</span> : null}
+                            </div>
+                            {point.sections ? (
+                              <ol class="rail__sections">
+                                {point.sections.map((section) => (
+                                  <li class="rail__section" data-state={section.state}>
+                                    <span>{section.state === 'done' ? '✓' : section.state === 'locked' ? '⌑' : '·'}</span>
+                                    {section.label}
+                                  </li>
+                                ))}
+                              </ol>
+                            ) : null}
+                          </div>
+                        ))}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+
+                {option.id === 'fade' ? <div class="rail__hint">More steps below <span>↓</span></div> : null}
+                {option.id === 'split' ? <div class="rail__split-hint">Scroll steps <span>↓</span></div> : null}
+              </aside>
+
+              <main class="workspace">
+                <div class="workspace__tabs"><span>✓ Your savings</span><span class="workspace__tab-active">Tax already paid</span></div>
+                <div class="workspace__title"><span>▤</span><div><h1>Tax already paid</h1><p>Why we ask</p></div></div>
+                <h2>TDS from other deductor</h2>
+                <div class="workspace__card">
+                  <div class="workspace__card-head"><span>TDS from other sources</span><b> another deductor 1 <i>⌃</i></b></div>
+                  <p>Use Form 16A or your 26AS. The app stores each deductor separately.</p>
+                  <div class="workspace__fields">
+                    <label>Who deducted the tax?<span /></label>
+                    <label>Deductor’s TAN<span /></label>
+                    <label>What was the payment for?<span /></label>
+                    <label>Amount paid before tax<span /></label>
+                  </div>
+                </div>
+                <h2>TCS</h2>
+                <div class="workspace__lines"><i /><i /><i /></div>
+              </main>
+            </div>
+          </div>
+        </div>
+
+        <div class="option__notes">
+          <div><b>Best for</b><p>{option.best}</p></div>
+          <div><b>Watch-out</b><p>{option.watch}</p></div>
+        </div>
+      </section>
+    ))}
+  </main>
+</Base>
+
+<style>
+  :global(body) {
+    margin: 0;
+    background: #111412;
+    color: #f4f6f2;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+  }
+
+  .previews {
+    width: min(1420px, 100%);
+    margin: 0 auto;
+    padding: clamp(28px, 5vw, 72px) clamp(16px, 3vw, 40px) 100px;
+  }
+
+  .previews__intro {
+    max-width: 880px;
+    margin-bottom: clamp(48px, 7vw, 88px);
+  }
+
+  .previews__kicker {
+    margin: 0;
+    color: #9ca99f;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .previews__intro h1 {
+    margin: 18px 0;
+    font-size: clamp(2.2rem, 4.7vw, 4.6rem);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+  }
+
+  .previews__intro > p:not(.previews__kicker) {
+    max-width: 70ch;
+    color: #aab4ad;
+    line-height: 1.65;
+  }
+
+  .previews__intro a {
+    color: #c8ff63;
+  }
+
+  .previews__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 26px;
+  }
+
+  .previews__nav a {
+    padding: 10px 14px;
+    border: 1px solid #39433c;
+    border-radius: 999px;
+    color: #dbe4dd;
+    font-size: 0.8rem;
+    text-decoration: none;
+  }
+
+  .previews__nav a:hover {
+    border-color: #7f9184;
+    background: #1b211d;
+  }
+
+  .option {
+    margin-bottom: clamp(64px, 9vw, 120px);
+    scroll-margin-top: 24px;
+  }
+
+  .option__head {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .option__head > span {
+    color: #7f8d83;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+  }
+
+  .option__head h2 {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.2vw, 1.9rem);
+    letter-spacing: -0.03em;
+  }
+
+  .option__head p {
+    margin: 5px 0 0;
+    color: #9eaaa1;
+    font-size: 0.9rem;
+  }
+
+  .laptop {
+    overflow: hidden;
+    border: 1px solid #39413b;
+    border-radius: 18px;
+    background: #0a0d0b;
+    box-shadow: 0 32px 80px rgb(0 0 0 / 35%);
+  }
+
+  .laptop__bar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-bottom: 1px solid #303832;
+    background: #1a201c;
+    color: #89968c;
+    font-size: 0.66rem;
+  }
+
+  .laptop__dots {
+    display: flex;
+    gap: 5px;
+  }
+
+  .laptop__dots i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #526057;
+  }
+
+  .laptop__bar span:nth-child(2) {
+    flex: 1;
+    text-align: center;
+  }
+
+  .app {
+    --rail-width: 272px;
+    height: 574px;
+    background: var(--ledger-bg);
+    color: var(--ledger-ink);
+    font-family: var(--ledger-font-body);
+  }
+
+  .app__header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 20px;
+    height: 52px;
+    padding: 0 40px;
+    border-bottom: 1px solid var(--ledger-hairline);
+    background: color-mix(in srgb, var(--ledger-bg) 96%, transparent);
+  }
+
+  .app__brand {
+    font-family: var(--ledger-font-display);
+    font-size: 1.02rem;
+    font-weight: 600;
+  }
+
+  .app__crumbs {
+    justify-self: center;
+    color: var(--ledger-ink-2);
+    font-size: 0.82rem;
+  }
+
+  .app__crumbs b {
+    padding: 0 6px;
+    font-weight: 400;
+    opacity: 0.55;
+  }
+
+  .app__tools {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    color: var(--ledger-ink-2);
+    font-size: 0.72rem;
+  }
+
+  .app__save {
+    font-style: normal;
+  }
+
+  .app__toggle {
+    width: 28px;
+    height: 16px;
+    border: 1px solid var(--ledger-hairline);
+    border-radius: 99px;
+    background: var(--ledger-card);
+  }
+
+  .app__sun {
+    font-style: normal;
+  }
+
+  .app__body {
+    display: grid;
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+    gap: 44px;
+    height: calc(100% - 52px);
+    padding: 40px 56px;
+  }
+
+  .rail {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 18px 16px;
+    border: 1px solid var(--ledger-hairline);
+    border-radius: var(--ledger-radius);
+    background: var(--ledger-card);
+  }
+
+  .rail__summary {
+    flex: none;
+  }
+
+  .rail__progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .rail__progress svg {
+    width: 62px;
+    height: 62px;
+    flex: none;
+  }
+
+  .rail__progress div {
+    display: grid;
+  }
+
+  .rail__progress b {
+    font-family: var(--ledger-font-display);
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .rail__progress small,
+  .rail__step {
+    color: var(--ledger-ink-2);
+    font-size: 0.7rem;
+  }
+
+  .rail__step {
+    margin: 4px 0 0;
+    color: var(--ledger-seal);
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .rail__ready {
+    margin: 0;
+    color: var(--ledger-ink-2);
+    font-size: var(--ledger-text-sm);
+  }
+
+  .rail__scroll {
+    min-height: 0;
+  }
+
+  .rail__list,
+  .rail__sections {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rail__chapter + .rail__chapter {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--ledger-hairline);
+  }
+
+  .rail__chapter-label {
+    margin: 0 0 4px;
+    color: var(--ledger-ink-2);
+    font-size: 0.7rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  .rail__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    margin-inline: -8px;
+    padding: 5px 8px;
+    border-radius: 6px;
+  }
+
+  .rail__point[data-state='active'] .rail__row {
+    background: var(--app-accent-soft, #eef3ee);
+    box-shadow: inset 3px 0 0 var(--ledger-seal);
+  }
+
+  .rail__status {
+    display: grid;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    place-items: center;
+    border: 1px solid var(--ledger-hairline);
+    border-radius: 50%;
+    color: var(--ledger-seal);
+    font-size: 0.58rem;
+    line-height: 1;
+  }
+
+  .rail__point[data-state='done'] .rail__status {
+    border-color: var(--ledger-seal);
+    background: #eef5f0;
+  }
+
+  .rail__point[data-state='active'] .rail__status {
+    border-color: var(--ledger-seal);
+    background: var(--ledger-card);
+  }
+
+  .rail__point-icon {
+    flex: none;
+    width: 15px;
+    color: var(--ledger-ink-2);
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
+  .rail__point-label {
+    min-width: 0;
+    font-size: 0.88rem;
+  }
+
+  .rail__count {
+    margin-left: auto;
+    color: var(--ledger-ink-2);
+    font-size: 0.72rem;
+  }
+
+  .rail__sections {
+    display: grid;
+    gap: 4px;
+    padding: 2px 0 2px 42px;
+  }
+
+  .rail__section {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 23px;
+    color: var(--ledger-ink-2);
+    font-size: 0.78rem;
+  }
+
+  .rail__section[data-state='open'] {
+    color: var(--ledger-ink);
+  }
+
+  .rail__section > span {
+    width: 12px;
+    color: var(--ledger-seal);
+    text-align: center;
+  }
+
+  .rail--bar {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ledger-hairline) transparent;
+  }
+
+  .rail--bar::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .rail--bar::-webkit-scrollbar-thumb {
+    border-radius: 99px;
+    background: var(--ledger-hairline);
+  }
+
+  .rail--bar .rail__point-label {
+    white-space: nowrap;
+  }
+
+  .rail--fade,
+  .rail--split {
+    overflow: hidden;
+  }
+
+  .rail--fade .rail__scroll,
+  .rail--split .rail__scroll {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .rail--fade .rail__scroll::-webkit-scrollbar,
+  .rail--split .rail__scroll::-webkit-scrollbar {
+    width: 0;
+  }
+
+  .rail--fade .rail__scroll,
+  .rail--split .rail__scroll {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 34px), transparent 100%);
+  }
+
+  .rail__hint,
+  .rail__split-hint {
+    position: absolute;
+    right: 16px;
+    bottom: 10px;
+    left: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    background: linear-gradient(to bottom, transparent, var(--ledger-card) 42%);
+    color: var(--ledger-seal);
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+
+  .rail__hint span,
+  .rail__split-hint span {
+    font-size: 0.9rem;
+  }
+
+  .workspace {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .workspace__tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  .workspace__tabs span {
+    padding: 7px 13px;
+    border: 1px solid var(--ledger-hairline);
+    border-radius: 999px;
+    color: var(--ledger-seal);
+    font-size: 0.72rem;
+  }
+
+  .workspace__tabs .workspace__tab-active {
+    border-color: var(--ledger-seal);
+    background: var(--ledger-seal);
+    color: #fff;
+  }
+
+  .workspace__title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .workspace__title > span {
+    color: var(--ledger-seal);
+    font-size: 1.2rem;
+  }
+
+  .workspace__title h1 {
+    margin: 0;
+    font-family: var(--ledger-font-display);
+    font-size: 1.8rem;
+    letter-spacing: -0.02em;
+  }
+
+  .workspace__title p {
+    margin: 3px 0 0;
+    color: var(--ledger-seal);
+    font-size: 0.72rem;
+  }
+
+  .workspace h2 {
+    margin: 26px 0 12px;
+    font-family: var(--ledger-font-display);
+    font-size: 1.15rem;
+  }
+
+  .workspace__card {
+    padding: 20px;
+    border: 1px solid var(--ledger-hairline);
+    border-radius: 14px;
+    background: var(--ledger-card);
+  }
+
+  .workspace__card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--ledger-seal);
+    font-size: 0.68rem;
+  }
+
+  .workspace__card-head b {
+    color: var(--ledger-ink);
+    font-size: 0.78rem;
+  }
+
+  .workspace__card-head i {
+    margin-left: 12px;
+    font-style: normal;
+  }
+
+  .workspace__card > p {
+    margin: 8px 0 16px;
+    color: var(--ledger-ink-2);
+    font-size: 0.7rem;
+  }
+
+  .workspace__fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .workspace__fields label {
+    display: grid;
+    gap: 6px;
+    color: var(--ledger-ink-2);
+    font-size: 0.66rem;
+  }
+
+  .workspace__fields label span {
+    height: 38px;
+    border: 1px solid var(--ledger-hairline);
+    border-radius: 8px;
+    background: var(--ledger-card);
+  }
+
+  .workspace__lines {
+    display: grid;
+    gap: 10px;
+  }
+
+  .workspace__lines i {
+    height: 48px;
+    border: 1px solid var(--ledger-hairline);
+    border-radius: 10px;
+    background: var(--ledger-card);
+  }
+
+  .option__notes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    margin-top: 14px;
+    overflow: hidden;
+    border: 1px solid #333c35;
+    border-radius: 12px;
+    background: #333c35;
+  }
+
+  .option__notes > div {
+    padding: 16px 18px;
+    background: #181d19;
+  }
+
+  .option__notes b {
+    color: #dce5de;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .option__notes p {
+    margin: 5px 0 0;
+    color: #9eaaa1;
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 900px) {
+    .app {
+      --rail-width: 240px;
+      height: 540px;
+    }
+
+    .app__body {
+      gap: 24px;
+      padding: 28px;
+    }
+
+    .app__header {
+      padding-inline: 28px;
+    }
+
+    .app__crumbs {
+      display: none;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .app {
+      --rail-width: 210px;
+      height: 500px;
+    }
+
+    .app__body {
+      gap: 16px;
+      padding: 18px;
+    }
+
+    .app__header {
+      padding-inline: 18px;
+    }
+
+    .workspace__fields {
+      grid-template-columns: 1fr;
+    }
+
+    .option__notes {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
