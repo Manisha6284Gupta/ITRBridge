@@ -156,9 +156,11 @@ export function LedgerPanel({
                         data-state={section.state}
                       >
                         {section.state === 'done' ? (
-                          <span className="ledger-panel__tick" aria-hidden="true">
+                          <span className="ledger-panel__section-tick" aria-hidden="true">
                             ✓
                           </span>
+                        ) : section.state === 'open' ? (
+                          <span className="ledger-panel__section-open" aria-hidden="true" />
                         ) : section.state === 'locked' ? (
                           <span className="ledger-panel__section-lock" aria-hidden="true">
                             <Icon name="lock" />

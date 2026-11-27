@@ -471,14 +471,31 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   height: 11px;
 }
 
+.ledger-panel__section-tick,
+.ledger-panel__section-open,
 .ledger-panel__section-lock {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 14px;
+  margin-top: 3px;
   color: var(--ledger-ink-2);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.ledger-panel__section-tick {
+  color: var(--app-seal-text);
+}
+
+.ledger-panel__section-open::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ledger-seal);
 }
 
 .ledger-panel__section-lock .icon {
@@ -552,7 +569,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   position: relative;
   display: flex;
   gap: 6px;
-  align-items: center;
+  align-items: flex-start;
   min-height: 24px;
   color: var(--ledger-ink);
   font-size: var(--ledger-text-sm);

@@ -61,20 +61,21 @@ describe('the ledger panel', () => {
     expect(screen.getByText('Scroll steps')).toBeTruthy();
   });
 
-  it('uses one status marker per main step without duplicate row icons', () => {
-    const lockedPoints = points.map((point) =>
+  it('uses one status marker per main step and distinct subsection markers', () => {
+    const sectionPoints = points.map((point) =>
       point.id === 'income'
         ? {
             ...point,
-            sections: point.sections.map((section, index) =>
-              index === 0 ? { ...section, state: 'locked' as const } : section,
-            ),
+            sections: point.sections.map((section, index) => ({
+              ...section,
+              state: (['done', 'open', 'locked'] as const)[index] ?? section.state,
+            })),
           }
         : point,
     );
     const { container } = render(
       <LedgerPanel
-        points={lockedPoints}
+        points={sectionPoints}
         chapters={journeyData.chapters}
         readiness={plan.readiness}
         current="income"
@@ -86,7 +87,9 @@ describe('the ledger panel', () => {
     expect(container.querySelectorAll('.ledger-panel__status')).toHaveLength(8);
     expect(container.querySelectorAll('.ledger-panel__icon')).toHaveLength(0);
     expect(container.querySelectorAll('.ledger-panel__section-icon')).toHaveLength(0);
-    expect(container.querySelector('.ledger-panel__section-lock')).toBeTruthy();
+    expect(container.querySelectorAll('.ledger-panel__section-tick')).toHaveLength(1);
+    expect(container.querySelectorAll('.ledger-panel__section-open').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.ledger-panel__section-lock')).toHaveLength(1);
   });
 
   it('marks the current step with a dot and keeps locked steps quiet', () => {

@@ -199,6 +199,20 @@ describe('the Ledger surface tokens and app primitives', () => {
     expect(section).toContain('font-size: var(--ledger-text-sm)');
   });
 
+  it('keeps subsection markers fixed and aligned with the first text line', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const section = css.match(/\.ledger-panel__section\s*\{([^}]*)\}/)?.[1] ?? '';
+    const marker = css.match(
+      /\.ledger-panel__section-tick,\s*\.ledger-panel__section-open,\s*\.ledger-panel__section-lock\s*\{([^}]*)\}/,
+    )?.[1] ?? '';
+
+    expect(section).toContain('align-items: flex-start');
+    expect(marker).toContain('flex: none');
+    expect(marker).toContain('width: 12px');
+    expect(marker).toContain('height: 14px');
+    expect(css).toContain(".ledger-panel__section-open::before");
+  });
+
   it('ships state-driven app primitives with no dynamic class computation', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     for (const name of [
