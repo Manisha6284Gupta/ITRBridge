@@ -48,13 +48,13 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await answerFacts(page);
 
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'section');
-  await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
 
   for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
   await page.locator('#section-revised').selectOption('no');
   await page.locator('#section-state').selectOption('Maharashtra');
   await page.locator('#section-capacity').selectOption('S');
-  await continueSection(page, /your details/i);
+  await continueSection(page, /about you/i);
 
   // Details belongs to About you, so its Continue opens the Income menu; the menu opens Salary.
   await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
@@ -126,7 +126,7 @@ test('the form uses the laptop width, with one column on a phone', async ({ page
   await page.goto('/app');
   await page.getByRole('button', { name: /fill step by step/i }).click();
   await answerFacts(page);
-  await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
 
   const width = await page.locator('.section').evaluate((el) => el.getBoundingClientRect().width);
   expect(width).toBeGreaterThan(700);
@@ -169,7 +169,7 @@ test('the papers journey asks for each document, then the facts, then the detail
   // The facts follow the last paper, then the details.
   await answerFacts(page);
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'section');
-  await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
 });
 
 test('several papers can be given in one drop, and each is read under its own kind', async ({ page }) => {
@@ -215,13 +215,13 @@ test('a stop walks the working steps and refuses at the end', async ({ page }) =
   await answerFacts(page);
 
   // The special situation no longer blocks the working steps.
-  await expect(page.getByRole('heading', { name: /your details/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
 
   for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
   await page.locator('#section-revised').selectOption('no');
   await page.locator('#section-state').selectOption('Maharashtra');
   await page.locator('#section-capacity').selectOption('S');
-  await continueSection(page, /your details/i);
+  await continueSection(page, /about you/i);
 
   await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
   await page.locator('.section-menu__next').click();

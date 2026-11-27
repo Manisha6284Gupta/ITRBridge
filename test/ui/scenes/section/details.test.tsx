@@ -46,6 +46,7 @@ describe('the details identity cards', () => {
     );
     const cards = [...container.querySelectorAll('.details-card')];
 
+    expect(screen.getByRole('heading', { name: /^about you$/i })).toBeTruthy();
     expect(cards.map((card) => card.getAttribute('data-card'))).toEqual([
       'pan',
       'permanent',

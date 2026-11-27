@@ -740,7 +740,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       'app.name',
   );
   const sectionLabel =
-    view === 'section' && currentSectionId !== null
+    view === 'section' && currentSectionId !== null && currentSectionId !== 'details'
       ? copy(loadSection(currentSectionId).titleKey)
       : null;
   return (

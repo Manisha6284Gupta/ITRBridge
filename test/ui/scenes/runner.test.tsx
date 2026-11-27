@@ -335,7 +335,13 @@ describe('runner — the chrome', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
-    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    expect(container.querySelector('.app-header__crumbs')?.textContent).toMatch(
+      /you\s*\/\s*about you/i,
+    );
+    expect(container.querySelector('.app-header__crumbs')?.textContent).not.toMatch(
+      /about you\s*\/\s*about you/i,
+    );
     await clickContinue();
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
@@ -644,7 +650,7 @@ describe('runner — the sections are the manual journey', () => {
     await waitFor(() => expect(screen.getByText(/continue where you left off/i)).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy(),
+      expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy(),
     );
     fireEvent.change(screen.getByDisplayValue('ABCPE1234F'), {
       target: { value: 'ABCPE1234G' },
@@ -741,7 +747,7 @@ describe('runner — the sections are the manual journey', () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
     await clickContinue();
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
@@ -755,7 +761,7 @@ describe('runner — the sections are the manual journey', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
-    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: /^back$/i }));
     await waitFor(() =>
@@ -771,7 +777,7 @@ describe('runner — the sections are the manual journey', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
-    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
     await clickContinue();
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
@@ -972,7 +978,7 @@ describe('runner — the stop and paused rules', () => {
     await pastFacts();
 
     // The tick no longer blocks the normal journey: details comes first.
-    await waitFor(() => expect(screen.getByRole('heading', { name: /your details/i })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
 
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });

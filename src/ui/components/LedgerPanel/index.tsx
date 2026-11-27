@@ -147,7 +147,7 @@ export function LedgerPanel({
                     ) : null}
                   </span>
                 </span>
-                {isCurrent ? (
+                {isCurrent && point.id !== 'about' ? (
                   <ol className="ledger-panel__sections">
                     {point.sections.map((section) => (
                       <li

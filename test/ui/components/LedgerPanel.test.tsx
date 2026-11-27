@@ -41,6 +41,23 @@ describe('the ledger panel', () => {
     );
   });
 
+  it('keeps the details inside About you without a duplicate subsection', () => {
+    const { container } = render(
+      <LedgerPanel
+        points={points}
+        chapters={journeyData.chapters}
+        readiness={plan.readiness}
+        current="about"
+        onSelect={vi.fn()}
+        onLocked={vi.fn()}
+      />,
+    );
+
+    const current = container.querySelector('[aria-current="step"]') as HTMLElement;
+    expect(current.textContent).toContain('About you');
+    expect(current.querySelector('.ledger-panel__sections')).toBeNull();
+  });
+
   it('keeps the summary fixed and puts only the step list in a scrollable region', () => {
     const { container } = render(
       <LedgerPanel

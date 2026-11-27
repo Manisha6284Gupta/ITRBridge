@@ -1006,7 +1006,7 @@
   "section.details.dobHint": "Specify date in a format like DD/MM/YYYY.",
   "section.details.nameHint": "Name should be as per the PAN; the 5th character of the PAN is the first letter of the last name.",
   "section.details.nameRow": "Name",
-  "section.details.title": "Your details",
+  "section.details.title": "About you",
   "section.house.title": "Your house",
   "section.house.group.owners": "Other owners",
   "section.house.group.loans": "Home loans",
