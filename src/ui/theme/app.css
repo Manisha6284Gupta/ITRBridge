@@ -360,12 +360,6 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   text-transform: uppercase;
 }
 
-.ledger-panel__ready {
-  margin: 0;
-  color: var(--ledger-ink-2);
-  font-size: var(--ledger-text-sm);
-}
-
 .ledger-panel__list,
 .ledger-panel__sections {
   display: grid;

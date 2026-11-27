@@ -28,7 +28,9 @@ describe('the ledger panel', () => {
     );
 
     expect(container.querySelectorAll('.ledger-panel__point')).toHaveLength(8);
-    expect(screen.getByText('2 of 4 ready')).toBeTruthy();
+    expect(screen.getAllByText('2 of 4 ready')).toHaveLength(1);
+    expect(container.querySelector('.ledger-panel__ring-cap')?.textContent).toBe('2 of 4 ready');
+    expect(container.querySelector('.ledger-panel__ready')).toBeNull();
     expect(screen.getByText('50%')).toBeTruthy();
     expect(screen.getByText('Step 2 of 4')).toBeTruthy();
     expect(screen.getByText('Your salary')).toBeTruthy();

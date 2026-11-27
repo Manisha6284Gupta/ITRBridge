@@ -71,14 +71,13 @@ export function LedgerPanel({
           </svg>
           <div>
             <span className="ledger-panel__ring-num">{percent}%</span>
-            <span className="ledger-panel__ring-cap">{copy('shell.readyShort')}</span>
+            <span className="ledger-panel__ring-cap">
+              {copy('shell.ready', { done: readiness.done, open: readiness.open })}
+            </span>
           </div>
         </div>
         <p className="ledger-panel__step">
           {copy('shell.steps', { step: chapterIndex + 1, total: chapters.length })}
-        </p>
-        <p className="ledger-panel__ready">
-          {copy('shell.ready', { done: readiness.done, open: readiness.open })}
         </p>
       </div>
 
