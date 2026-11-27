@@ -241,11 +241,13 @@ export type CopyKey =
   | "land.calc.both"
   | "land.calc.cess"
   | "land.calc.cessValue"
+  | "land.calc.drag"
   | "land.calc.error"
   | "land.calc.eyebrow"
   | "land.calc.income"
   | "land.calc.incomeHelp"
   | "land.calc.less"
+  | "land.calc.live"
   | "land.calc.more"
   | "land.calc.new"
   | "land.calc.newLower"
@@ -465,6 +467,8 @@ export type CopyKey =
   | "land.papers.ais.gives"
   | "land.papers.ais.note"
   | "land.papers.ais.what"
+  | "land.papers.bankInterest.gives"
+  | "land.papers.bankInterest.what"
   | "land.papers.broker.gives"
   | "land.papers.broker.what"
   | "land.papers.col.gives"
@@ -473,6 +477,8 @@ export type CopyKey =
   | "land.papers.deductions.gives"
   | "land.papers.deductions.what"
   | "land.papers.eyebrow"
+  | "land.papers.form12bb.gives"
+  | "land.papers.form12bb.what"
   | "land.papers.form16.gives"
   | "land.papers.form16.what"
   | "land.papers.open"
@@ -565,6 +571,7 @@ export type CopyKey =
   | "land.screen.6.point.3"
   | "land.screen.6.title"
   | "land.screen.more"
+  | "land.screen.zero"
   | "land.stage.hint"
   | "land.stage.more"
   | "land.stage.step"
@@ -582,6 +589,11 @@ export type CopyKey =
   | "land.steps.why.2"
   | "land.steps.why.3"
   | "land.steps.why.4"
+  | "land.studio.local"
+  | "land.studio.pick"
+  | "land.studio.ready"
+  | "land.studio.scan"
+  | "land.studio.trades"
   | "land.tabs.card.badge"
   | "land.tabs.card.business.foot"
   | "land.tabs.card.business.form"
@@ -1509,11 +1521,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.calc.both",
   "land.calc.cess",
   "land.calc.cessValue",
+  "land.calc.drag",
   "land.calc.error",
   "land.calc.eyebrow",
   "land.calc.income",
   "land.calc.incomeHelp",
   "land.calc.less",
+  "land.calc.live",
   "land.calc.more",
   "land.calc.new",
   "land.calc.newLower",
@@ -1733,6 +1747,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.papers.ais.gives",
   "land.papers.ais.note",
   "land.papers.ais.what",
+  "land.papers.bankInterest.gives",
+  "land.papers.bankInterest.what",
   "land.papers.broker.gives",
   "land.papers.broker.what",
   "land.papers.col.gives",
@@ -1741,6 +1757,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.papers.deductions.gives",
   "land.papers.deductions.what",
   "land.papers.eyebrow",
+  "land.papers.form12bb.gives",
+  "land.papers.form12bb.what",
   "land.papers.form16.gives",
   "land.papers.form16.what",
   "land.papers.open",
@@ -1833,6 +1851,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.screen.6.point.3",
   "land.screen.6.title",
   "land.screen.more",
+  "land.screen.zero",
   "land.stage.hint",
   "land.stage.more",
   "land.stage.step",
@@ -1850,6 +1869,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "land.steps.why.2",
   "land.steps.why.3",
   "land.steps.why.4",
+  "land.studio.local",
+  "land.studio.pick",
+  "land.studio.ready",
+  "land.studio.scan",
+  "land.studio.trades",
   "land.tabs.card.badge",
   "land.tabs.card.business.foot",
   "land.tabs.card.business.form",

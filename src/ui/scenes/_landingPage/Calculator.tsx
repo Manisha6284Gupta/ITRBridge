@@ -1,13 +1,13 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
 import { formatRupees } from '../../components/MoneyFig/format';
+import { DURATION, EASE } from '../../motion/tokens';
+import { useMotionPrefs } from '../../motion/reduced';
 import { copy } from '../../session/copy';
-import { barPercent, estimate, formatTyping, readAmount, stepAmount } from './calc';
+import { barPercent, estimate, formatTyping, readAmount } from './calc';
 
 const START_INCOME = '12,00,000';
 const START_SAVINGS = '1,50,000';
-
-/** The amount a single press adds or takes away, in rupees. */
-const STEP_RUPEES = 10_000;
 
 interface AmountFieldProps {
   id: string;
@@ -23,9 +23,6 @@ interface AmountFieldProps {
  * retyping it; typing still works exactly as before.
  */
 function AmountField({ id, label, help, value, onChange }: AmountFieldProps) {
-  const step = (direction: 1 | -1) =>
-    onChange(formatTyping(stepAmount(value, direction * STEP_RUPEES)));
-
   return (
     <div className="land-field">
       <label className="land-field__label" htmlFor={id}>
@@ -33,7 +30,7 @@ function AmountField({ id, label, help, value, onChange }: AmountFieldProps) {
       </label>
       <div className="land-field__wrap">
         <span className="land-field__prefix" aria-hidden="true">
-          ₹
+          {copy('moneyField.rupee')}
         </span>
         <input
           id={id}
@@ -44,24 +41,6 @@ function AmountField({ id, label, help, value, onChange }: AmountFieldProps) {
           aria-describedby={`${id}-help`}
           onChange={(event) => onChange(formatTyping(event.target.value))}
         />
-        <div className="land-field__steps">
-          <button
-            type="button"
-            className="land-field__step"
-            onClick={() => step(1)}
-            aria-label={copy('land.calc.more', { label })}
-          >
-            <span aria-hidden="true">+</span>
-          </button>
-          <button
-            type="button"
-            className="land-field__step"
-            onClick={() => step(-1)}
-            aria-label={copy('land.calc.less', { label })}
-          >
-            <span aria-hidden="true">−</span>
-          </button>
-        </div>
       </div>
       <p className="land-field__help" id={`${id}-help`}>
         {help}
@@ -75,6 +54,7 @@ function AmountField({ id, label, help, value, onChange }: AmountFieldProps) {
  * the engine and are formatted once, here; the page never recomputes a tax of its own.
  */
 export function Calculator() {
+  const { reduced } = useMotionPrefs();
   const [income, setIncome] = useState(START_INCOME);
   const [savings, setSavings] = useState(START_SAVINGS);
 
@@ -116,6 +96,18 @@ export function Calculator() {
           onChange={setSavings}
         />
 
+        <label className="land-calc__range">
+          <span>{copy('land.calc.drag')}</span>
+          <input
+            type="range"
+            min="0"
+            max="5000000"
+            step="10000"
+            value={incomePaise === null ? 0 : incomePaise / 100}
+            onChange={(event) => setIncome(formatTyping(event.target.value))}
+          />
+        </label>
+
         {usable ? null : (
           <p className="land-field__error" role="alert">
             {copy('land.calc.error')}
@@ -126,25 +118,54 @@ export function Calculator() {
       </div>
 
       <div className="land-calc__out" aria-live="polite">
-        <h3 className="land-calc__title">{copy('land.calc.out')}</h3>
+        <div className="land-calc__out-head">
+          <h3 className="land-calc__title">{copy('land.calc.out')}</h3>
+          <span className="land-calc__live">{copy('land.calc.live')}</span>
+        </div>
 
         <div className="land-side" data-win={newWins ? 'yes' : 'no'}>
           <div className="land-side__head">
             <span className="land-side__name">{copy('land.calc.new')}</span>
-            <span className="land-side__value">{out ? formatRupees(out.newTotal) : '—'}</span>
+            <motion.span
+              className="land-side__value"
+              key={`new-${out?.newTotal ?? 'empty'}`}
+              initial={reduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduced ? 0 : DURATION.fast, ease: EASE.standard }}
+            >
+              {out ? formatRupees(out.newTotal) : '—'}
+            </motion.span>
           </div>
           <div className="land-bar">
-            <i style={{ width: `${out ? barPercent(out.newTotal, out.oldTotal) : 0}%` }} />
+            <motion.div
+              className="land-bar__fill"
+              initial={reduced ? false : { scaleX: 0 }}
+              animate={{ scaleX: out ? barPercent(out.newTotal, out.oldTotal) / 100 : 0 }}
+              transition={{ duration: reduced ? 0 : DURATION.slow, ease: EASE.standard }}
+            />
           </div>
         </div>
 
         <div className="land-side" data-win={oldWins ? 'yes' : 'no'}>
           <div className="land-side__head">
             <span className="land-side__name">{copy('land.calc.old')}</span>
-            <span className="land-side__value">{out ? formatRupees(out.oldTotal) : '—'}</span>
+            <motion.span
+              className="land-side__value"
+              key={`old-${out?.oldTotal ?? 'empty'}`}
+              initial={reduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduced ? 0 : DURATION.fast, ease: EASE.standard }}
+            >
+              {out ? formatRupees(out.oldTotal) : '—'}
+            </motion.span>
           </div>
           <div className="land-bar">
-            <i style={{ width: `${out ? barPercent(out.oldTotal, out.newTotal) : 0}%` }} />
+            <motion.div
+              className="land-bar__fill"
+              initial={reduced ? false : { scaleX: 0 }}
+              animate={{ scaleX: out ? barPercent(out.oldTotal, out.newTotal) / 100 : 0 }}
+              transition={{ duration: reduced ? 0 : DURATION.slow, ease: EASE.standard }}
+            />
           </div>
         </div>
 

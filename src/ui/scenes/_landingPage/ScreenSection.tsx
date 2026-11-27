@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Icon } from '../../components/Icon';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import { Dots } from './Dots';
@@ -52,22 +53,44 @@ export function ScreenSection({ id }: ScreenSectionProps) {
 
   const inner = (
     <div className="land-wrap">
-      <div className="land-head land-head--center">
-        <p className="land-eyebrow">{copy(EYEBROW[id])}</p>
-        <h2 className="land-h2">{copy(screen.title)}</h2>
-        <p className="land-lead">{copy(screen.line)}</p>
-      </div>
+      <div className="land-screen__layout">
+        <div>
+          <div className="land-head land-head--center">
+            <p className="land-eyebrow">{copy(EYEBROW[id])}</p>
+            <h2 className="land-h2">{copy(screen.title)}</h2>
+            <p className="land-lead">{copy(screen.line)}</p>
+          </div>
 
-      <ul className="land-srows">
-        {screen.rows.map((row, index) => (
-          <Row
-            key={row.point}
-            row={row}
-            open={open === index}
-            onToggle={() => setOpen(open === index ? null : index)}
-          />
-        ))}
-      </ul>
+          <ul className="land-srows">
+            {screen.rows.map((row, index) => (
+              <Row
+                key={row.point}
+                row={row}
+                open={open === index}
+                onToggle={() => setOpen(open === index ? null : index)}
+              />
+            ))}
+          </ul>
+        </div>
+        <div className="land-screen__art" aria-hidden="true">
+          {id === '5' ? (
+            <div className="land-utility">
+              <div className="land-utility__bar"><i /><i /><i /></div>
+              <div className="land-utility__body">
+                <span className="land-utility__file"><Icon name="document" />{'JSON'}</span>
+                {['L1', 'L2', 'L3'].map((layer) => (
+                  <span className="land-utility__check" key={layer}><Icon name="check" />{layer}</span>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="land-laptop">
+              <div className="land-laptop__screen"><Icon name="lock" /><b>{copy('land.screen.zero')}</b></div>
+              <div className="land-laptop__base" />
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 

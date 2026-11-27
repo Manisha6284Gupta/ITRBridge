@@ -1,4 +1,7 @@
+import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { DURATION, EASE } from '../../motion/tokens';
+import { useMotionPrefs } from '../../motion/reduced';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import { FORM_COPY, SOURCES, pickForm, type SourceId } from './data';
@@ -23,6 +26,7 @@ const DEFAULT: SourceId[] = ['salary', 'other'];
 export function FormPicker() {
   const [picked, setPicked] = useState<SourceId[]>(DEFAULT);
   const result = pickForm(picked);
+  const { reduced } = useMotionPrefs();
 
   function toggle(id: SourceId): void {
     setPicked((current) =>
@@ -66,7 +70,14 @@ export function FormPicker() {
         </div>
       </div>
 
-      <div className="land-result" aria-live="polite">
+      <motion.div
+        className="land-result"
+        aria-live="polite"
+        key={result.form ?? 'none'}
+        initial={reduced ? false : { opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: reduced ? 0 : DURATION.base, ease: EASE.standard }}
+      >
         <div className="land-result__top">
           <span className="land-result__eyebrow">{copy('land.form.eyebrow')}</span>
           <span className="land-result__badge">{result.form ?? '—'}</span>
@@ -100,7 +111,7 @@ export function FormPicker() {
           {result.form ? copy('land.form.start', { form: result.form }) : copy('land.nav.start')}
         </a>
         <p className="land-fine land-result__guide">{copy('land.form.guide')}</p>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { motion, useScroll } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import pricing from '../../../../data/ui/pricing.en.json';
 import { ThemeToggle } from '../../components/ThemeToggle';
@@ -6,15 +7,12 @@ import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import { Calculator } from './Calculator';
 import { FormPicker } from './FormPicker';
+import { HeroStudio } from './HeroStudio';
 import { IncomeTabs } from './IncomeTabs';
 import { ScrollStage } from './ScrollStage';
 import { Statement } from './Statement';
 import { useDarkTheme } from './darkTheme';
 import {
-  DEMO_READY,
-  DEMO_REFUND_PAISE,
-  DEMO_ROWS,
-  DEMO_STEPS,
   FAQ,
   MARQUEE,
   MISTAKES,
@@ -70,6 +68,12 @@ function Notice() {
       </a>
     </div>
   );
+}
+
+function ScrollProgress({ reduced }: { reduced: boolean }) {
+  const { scrollYProgress } = useScroll();
+  if (reduced) return null;
+  return <motion.div className="land-scroll-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />;
 }
 
 function Header() {
@@ -149,96 +153,6 @@ function Header() {
 
 // --- the hero ---------------------------------------------------------------
 
-function DemoCard() {
-  return (
-    <div className="land-demo" role="img" aria-label={copy('land.a11y.demo')}>
-      <div className="land-demo__bar">
-        <span className="land-demo__brand">{copy('app.name')}</span>
-        <span className="land-demo__path">{copy('land.demo.path')}</span>
-        <span className="land-demo__saved">{copy('land.demo.saved')}</span>
-      </div>
-
-      <div className="land-demo__body">
-        <aside className="land-demo__rail">
-          <div className="land-ring">
-            <svg className="land-ring__svg" viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx="60" cy="60" r="52" fill="none" stroke="var(--land-line)" strokeWidth="11" />
-              <circle
-                className="land-ring__arc"
-                cx="60"
-                cy="60"
-                r="52"
-                fill="none"
-                stroke="var(--land-accent)"
-                strokeWidth="11"
-                strokeLinecap="round"
-                strokeDasharray="326.7"
-                strokeDashoffset={326.7 * (1 - DEMO_READY / 100)}
-                transform="rotate(-90 60 60)"
-              />
-            </svg>
-            <div>
-              <span className="land-ring__num">{DEMO_READY}%</span>
-              <span className="land-ring__cap">{copy('land.demo.readiness')}</span>
-            </div>
-          </div>
-
-          <ol className="land-demo__steps">
-            {DEMO_STEPS.map((step, index) => (
-              <li
-                key={step}
-                className="land-demo__step"
-                data-state={index < 2 ? 'done' : index === 2 ? 'active' : 'todo'}
-              >
-                <span className="land-demo__dot" aria-hidden="true">
-                  {index < 2 ? '✓' : index + 1}
-                </span>
-                {copy(step)}
-              </li>
-            ))}
-          </ol>
-        </aside>
-
-        <div className="land-demo__main">
-          <div className="land-demo__head">
-            <div>
-              <h3 className="land-demo__h">{copy('land.demo.head')}</h3>
-              <p className="land-demo__sub">{copy('land.demo.sub')}</p>
-            </div>
-            <span className="land-demo__tag">{copy('land.demo.badge')}</span>
-          </div>
-
-          <div className="land-checks">
-            {DEMO_ROWS.map((row) => (
-              <div className="land-check" key={row.title} data-tone={row.tone}>
-                <span className="land-check__ic" aria-hidden="true" />
-                <span>
-                  <span className="land-check__title">{copy(row.title)}</span>
-                  <span className="land-check__sub">{copy(row.sub)}</span>
-                </span>
-                <span className="land-check__state">{copy(row.state)}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="land-demo__refund">
-            <div>
-              <span className="land-demo__refund-label">{copy('land.demo.refund.label')}</span>
-              <span className="land-demo__refund-num">₹{rupees(DEMO_REFUND_PAISE)}</span>
-              <span className="land-demo__refund-sub">{copy('land.demo.refund.sub')}</span>
-            </div>
-            <div className="land-demo__bar-track">
-              <i className="land-demo__bar-fill" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="land-demo__foot">{copy('land.demo.foot')}</div>
-    </div>
-  );
-}
-
 function Hero({ grown }: { grown: boolean }) {
   const hero = useGrowPanel(grown);
 
@@ -278,15 +192,7 @@ function Hero({ grown }: { grown: boolean }) {
         </div>
 
         <div className="land-hero__stage">
-          <div className="land-float land-float--a">
-            <span className="land-float__title">{copy('land.float.form16.title')}</span>
-            <span className="land-float__sub">{copy('land.float.form16.sub')}</span>
-          </div>
-          <div className="land-float land-float--b">
-            <span className="land-float__title">{copy('land.float.checked.title')}</span>
-            <span className="land-float__sub">{copy('land.float.checked.sub')}</span>
-          </div>
-          <DemoCard />
+          <HeroStudio />
         </div>
       </div>
     </section>
@@ -700,6 +606,7 @@ export function LandingRoot({ config = LANDING }: LandingRootProps) {
       data-reveal={armed ? 'yes' : 'no'}
       style={themeStyle(theme)}
     >
+      <ScrollProgress reduced={reduced} />
       {config.blocks.map((id) => (
         <div
           className="land-block"

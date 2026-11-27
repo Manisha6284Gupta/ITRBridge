@@ -7,7 +7,7 @@ import type { GuideId } from '../docGuides/contract';
  * edit here plus its guide, not a new component.
  */
 export interface Paper {
-  id: 'form16' | 'prefill' | 'broker' | 'ais' | '26as' | 'deductions';
+  id: 'form16' | 'prefill' | 'broker' | 'ais' | '26as' | 'bankInterest' | 'form12bb' | 'deductions';
   /** The paper's own short name, shared with the source strip so the two cannot drift apart. */
   name: CopyKey;
   what: CopyKey;
@@ -51,6 +51,20 @@ export const PAPERS: readonly Paper[] = [
     what: 'land.papers.26as.what',
     gives: 'land.papers.26as.gives',
     guide: '26as',
+  },
+  {
+    id: 'bankInterest',
+    name: 'need.bankInterest',
+    what: 'land.papers.bankInterest.what',
+    gives: 'land.papers.bankInterest.gives',
+    guide: 'bankInterest',
+  },
+  {
+    id: 'form12bb',
+    name: 'source.form12bb',
+    what: 'land.papers.form12bb.what',
+    gives: 'land.papers.form12bb.gives',
+    guide: 'form12bb',
   },
   {
     id: 'deductions',
