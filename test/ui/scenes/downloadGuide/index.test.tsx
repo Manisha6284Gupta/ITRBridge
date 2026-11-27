@@ -312,7 +312,7 @@ describe('the utility guide', () => {
     await saveSession({
       result: result(),
       chosenRegime: 'new',
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: ['crypto'] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: ['crypto'] },
     });
     const { container } = render(<DownloadGuide />);
 

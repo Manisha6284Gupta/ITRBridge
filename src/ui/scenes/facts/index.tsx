@@ -10,9 +10,9 @@ import { likelyForm } from '../../session/form';
 import type { FilingFacts } from '../../session/record';
 import { factsStop, formHints, type FactsProps } from './contract';
 
-/** The four questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
+/** The five questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
-  field: 'business' | 'house' | 'shares' | 'carriedLoss';
+  field: 'business' | 'professional' | 'house' | 'shares' | 'carriedLoss';
   kind: 'yesNo' | 'count';
   labelKey: CopyKey;
 }
@@ -79,6 +79,7 @@ for (const row of STOP_CHOICES) copy(row.labelKey);
 
 const BASE: FilingFacts = {
   business: false,
+  professional: false,
   house: 0,
   shares: false,
   carriedLoss: false,
@@ -109,6 +110,7 @@ const TRUTH: ReadonlyArray<['yes' | 'no' | 'unsure', CopyKey]> = [
 
 const QUESTION_ICONS: Record<FactQuestion['field'], string> = {
   business: 'chart',
+  professional: 'chart',
   house: 'roof',
   shares: 'chart',
   carriedLoss: 'flag',
@@ -145,6 +147,7 @@ export function Facts({
   proposals = [],
   embedded = false,
   onCompleteChange,
+  reaskIncome = false,
 }: FactsProps) {
   const current = facts ?? BASE;
   const latest = useRef(current);
@@ -154,7 +157,17 @@ export function Facts({
   // write its display defaults into the record: `false` and `0` are real answers, and the record
   // cannot tell them from "not asked yet". A record that already exists counts as answered.
   const [answered, setAnswered] = useState<Set<string>>(
-    () => new Set(facts === null ? [] : QUESTIONS.map((question) => question.field)),
+    () => new Set(
+      facts === null
+        ? []
+        : QUESTIONS
+            .filter(
+              (question) =>
+                !reaskIncome ||
+                (question.field !== 'business' && question.field !== 'professional'),
+            )
+            .map((question) => question.field),
+    ),
   );
   const selected = STOP_IDS.filter((id) => current.stops.includes(id));
   const complete = answered.size === QUESTIONS.length;

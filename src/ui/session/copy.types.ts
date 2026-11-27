@@ -55,6 +55,9 @@ export type CopyKey =
   | "facts.answer.house.none"
   | "facts.answer.house.one"
   | "facts.answer.house.two"
+  | "facts.answer.professional.no"
+  | "facts.answer.professional.unsure"
+  | "facts.answer.professional.yes"
   | "facts.answer.shares.no"
   | "facts.answer.shares.unsure"
   | "facts.answer.shares.yes"
@@ -82,6 +85,7 @@ export type CopyKey =
   | "facts.no"
   | "facts.noProposal"
   | "facts.paused"
+  | "facts.professional"
   | "facts.progress"
   | "facts.proposal.broker"
   | "facts.remove"
@@ -120,6 +124,8 @@ export type CopyKey =
   | "facts.unlock.houseSome"
   | "facts.unlock.lossNo"
   | "facts.unlock.lossYes"
+  | "facts.unlock.professionalNo"
+  | "facts.unlock.professionalYes"
   | "facts.unlock.sharesNo"
   | "facts.unlock.sharesYes"
   | "facts.unlock.unsure"
@@ -1340,6 +1346,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.answer.house.none",
   "facts.answer.house.one",
   "facts.answer.house.two",
+  "facts.answer.professional.no",
+  "facts.answer.professional.unsure",
+  "facts.answer.professional.yes",
   "facts.answer.shares.no",
   "facts.answer.shares.unsure",
   "facts.answer.shares.yes",
@@ -1367,6 +1376,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.no",
   "facts.noProposal",
   "facts.paused",
+  "facts.professional",
   "facts.progress",
   "facts.proposal.broker",
   "facts.remove",
@@ -1405,6 +1415,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.unlock.houseSome",
   "facts.unlock.lossNo",
   "facts.unlock.lossYes",
+  "facts.unlock.professionalNo",
+  "facts.unlock.professionalYes",
   "facts.unlock.sharesNo",
   "facts.unlock.sharesYes",
   "facts.unlock.unsure",

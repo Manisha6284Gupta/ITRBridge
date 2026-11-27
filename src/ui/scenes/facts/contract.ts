@@ -3,7 +3,7 @@ import type { CopyKey } from '../../session/copy.types';
 import type { JourneySection } from '../../session/journey';
 import type { DocumentSlots, FilingFacts } from '../../session/record';
 
-export type FactField = 'business' | 'house' | 'shares' | 'carriedLoss';
+export type FactField = 'business' | 'professional' | 'house' | 'shares' | 'carriedLoss';
 
 export interface FactProposal {
   field: FactField;
@@ -23,8 +23,10 @@ export interface FactsProps {
   proposals?: FactProposal[];
   /** Inside About you: no second page heading and no duplicate Continue or Back. */
   embedded?: boolean;
-  /** Reports whether all four facts are answered so the one page action can enable. */
+  /** Reports whether all five facts are answered so the one page action can enable. */
   onCompleteChange?: (complete: boolean) => void;
+  /** Older combined income answers must be split again before the page can continue. */
+  reaskIncome?: boolean;
 }
 
 const UNLOCKS = (factsJson as { unlocks: Record<string, CopyKey> }).unlocks;

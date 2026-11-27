@@ -39,7 +39,7 @@ export interface SessionState {
   chosenRegime: 'old' | 'new' | null;
   /** The screen the person was on, so a reload returns there. Null means "never started". */
   screen: SceneId | null;
-  /** The four facts no document contains, and the two that decide the form. */
+  /** The five facts no document contains, including the split business and professional questions. */
   facts: FilingFacts | null;
   /** Which of the manual section screens is open. Lost on a reload without this. */
   sectionIndex: number;
@@ -157,6 +157,12 @@ export async function loadSession(): Promise<SessionState> {
     // between it and "I do not have this".
     documentsDeferred: [],
   };
+  // The old combined business/professional answer cannot say which income the person meant.
+  // Re-ask both split questions rather than inventing a professional answer.
+  if (merged.facts !== null && (merged.facts as Partial<FilingFacts>).professional === undefined) {
+    merged.facts = { ...merged.facts, business: 'unsure', professional: 'unsure' };
+    merged.confirmed = { ...merged.confirmed, factsAnswered: false };
+  }
   merged.acknowledgedWarnings = merged.acknowledgedWarnings ?? [];
   if (merged.sectionId === null || !SECTION_IDS.includes(merged.sectionId)) {
     merged.sectionId = null;

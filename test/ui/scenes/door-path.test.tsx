@@ -17,6 +17,7 @@ const pastFacts = async (): Promise<void> => {
   const card = (field: string): HTMLElement =>
     document.querySelector(`[data-fact="${field}"]`) as HTMLElement;
   fireEvent.click(within(card('business')).getByRole('button', { name: /^no$/i }));
+  fireEvent.click(within(card('professional')).getByRole('button', { name: /^no$/i }));
   fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
   fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
   fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: /^no$/i }));
@@ -53,6 +54,7 @@ describe('where the empty-handed answer lands', () => {
 
     fireEvent.click(within(card('house')).getByRole('button', { name: /more than two/i }));
     fireEvent.click(within(card('business')).getByRole('button', { name: /^no$/i }));
+    fireEvent.click(within(card('professional')).getByRole('button', { name: /^no$/i }));
     fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
     fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: /^no$/i }));
     await waitFor(() =>

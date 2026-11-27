@@ -23,6 +23,7 @@ const base = (patch: Partial<SessionState> = {}): SessionState => {
 const facts = (
   over: Partial<{
     business: boolean;
+    professional: boolean;
     house: number;
     shares: boolean;
     carriedLoss: boolean;
@@ -30,6 +31,7 @@ const facts = (
   }> = {},
 ) => ({
   business: false,
+  professional: false,
   house: 0,
   shares: false,
   carriedLoss: false,
@@ -149,6 +151,11 @@ describe('section plan and states', () => {
       expect(states.find((section) => section.id === id)?.state, id).toBe('locked');
     }
     expect(states.find((section) => section.id === 'salary')?.state).toBe('open');
+  });
+
+  it('opens Business when either business or professional income is yes', () => {
+    const state = base({ facts: facts({ professional: true }) });
+    expect(sectionStates(state).find((section) => section.id === 'business')?.state).toBe('open');
   });
 
   it('pauses a section with answers when its fact becomes no', () => {

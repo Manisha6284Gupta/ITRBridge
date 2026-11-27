@@ -56,7 +56,7 @@ describe('summarise', () => {
   it('counts answered facts as work worth resuming', () => {
     const saved: SessionState = {
       ...emptySession(),
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: { ...emptySession().confirmed, factsAnswered: true },
       screen: 'facts',
     };

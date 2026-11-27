@@ -102,6 +102,7 @@ export interface Form12bbSlot {
 
 export interface FilingFacts {
   business: boolean | 'unsure';
+  professional: boolean | 'unsure';
   /** How many homes. A count, not a yes: the form rule reads more than two. */
   house: number;
   shares: boolean | 'unsure';

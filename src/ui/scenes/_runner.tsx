@@ -180,6 +180,7 @@ const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'fixThese',
 
 const EMPTY_FACTS: FilingFacts = {
   business: false,
+  professional: false,
   house: 0,
   shares: false,
   carriedLoss: false,
@@ -782,6 +783,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           )}
           proposals={factsProposal === null ? [] : [factsProposal]}
           embedded
+          reaskIncome={!session.confirmed.factsAnswered}
           onChange={(next) => {
             setTaxChange(null);
             const now = getSession();

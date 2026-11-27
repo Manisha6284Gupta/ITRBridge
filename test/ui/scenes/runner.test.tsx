@@ -50,7 +50,7 @@ beforeAll(async () => {
 
 const committed = (): FilingOutcome => ({ status: 'committed', result: real, warnings: [] });
 
-/** Answer the four facts on the combined About you page. None is a default. */
+/** Answer the five facts on the combined About you page. None is a default. */
 const pastFacts = async (
   answers: { business?: 'yes' | 'no'; carriedLoss?: 'yes' | 'no' } = {},
 ): Promise<void> => {
@@ -58,6 +58,7 @@ const pastFacts = async (
     document.querySelector(`[data-fact="${field}"]`) as HTMLElement;
   await waitFor(() => expect(card('business')).toBeTruthy());
   fireEvent.click(within(card('business')).getByRole('button', { name: answers.business === 'yes' ? /^yes$/i : /^no$/i }));
+  fireEvent.click(within(card('professional')).getByRole('button', { name: /^no$/i }));
   fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
   fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
   fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: answers.carriedLoss === 'yes' ? /^yes$/i : /^no$/i }));
@@ -219,7 +220,7 @@ describe('runner — the spine', () => {
   it('opens the document loop when the papers facts are already answered', async () => {
     await saveSession({
       door: 'papers',
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
     });
     const { container } = render(<Runner run={vi.fn()} />);
 
@@ -233,7 +234,7 @@ describe('runner — the spine', () => {
     await saveSession({
       door: 'papers',
       screen: 'dropHero',
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
     });
     const { container } = render(<Runner run={vi.fn()} />);
 
@@ -503,7 +504,7 @@ describe('runner — the doors', () => {
     fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
-    expect(container.querySelectorAll('[data-fact]')).toHaveLength(4);
+    expect(container.querySelectorAll('[data-fact]')).toHaveLength(5);
     expect(container.querySelectorAll('.details-card')).toHaveLength(6);
     expect(screen.getAllByRole('button', { name: /^continue$/i })).toHaveLength(1);
     expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(true);
@@ -512,6 +513,25 @@ describe('runner — the doors', () => {
     await waitFor(() =>
       expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(false),
     );
+  });
+
+  it('re-asks the two split income questions for an older saved record', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'section',
+      sectionId: 'details',
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] } as never,
+      confirmed: { ...emptySession().confirmed, factsAnswered: true },
+      answers: { ...COMPLETE },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    expect(container.querySelector('[data-fact="business"]')?.tagName).toBe('FIELDSET');
+    expect(container.querySelector('[data-fact="professional"]')?.tagName).toBe('FIELDSET');
+    expect(screen.getByText('3 of 5 answered')).toBeTruthy();
+    expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(true);
   });
 
   it('takes the empty-handed door straight to the sections', async () => {
@@ -575,7 +595,7 @@ describe('runner — the sections are the manual journey', () => {
     expect(
       sectionPlan({
         ...emptySession(),
-        facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+        facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       }),
     ).toEqual(['details', 'salary', 'other', 'savings', 'paid']);
 
@@ -584,7 +604,7 @@ describe('runner — the sections are the manual journey', () => {
     expect(
       sectionPlan({
         ...emptySession(),
-        facts: { business: false, house: 1, shares: true, carriedLoss: false, stops: [] },
+        facts: { business: false, professional: false, house: 1, shares: true, carriedLoss: false, stops: [] },
       }),
     ).toEqual(['details', 'salary', 'house', 'other', 'shares', 'savings', 'paid']);
 
@@ -592,7 +612,7 @@ describe('runner — the sections are the manual journey', () => {
     expect(
       sectionPlan({
         ...emptySession(),
-        facts: { business: true, house: 0, shares: false, carriedLoss: true, stops: [] },
+        facts: { business: true, professional: false, house: 0, shares: false, carriedLoss: true, stops: [] },
       }),
     ).toEqual(['details', 'salary', 'other', 'business', 'savings', 'paid', 'losses']);
   });
@@ -604,7 +624,7 @@ describe('runner — the sections are the manual journey', () => {
       screen: 'section',
       sectionId: 'savings',
       sectionIndex: 0,
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: {
         skipped: [],
         documentsSkipped: [],
@@ -643,7 +663,7 @@ describe('runner — the sections are the manual journey', () => {
       screen: 'section',
       sectionId: 'details',
       sectionIndex: 0,
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: {
         skipped: [],
         documentsSkipped: [],
@@ -675,7 +695,7 @@ describe('runner — the sections are the manual journey', () => {
       screen: 'section',
       sectionId: 'details',
       sectionIndex: 0,
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: {
         skipped: [],
         documentsSkipped: [],
@@ -797,7 +817,7 @@ describe('runner — the sections are the manual journey', () => {
     const house = document.querySelector('[data-section="house"]');
     fireEvent.click(house!.querySelector('button')!);
     await waitFor(() =>
-      expect(screen.getByLabelText(/business, freelance or professional/i)).toBeTruthy(),
+      expect(screen.getByLabelText(/business income/i)).toBeTruthy(),
     );
     await clickContinue();
     await waitFor(() =>
@@ -863,7 +883,7 @@ describe('runner — the injected story', () => {
     };
     await saveSession({
       door: 'papers',
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
     });
     const { container } = render(<Runner run={vi.fn()} story={story} />);
 
@@ -1010,7 +1030,7 @@ describe('runner — the stop and paused rules', () => {
   });
 
   it('sends a saved download screen back to facts when a stop is ticked', () => {
-    const emptyFacts = { business: false, house: 0, shares: false, carriedLoss: false, stops: [] };
+    const emptyFacts = { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] };
     const session = {
       ...emptySession(),
       facts: { ...emptyFacts, stops: ['crypto'] },
@@ -1040,7 +1060,7 @@ describe('runner — the stop and paused rules', () => {
 
   it('removes a paused section answers on Remove and clears its flags', async () => {
     await saveSession({
-      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       answers: {
         house: [{ type: 'let_out' as const, rent: 1_000_000 }],
         houseProperties: 1,

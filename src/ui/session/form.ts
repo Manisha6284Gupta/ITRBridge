@@ -27,10 +27,15 @@ export function likelyForm(
   documents: DocumentSlots,
 ): FormKey | null {
   if (facts === null) return null;
-  if (facts.business === 'unsure' || facts.shares === 'unsure' || facts.carriedLoss === 'unsure') {
+  if (
+    facts.business === 'unsure' ||
+    facts.professional === 'unsure' ||
+    facts.shares === 'unsure' ||
+    facts.carriedLoss === 'unsure'
+  ) {
     return null;
   }
-  if (facts.business === true) return 'ITR-3';
+  if (facts.business === true || facts.professional === true) return 'ITR-3';
   if (facts.carriedLoss === true) return 'ITR-2';
   if (facts.house > 2) return 'ITR-2';
   // A sale needs the capital-gains schedule before its amount is known, so keep the longer form.

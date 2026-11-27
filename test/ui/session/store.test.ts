@@ -62,6 +62,17 @@ describe('session flags', () => {
     expect(reloaded.sectionPoint).toBeNull();
   });
 
+  it('re-asks the split income questions when an old combined fact is loaded', async () => {
+    await saveSession({
+      facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] } as never,
+      confirmed: { ...emptySession().confirmed, factsAnswered: true },
+    });
+
+    const reloaded = await loadSession();
+    expect(reloaded.facts).toMatchObject({ business: 'unsure', professional: 'unsure' });
+    expect(reloaded.confirmed.factsAnswered).toBe(false);
+  });
+
   it('persists the section and menu point, not an index', async () => {
     await saveSession({ sectionId: 'salary', sectionPoint: 'income' });
     const reloaded = await loadSession();

@@ -842,7 +842,7 @@ html[data-motion='reduced'] .ledger-panel__row {
   transform: translateX(2px);
 }
 
-/* The four facts no document carries, and the one line of refusals beside them. */
+/* The five facts no document carries, and the one line of refusals beside them. */
 .facts {
   display: grid;
   gap: 10px;

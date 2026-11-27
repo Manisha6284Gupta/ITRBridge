@@ -26,11 +26,12 @@ const MANUAL = {
   'section-place': 'Pune',
 };
 
-/** Answer the four facts on the combined About you page. */
+/** Answer the five facts on the combined About you page. */
 async function answerFacts(page: Page): Promise<void> {
   const facts = page.locator('.facts');
   await expect(facts).toBeVisible();
   await page.locator('[data-fact="business"]').getByRole('button', { name: 'No', exact: true }).click();
+  await page.locator('[data-fact="professional"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
   await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();

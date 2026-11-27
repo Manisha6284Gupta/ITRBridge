@@ -1,6 +1,7 @@
 {
   "questions": [
     { "field": "business", "kind": "yesNo", "labelKey": "facts.business" },
+    { "field": "professional", "kind": "yesNo", "labelKey": "facts.professional" },
     { "field": "house", "kind": "count", "labelKey": "facts.house" },
     { "field": "shares", "kind": "yesNo", "labelKey": "facts.shares" },
     { "field": "carriedLoss", "kind": "yesNo", "labelKey": "facts.loss" }
@@ -28,6 +29,9 @@
     "business.yes": "facts.unlock.businessYes",
     "business.no": "facts.unlock.businessNo",
     "business.unsure": "facts.unlock.unsure",
+    "professional.yes": "facts.unlock.professionalYes",
+    "professional.no": "facts.unlock.professionalNo",
+    "professional.unsure": "facts.unlock.unsure",
     "house.none": "facts.unlock.houseNone",
     "house.some": "facts.unlock.houseSome",
     "shares.yes": "facts.unlock.sharesYes",
