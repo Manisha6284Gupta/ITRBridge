@@ -266,6 +266,10 @@
 .ledger-panel {
   position: sticky;
   top: 7rem;
+  max-height: calc(100svh - 8.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   display: grid;
   gap: 10px;
   align-content: start;
