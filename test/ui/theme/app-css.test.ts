@@ -182,6 +182,23 @@ describe('the Ledger surface tokens and app primitives', () => {
     expect(locked).toContain('opacity: 0.65');
   });
 
+  it('uses consistent sidebar text sizes and clearer chapter spacing', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const chapter = css.match(/\.ledger-panel__chapter\s*\{([^}]*)\}/)?.[1] ?? '';
+    const step = css.match(/\.ledger-panel__step\s*\{([^}]*)\}/)?.[1] ?? '';
+    const row = css.match(/\.ledger-panel__button,\s*\.ledger-panel__label\s*\{([^}]*)\}/)?.[1] ?? '';
+    const section = css.match(/\.ledger-panel__section\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(chapter).toContain('font-size: 0.75rem');
+    expect(chapter).toContain('font-weight: 600');
+    expect(chapter).toContain('letter-spacing: 0.06em');
+    expect(chapter).toContain('margin-top: 16px');
+    expect(chapter).toContain('padding-top: 12px');
+    expect(step).toContain('font-size: 0.75rem');
+    expect(row).toContain('font-size: var(--ledger-text-sm)');
+    expect(section).toContain('font-size: var(--ledger-text-sm)');
+  });
+
   it('ships state-driven app primitives with no dynamic class computation', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     for (const name of [

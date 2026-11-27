@@ -119,9 +119,6 @@ export function LedgerPanel({
                       </span>
                     ) : null}
                   </span>
-                  <span className="ledger-panel__icon" aria-hidden="true">
-                    <Icon name={point.icon} />
-                  </span>
                   <span className="ledger-panel__tab">
                     {point.state === 'locked' ? (
                       <button
@@ -158,12 +155,13 @@ export function LedgerPanel({
                         key={section.id}
                         data-state={section.state}
                       >
-                        <span className="ledger-panel__section-icon" aria-hidden="true">
-                          <Icon name={section.icon} />
-                        </span>
                         {section.state === 'done' ? (
                           <span className="ledger-panel__tick" aria-hidden="true">
                             ✓
+                          </span>
+                        ) : section.state === 'locked' ? (
+                          <span className="ledger-panel__section-lock" aria-hidden="true">
+                            <Icon name="lock" />
                           </span>
                         ) : null}
                         {copy(section.titleKey)}

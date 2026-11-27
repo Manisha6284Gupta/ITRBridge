@@ -354,9 +354,9 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 .ledger-panel__step {
   margin: -2px 0 0;
   color: var(--app-seal-text);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -376,12 +376,13 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 
 .ledger-panel__chapter {
   display: block;
-  margin-top: 12px;
-  padding-top: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--ledger-hairline);
   color: var(--ledger-ink-2);
-  font-size: 0.7rem;
-  letter-spacing: 0.09em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -470,38 +471,19 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   height: 11px;
 }
 
-.ledger-panel__icon {
+.ledger-panel__section-lock {
   display: inline-flex;
   flex: none;
-  color: var(--ledger-ink-2);
-  opacity: 0.85;
-}
-
-.ledger-panel__icon .icon {
-  width: 15px;
-  height: 15px;
-}
-
-.ledger-panel__point[data-state='active'] .ledger-panel__icon,
-.ledger-panel__point[aria-current='step'] .ledger-panel__icon {
-  color: var(--app-seal-text);
-  opacity: 1;
-}
-
-.ledger-panel__point[data-state='locked'] .ledger-panel__icon {
-  opacity: 0.5;
-}
-
-.ledger-panel__section-icon {
-  display: inline-flex;
-  flex: none;
-  color: var(--ledger-ink-2);
-  opacity: 0.85;
-}
-
-.ledger-panel__section-icon .icon {
+  align-items: center;
+  justify-content: center;
   width: 13px;
   height: 13px;
+  color: var(--ledger-ink-2);
+}
+
+.ledger-panel__section-lock .icon {
+  width: 11px;
+  height: 11px;
 }
 
 .ledger-panel__tab {
@@ -511,12 +493,18 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   min-width: 0;
 }
 
+.ledger-panel__button,
+.ledger-panel__label {
+  font-size: var(--ledger-text-sm);
+}
+
 .ledger-panel__button {
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  font-size: var(--ledger-text-sm);
   text-align: left;
   cursor: pointer;
 }
