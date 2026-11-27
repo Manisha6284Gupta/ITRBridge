@@ -266,17 +266,53 @@
 .ledger-panel {
   position: sticky;
   top: 7rem;
-  max-height: calc(100svh - 8.5rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 10px;
-  align-content: start;
+  max-height: calc(100svh - 8.5rem);
+  overflow: hidden;
   padding: 18px 16px;
   border: 1px solid var(--ledger-hairline);
   border-radius: var(--ledger-radius);
   background: var(--ledger-card);
+}
+
+.ledger-panel__summary {
+  display: grid;
+  gap: 10px;
+}
+
+.ledger-panel__scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.ledger-panel__scroll::-webkit-scrollbar {
+  width: 0;
+}
+
+.ledger-panel__scroll-hint {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding-top: 8px;
+  background: linear-gradient(to bottom, transparent, var(--ledger-card) 45%);
+  color: var(--app-seal-text);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.ledger-panel__scroll-hint span {
+  font-size: 0.9rem;
+}
+
+@media (max-height: 860px) {
+  .ledger-panel__scroll-hint {
+    display: flex;
+  }
 }
 
 .ledger-panel__ring {

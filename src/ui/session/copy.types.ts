@@ -1225,6 +1225,7 @@ export type CopyKey =
   | "shell.save.saved"
   | "shell.save.saving"
   | "shell.save.stored"
+  | "shell.scrollSteps"
   | "shell.steps"
   | "shell.youStart"
   | "source.26as"
@@ -2510,6 +2511,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "shell.save.saved",
   "shell.save.saving",
   "shell.save.stored",
+  "shell.scrollSteps",
   "shell.steps",
   "shell.youStart",
   "source.26as",

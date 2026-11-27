@@ -39,6 +39,26 @@ describe('the ledger panel', () => {
     );
   });
 
+  it('keeps the summary fixed and puts only the step list in a scrollable region', () => {
+    const { container } = render(
+      <LedgerPanel
+        points={points}
+        chapters={journeyData.chapters}
+        readiness={{ done: 2, open: 4 }}
+        current="income"
+        onSelect={vi.fn()}
+        onLocked={vi.fn()}
+      />,
+    );
+
+    const summary = container.querySelector('.ledger-panel__summary') as HTMLElement;
+    const scroll = container.querySelector('.ledger-panel__scroll') as HTMLElement;
+    expect(summary.querySelector('.ledger-panel__ring')).toBeTruthy();
+    expect(scroll.querySelector('.ledger-panel__list')).toBeTruthy();
+    expect(scroll.tabIndex).toBe(0);
+    expect(screen.getByText('Scroll steps')).toBeTruthy();
+  });
+
   it('shows the step icon for every point and the sections under the current one', () => {
     const { container } = render(
       <LedgerPanel

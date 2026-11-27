@@ -160,12 +160,15 @@ describe('the Ledger surface tokens and app primitives', () => {
     );
   });
 
-  it('keeps the ledger sidebar inside a short desktop viewport', () => {
+  it('keeps the ledger summary fixed and scrolls only the step list on short screens', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     const panel = css.match(/\.ledger-panel\s*\{([^}]*)\}/)?.[1] ?? '';
+    const scroll = css.match(/\.ledger-panel__scroll\s*\{([^}]*)\}/)?.[1] ?? '';
 
     expect(panel).toContain('max-height: calc(100svh - 8.5rem)');
-    expect(panel).toContain('overflow-y: auto');
+    expect(panel).toContain('grid-template-rows: auto minmax(0, 1fr) auto');
+    expect(panel).toContain('overflow: hidden');
+    expect(scroll).toContain('overflow-y: auto');
   });
 
   it('ships state-driven app primitives with no dynamic class computation', () => {

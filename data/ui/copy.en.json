@@ -977,6 +977,7 @@
   "shell.save.stored": "Saved automatically",
   "shell.save.confirm": "Your answers are saved automatically in this browser.",
   "shell.steps": "Step {step} of {total}",
+  "shell.scrollSteps": "Scroll steps",
   "section.business.title": "Business",
   "section.details.addAccount": "+ Add another bank account",
   "section.details.badge": "Details Added",
