@@ -1172,20 +1172,15 @@ html[data-motion='reduced'] .ledger-panel__row {
   }
 }
 
-.facts__stops-banner {
-  margin-top: 4px;
-  padding: 7px 10px;
-  border: 1px solid var(--app-line);
-  background: var(--app-mint);
-  color: var(--ledger-ink);
-  font-size: 0.8rem;
-}
-
 .facts__stops-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 8px;
+}
+
+.facts__stops-actions--single {
+  grid-template-columns: 1fr;
 }
 
 .facts__stops-continue {
@@ -1230,6 +1225,10 @@ html[data-motion='reduced'] .ledger-panel__row {
 .facts__checklist-row[data-checked='true'] {
   border-color: var(--ledger-seal);
   background: var(--app-mint);
+}
+
+.facts__checklist-row--none {
+  grid-column: 1 / -1;
 }
 
 .facts__checklist-row-label {
@@ -2369,6 +2368,20 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   width: min(100%, 44rem);
 }
 
+.about-questions .about-group__head {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+.about-questions .about-group__title {
+  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
+}
+
+.about-questions .about-group__status {
+  justify-self: end;
+  text-align: right;
+}
+
 .about-details {
   width: 100%;
 }
@@ -2663,6 +2676,12 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   background: var(--ledger-seal-tint);
 }
 
+.about-questions .facts__checklist-row--none {
+  grid-column: 1 / -1;
+  margin-top: 5px;
+  background: var(--app-mint-soft);
+}
+
 .about-questions .facts__checklist-row-label {
   gap: 7px;
   min-height: 44px;
@@ -2689,17 +2708,6 @@ html[data-motion='reduced'] .details-card__toggle .icon {
 .about-questions .facts__checklist-helper {
   font-size: 0.66rem;
   line-height: 1.35;
-}
-
-.about-questions .facts__stops-clear {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-}
-
-.about-questions .facts__stops-clear .facts__seg-btn {
-  min-height: 44px;
-  font-size: 0.74rem;
 }
 
 .about-questions .facts__estimate {

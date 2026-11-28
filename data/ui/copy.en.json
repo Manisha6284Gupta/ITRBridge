@@ -115,7 +115,7 @@
   "facts.stops.helper.residence": "NRI or RNOR status based on days spent in India",
   "facts.stops.heading": "Do any of these special situations apply to you?",
   "facts.stops.footnote": "You can change these selections anytime before filing.",
-  "facts.stops.none": "None of these",
+  "facts.stops.none": "None of the above",
   "facts.stops.some": "Some of these apply",
   "facts.stops.subtitle": "Select all that apply so we pick the right ITR form and tax rules. Most salaried individuals can skip this.",
   "facts.choice": "Choose",

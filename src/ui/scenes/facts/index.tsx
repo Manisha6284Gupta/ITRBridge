@@ -432,22 +432,27 @@ export function Facts({
                 </label>
               </li>
             ))}
+            <li
+              className="facts__checklist-row facts__checklist-row--none"
+              data-checked={selected.length === 0 ? 'true' : 'false'}
+            >
+              <label className="facts__checklist-row-label">
+                <span className="facts__checklist-icon" aria-hidden="true">
+                  <Icon name="shield" />
+                </span>
+                <input
+                  type="checkbox"
+                  className="facts__checklist-box"
+                  checked={selected.length === 0}
+                  onChange={() => set({ stops: [] }, 'stops')}
+                />
+                <span className="facts__checklist-text">{copy('facts.stops.none')}</span>
+                <p className="facts__checklist-helper">{copy('facts.stops.banner')}</p>
+              </label>
+            </li>
           </ul>
-          {selected.length === 0 ? (
-            <p className="facts__stops-banner">{copy('facts.stops.banner')}</p>
-          ) : null}
-          {embedded ? (
-            <div className="facts__stops-clear">
-              <button
-                type="button"
-                className="facts__seg-btn"
-                onClick={() => set({ stops: [] }, 'stops')}
-              >
-                {copy('facts.stops.none')}
-              </button>
-            </div>
-          ) : (
-            <div className="facts__stops-actions">
+          {embedded ? null : (
+            <div className="facts__stops-actions facts__stops-actions--single">
               <button
                 type="button"
                 className="facts__stops-continue"
@@ -455,13 +460,6 @@ export function Facts({
                 disabled={!complete}
               >
                 {copy('facts.stops.continue')}
-              </button>
-              <button
-                type="button"
-                className="facts__seg-btn"
-                onClick={() => set({ stops: [] }, 'stops')}
-              >
-                {copy('facts.stops.none')}
               </button>
             </div>
           )}

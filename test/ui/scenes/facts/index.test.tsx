@@ -37,11 +37,11 @@ describe('facts — the horizontal fact cards', () => {
     expect(container.querySelector('.facts__stops-continue')).toBeNull();
     const stops = container.querySelector('.facts__stops') as HTMLDetailsElement;
     expect(stops.open).toBe(true);
-    expect(screen.getByRole('button', { name: /^none of these$/i })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /none of the above/i })).toHaveProperty('checked', true);
     fireEvent.click(container.querySelector('.facts__stops-summary') as HTMLElement);
     expect(stops.open).toBe(false);
     fireEvent.click(container.querySelector('.facts__stops-summary') as HTMLElement);
-    expect(screen.getByRole('button', { name: /^none of these$/i })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /none of the above/i })).toHaveProperty('checked', true);
     expect(onCompleteChange).toHaveBeenCalledWith(true);
   });
 
@@ -51,7 +51,7 @@ describe('facts — the horizontal fact cards', () => {
 
     expect((container.querySelector('.facts__stops') as HTMLDetailsElement).open).toBe(false);
     fireEvent.click(container.querySelector('.facts__stops-summary') as HTMLElement);
-    expect(screen.getByRole('button', { name: /^none of these$/i })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /none of the above/i })).toHaveProperty('checked', true);
   });
 
   it('remembers only the cards actually answered', () => {
@@ -329,37 +329,48 @@ describe('facts — the special situations section', () => {
     expect(screen.getByText(/you can change these selections anytime before filing/i)).toBeTruthy();
   });
 
-  it('shows the status banner and the checklist when nothing is selected', () => {
+  it('shows None of the above checked when nothing is selected', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(document.querySelector('.facts__stops-banner')?.textContent).toMatch(/no special tax situations selected/i);
+    const none = screen.getByRole('checkbox', { name: /none of the above/i });
+    expect(none).toHaveProperty('checked', true);
+    expect(none.closest('label')?.textContent).toMatch(/no special tax situations selected/i);
     expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
   });
 
-  it('shows a live counter once some are selected and hides the banner', () => {
+  it('unchecks None of the above once a situation is selected', () => {
     const onChange = vi.fn();
     render(<Facts facts={{ ...empty, stops: ['crypto', 'huf'] }} onChange={onChange} onNext={vi.fn()} />);
     expect(screen.getByText('2 selected')).toBeTruthy();
-    expect(screen.queryByText(/no special tax situations selected/i)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /none of the above/i })).toHaveProperty('checked', false);
     const crypto = screen.getByRole('checkbox', { name: /crypto or virtual assets/i });
     expect(crypto).toHaveProperty('checked', true);
   });
 
-  it('puts the continue and none buttons after the checklist', () => {
+  it('keeps Continue after the checklist and None of the above inside it', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     const keep = screen.getByRole('button', { name: /continue with selected options/i });
-    const none = screen.getByRole('button', { name: /^none of these$/i });
+    const none = screen.getByRole('checkbox', { name: /none of the above/i });
     const checklist = document.querySelector('.facts__checklist') as HTMLElement;
+    expect(checklist.contains(none)).toBe(true);
     expect(checklist.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(checklist.compareDocumentPosition(none) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('clears the ticks when None of these is pressed', () => {
+  it('shows None of the above as a checklist checkbox and clears the other ticks', () => {
     const onChange = vi.fn();
     const onNext = vi.fn();
-    render(<Facts facts={{ ...empty, stops: ['crypto'] }} onChange={onChange} onNext={onNext} />);
-    fireEvent.click(screen.getByRole('button', { name: /^none of these$/i }));
+    const { rerender } = render(
+      <Facts facts={{ ...empty, stops: ['crypto'] }} onChange={onChange} onNext={onNext} />,
+    );
+    const none = screen.getByRole('checkbox', { name: /none of the above/i });
+    expect(none.closest('.facts__checklist-row')).toBeTruthy();
+    expect(none).toHaveProperty('checked', false);
+
+    fireEvent.click(none);
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ stops: [] }));
     expect(onNext).not.toHaveBeenCalled();
+
+    rerender(<Facts facts={empty} onChange={onChange} onNext={onNext} />);
+    expect(screen.getByRole('checkbox', { name: /none of the above/i })).toHaveProperty('checked', true);
   });
 
   it('continues with the selected options when that button is pressed', () => {

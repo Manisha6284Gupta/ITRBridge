@@ -225,6 +225,17 @@ describe('the Ledger surface tokens and app primitives', () => {
     expect(facts).toContain('padding-inline: 0');
   });
 
+  it('places the answered count beside a smaller Questions heading', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const head = css.match(/\.about-questions \.about-group__head\s*\{([^}]*)\}/)?.[1] ?? '';
+    const title = css.match(/\.about-questions \.about-group__title\s*\{([^}]*)\}/)?.[1] ?? '';
+    const status = css.match(/\.about-questions \.about-group__status\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(head).toContain('grid-template-columns: minmax(0, 1fr) auto');
+    expect(title).toContain('font-size: clamp(1.6rem, 2.4vw, 2.1rem)');
+    expect(status).toContain('justify-self: end');
+  });
+
   it('keeps About you touch targets usable without resizing the top bar', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     const choice = css.match(/\.about-questions \.facts__choice\s*\{([^}]*)\}/)?.[1] ?? '';
