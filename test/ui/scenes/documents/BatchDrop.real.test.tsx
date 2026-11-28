@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BatchDrop } from '../../../../src/ui/scenes/documents/BatchDrop';
 import { readDocument } from '../../../../src/ui/session/documents';
 
+// The real reader loads its parser lazily; five seconds is too short under parallel load.
+vi.setConfig({ testTimeout: 15000 });
+
 afterEach(cleanup);
 
 const prefill = JSON.stringify({

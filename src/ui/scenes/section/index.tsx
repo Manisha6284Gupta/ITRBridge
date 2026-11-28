@@ -5,7 +5,12 @@ import { Icon } from '../../components/Icon';
 import { MoneyField } from '../../components/MoneyField';
 import { formatRupees, parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import { PillSelect } from '../../components/PillSelect';
-import type { ManualAnswers } from '../../session/answers';
+import {
+  bankRowsHaveDuplicates,
+  validBankAccountNumber,
+  type BankRowAnswer,
+  type ManualAnswers,
+} from '../../session/answers';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import {
@@ -123,12 +128,57 @@ function applies(field: SectionField, form: FormKey | null | undefined): boolean
   return form == null || field.appliesTo === undefined || field.appliesTo.includes(form);
 }
 
-/** Required detail cards only; the optional bank card is reported separately by its badge. */
+function bankRows(values: Partial<ManualAnswers>): Array<Record<string, unknown>> {
+  return Array.isArray(values.bankRows)
+    ? (values.bankRows as Array<Record<string, unknown>>)
+    : [];
+}
+
+function bankRowReady(
+  row: Record<string, unknown>,
+  form: FormKey | null | undefined,
+): boolean {
+  const field = loadSection('details').fields.find((entry) => entry.id === 'bankRows');
+  if (field === undefined || !rowComplete(field, row, form)) return false;
+  if (row.accountConfirmed === false) return false;
+  return (field.fields ?? []).every(
+    (nested) =>
+      !applies(nested, form) ||
+      !visible(nested, row) ||
+      formatMessage(nested, asText(row[nested.id])) === null,
+  );
+}
+
+function bankRowsProblem(
+  values: Partial<ManualAnswers>,
+  bankRequired: boolean,
+): string | null {
+  const rows = bankRows(values);
+  if (bankRequired && rows.length === 0) return copy('section.details.bankRequired');
+  if (bankRowsHaveDuplicates(rows as BankRowAnswer[])) {
+    return copy('section.details.duplicateAccount');
+  }
+  return null;
+}
+
+function bankConfirmationProblem(values: Partial<ManualAnswers>): string | null {
+  return bankRows(values).some((row) => row.accountConfirmed === false)
+    ? copy('section.details.confirmMissing')
+    : null;
+}
+
+/** Required detail cards only; the bank card joins them when a refund needs it. */
 function detailsCardIsComplete(
   card: DetailsCard,
   values: Partial<ManualAnswers>,
   form: FormKey | null | undefined,
+  bankRequired: boolean,
 ): boolean {
+  if (card.id === 'bank') {
+    const rows = bankRows(values);
+    return bankRequired && rows.length > 0 && rows.every((row) => bankRowReady(row, form));
+  }
+  if (!card.badge) return false;
   const scope = values as Record<string, unknown>;
   const spec = loadSection('details');
   const fields = card.fields
@@ -148,19 +198,26 @@ function detailsCardIsComplete(
 export function detailsCardProgress(
   values: Partial<ManualAnswers>,
   form: FormKey | null | undefined,
+  bankRequired = false,
 ): { done: number; total: number } {
-  const required = DETAILS_CARDS.filter((card) => card.badge);
-  const done = required.filter((card) => detailsCardIsComplete(card, values, form)).length;
+  const required = DETAILS_CARDS.filter((card) => card.badge || (card.id === 'bank' && bankRequired));
+  const done = required.filter((card) => detailsCardIsComplete(card, values, form, bankRequired)).length;
   return { done, total: required.length };
 }
 
-/** Required answers and their formats are valid; the optional bank card may stay empty. */
+/** Required answers and their formats are valid; an optional bank card may stay empty. */
 export function detailsAreComplete(
   values: Partial<ManualAnswers>,
   form: FormKey | null | undefined,
+  bankRequired = false,
 ): boolean {
   const spec = loadSection('details');
-  return formatProblem(spec, values, form) === null && missingRequired(spec, values, form).length === 0;
+  return (
+    bankRowsProblem(values, bankRequired) === null &&
+    bankConfirmationProblem(values) === null &&
+    formatProblem(spec, values, form) === null &&
+    missingRequired(spec, values, form).length === 0
+  );
 }
 
 /** True once every answer this row needs has been given, so the next row can be offered. */
@@ -204,6 +261,7 @@ function formatMessage(field: SectionField, value: string): string | null {
   if (field.format === 'pan' && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value)) return copy('section.badPan');
   if (field.format === 'pin' && !/^\d{6}$/.test(value)) return copy('section.badPin');
   if (field.format === 'ifsc' && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(value)) return copy('section.badIfsc');
+  if (field.format === 'bankAccount' && !validBankAccountNumber(value)) return copy('section.badBankAccount');
   if (field.format === 'tan' && !/^[A-Z]{4}\d{5}[A-Z]$/.test(value)) return copy('section.badTan');
   return null;
 }
@@ -346,6 +404,7 @@ export function Section({
   backLabel,
   continueLabel,
   status,
+  bankRequired = false,
 }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
@@ -353,6 +412,8 @@ export function Section({
   const [closedCards, setClosedCards] = useState<string[]>(DETAILS_CARDS.map((card) => card.id));
   const [saved, setSaved] = useState(false);
   const pendingFocus = useRef<string | null>(null);
+  const [bankOpen, setBankOpen] = useState<boolean[]>([]);
+  const [bankConfirmations, setBankConfirmations] = useState<string[]>([]);
 
   useEffect(() => {
     const id = pendingFocus.current;
@@ -444,50 +505,137 @@ export function Section({
       return (
         <div className="section__bank-cards" data-field="bankRows">
           {bankRows.map((row, index) => {
+            const accountNumber = asText(row.accountNumber);
+            const confirmation = bankConfirmations[index] ?? '';
+            const needsConfirmation = accountNumber !== '' && row.accountConfirmed === false;
+            const ready = bankRowReady(row, form);
+            const open = bankOpen[index] ?? !ready;
+            const bankId = `${prefix}-${field.id}-${index}`;
+            const summary = [
+              asText(row.bankName) || `${rowTitleText(field, index)} ${index + 1}`,
+              accountNumber === '' ? 'Account number needed' : `••••${accountNumber.slice(-4)}`,
+              asText(row.ifsc),
+            ].filter(Boolean).join(' · ');
             const setRow = (next: Record<string, unknown>): void => {
+              const nextNumber = asText(next.accountNumber);
+              const duplicate = nextNumber !== '' && bankRows.some(
+                (entry, at) => at !== index && asText(entry.accountNumber).trim() === nextNumber.trim(),
+              );
+              setError(duplicate ? copy('section.details.duplicateAccount') : null);
+              if (nextNumber !== accountNumber) {
+                next = { ...next, accountConfirmed: false };
+                setBankConfirmations((all) => all.map((entry, at) => at === index ? '' : entry));
+              }
               set(bankRows.map((entry, at) => (at === index ? next : entry)));
             };
-            const bankId = `${prefix}-${field.id}-${index}`;
             return (
-              <div className="section__bank-card" key={index} data-index={index}>
-                <div className="section__bank-head">
+              <details
+                className="section__bank-card"
+                data-index={index}
+                data-open={open ? 'yes' : 'no'}
+                open={open}
+                key={index}
+              >
+                <summary
+                  className="section__bank-head"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    setBankOpen((all) => {
+                      const next = [...all];
+                      next[index] = !open;
+                      return next;
+                    });
+                  }}
+                >
                   <span className="section__bank-name">
                     {rowTitleText(field, index)} {index + 1}
                   </span>
+                  <span className="section__bank-summary">{summary}</span>
                   {index === 0 ? (
                     <span className="section__bank-badges">
                       <span className="section__badge">{copy('section.details.primaryBadge')}</span>
                       <span className="section__badge">{copy('section.details.refundBadge')}</span>
                     </span>
                   ) : null}
+                  <Icon name="chevron" />
+                </summary>
+                <div className="section__bank-body">
+                  <div className="section__bank-grid">
+                    {(field.fields ?? [])
+                      .filter((nested) => applies(nested, form) && visible(nested, row))
+                      .map((nested) => (
+                        <Fragment key={nested.id}>
+                          {renderField(
+                            nested,
+                            row[nested.id],
+                            (next) => setRow({ ...row, [nested.id]: next }),
+                            bankId,
+                            row,
+                            `${field.id}.${index}.${nested.id}`,
+                          )}
+                          {String(nested.id) === 'accountNumber' && needsConfirmation ? (
+                            <label className="section__field" data-field="confirmAccountNumber">
+                              <span className="section__field-head">
+                                <span className="section__label">{copy('section.details.confirmAccountNumber')}</span>
+                              </span>
+                              <input
+                                id={`${bankId}-confirmAccountNumber`}
+                                className="section__input"
+                                type="text"
+                                autoComplete="off"
+                                maxLength={20}
+                                value={confirmation}
+                                aria-invalid={confirmation !== '' && confirmation !== accountNumber ? true : undefined}
+                                onChange={(event) => {
+                                  const nextConfirmation = event.target.value;
+                                  setBankConfirmations((all) =>
+                                    all.map((entry, at) => at === index ? nextConfirmation : entry),
+                                  );
+                                  onChange(field.id, bankRows.map((entry, at) =>
+                                    at === index
+                                      ? { ...entry, accountConfirmed: nextConfirmation === accountNumber }
+                                      : entry,
+                                  ), `${field.id}.${index}.accountConfirmed`);
+                                }}
+                              />
+                              {confirmation !== '' && confirmation !== accountNumber ? (
+                                <span className="section__format" role="alert">
+                                  {copy('section.details.confirmMismatch')}
+                                </span>
+                              ) : null}
+                            </label>
+                          ) : null}
+                        </Fragment>
+                      ))}
+                  </div>
+                  <div className="section__bank-footer">
+                    <button
+                      type="button"
+                      className="section__bank-remove"
+                      aria-label={copy('section.details.removeAccount')}
+                      title={copy('section.details.removeAccount')}
+                      onClick={() => {
+                        if (typeof window !== 'undefined' && !window.confirm(copy('section.details.removeConfirm'))) return;
+                        setBankOpen((all) => all.filter((_, at) => at !== index));
+                        setBankConfirmations((all) => all.filter((_, at) => at !== index));
+                        set(bankRows.filter((_, at) => at !== index));
+                      }}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </div>
                 </div>
-                <div className="section__bank-grid">
-                  {(field.fields ?? [])
-                    .filter((nested) => applies(nested, form) && visible(nested, row))
-                    .map((nested) =>
-                      renderField(
-                        nested,
-                        row[nested.id],
-                        (next) => setRow({ ...row, [nested.id]: next }),
-                        bankId,
-                        row,
-                        `${field.id}.${index}.${nested.id}`,
-                      ),
-                    )}
-                </div>
-                <div className="section__bank-footer">
-                  <button
-                    type="button"
-                    className="section__bank-remove"
-                    onClick={() => set(bankRows.filter((_, at) => at !== index))}
-                  >
-                    {copy('section.details.removeAccount')}
-                  </button>
-                </div>
-              </div>
+              </details>
             );
           })}
-          <button type="button" className="section__add" onClick={() => set([...bankRows, {}])}>
+          <button
+            type="button"
+            className="section__add"
+            onClick={() => {
+              setBankConfirmations((all) => [...all, '']);
+              set([...bankRows, {}]);
+            }}
+          >
             {copy(bankRows.length === 0 ? 'section.details.addFirstAccount' : 'section.details.addAccount')}
           </button>
         </div>
@@ -799,7 +947,7 @@ export function Section({
   }
 
   function detailsCardDone(card: DetailsCard): boolean {
-    return card.badge && detailsCardIsComplete(card, values, form);
+    return detailsCardIsComplete(card, values, form, bankRequired);
   }
 
   function toggleCard(id: string): void {
@@ -822,7 +970,11 @@ export function Section({
     const open = !closedCards.includes(card.id);
     const fields = detailsCardFields(card);
     const done = detailsCardDone(card);
-    const state = done ? 'complete' : card.badge ? 'missing' : 'optional';
+    const state = done
+      ? 'complete'
+      : card.badge || (card.id === 'bank' && bankRequired)
+        ? 'missing'
+        : 'optional';
     const nameFields = fields.filter((field) => NAME_FIELDS.includes(String(field.id)));
     const rest = fields.filter((field) => !NAME_FIELDS.includes(String(field.id)));
     const bodyId = `details-card-${card.id}`;
@@ -840,13 +992,23 @@ export function Section({
           </span>
           <div className="details-card__titles">
             <div className="details-card__title-row">
-              <h2 className="details-card__title">{copy(card.titleKey)}</h2>
+              <h2 className="details-card__title">
+                {copy(card.id === 'bank' && bankRequired ? 'section.details.group.bankRequired' : card.titleKey)}
+              </h2>
               <span className="details-card__badge" data-state={state}>
                 {done ? <Icon name="check" /> : null}
-                {copy(done ? 'section.details.complete' : card.badge ? 'section.details.required' : 'section.details.optional')}
+                {copy(
+                  done
+                    ? 'section.details.complete'
+                    : card.badge || (card.id === 'bank' && bankRequired)
+                      ? 'section.details.required'
+                      : 'section.details.optional',
+                )}
               </span>
             </div>
-            <p className="details-card__note">{copy(card.noteKey)}</p>
+            <p className="details-card__note">
+              {copy(card.id === 'bank' && bankRequired ? 'section.details.card.bankRequiredNote' : card.noteKey)}
+            </p>
           </div>
           <button
             type="button"
@@ -1013,6 +1175,14 @@ export function Section({
       onNext();
       return;
     }
+    if (spec.id === 'details') {
+      const bankProblem = bankRowsProblem(values, bankRequired);
+      if (bankProblem !== null) {
+        setError(bankProblem);
+        setClosedCards((ids) => ids.filter((id) => id !== 'bank'));
+        return;
+      }
+    }
     const bad = formatProblem(spec, values, form);
     if (bad !== null) {
       setFormatError(bad);
@@ -1039,6 +1209,14 @@ export function Section({
         first?.scrollIntoView?.({ block: 'center' });
       }
       return;
+    }
+    if (spec.id === 'details') {
+      const confirmationProblem = bankConfirmationProblem(values);
+      if (confirmationProblem !== null) {
+        setError(confirmationProblem);
+        setClosedCards((ids) => ids.filter((id) => id !== 'bank'));
+        return;
+      }
     }
     setMissing([]);
     setError(null);

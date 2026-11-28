@@ -1095,6 +1095,7 @@ export type CopyKey =
   | "section.addRow"
   | "section.anotherRow"
   | "section.badAmount"
+  | "section.badBankAccount"
   | "section.badEmail"
   | "section.badIfsc"
   | "section.badMobile"
@@ -1112,8 +1113,10 @@ export type CopyKey =
   | "section.details.anotherAccount"
   | "section.details.badge"
   | "section.details.bankAccounts"
+  | "section.details.bankRequired"
   | "section.details.card.addressNote"
   | "section.details.card.bankNote"
+  | "section.details.card.bankRequiredNote"
   | "section.details.card.contactNote"
   | "section.details.card.declarationNote"
   | "section.details.card.pan"
@@ -1121,11 +1124,16 @@ export type CopyKey =
   | "section.details.card.permanentNote"
   | "section.details.collapse"
   | "section.details.complete"
+  | "section.details.confirmAccountNumber"
+  | "section.details.confirmMismatch"
+  | "section.details.confirmMissing"
   | "section.details.declarationDateHelp"
   | "section.details.dobHint"
+  | "section.details.duplicateAccount"
   | "section.details.expand"
   | "section.details.group.address"
   | "section.details.group.bank"
+  | "section.details.group.bankRequired"
   | "section.details.group.contact"
   | "section.details.group.declaration"
   | "section.details.group.you"
@@ -1139,6 +1147,7 @@ export type CopyKey =
   | "section.details.primaryBadge"
   | "section.details.refundBadge"
   | "section.details.removeAccount"
+  | "section.details.removeConfirm"
   | "section.details.required"
   | "section.details.title"
   | "section.fromPapers"
@@ -2411,6 +2420,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.addRow",
   "section.anotherRow",
   "section.badAmount",
+  "section.badBankAccount",
   "section.badEmail",
   "section.badIfsc",
   "section.badMobile",
@@ -2428,8 +2438,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.details.anotherAccount",
   "section.details.badge",
   "section.details.bankAccounts",
+  "section.details.bankRequired",
   "section.details.card.addressNote",
   "section.details.card.bankNote",
+  "section.details.card.bankRequiredNote",
   "section.details.card.contactNote",
   "section.details.card.declarationNote",
   "section.details.card.pan",
@@ -2437,11 +2449,16 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.details.card.permanentNote",
   "section.details.collapse",
   "section.details.complete",
+  "section.details.confirmAccountNumber",
+  "section.details.confirmMismatch",
+  "section.details.confirmMissing",
   "section.details.declarationDateHelp",
   "section.details.dobHint",
+  "section.details.duplicateAccount",
   "section.details.expand",
   "section.details.group.address",
   "section.details.group.bank",
+  "section.details.group.bankRequired",
   "section.details.group.contact",
   "section.details.group.declaration",
   "section.details.group.you",
@@ -2455,6 +2472,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.details.primaryBadge",
   "section.details.refundBadge",
   "section.details.removeAccount",
+  "section.details.removeConfirm",
   "section.details.required",
   "section.details.title",
   "section.fromPapers",

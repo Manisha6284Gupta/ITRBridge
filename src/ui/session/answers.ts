@@ -172,6 +172,8 @@ export interface BankRowAnswer {
   accountNumber?: string;
   ifsc?: string;
   accountType?: 'SB' | 'CA' | 'CC' | 'OD' | 'NRO' | 'OTH';
+  /** False after the number changes; the person must type it again before filing. */
+  accountConfirmed?: boolean;
 }
 
 export interface ManualAnswers {
@@ -524,7 +526,28 @@ export function bankRowsFromFlat(answers: ManualAnswers): BankRowAnswer[] {
     accountNumber: answers.bankAccountNumber,
     ifsc: answers.bankIfsc,
     accountType: answers.bankAccountType,
+    accountConfirmed: true,
   }];
+}
+
+/** Two rows cannot point to the same account. */
+export function bankRowsHaveDuplicates(rows: readonly BankRowAnswer[]): boolean {
+  const seen = new Set<string>();
+  for (const row of rows) {
+    const number = row.accountNumber?.trim();
+    if (number === undefined || number === '') continue;
+    if (seen.has(number)) return true;
+    seen.add(number);
+  }
+  return false;
+}
+
+/** The account-number pattern used by the official CBDT bank schema. */
+export function validBankAccountNumber(value: string): boolean {
+  return (
+    !/^0+$/.test(value) &&
+    /^[a-zA-Z0-9]([\/-]?(((\d*[1-9]\d*)*[a-zA-Z\/-])|(\d*[1-9]\d*[a-zA-Z]*))+)*[0-9]*$/.test(value)
+  );
 }
 
 /** The challan rows, or the old flat payment as one row. An explicit empty list wins. */
@@ -728,6 +751,9 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
   const bankRows = bankRowsFromFlat(answers);
   if (bankRows.length > 0) {
+    if (bankRowsHaveDuplicates(bankRows)) {
+      throw new Error('Bank account numbers must be different.');
+    }
     identity.banks = bankRows.map((row, index) => {
       if (
         row.bankName === undefined
@@ -736,6 +762,15 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
         || row.accountType === undefined
       ) {
         throw new Error(`Bank account ${index + 1} needs the name, number, IFSC and type.`);
+      }
+      if (row.accountConfirmed === false) {
+        throw new Error(`Confirm the account number for bank account ${index + 1}.`);
+      }
+      if (!validBankAccountNumber(row.accountNumber)) {
+        throw new Error(`Bank account ${index + 1} has an invalid account number.`);
+      }
+      if (row.bankName.length > 125 || row.accountNumber.length > 20) {
+        throw new Error(`Bank account ${index + 1} exceeds the CBDT field length.`);
       }
       return {
         bankName: row.bankName,

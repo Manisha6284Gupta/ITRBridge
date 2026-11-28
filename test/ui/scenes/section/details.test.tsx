@@ -13,7 +13,10 @@ import {
 import { copy } from '../../../../src/ui/session/copy';
 import { loadSection } from '../../../../src/ui/session/sections';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const COMPLETE: ManualAnswers = {
   pan: 'ABCPE1234F',
@@ -38,6 +41,14 @@ const COMPLETE: ManualAnswers = {
   place: 'Pune',
   employerName: 'Acme Systems Pvt Ltd',
   grossSalary: 120000000,
+};
+
+const BANK = {
+  bankName: 'HDFC Bank',
+  accountNumber: '1234567890',
+  ifsc: 'HDFC0001234',
+  accountType: 'SB' as const,
+  accountConfirmed: true,
 };
 
 describe('the details identity cards', () => {
@@ -382,6 +393,146 @@ describe('the details identity cards', () => {
     );
     expect(screen.getByRole('button', { name: /add another bank account/i })).toBeTruthy();
   });
+  it('collapses a completed bank account into a summary row', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [BANK] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    const card = container.querySelector('.section__bank-card') as HTMLDetailsElement;
+
+    expect(card.open).toBe(false);
+    expect(card.querySelector('.section__bank-summary')?.textContent).toContain('HDFC Bank');
+    expect(card.querySelector('.section__bank-summary')?.textContent).toContain('••••7890');
+    expect(card.querySelector('.section__bank-summary')?.textContent).toContain('HDFC0001234');
+  });
+
+  it('marks every added bank field required and enforces CBDT limits', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [{ ...BANK, accountConfirmed: false }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    fireEvent.click(container.querySelector('.section__bank-head') as HTMLElement);
+
+    expect(container.querySelectorAll('.section__bank-card .section__need')).toHaveLength(4);
+    expect(container.querySelector('[data-field="bankName"] input')?.getAttribute('maxlength')).toBe('125');
+    expect(container.querySelector('[data-field="accountNumber"] input')?.getAttribute('maxlength')).toBe('20');
+    expect(container.querySelector('[data-field="ifsc"] input')?.getAttribute('maxlength')).toBe('11');
+    expect(screen.getByText('IFSC format valid')).toBeTruthy();
+    expect(screen.queryByText('IFSC Verified')).toBeNull();
+  });
+
+  it('blocks duplicate, invalid and unconfirmed account numbers', () => {
+    const onNext = vi.fn();
+    const { container, rerender } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [BANK, { ...BANK, accountNumber: '1234567890' }] }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(screen.getByText(/each bank account number must be different/i)).toBeTruthy();
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [{ ...BANK, accountNumber: '0000', accountConfirmed: false }] }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(screen.getByText(/enter a valid bank account number/i)).toBeTruthy();
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ ...COMPLETE, bankRows: [{ ...BANK, accountConfirmed: false }] }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(screen.getByText(/enter the account number again/i)).toBeTruthy();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('confirms a typed account number and then collapses the row', () => {
+    const onChange = vi.fn();
+    const values = { bankRows: [{ ...BANK, accountConfirmed: false }] };
+    const { container, rerender } = render(
+      <Section spec={loadSection('details')} values={values} onChange={onChange} onNext={vi.fn()} />,
+    );
+    fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    fireEvent.change(container.querySelector('#section-bankRows-0-confirmAccountNumber') as HTMLInputElement, {
+      target: { value: '1234567890' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      'bankRows',
+      [BANK],
+      'bankRows.0.accountConfirmed',
+    );
+
+    rerender(
+      <Section spec={loadSection('details')} values={{ bankRows: [BANK] }} onChange={onChange} onNext={vi.fn()} />,
+    );
+    expect((container.querySelector('.section__bank-card') as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it('uses an icon-only remove button with confirmation', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const onChange = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [BANK] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    fireEvent.click(container.querySelector('.section__bank-head') as HTMLElement);
+    const remove = container.querySelector('.section__bank-remove') as HTMLButtonElement;
+    expect(remove.textContent).toBe('');
+    expect(remove.getAttribute('aria-label')).toMatch(/remove bank account/i);
+
+    fireEvent.click(remove);
+    expect(onChange).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    fireEvent.click(remove);
+    expect(onChange).toHaveBeenLastCalledWith('bankRows', [], 'bankRows');
+  });
+
+  it('requires a bank account when the return has a refund', () => {
+    expect(detailsCardProgress({}, 'ITR-1', true)).toEqual({ done: 0, total: 6 });
+    expect(detailsAreComplete({}, 'ITR-1', true)).toBe(false);
+    const onNext = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={onNext}
+        bankRequired
+      />,
+    );
+    expect(container.querySelector('[data-card="bank"] .details-card__badge')?.textContent).toContain('Required');
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(screen.getByText(/add a bank account because this return has a refund/i)).toBeTruthy();
+    expect(onNext).not.toHaveBeenCalled();
+  });
 });
 
 describe('the details section', () => {
@@ -418,6 +569,18 @@ describe('the details section', () => {
       accountType: 'SB',
       useForRefund: true,
     });
+  });
+
+  it('refuses duplicate bank account numbers', () => {
+    expect(() =>
+      buildManualInputs({ ...COMPLETE, bankRows: [BANK, { ...BANK }] }),
+    ).toThrow(/different/i);
+  });
+
+  it('refuses an unconfirmed bank account number', () => {
+    expect(() =>
+      buildManualInputs({ ...COMPLETE, bankRows: [{ ...BANK, accountConfirmed: false }] }),
+    ).toThrow(/confirm/i);
   });
 
   it('writes several bank accounts and marks the first for the refund', () => {

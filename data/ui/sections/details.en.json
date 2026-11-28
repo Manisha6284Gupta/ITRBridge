@@ -58,13 +58,14 @@
       "groupKey": "section.details.group.bank",
       "rowRequired": ["bankName", "accountNumber", "ifsc", "accountType"],
       "fields": [
-        { "id": "bankName", "labelKey": "q.bankName", "kind": "text" },
-        { "id": "accountNumber", "labelKey": "q.bankAccountNumber", "kind": "text" },
-        { "id": "ifsc", "labelKey": "q.bankIfsc", "kind": "text", "format": "ifsc" },
+        { "id": "bankName", "labelKey": "q.bankName", "kind": "text", "required": true, "maxLength": 125 },
+        { "id": "accountNumber", "labelKey": "q.bankAccountNumber", "kind": "text", "required": true, "maxLength": 20, "format": "bankAccount" },
+        { "id": "ifsc", "labelKey": "q.bankIfsc", "kind": "text", "required": true, "maxLength": 11, "format": "ifsc" },
         {
           "id": "accountType",
           "labelKey": "q.bankAccountType",
           "kind": "choice",
+          "required": true,
           "options": [
             { "value": "SB", "labelKey": "q.bankAccountType.sb" },
             { "value": "CA", "labelKey": "q.bankAccountType.ca" },

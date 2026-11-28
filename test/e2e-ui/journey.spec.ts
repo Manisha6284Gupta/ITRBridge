@@ -199,6 +199,35 @@ test('a manual return can add one parsed paper without losing its answers', asyn
   await expect(page.locator('#section-pan')).toHaveValue('ABCDE1234F');
 });
 
+test('bank accounts validate, collapse into a row and remove with confirmation', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /fill step by step/i }).click();
+  await answerFacts(page);
+  await page.getByRole('button', { name: /open details/i }).click();
+  await page.locator('[data-card="bank"] .details-card__head').click();
+  await page.getByRole('button', { name: /add bank account/i }).click();
+
+  await page.locator('#section-bankRows-0-bankName').fill('HDFC Bank');
+  await page.locator('#section-bankRows-0-accountNumber').fill('1234567890');
+  await page.locator('#section-bankRows-0-ifsc').fill('HDFC0001234');
+  await page.locator('#section-bankRows-0-accountType').selectOption('SB');
+  await expect(page.locator('.section__bank-card .section__need')).toHaveCount(4);
+  await expect(page.getByText('IFSC format valid')).toBeVisible();
+  await page.locator('#section-bankRows-0-confirmAccountNumber').fill('1234567890');
+  await expect(page.locator('.section__bank-card')).toHaveAttribute('data-open', 'no');
+  await expect(page.locator('.section__bank-summary')).toContainText('••••7890');
+
+  await page.locator('.section__bank-head').click();
+  const remove = page.locator('.section__bank-remove');
+  await expect(remove.locator('.icon')).toBeVisible();
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await remove.click();
+  await expect(page.locator('.section__bank-card')).toHaveCount(1);
+  page.once('dialog', (dialog) => dialog.accept());
+  await remove.click();
+  await expect(page.locator('.section__bank-card')).toHaveCount(0);
+});
+
 test('the form uses the laptop width, with one column on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/app');

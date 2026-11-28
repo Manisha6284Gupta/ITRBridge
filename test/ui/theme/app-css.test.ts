@@ -236,6 +236,19 @@ describe('the Ledger surface tokens and app primitives', () => {
     expect(status).toContain('justify-self: end');
   });
 
+  it('places the required-card count beside a smaller Personal details heading', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const heading = css.match(/\.about-details \.section__heading\s*\{([^}]*)\}/)?.[1] ?? '';
+    const title = css.match(/\.about-details \.section__title\s*\{([^}]*)\}/)?.[1] ?? '';
+    const status = css.match(/\.about-details__status\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(heading).toContain('grid-template-columns: minmax(0, 1fr) auto');
+    expect(heading).toContain('flex: 1');
+    expect(title).toContain('font-size: clamp(1.6rem, 2.4vw, 2.1rem)');
+    expect(status).toContain('grid-column: 2');
+    expect(status).toContain('justify-self: end');
+  });
+
   it('keeps About you touch targets usable without resizing the top bar', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     const choice = css.match(/\.about-questions \.facts__choice\s*\{([^}]*)\}/)?.[1] ?? '';

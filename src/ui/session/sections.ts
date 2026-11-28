@@ -42,8 +42,8 @@ export const SECTION_IDS: readonly SectionId[] = [
 ];
 
 export type SectionFieldKind = 'text' | 'money' | 'number' | 'date' | 'choice' | 'rows';
-export type SectionFieldFormat = 'mobile' | 'email' | 'pan' | 'pin' | 'ifsc' | 'tan';
-const FORMATS: readonly SectionFieldFormat[] = ['mobile', 'email', 'pan', 'pin', 'ifsc', 'tan'];
+export type SectionFieldFormat = 'mobile' | 'email' | 'pan' | 'pin' | 'ifsc' | 'tan' | 'bankAccount';
+const FORMATS: readonly SectionFieldFormat[] = ['mobile', 'email', 'pan', 'pin', 'ifsc', 'tan', 'bankAccount'];
 
 export interface SectionOption {
   value: string;

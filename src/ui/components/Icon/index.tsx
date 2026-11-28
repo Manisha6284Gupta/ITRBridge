@@ -127,6 +127,11 @@ const SHAPES: Record<string, ReactNode> = {
       <path d="M7 3v4a1 1 0 0 0 1 1h7" />
     </>
   ),
+  trash: (
+    <>
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" />
+    </>
+  ),
   lock: (
     <>
       <rect x="5" y="10" width="14" height="10" rx="1.5" />

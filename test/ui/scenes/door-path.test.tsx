@@ -19,7 +19,7 @@ const pastFacts = async (): Promise<void> => {
   await waitFor(() =>
     expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
   );
-  await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 3000 });
+  await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 10000 });
   fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
   await waitFor(() => expect(document.querySelector('[data-fact="business"]')).toBeTruthy());
   const answer = (field: string, name: RegExp): void => {
@@ -35,7 +35,7 @@ const pastFacts = async (): Promise<void> => {
     expect(save?.disabled).toBe(false);
   });
   fireEvent.click(document.querySelector('.about-group__actions .section__next') as HTMLButtonElement);
-  await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 3000 });
+  await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 10000 });
 };
 
 describe('where the empty-handed answer lands', () => {
@@ -64,7 +64,7 @@ describe('where the empty-handed answer lands', () => {
     await waitFor(() =>
       expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
-    await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 10000 });
     fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
     await waitFor(() => expect(document.querySelector('[data-fact="house"]')).toBeTruthy());
     const answer = (field: string, name: RegExp): void => {

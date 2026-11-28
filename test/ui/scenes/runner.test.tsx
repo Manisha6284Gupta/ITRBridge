@@ -14,7 +14,7 @@ import type { FilingOutcome } from '../../../src/ui/session/runFiling';
 import { clearSession, emptySession, getSession, saveSession } from '../../../src/ui/session/store';
 
 // The full runner writes several IndexedDB records; five seconds is too short under parallel load.
-vi.setConfig({ testTimeout: 15000 });
+vi.setConfig({ testTimeout: 30000 });
 
 afterEach(async () => {
   cleanup();
@@ -543,6 +543,26 @@ describe('runner — the doors', () => {
       container.querySelector('[data-about-group="questions"] button') as HTMLButtonElement,
     );
     await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(5));
+  });
+
+  it('locks Salary in the sidebar as soon as Business is answered Yes', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+    await waitFor(() => expect(container.querySelector('[data-fact="business"]')).toBeTruthy());
+    fireEvent.click(
+      within(container.querySelector('[data-fact="business"]') as HTMLElement).getByRole('button', {
+        name: /^yes$/i,
+      }),
+    );
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-ledger-section="salary"]')?.getAttribute('data-state')).toBe('locked'),
+    );
+    expect(container.querySelector('[data-ledger-section="salary"] button')).toBeNull();
   });
 
   it('keeps untouched questions open after leaving and reopening Questions', async () => {

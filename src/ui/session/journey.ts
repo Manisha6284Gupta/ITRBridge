@@ -353,6 +353,7 @@ export function removeSectionAnswers(answers: ManualAnswers, id: SectionId): Man
 function lockedByFacts(session: SessionState, id: SectionId): boolean {
   const facts = session.facts;
   if (facts === null) return false;
+  if (id === 'salary') return facts.business === true || facts.professional === true;
   if (id === 'business') return facts.business === false && facts.professional === false;
   if (id === 'house') return facts.house === 0;
   if (id === 'shares') return facts.shares === false;

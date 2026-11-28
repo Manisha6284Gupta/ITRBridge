@@ -1776,9 +1776,7 @@ html[data-motion='reduced'] .details-card__toggle .icon {
 }
 
 .section__bank-card {
-  display: grid;
-  gap: 14px;
-  padding: 16px 20px;
+  overflow: hidden;
   border: 1px solid var(--ledger-hairline);
   border-radius: var(--ledger-radius);
   background: var(--ledger-card);
@@ -1790,11 +1788,44 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  width: 100%;
+  padding: 14px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.section__bank-head::-webkit-details-marker {
+  display: none;
+}
+
+.section__bank-head > .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ledger-ink-2);
+  transition: transform 160ms ease;
+}
+
+.section__bank-card[data-open='no'] .section__bank-head > .icon {
+  transform: rotate(-90deg);
+}
+
+.section__bank-body {
+  display: grid;
+  gap: 14px;
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--ledger-hairline);
 }
 
 .section__bank-name {
   color: var(--ledger-ink);
   font-weight: 600;
+}
+
+.section__bank-summary {
+  flex: 1;
+  min-width: 12rem;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
 }
 
 .section__bank-badges {
@@ -1815,6 +1846,11 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   display: grid;
   grid-template-columns: 1fr;
   gap: 14px;
+  padding-top: 14px;
+}
+
+.section__bank-grid > [data-field='confirmAccountNumber'] {
+  grid-column: 1 / -1;
 }
 
 .section__ifsc-badge {
@@ -1835,11 +1871,37 @@ html[data-motion='reduced'] .details-card__toggle .icon {
 }
 
 .section__bank-remove {
-  border: 0;
-  background: none;
-  color: var(--app-seal-text);
-  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius-sm);
+  background: transparent;
+  color: var(--app-gold-text);
   cursor: pointer;
+}
+
+.section__bank-remove .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.section__bank-remove:hover,
+.section__bank-remove:focus-visible {
+  border-color: var(--app-gold-text);
+  background: var(--ledger-brass-tint);
+}
+
+html[data-motion='reduced'] .section__bank-head > .icon {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section__bank-head > .icon {
+    transition: none;
+  }
 }
 
 @media (max-width: 34rem) {
@@ -2730,15 +2792,34 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   gap: 8px;
 }
 
+.about-details .section__heading {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 16px;
+}
+
 .about-details .section__title {
-  font-size: 2rem;
+  grid-column: 1;
+  grid-row: 1;
+  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
   line-height: 1.1;
 }
 
 .about-details__status {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
   margin: 0;
   color: var(--ledger-ink-2);
   font-size: 0.8rem;
+  text-align: right;
+}
+
+.about-details .section__source,
+.about-details .section__why {
+  grid-column: 1 / -1;
+  grid-row: 2;
 }
 
 .about-details__status[data-complete='yes'] {

@@ -375,8 +375,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           ...(loaded.answers as ManualAnswers),
           bankRows: bankRowsFromFlat(loaded.answers as ManualAnswers),
         };
+        const loadedRegime = loaded.chosenRegime ?? loaded.result?.recommended.regime ?? 'new';
+        const loadedRefundDue = (loaded.result?.forms[loadedRegime].paid?.refundOrPayable ?? 0) > 0;
         if (
-          detailsAreComplete(loadedDetails, likelyForm(loaded.facts, loaded.documents)) &&
+          detailsAreComplete(loadedDetails, likelyForm(loaded.facts, loaded.documents), loadedRefundDue) &&
           (!loaded.confirmed.savedSections.includes('details') ||
             loaded.confirmed.skipped.includes('details'))
         ) {
@@ -697,6 +699,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const answeredDocument = useRef<Set<DocumentKind>>(new Set());
 
   const regime: Regime = session.chosenRegime ?? session.result?.recommended.regime ?? 'new';
+  const refundDue = (session.result?.forms[regime].paid?.refundOrPayable ?? 0) > 0;
 
   const ledger = useMemo(() => {
     if (!session.result) return { chapters: [] as ReviewLedgerVM[], error: null as string | null };
@@ -845,12 +848,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     bankRows: bankRowsFromFlat(session.answers as ManualAnswers),
   };
   const aboutForm = likelyForm(session.facts, session.documents);
-  const detailsProgress = detailsCardProgress(detailsValues, aboutForm);
+  const detailsProgress = detailsCardProgress(detailsValues, aboutForm, refundDue);
   const questionsComplete =
     session.confirmed.factsAnswered &&
     questionProgress.answered === questionProgress.total &&
     questionProgress.unsure === 0;
-  const detailsComplete = detailsAreComplete(detailsValues, aboutForm);
+  const detailsComplete = detailsAreComplete(detailsValues, aboutForm, refundDue);
   const questionsPanel = (
     <Facts
       facts={session.facts}
@@ -910,7 +913,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         const live = now.answers as ManualAnswers;
         const key = path ?? String(id);
         const nextValues = { ...detailsValues, [id]: value };
-        const complete = detailsAreComplete(nextValues, aboutForm);
+        const complete = detailsAreComplete(nextValues, aboutForm, refundDue);
         const sources = { ...now.answerSources };
         if (sources[key] !== undefined) sources[key] = 'edited';
         void saveSession({
@@ -937,6 +940,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       whyKey={aboutSection?.whyKey}
       source={aboutSection?.source}
       form={aboutForm}
+      bankRequired={refundDue}
       sources={session.answerSources}
       proposals={session.answerProposals}
       onUseProposal={applyProposal}

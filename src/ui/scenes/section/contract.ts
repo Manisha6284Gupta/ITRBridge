@@ -58,4 +58,6 @@ export interface SectionProps {
   continueLabel?: CopyKey;
   /** A short completion line under the section heading. */
   status?: ReactNode;
+  /** A refund makes the optional bank card required. */
+  bankRequired?: boolean;
 }
