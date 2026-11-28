@@ -59,45 +59,58 @@ describe('facts — the horizontal fact cards', () => {
     const { container } = render(
       <Facts
         facts={empty}
-        answeredFacts={['business']}
+        answeredFacts={['business', 'professional', 'house']}
         onChange={vi.fn()}
         onNext={vi.fn()}
         onAnsweredChange={onAnsweredChange}
       />,
     );
 
-    expect(screen.getByText('1 of 5 answered')).toBeTruthy();
-    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-state')).toBe('answered');
-    expect(container.querySelector('[data-fact="professional"]')?.getAttribute('data-state')).toBe('open');
-    fireEvent.click(container.querySelector('[data-fact="business"] .facts__change') as HTMLElement);
-    expect(onAnsweredChange).toHaveBeenLastCalledWith([]);
+    expect(screen.getByText('2 of 4 answered')).toBeTruthy();
+    expect(container.querySelector('[data-fact="income"]')?.getAttribute('data-state')).toBe('answered');
+    expect(container.querySelector('[data-fact="shares"]')?.getAttribute('data-state')).toBe('open');
+    fireEvent.click(container.querySelector('[data-fact="income"] .facts__change') as HTMLElement);
+    expect(onAnsweredChange).toHaveBeenLastCalledWith(['house']);
   });
 
   it('reports restored progress before the questions group is opened', () => {
-    expect(factsProgress(null)).toEqual({ answered: 0, total: 5, unsure: 0 });
-    expect(factsProgress(empty)).toEqual({ answered: 5, total: 5, unsure: 0 });
-    expect(factsProgress(empty, false, ['business'])).toEqual({ answered: 1, total: 5, unsure: 0 });
+    expect(factsProgress(null)).toEqual({ answered: 0, total: 4, unsure: 0 });
+    expect(factsProgress(empty)).toEqual({ answered: 4, total: 4, unsure: 0 });
+    expect(factsProgress(empty, false, ['business'])).toEqual({ answered: 0, total: 4, unsure: 0 });
+    expect(factsProgress(empty, false, ['business', 'professional'])).toEqual({
+      answered: 1,
+      total: 4,
+      unsure: 0,
+    });
     expect(
       factsProgress({ ...empty, business: 'unsure', professional: 'unsure' }, true),
-    ).toEqual({ answered: 3, total: 5, unsure: 2 });
+    ).toEqual({ answered: 3, total: 4, unsure: 1 });
   });
 
-  it('re-asks only the split income questions for an older saved record', () => {
+  it('re-asks the combined income question for an older saved record', () => {
+    const onChange = vi.fn();
     const { container } = render(
       <Facts
         facts={{ ...empty, business: 'unsure', professional: 'unsure' }}
-        onChange={vi.fn()}
+        onChange={onChange}
         onNext={vi.fn()}
         reaskIncome
       />,
     );
 
-    expect(screen.getByText(/3 of 5 answered · 2 to confirm/i)).toBeTruthy();
-    expect(container.querySelector('[data-fact="business"]')?.tagName).toBe('FIELDSET');
-    expect(container.querySelector('[data-fact="professional"]')?.tagName).toBe('FIELDSET');
+    expect(screen.getByText(/3 of 4 answered · 1 to confirm/i)).toBeTruthy();
+    const income = container.querySelector('[data-fact="income"]') as HTMLElement;
+    expect(income.tagName).toBe('FIELDSET');
+    expect(within(income).getAllByRole('radio')).toHaveLength(4);
     expect(
       (screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled,
     ).toBe(true);
+
+    fireEvent.click(within(income).getByRole('radio', { name: /^business$/i }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ business: true, professional: false }),
+      expect.arrayContaining(['business', 'professional']),
+    );
   });
 
   it('shows a muted subtitle under the heading', () => {
@@ -111,11 +124,11 @@ describe('facts — the horizontal fact cards', () => {
     const { container } = render(
       <Facts facts={{ ...empty, business: true, shares: false }} onChange={vi.fn()} onNext={vi.fn()} />,
     );
-    const business = container.querySelector('[data-fact="business"]') as HTMLElement;
-    expect(business).toBeTruthy();
-    expect(screen.getByText('You have business income.')).toBeTruthy();
-    expect(screen.getByText(/^yes$/i)).toBeTruthy();
-    expect(within(business).getByRole('button', { name: /change/i })).toBeTruthy();
+    const income = container.querySelector('[data-fact="income"]') as HTMLElement;
+    expect(income).toBeTruthy();
+    expect(screen.getByText('You earn from business.')).toBeTruthy();
+    expect(screen.getByText(/^business$/i)).toBeTruthy();
+    expect(within(income).getByRole('button', { name: /change/i })).toBeTruthy();
 
     const shares = container.querySelector('[data-fact="shares"]') as HTMLElement;
     expect(screen.getByText(/did not sell any shares or mutual funds this year/i)).toBeTruthy();
@@ -126,7 +139,7 @@ describe('facts — the horizontal fact cards', () => {
 describe('facts — what is asked', () => {
   it('uses icon-led tiles and shows a quiet progress count', () => {
     const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.getByText('0 of 5 answered')).toBeTruthy();
+    expect(screen.getByText('0 of 4 answered')).toBeTruthy();
     for (const card of container.querySelectorAll('[data-fact]')) {
       expect(card.querySelector('.facts__card-icon .icon')).toBeTruthy();
     }
@@ -142,8 +155,12 @@ describe('facts — what is asked', () => {
       />,
     );
 
-    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-state')).toBe('answered');
-    for (const field of ['professional', 'house', 'shares', 'carriedLoss']) {
+    const income = container.querySelector('[data-fact="income"]') as HTMLElement;
+    expect(income.getAttribute('data-state')).toBe('open');
+    for (const choice of income.querySelectorAll('.facts__checklist-box')) {
+      expect((choice as HTMLInputElement).checked).toBe(false);
+    }
+    for (const field of ['house', 'shares', 'carriedLoss']) {
       const choices = container.querySelectorAll(`[data-fact="${field}"] .facts__choice`);
       expect(choices.length).toBeGreaterThan(0);
       for (const choice of choices) {
@@ -153,18 +170,23 @@ describe('facts — what is asked', () => {
     }
   });
 
-  it('marks the chosen tile and draws its checkmark', () => {
-    const { container } = render(<Facts facts={empty} onChange={vi.fn()} onNext={vi.fn()} />);
-    const card = container.querySelector('[data-fact="business"]') as HTMLElement;
+  it('marks the chosen income option and writes both facts', () => {
+    const onChange = vi.fn();
+    const { container } = render(<Facts facts={empty} onChange={onChange} onNext={vi.fn()} />);
+    const card = container.querySelector('[data-fact="income"]') as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: /change/i }));
-    const reopened = container.querySelector('[data-fact="business"]') as HTMLElement;
-    const no = within(reopened).getByRole('button', { name: /^no$/i });
-    expect(no.getAttribute('data-selected')).toBe('true');
-    expect(no.getAttribute('aria-pressed')).toBe('true');
-    expect(no.querySelector('.facts__choice-check')).toBeTruthy();
+    const reopened = container.querySelector('[data-fact="income"]') as HTMLElement;
+    const none = within(reopened).getByRole('radio', { name: /no source of income/i }) as HTMLInputElement;
+    expect(none.checked).toBe(true);
+
+    fireEvent.click(within(reopened).getByRole('radio', { name: /^business$/i }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ business: true, professional: false }),
+      expect.arrayContaining(['business', 'professional']),
+    );
   });
 
-  it('names a form only after all five answers and no refusal', () => {
+  it('names a form only after all four answers and no refusal', () => {
     const { rerender } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(screen.queryByText(/we will prepare/i)).toBeNull();
     rerender(<Facts key="answered" facts={empty} onChange={vi.fn()} onNext={vi.fn()} />);
@@ -181,19 +203,23 @@ describe('facts — what is asked', () => {
     expect(screen.queryByText(/we will prepare/i)).toBeNull();
   });
 
-  it('asks business and professional income separately, then the other three facts', () => {
+  it('asks one combined income question, then the other three facts', () => {
     const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(
       [...container.querySelectorAll('[data-fact]')].map((node) => node.getAttribute('data-fact')),
-    ).toEqual(['business', 'professional', 'house', 'shares', 'carriedLoss']);
-    expect(screen.getByRole('group', { name: /business income/i })).toBeTruthy();
-    expect(screen.getByRole('group', { name: /professional or freelance income/i })).toBeTruthy();
+    ).toEqual(['income', 'house', 'shares', 'carriedLoss']);
+    const income = container.querySelector('[data-fact="income"]') as HTMLElement;
+    expect(screen.getByRole('group', { name: /what do you earn from/i })).toBeTruthy();
+    for (const name of [/^business$/i, /^professional$/i, /^both$/i, /no source of income/i]) {
+      expect(within(income).getByRole('radio', { name })).toBeTruthy();
+    }
     expect(screen.getByRole('group', { name: /rent out|home loan/i })).toBeTruthy();
+    expect(screen.getByText(/a home you live in with no loan is not counted/i)).toBeTruthy();
     expect(screen.getByRole('group', { name: /sell any shares or mutual funds/i })).toBeTruthy();
     expect(screen.getByRole('group', { name: /loss carried forward/i })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /not sure/i })).toHaveLength(4);
-    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-active')).toBe('yes');
-    expect(container.querySelector('[data-fact="professional"]')?.getAttribute('data-active')).toBe('no');
+    expect(screen.getAllByRole('button', { name: /not sure/i })).toHaveLength(2);
+    expect(income.getAttribute('data-active')).toBe('yes');
+    expect(container.querySelector('[data-fact="house"]')?.getAttribute('data-active')).toBe('no');
   });
 
   it('shows the refusals under the checklist', () => {
@@ -209,17 +235,17 @@ describe('facts — what is asked', () => {
     const { container } = render(
       <Facts facts={{ ...empty, business: true }} onChange={onChange} onNext={vi.fn()} />,
     );
-    expect(screen.getByText('You have business income.')).toBeTruthy();
-    expect(screen.getByText(/we will open business/i)).toBeTruthy();
+    expect(screen.getByText('You earn from business.')).toBeTruthy();
+    expect(screen.getByText(/business opens and salary locks/i)).toBeTruthy();
 
-    const card = container.querySelector('[data-fact="business"]') as HTMLElement;
+    const card = container.querySelector('[data-fact="income"]') as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: /change/i }));
-    const reopened = container.querySelector('[data-fact="business"]') as HTMLElement;
-    expect(within(reopened).queryByText('You have business income.')).toBeNull();
-    fireEvent.click(within(reopened).getByRole('button', { name: /^yes$/i }));
+    const reopened = container.querySelector('[data-fact="income"]') as HTMLElement;
+    expect(within(reopened).queryByText('You earn from business.')).toBeNull();
+    fireEvent.click(within(reopened).getByRole('radio', { name: /^professional$/i }));
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({ business: true }),
-      expect.arrayContaining(['business']),
+      expect.objectContaining({ business: false, professional: true }),
+      expect.arrayContaining(['business', 'professional']),
     );
   });
 
@@ -233,15 +259,15 @@ describe('facts — what is asked', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ house: 3 }), ['house']);
   });
 
-  it('holds Continue until all five are answered', () => {
+  it('holds Continue until all four are answered', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     expect((screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled).toBe(
       true,
     );
-    expect(screen.getByText(/answer all five questions to see the form/i)).toBeTruthy();
+    expect(screen.getByText(/answer all four questions to see the form/i)).toBeTruthy();
   });
 
-  it('offers Continue once all five are answered', () => {
+  it('offers Continue once all four are answered', () => {
     const answered: FilingFacts = {
       ...empty,
       business: false,
@@ -253,7 +279,7 @@ describe('facts — what is asked', () => {
     expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy();
   });
 
-  it('keeps Not sure visible and blocks Continue until it is resolved', () => {
+  it('keeps a restored Not sure income answer visible and blocks Continue until it is resolved', () => {
     const onProgressChange = vi.fn();
     const { container } = render(
       <Facts
@@ -264,11 +290,11 @@ describe('facts — what is asked', () => {
       />,
     );
 
-    const business = container.querySelector('[data-fact="business"]') as HTMLElement;
-    expect(within(business).getByText('Not sure')).toBeTruthy();
-    expect(business.getAttribute('data-status')).toBe('unsure');
+    const income = container.querySelector('[data-fact="income"]') as HTMLElement;
+    expect(within(income).getByText('Not sure')).toBeTruthy();
+    expect(income.getAttribute('data-status')).toBe('unsure');
     expect((screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled).toBe(true);
-    expect(onProgressChange).toHaveBeenCalledWith({ answered: 5, total: 5, unsure: 1 });
+    expect(onProgressChange).toHaveBeenCalledWith({ answered: 4, total: 4, unsure: 1 });
   });
 
   it('keeps the bottom buttons and shows the refusal sentence when a stop is ticked', () => {
@@ -350,7 +376,7 @@ describe('facts — the special situations section', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     const keep = screen.getByRole('button', { name: /continue with selected options/i });
     const none = screen.getByRole('checkbox', { name: /none of the above/i });
-    const checklist = document.querySelector('.facts__checklist') as HTMLElement;
+    const checklist = document.querySelector('.facts__stops .facts__checklist') as HTMLElement;
     expect(checklist.contains(none)).toBe(true);
     expect(checklist.compareDocumentPosition(keep) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -471,7 +497,7 @@ describe('facts — the journey preview', () => {
         sections={[]}
       />,
     );
-    expect(screen.getByText('You own one house or flat.')).toBeTruthy();
+    expect(screen.getByText('You have one property with rent or a home loan.')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^continue$/i })).toHaveLength(1);
   });
 

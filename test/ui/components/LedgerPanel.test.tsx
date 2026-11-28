@@ -118,7 +118,7 @@ describe('the ledger panel', () => {
     expect(container.querySelectorAll('.ledger-panel__section-lock')).toHaveLength(1);
   });
 
-  it('keeps unlocked subsections visible and clickable when another point is open', () => {
+  it('keeps unlocked subsections available behind the section arrow', () => {
     const onSelectSection = vi.fn();
     const sectionPoints = points.map((point) =>
       point.id === 'income'
@@ -146,7 +146,10 @@ describe('the ledger panel', () => {
 
     const income = container.querySelector('[data-point="income"]') as HTMLElement;
     const salary = income.querySelector('[data-ledger-section="salary"]') as HTMLElement;
-    expect(salary).toBeTruthy();
+    const sections = income.querySelector('.ledger-panel__sections') as HTMLElement;
+    expect(sections.hasAttribute('hidden')).toBe(true);
+    fireEvent.click(income.querySelector('.ledger-panel__fold') as HTMLButtonElement);
+    expect(sections.hasAttribute('hidden')).toBe(false);
     fireEvent.click(salary.querySelector('button') as HTMLButtonElement);
     expect(onSelectSection).toHaveBeenCalledWith('salary');
     expect(income.querySelector('[data-state="locked"] button')).toBeNull();

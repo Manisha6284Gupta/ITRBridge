@@ -82,6 +82,15 @@ const DETAILS = {
   cityOrTownOrDistrict: 'Pune',
   state: 'Maharashtra',
   pinCode: '411038',
+  bankRows: [
+    {
+      bankName: 'HDFC Bank',
+      accountNumber: '1234567890',
+      ifsc: 'HDFC0001234',
+      accountType: 'SB',
+      accountConfirmed: true,
+    },
+  ],
   fatherName: 'Suresh Sharma',
   capacity: 'S',
   place: 'Pune',
@@ -145,24 +154,27 @@ describe('section plan and states', () => {
     ]);
   });
 
-  it('locks business, house, shares and losses from the facts', () => {
+  it('locks business, salary, house, shares and losses from the facts', () => {
     const states = sectionStates(base({ facts: facts() }));
-    for (const id of ['business', 'house', 'shares', 'losses']) {
+    for (const id of ['business', 'salary', 'house', 'shares', 'losses']) {
       expect(states.find((section) => section.id === id)?.state, id).toBe('locked');
     }
-    expect(states.find((section) => section.id === 'salary')?.state).toBe('open');
   });
 
-  it('opens Business when either business or professional income is yes', () => {
-    const state = base({ facts: facts({ professional: true }) });
-    expect(sectionStates(state).find((section) => section.id === 'business')?.state).toBe('open');
+  it('opens Business only when business income is yes', () => {
+    const business = base({ facts: facts({ business: true }) });
+    expect(sectionStates(business).find((section) => section.id === 'business')?.state).toBe('open');
+    const professional = base({ facts: facts({ professional: true }) });
+    expect(sectionStates(professional).find((section) => section.id === 'business')?.state).toBe('locked');
   });
 
-  it('locks Salary when business or professional income is yes', () => {
-    for (const answer of [{ business: true }, { professional: true }]) {
-      const state = base({ facts: facts(answer) });
-      expect(sectionStates(state).find((section) => section.id === 'salary')?.state).toBe('locked');
-    }
+  it('locks Salary for business-only and no-source, and opens it for professional', () => {
+    const business = base({ facts: facts({ business: true }) });
+    expect(sectionStates(business).find((section) => section.id === 'salary')?.state).toBe('locked');
+    const professional = base({ facts: facts({ professional: true }) });
+    expect(sectionStates(professional).find((section) => section.id === 'salary')?.state).toBe('open');
+    const both = base({ facts: facts({ business: true, professional: true }) });
+    expect(sectionStates(both).find((section) => section.id === 'salary')?.state).toBe('open');
     const unsure = base({ facts: facts({ business: 'unsure' }) });
     expect(sectionStates(unsure).find((section) => section.id === 'salary')?.state).toBe('open');
   });
@@ -185,6 +197,15 @@ describe('section plan and states', () => {
     expect(sectionStates(state).find((section) => section.id === 'details')?.state).not.toBe('done');
   });
 
+  it('does not call details done when the bank account is missing', () => {
+    const state = base({
+      facts: facts(),
+      confirmed: { ...emptySession().confirmed, savedSections: ['details'] },
+      answers: { ...DETAILS, bankRows: [] },
+    });
+    expect(sectionStates(state).find((section) => section.id === 'details')?.state).not.toBe('done');
+  });
+
   it('marks a section needsLook from a real source alert path', () => {
     const result = {
       alerts: [
@@ -195,14 +216,14 @@ describe('section plan and states', () => {
         },
       ],
     } as unknown as PipelineResult;
-    const states = sectionStates(base({ result }));
+    const states = sectionStates(base({ result, facts: facts({ professional: true, house: 1 }) }));
     expect(states.find((section) => section.id === 'house')?.state).toBe('needsLook');
     expect(states.find((section) => section.id === 'salary')?.state).toBe('open');
   });
 
   it('keeps the sections open when a stop applies', () => {
     const states = sectionStates(
-      base({ facts: facts({ house: 1, shares: true, stops: ['crypto'] }) }),
+      base({ facts: facts({ professional: true, house: 1, shares: true, stops: ['crypto'] }) }),
     );
     expect(states.some((section) => section.state === 'stopped')).toBe(false);
     expect(states.find((section) => section.id === 'salary')?.state).toBe('open');

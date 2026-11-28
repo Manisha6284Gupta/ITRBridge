@@ -146,6 +146,18 @@ describe('the nine sections', () => {
     ).toThrow(/maxLength/);
   });
 
+  it('loads optional empty row groups, decimal shares and property choices', () => {
+    const fields = loadSection('house').fields;
+    expect(fields.find((field) => field.id === 'houseCoOwners')?.startEmpty).toBe(true);
+    expect(fields.find((field) => field.id === 'houseLoans')?.startEmpty).toBe(true);
+    expect(
+      fields.find((field) => field.id === 'house')?.fields?.find((field) => String(field.id) === 'share')?.decimal,
+    ).toBe(true);
+    expect(
+      fields.find((field) => field.id === 'houseLoans')?.fields?.find((field) => String(field.id) === 'property')?.optionsFrom,
+    ).toBe('properties');
+  });
+
   it('loads the known formats and rejects an unknown one', () => {
     expect(loadSection('details').fields.find((field) => field.id === 'mobile')?.format).toBe('mobile');
     expect(loadSection('details').fields.find((field) => field.id === 'pinCode')?.format).toBe('pin');

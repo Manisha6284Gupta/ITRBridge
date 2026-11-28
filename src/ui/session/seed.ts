@@ -833,9 +833,13 @@ export function seedFromForm12bb(documents: DocumentSlots, answers: ManualAnswer
     putTop(next, sources, proposals, 'hraRent', summary.rentPaid, 'form12bb');
 
     if (summary.homeLoanInterest === undefined) continue;
-    // Interest is a field of a house row, so the row is created when there is none yet.
+    // Interest belongs to a property. Assigning every declaration to row 1 can put it on the wrong
+    // home, so only an unambiguous single-property return is seeded automatically.
+    if ((answers.house?.length ?? 0) !== 1) {
+      warnings.push('Form 12BB has home-loan interest, but the app cannot tell which property it belongs to. Add it on Your house for the correct property.');
+      continue;
+    }
     const house = (answers.house ?? []).map((row) => ({ ...row }));
-    if (house.length === 0) house.push({});
     const row = { ...house[0] };
     putRow(row, sources, proposals, 'house.0.interestPaid', 'interestPaid', summary.homeLoanInterest, 'form12bb');
     house[0] = row;

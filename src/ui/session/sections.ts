@@ -59,11 +59,15 @@ export interface SectionField {
   kind: SectionFieldKind;
   options?: SectionOption[];
   /** A list that already exists in data, expanded at load. */
-  optionsFrom?: 'states' | 'businessNatures';
+  optionsFrom?: 'states' | 'businessNatures' | 'properties';
   /** For `rows`: the fields of one row. A row cannot contain another row. */
   fields?: SectionField[];
   /** For `rows`: the words on the add button's row, e.g. "another property". */
   rowTitleKey?: CopyKey;
+  /** Optional row groups start with an Add button instead of an empty required-looking row. */
+  startEmpty?: boolean;
+  /** Number fields may use the CBDT two-decimal percentage shape. */
+  decimal?: boolean;
   /** For `rows`: if any field in a row has a value, these row fields are required. */
   rowRequired?: string[];
   /** A heading shown above the first field of a group, so a long form is scannable. */
@@ -277,6 +281,7 @@ function parseField(
         : { helpKey: copyKey(field.helpKey, `${section}.${id} help`) }),
       kind: 'rows',
       rowTitleKey: copyKey(field.rowTitleKey, `${section}.${id} row title`),
+      ...(field.startEmpty === undefined ? {} : { startEmpty: field.startEmpty === true }),
       ...(rowRequired.length === 0 ? {} : { rowRequired }),
       ...(field.groupKey === undefined
         ? {}
@@ -292,7 +297,7 @@ function parseField(
   }
 
   const source = field.optionsFrom;
-  if (source !== undefined && source !== 'states' && source !== 'businessNatures') {
+  if (source !== undefined && source !== 'states' && source !== 'businessNatures' && source !== 'properties') {
     throw new Error(`${section}.${id} names an unknown options source "${String(source)}"`);
   }
   const options = source === 'states'
@@ -300,7 +305,7 @@ function parseField(
     : source === 'businessNatures'
       ? BUSINESS_NATURE_OPTIONS
       : field.options;
-  if (kind === 'choice' && (!Array.isArray(options) || options.length === 0)) {
+  if (kind === 'choice' && source !== 'properties' && (!Array.isArray(options) || options.length === 0)) {
     throw new Error(`${section}.${id} is a choice with no options`);
   }
   if (kind !== 'choice' && (source !== undefined || field.options !== undefined)) {
@@ -349,6 +354,7 @@ function parseField(
       ? {}
       : { helpKey: copyKey(field.helpKey, `${section}.${id} help`) }),
     kind: kind as SectionFieldKind,
+    ...(source === undefined ? {} : { optionsFrom: source }),
     ...(options === undefined
       ? {}
       : {
@@ -369,6 +375,8 @@ function parseField(
       : { appliesTo: formList(field.appliesTo, `${section}.${id} appliesTo`) }),
     ...(format === undefined ? {} : { format }),
     ...(maxLength === undefined ? {} : { maxLength }),
+    ...(field.startEmpty === undefined ? {} : { startEmpty: field.startEmpty === true }),
+    ...(field.decimal === undefined ? {} : { decimal: field.decimal === true }),
     ...(field.groupKey === undefined
       ? {}
       : { groupKey: copyKey(field.groupKey, `${section}.${id} group`) }),

@@ -13,6 +13,7 @@ import {
 } from '../../session/answers';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
+import { houseProblem } from '../../session/houseValidation';
 import {
   businessInsight,
   houseInsight,
@@ -128,6 +129,46 @@ function applies(field: SectionField, form: FormKey | null | undefined): boolean
   return form == null || field.appliesTo === undefined || field.appliesTo.includes(form);
 }
 
+function houseRowsOf(values: Partial<ManualAnswers>): Array<Record<string, unknown>> {
+  return Array.isArray(values.house)
+    ? (values.house as Array<Record<string, unknown>>)
+    : [];
+}
+
+function houseLoansOf(values: Partial<ManualAnswers>): Array<Record<string, unknown>> {
+  return Array.isArray(values.houseLoans)
+    ? (values.houseLoans as Array<Record<string, unknown>>)
+    : [];
+}
+
+function hasHouseLoan(values: Partial<ManualAnswers>, propertyIndex: number): boolean {
+  return houseLoansOf(values).some((row) => Number(row.property) === propertyIndex + 1);
+}
+
+function houseInterestTotal(values: Partial<ManualAnswers>, propertyIndex: number): number {
+  return houseLoansOf(values)
+    .filter((row) => Number(row.property) === propertyIndex + 1)
+    .reduce((sum, row) => sum + numberValue(row.interest), 0);
+}
+
+function houseNestedVisible(
+  groupId: string,
+  field: SectionField,
+  values: ManualAnswers,
+  rowIndex: number,
+  row: Record<string, unknown>,
+): boolean {
+  if (!visible(field, row)) return false;
+  if (groupId === 'house' && (String(field.id) === 'interestPaid' || String(field.id) === 'loanPurpose')) {
+    return !hasHouseLoan(values, rowIndex);
+  }
+  if (groupId === 'houseLoans' && String(field.id) === 'qualifiesFor2L') {
+    const property = houseRowsOf(values)[Number(row.property) - 1];
+    return property?.type === 'self_occupied';
+  }
+  return true;
+}
+
 function bankRows(values: Partial<ManualAnswers>): Array<Record<string, unknown>> {
   return Array.isArray(values.bankRows)
     ? (values.bankRows as Array<Record<string, unknown>>)
@@ -225,9 +266,12 @@ function rowComplete(
   field: SectionField,
   row: Record<string, unknown>,
   form: FormKey | null | undefined,
+  values?: Partial<ManualAnswers>,
+  rowIndex = 0,
 ): boolean {
   for (const nested of field.fields ?? []) {
     if (!applies(nested, form) || !visible(nested, row)) continue;
+    if (values !== undefined && !houseNestedVisible(String(field.id), nested, values, rowIndex, row)) continue;
     if (requiredFor(nested, row) && blank(row[nested.id])) return false;
   }
   for (const name of field.rowRequired ?? []) {
@@ -320,6 +364,7 @@ function formatProblem(
       for (const [index, row] of rows.entries()) {
         for (const nested of field.fields ?? []) {
           if (!applies(nested, form) || !visible(nested, row)) continue;
+          if (!houseNestedVisible(String(field.id), nested, values, index, row)) continue;
           const message = formatMessage(nested, asText(row[nested.id]));
           if (message !== null) {
             return { field: `section-${field.id}-${index}-${nested.id}`, message };
@@ -353,6 +398,7 @@ function missingRequired(
           if (
             applies(nested, form)
             && visible(nested, row)
+            && houseNestedVisible(String(field.id), nested, values, index, row)
             && requiredFor(nested, row)
             && blank(row[nested.id])
           ) {
@@ -365,6 +411,7 @@ function missingRequired(
             nested !== undefined
             && applies(nested, form)
             && visible(nested, row)
+            && houseNestedVisible(String(field.id), nested, values, index, row)
             && blank(row[name])
           ) {
             missing.set(`section-${field.id}-${index}-${name}`, copy(nested.labelKey));
@@ -414,6 +461,7 @@ export function Section({
   const pendingFocus = useRef<string | null>(null);
   const [bankOpen, setBankOpen] = useState<boolean[]>([]);
   const [bankConfirmations, setBankConfirmations] = useState<string[]>([]);
+  const [houseOpenRows, setHouseOpenRows] = useState<Record<string, number[]>>({});
 
   useEffect(() => {
     const id = pendingFocus.current;
@@ -471,7 +519,8 @@ export function Section({
         set(undefined);
         return;
       }
-      if (!/^\d+$/.test(raw.trim())) {
+      const pattern = field.decimal ? /^\d+(\.\d{1,2})?$/ : /^\d+$/;
+      if (!pattern.test(raw.trim())) {
         setError(copy('section.badNumber'));
         return;
       }
@@ -488,10 +537,16 @@ export function Section({
     prefix: string,
     scope: Record<string, unknown> = values,
     path: string = String(field.id),
-    options: { compact?: boolean } = {},
+    options: { compact?: boolean; required?: boolean } = {},
   ): ReactNode {
     const compact = options.compact === true;
-    const needed = requiredFor(field, scope);
+    const needed = options.required ?? (
+      requiredFor(field, scope) ||
+      (spec.id === 'house' &&
+        String(field.id) === 'loanPurpose' &&
+        scope.type === 'self_occupied' &&
+        numberValue(scope.interestPaid) > 0)
+    );
     const proposal = proposals?.find((entry) => entry.path === path);
     const sourceTag = sources?.[path];
     const proposalText = proposal === undefined
@@ -644,8 +699,14 @@ export function Section({
     if (field.kind === 'rows') {
       const rows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
       const starter = rows.length === 0;
-      const shownRows = starter ? [{}] : rows;
-      const canAdd = rowComplete(field, shownRows[shownRows.length - 1], form);
+      const shownRows = starter && field.startEmpty !== true ? [{}] : rows;
+      const canAdd = shownRows.length > 0 && rowComplete(
+        field,
+        shownRows[shownRows.length - 1],
+        form,
+        values,
+        shownRows.length - 1,
+      );
       return (
         <fieldset className="section__rows" key={field.id} data-field={field.id} data-kind="rows">
           <legend className="section__label">
@@ -661,20 +722,54 @@ export function Section({
             <span className="section__help">{copy(field.helpKey)}</span>
           )}
           {shownRows.map((row, index) => {
+            const propertyType = row.type === 'self_occupied'
+              ? copy('section.house.self')
+              : row.type === 'let_out'
+                ? copy('section.house.letOut')
+                : null;
             const rowTitle =
               field.id === 'salaryRows' && asText(row.employerName) !== ''
                 ? asText(row.employerName)
-                : `${rowTitleText(field, index)} ${index + 1}`;
+                : field.id === 'house' && asText(row.addrDetail) !== ''
+                  ? [propertyType, asText(row.addrDetail), asText(row.city)].filter(Boolean).join(' · ')
+                  : `${rowTitleText(field, index)} ${index + 1}`;
+            const houseSummary = field.id === 'house' && propertyType !== null
+              ? `${propertyType} · ${formatRupees(
+                  row.type === 'let_out' ? numberValue(row.rent) : houseInterestTotal(values, index),
+                )}`
+              : undefined;
+            const controlledHouse = field.id === 'house' || field.id === 'houseCoOwners' || field.id === 'houseLoans';
+            const defaultOpen = starter || index === 0 || focusField?.startsWith(String(field.id)) === true;
+            const rowOpen = controlledHouse
+              ? houseOpenRows[String(field.id)]?.includes(index) ?? defaultOpen
+              : undefined;
             return (
               <div className="section__row" key={index}>
                 <CollapsibleCard
                   title={rowTitle}
+                  summary={houseSummary}
                   subtotalPaise={rowSubtotal(field, row)}
-                  defaultOpen={starter || index === 0 || focusField?.startsWith(String(field.id)) === true}
+                  open={rowOpen}
+                  onOpenChange={controlledHouse
+                    ? (open) => setHouseOpenRows((all) => {
+                        const id = String(field.id);
+                        const current = all[id] ?? [];
+                        return {
+                          ...all,
+                          [id]: open
+                            ? [...new Set([...current, index])]
+                            : current.filter((entry) => entry !== index),
+                        };
+                      })
+                    : undefined}
+                  defaultOpen={defaultOpen}
                 >
                   <div className="section__row-grid">
                     {(field.fields ?? [])
-                      .filter((nested) => applies(nested, form) && visible(nested, row))
+                      .filter((nested) =>
+                        applies(nested, form) &&
+                        houseNestedVisible(String(field.id), nested, values, index, row),
+                      )
                       .map((nested) =>
                         renderField(
                           nested,
@@ -690,8 +785,21 @@ export function Section({
                           `${prefix}-${field.id}-${index}`,
                           row,
                           `${field.id}.${index}.${nested.id}`,
+                          {
+                            required:
+                              field.id === 'houseLoans' &&
+                              String(nested.id) === 'qualifiesFor2L' &&
+                              houseRowsOf(values)[Number(row.property) - 1]?.type === 'self_occupied',
+                          },
                         ),
                       )}
+                    {field.id === 'house' && hasHouseLoan(values, index) ? (
+                      <div className="section__field section__house-interest-total">
+                        <span className="section__label">{copy('q.interestPaid')}</span>
+                        <strong>{formatRupees(houseInterestTotal(values, index))}</strong>
+                        <span className="section__help">{copy('section.house.interestFromLoans')}</span>
+                      </div>
+                    ) : null}
                   </div>
                   {starter ? null : (
                     <button
@@ -706,21 +814,23 @@ export function Section({
               </div>
             );
           })}
-          {starter ? null : (
+          {starter && field.startEmpty !== true ? null : (
             <button
               type="button"
               className="section__add"
               onClick={() => set([...rows, {}])}
-              disabled={!canAdd}
+              disabled={!starter && !canAdd}
               title={
-                canAdd
+                starter || canAdd
                   ? undefined
                   : copy('section.completeRowFirst', {
                       what: copy(field.rowTitleKey ?? field.labelKey),
                     })
               }
             >
-              {copy('section.addRow', { what: copy(field.rowTitleKey ?? field.labelKey) })}
+              {copy(starter ? 'section.addFirstRow' : 'section.addRow', {
+                what: copy(field.rowTitleKey ?? field.labelKey),
+              })}
             </button>
           )}
         </fieldset>
@@ -788,7 +898,12 @@ export function Section({
       );
     }
 
-    const shortChoices = field.options ?? [];
+    const shortChoices = field.optionsFrom === 'properties'
+      ? houseRowsOf(values).map((row, index) => ({
+          value: String(index + 1),
+          label: `Property ${index + 1}${asText(row.addrDetail) ? ` — ${asText(row.addrDetail)}` : ''}`,
+        }))
+      : field.options ?? [];
     if (
       field.kind === 'choice' &&
       field.optionsFrom === undefined &&
@@ -807,11 +922,11 @@ export function Section({
             value={asText(value) || null}
             options={shortChoices.map((option) => ({
               value: option.value,
-              label: option.label ?? (option.labelKey === undefined ? option.value : copy(option.labelKey)),
+              label: option.label ?? ('labelKey' in option && option.labelKey !== undefined ? copy(option.labelKey) : option.value),
             }))}
             onChange={(next) => {
               setMissing((ids) => ids.filter((entry) => entry !== id));
-              set(next);
+              set(field.optionsFrom === 'properties' ? Number(next) : next);
             }}
             layoutId={`${spec.id}-${String(field.id)}`}
           />
@@ -864,14 +979,16 @@ export function Section({
             aria-invalid={invalid ? true : undefined}
             onChange={(event) => {
               setMissing((ids) => ids.filter((entry) => entry !== id));
-              change(field, event.target.value, set);
+              const next = event.target.value;
+              change(field, next, (value) =>
+                set(field.optionsFrom === 'properties' ? Number(value) : value),
+              );
             }}
           >
             <option value="" />
-            {(field.options ?? []).map((option) => (
+            {shortChoices.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label ??
-                  (option.labelKey === undefined ? option.value : copy(option.labelKey))}
+                {option.label ?? ('labelKey' in option && option.labelKey !== undefined ? copy(option.labelKey) : option.value)}
               </option>
             ))}
           </select>
@@ -883,6 +1000,7 @@ export function Section({
             autoComplete={autoComplete}
             inputMode={inputMode}
             maxLength={field.maxLength}
+            step={field.decimal ? '0.01' : undefined}
             placeholder={compact ? copy(field.labelKey) : undefined}
             value={shown}
             aria-label={compact ? copy(field.labelKey) : undefined}
@@ -1135,11 +1253,11 @@ export function Section({
       if (insight.nav === 0 && insight.selfOccupiedInterest === 0) return null;
       return (
         <p className="section__insight" data-insight="house">
-          {copy('section.insight.house', {
+          {copy(insight.selfOccupiedCap === null ? 'section.insight.houseMixed' : 'section.insight.house', {
             nav: formatRupees(insight.nav),
             standard: formatRupees(insight.standardDeduction),
             interest: formatRupees(insight.selfOccupiedInterest),
-            cap: formatRupees(insight.selfOccupiedCap),
+            cap: formatRupees(insight.selfOccupiedCap ?? 0),
           })}
         </p>
       );
@@ -1174,6 +1292,24 @@ export function Section({
       setError(null);
       onNext();
       return;
+    }
+    if (spec.id === 'house') {
+      const problem = houseProblem(values);
+      if (problem !== null) {
+        setError(problem.message);
+        const parts = problem.field?.split('.');
+        if (parts !== undefined && parts.length >= 2) {
+          const [group, row] = parts;
+          const index = Number(row);
+          if (Number.isInteger(index)) {
+            setHouseOpenRows((all) => ({
+              ...all,
+              [group]: [...new Set([...(all[group] ?? []), index])],
+            }));
+          }
+        }
+        return;
+      }
     }
     if (spec.id === 'details') {
       const bankProblem = bankRowsProblem(values, bankRequired);

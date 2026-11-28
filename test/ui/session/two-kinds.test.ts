@@ -92,11 +92,18 @@ describe('seedFromForm12bb', () => {
     });
   });
 
-  it('fills the home-loan interest on the first house row', () => {
-    const seeded = seedFromForm12bb(slot({ homeLoanInterest: 20_000_000 }), {});
-    // Interest is a house-row field, not a top-level answer.
+  it('fills home-loan interest only when the property is unambiguous', () => {
+    const seeded = seedFromForm12bb(slot({ homeLoanInterest: 20_000_000 }), {
+      house: [{ type: 'let_out' }],
+    });
     expect(seeded.answers.house?.[0]?.interestPaid).toBe(20_000_000);
     expect(seeded.sources['house.0.interestPaid']).toBe('form12bb');
+
+    const ambiguous = seedFromForm12bb(slot({ homeLoanInterest: 20_000_000 }), {
+      house: [{ type: 'let_out' }, { type: 'self_occupied' }],
+    });
+    expect(ambiguous.answers.house?.every((row) => row.interestPaid === undefined)).toBe(true);
+    expect(ambiguous.warnings.join(' ')).toMatch(/cannot tell which property/i);
   });
 
   it('adds nothing when there is no declaration', () => {

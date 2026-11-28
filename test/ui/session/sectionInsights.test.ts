@@ -45,19 +45,29 @@ describe('section insights', () => {
     expect(insight.donationCashCap).toBe(200_000);
   });
 
-  it('shows NAV, the 30 percent deduction and the self-occupied interest cap', () => {
+  it('applies ownership share and the correct self-occupied cap in the insight', () => {
     const insight = houseInsight({
       house: [
-        { type: 'let_out', rent: 1_000_000, municipalTaxes: 100_000, interestPaid: 200_000 },
-        { type: 'self_occupied', rent: 0, municipalTaxes: 0, interestPaid: 2_500_000 },
+        { type: 'let_out', rent: 1_000_000, municipalTaxes: 100_000, interestPaid: 200_000, share: 50 },
+        { type: 'self_occupied', rent: 0, municipalTaxes: 0, interestPaid: 2_500_000, loanPurpose: 'other' },
       ],
     });
     expect(insight).toMatchObject({
-      nav: 900_000,
-      standardDeduction: 270_000,
+      nav: 450_000,
+      standardDeduction: 135_000,
       selfOccupiedInterest: 2_500_000,
-      selfOccupiedCap: 20_000_000,
+      selfOccupiedCap: 3_000_000,
     });
+
+    expect(houseInsight({
+      house: [
+        { type: 'self_occupied', interestPaid: 1, loanPurpose: 'buy' },
+        { type: 'self_occupied', interestPaid: 1, loanPurpose: 'other' },
+      ],
+    }).selfOccupiedCap).toBeNull();
+    expect(houseInsight({
+      house: [{ type: 'self_occupied', interestPaid: 1 }],
+    }).selfOccupiedCap).toBeNull();
   });
 
   it('uses the statutory presumptive minimum for 44AD and 44ADA', () => {

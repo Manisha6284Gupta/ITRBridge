@@ -1,7 +1,7 @@
 import journeyJson from '../../../data/ui/journey.en.json';
 import type { PipelineResult, RegimeSide } from '../../core/orchestrator';
 import type { SceneId } from '../scenes/_contract';
-import { challanRowsFromFlat, salaryRowsFromFlat, type ManualAnswers } from './answers';
+import { bankRowsFromFlat, challanRowsFromFlat, salaryRowsFromFlat, type ManualAnswers } from './answers';
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
 import { nextDocument } from './documents';
@@ -226,7 +226,7 @@ export function sectionPlan(session: SessionState): SectionId[] {
       if (section.id === 'shares') return facts.shares !== false;
       if (section.id === 'losses') return facts.carriedLoss !== false;
       if (section.id === 'business') {
-        return facts.business !== false || facts.professional !== false;
+        return facts.business !== false;
       }
       return true;
     })
@@ -319,6 +319,7 @@ function sectionComplete(session: SessionState, id: SectionId): boolean {
   if (spec.fields.length === 0) return true;
   if (session.confirmed.skipped.includes(id) && spec.canBeEmpty) return true;
   if (!session.confirmed.savedSections.includes(id)) return false;
+  if (id === 'details' && bankRowsFromFlat(session.answers as ManualAnswers).length === 0) return false;
   return !spec.fields.some((field) => requiredMissing(field, session.answers));
 }
 
@@ -353,8 +354,16 @@ export function removeSectionAnswers(answers: ManualAnswers, id: SectionId): Man
 function lockedByFacts(session: SessionState, id: SectionId): boolean {
   const facts = session.facts;
   if (facts === null) return false;
-  if (id === 'salary') return facts.business === true || facts.professional === true;
-  if (id === 'business') return facts.business === false && facts.professional === false;
+  if (id === 'salary') {
+    if (facts.professional === true) return false;
+    if (facts.business === true) return true;
+    return facts.business === false && facts.professional === false;
+  }
+  if (id === 'business') {
+    if (facts.business === true || facts.business === 'unsure') return false;
+    if (facts.professional === 'unsure') return false;
+    return true;
+  }
   if (id === 'house') return facts.house === 0;
   if (id === 'shares') return facts.shares === false;
   if (id === 'losses') return facts.carriedLoss === false;

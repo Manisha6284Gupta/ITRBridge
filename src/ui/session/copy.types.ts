@@ -60,9 +60,6 @@ export type CopyKey =
   | "drop.browse"
   | "drop.hint"
   | "drop.title"
-  | "facts.answer.business.no"
-  | "facts.answer.business.unsure"
-  | "facts.answer.business.yes"
   | "facts.answer.carriedLoss.no"
   | "facts.answer.carriedLoss.unsure"
   | "facts.answer.carriedLoss.yes"
@@ -70,13 +67,14 @@ export type CopyKey =
   | "facts.answer.house.none"
   | "facts.answer.house.one"
   | "facts.answer.house.two"
-  | "facts.answer.professional.no"
-  | "facts.answer.professional.unsure"
-  | "facts.answer.professional.yes"
+  | "facts.answer.income.both"
+  | "facts.answer.income.business"
+  | "facts.answer.income.none"
+  | "facts.answer.income.professional"
+  | "facts.answer.income.unsure"
   | "facts.answer.shares.no"
   | "facts.answer.shares.unsure"
   | "facts.answer.shares.yes"
-  | "facts.business"
   | "facts.change"
   | "facts.choice"
   | "facts.crypto"
@@ -92,6 +90,11 @@ export type CopyKey =
   | "facts.house.one"
   | "facts.house.two"
   | "facts.huf"
+  | "facts.income"
+  | "facts.income.both"
+  | "facts.income.business"
+  | "facts.income.none"
+  | "facts.income.professional"
   | "facts.keep"
   | "facts.limit.houses"
   | "facts.loss"
@@ -100,7 +103,6 @@ export type CopyKey =
   | "facts.no"
   | "facts.noProposal"
   | "facts.paused"
-  | "facts.professional"
   | "facts.progress"
   | "facts.progressReview"
   | "facts.proposal.broker"
@@ -134,13 +136,13 @@ export type CopyKey =
   | "facts.stops.subtitle"
   | "facts.subtitle"
   | "facts.title"
-  | "facts.unlock.businessNo"
   | "facts.unlock.businessYes"
   | "facts.unlock.houseNone"
   | "facts.unlock.houseSome"
+  | "facts.unlock.incomeBoth"
+  | "facts.unlock.incomeNone"
   | "facts.unlock.lossNo"
   | "facts.unlock.lossYes"
-  | "facts.unlock.professionalNo"
   | "facts.unlock.professionalYes"
   | "facts.unlock.sharesNo"
   | "facts.unlock.sharesYes"
@@ -1092,6 +1094,7 @@ export type CopyKey =
   | "scene.review"
   | "scene.section"
   | "scene.start"
+  | "section.addFirstRow"
   | "section.addRow"
   | "section.anotherRow"
   | "section.badAmount"
@@ -1154,12 +1157,13 @@ export type CopyKey =
   | "section.futureDate"
   | "section.house.another"
   | "section.house.anotherCoOwner"
-  | "section.house.anotherLoan"
   | "section.house.coOwners"
   | "section.house.group.loans"
   | "section.house.group.owners"
   | "section.house.group.properties"
+  | "section.house.interestFromLoans"
   | "section.house.letOut"
+  | "section.house.loan"
   | "section.house.loans"
   | "section.house.properties"
   | "section.house.self"
@@ -1169,6 +1173,7 @@ export type CopyKey =
   | "section.insight.business"
   | "section.insight.deductionCaps"
   | "section.insight.house"
+  | "section.insight.houseMixed"
   | "section.insight.hra"
   | "section.insight.salaryGross"
   | "section.losses.another"
@@ -1264,6 +1269,8 @@ export type CopyKey =
   | "shell.save.saving"
   | "shell.save.stored"
   | "shell.scrollSteps"
+  | "shell.sectionsHide"
+  | "shell.sectionsShow"
   | "shell.steps"
   | "shell.youStart"
   | "source.26as"
@@ -1385,9 +1392,6 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "drop.browse",
   "drop.hint",
   "drop.title",
-  "facts.answer.business.no",
-  "facts.answer.business.unsure",
-  "facts.answer.business.yes",
   "facts.answer.carriedLoss.no",
   "facts.answer.carriedLoss.unsure",
   "facts.answer.carriedLoss.yes",
@@ -1395,13 +1399,14 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.answer.house.none",
   "facts.answer.house.one",
   "facts.answer.house.two",
-  "facts.answer.professional.no",
-  "facts.answer.professional.unsure",
-  "facts.answer.professional.yes",
+  "facts.answer.income.both",
+  "facts.answer.income.business",
+  "facts.answer.income.none",
+  "facts.answer.income.professional",
+  "facts.answer.income.unsure",
   "facts.answer.shares.no",
   "facts.answer.shares.unsure",
   "facts.answer.shares.yes",
-  "facts.business",
   "facts.change",
   "facts.choice",
   "facts.crypto",
@@ -1417,6 +1422,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.house.one",
   "facts.house.two",
   "facts.huf",
+  "facts.income",
+  "facts.income.both",
+  "facts.income.business",
+  "facts.income.none",
+  "facts.income.professional",
   "facts.keep",
   "facts.limit.houses",
   "facts.loss",
@@ -1425,7 +1435,6 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.no",
   "facts.noProposal",
   "facts.paused",
-  "facts.professional",
   "facts.progress",
   "facts.progressReview",
   "facts.proposal.broker",
@@ -1459,13 +1468,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.stops.subtitle",
   "facts.subtitle",
   "facts.title",
-  "facts.unlock.businessNo",
   "facts.unlock.businessYes",
   "facts.unlock.houseNone",
   "facts.unlock.houseSome",
+  "facts.unlock.incomeBoth",
+  "facts.unlock.incomeNone",
   "facts.unlock.lossNo",
   "facts.unlock.lossYes",
-  "facts.unlock.professionalNo",
   "facts.unlock.professionalYes",
   "facts.unlock.sharesNo",
   "facts.unlock.sharesYes",
@@ -2417,6 +2426,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "scene.review",
   "scene.section",
   "scene.start",
+  "section.addFirstRow",
   "section.addRow",
   "section.anotherRow",
   "section.badAmount",
@@ -2479,12 +2489,13 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.futureDate",
   "section.house.another",
   "section.house.anotherCoOwner",
-  "section.house.anotherLoan",
   "section.house.coOwners",
   "section.house.group.loans",
   "section.house.group.owners",
   "section.house.group.properties",
+  "section.house.interestFromLoans",
   "section.house.letOut",
+  "section.house.loan",
   "section.house.loans",
   "section.house.properties",
   "section.house.self",
@@ -2494,6 +2505,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.insight.business",
   "section.insight.deductionCaps",
   "section.insight.house",
+  "section.insight.houseMixed",
   "section.insight.hra",
   "section.insight.salaryGross",
   "section.losses.another",
@@ -2589,6 +2601,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "shell.save.saving",
   "shell.save.stored",
   "shell.scrollSteps",
+  "shell.sectionsHide",
+  "shell.sectionsShow",
   "shell.steps",
   "shell.youStart",
   "source.26as",

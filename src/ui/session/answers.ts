@@ -14,6 +14,7 @@ import {
 } from '../../modules/engine/constants';
 import { eligible80G } from '../../core/deductions';
 import { normalizeHra } from '../../core/hra';
+import { houseProblem } from './houseValidation';
 import { indiaToday } from '../../core/today';
 import { BUSINESS_NATURES } from './businessNatures';
 import type { DocumentSlots } from './record';
@@ -550,6 +551,39 @@ export function validBankAccountNumber(value: string): boolean {
   );
 }
 
+/** Keep the property total in sync when loan rows are edited. */
+export function syncHouseInterestTotals(answers: ManualAnswers): ManualAnswers {
+  const loans = answers.houseLoans ?? [];
+  if (loans.length === 0 || answers.house === undefined) return answers;
+  return {
+    ...answers,
+    house: answers.house.map((row, index) => ({
+      ...row,
+      interestPaid: loans
+        .filter((loan) => loan.property === index + 1)
+        .reduce((sum, loan) => sum + (loan.interest ?? 0), 0),
+    })),
+  };
+}
+
+/** Removing a property shifts later property numbers; invalid old references stay loud. */
+export function remapHouseReferences(
+  previous: ManualAnswers['house'],
+  next: ManualAnswers['house'],
+  answers: ManualAnswers,
+): ManualAnswers {
+  if (previous === undefined || next === undefined || next.length >= previous.length) return answers;
+  const removed = previous.findIndex((row) => !next.includes(row));
+  if (removed < 0) return answers;
+  const remap = (property: number | undefined): number | undefined =>
+    property === undefined || property <= removed + 1 ? property : property - 1;
+  return {
+    ...answers,
+    houseCoOwners: answers.houseCoOwners?.map((row) => ({ ...row, property: remap(row.property) })),
+    houseLoans: answers.houseLoans?.map((row) => ({ ...row, property: remap(row.property) })),
+  };
+}
+
 /** The challan rows, or the old flat payment as one row. An explicit empty list wins. */
 export function challanRowsFromFlat(
   answers: ManualAnswers,
@@ -613,6 +647,8 @@ function groupByProperty<T extends { property?: number }>(
 }
 
 function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
+  const problem = houseProblem(answers);
+  if (problem !== null) throw new Error(problem.message);
   const house = answers.house ?? [];
   const coByProperty = groupByProperty(answers.houseCoOwners ?? [], house.length, 'Co-owner row');
   const loansByProperty = groupByProperty(answers.houseLoans ?? [], house.length, 'Loan row');
@@ -684,7 +720,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       }
 
       return {
-        type: row.type ?? 'let_out',
+        type: row.type as 'self_occupied' | 'let_out',
         address: {
           addrDetail: row.addrDetail ?? '',
           cityOrTownOrDistrict: row.city ?? '',

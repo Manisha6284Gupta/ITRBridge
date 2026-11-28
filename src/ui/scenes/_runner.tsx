@@ -11,7 +11,9 @@ import {
   buildManualInputs,
   challanRowsFromFlat,
   otherRowsFromFlat,
+  remapHouseReferences,
   salaryRowsFromFlat,
+  syncHouseInterestTotals,
   type ManualAnswers,
   type SalaryRowAnswer,
 } from '../session/answers';
@@ -375,10 +377,8 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           ...(loaded.answers as ManualAnswers),
           bankRows: bankRowsFromFlat(loaded.answers as ManualAnswers),
         };
-        const loadedRegime = loaded.chosenRegime ?? loaded.result?.recommended.regime ?? 'new';
-        const loadedRefundDue = (loaded.result?.forms[loadedRegime].paid?.refundOrPayable ?? 0) > 0;
         if (
-          detailsAreComplete(loadedDetails, likelyForm(loaded.facts, loaded.documents), loadedRefundDue) &&
+          detailsAreComplete(loadedDetails, likelyForm(loaded.facts, loaded.documents), true) &&
           (!loaded.confirmed.savedSections.includes('details') ||
             loaded.confirmed.skipped.includes('details'))
         ) {
@@ -699,7 +699,6 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const answeredDocument = useRef<Set<DocumentKind>>(new Set());
 
   const regime: Regime = session.chosenRegime ?? session.result?.recommended.regime ?? 'new';
-  const refundDue = (session.result?.forms[regime].paid?.refundOrPayable ?? 0) > 0;
 
   const ledger = useMemo(() => {
     if (!session.result) return { chapters: [] as ReviewLedgerVM[], error: null as string | null };
@@ -848,12 +847,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     bankRows: bankRowsFromFlat(session.answers as ManualAnswers),
   };
   const aboutForm = likelyForm(session.facts, session.documents);
-  const detailsProgress = detailsCardProgress(detailsValues, aboutForm, refundDue);
+  const detailsProgress = detailsCardProgress(detailsValues, aboutForm, true);
   const questionsComplete =
     session.confirmed.factsAnswered &&
     questionProgress.answered === questionProgress.total &&
     questionProgress.unsure === 0;
-  const detailsComplete = detailsAreComplete(detailsValues, aboutForm, refundDue);
+  const detailsComplete = detailsAreComplete(detailsValues, aboutForm, true);
   const questionsPanel = (
     <Facts
       facts={session.facts}
@@ -913,7 +912,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         const live = now.answers as ManualAnswers;
         const key = path ?? String(id);
         const nextValues = { ...detailsValues, [id]: value };
-        const complete = detailsAreComplete(nextValues, aboutForm, refundDue);
+        const complete = detailsAreComplete(nextValues, aboutForm, true);
         const sources = { ...now.answerSources };
         if (sources[key] !== undefined) sources[key] = 'edited';
         void saveSession({
@@ -940,7 +939,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       whyKey={aboutSection?.whyKey}
       source={aboutSection?.source}
       form={aboutForm}
-      bankRequired={refundDue}
+      bankRequired
       sources={session.answerSources}
       proposals={session.answerProposals}
       onUseProposal={applyProposal}
@@ -1231,8 +1230,13 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                     const key = path ?? String(id);
                     const sources = { ...now.answerSources };
                     if (sources[key] !== undefined) sources[key] = 'edited';
+                    let answers = { ...live, [id]: value } as ManualAnswers;
+                    if (id === 'houseLoans') answers = syncHouseInterestTotals(answers);
+                    if (sectionId === 'house' && Array.isArray(value)) {
+                      answers = remapHouseReferences(live.house, value as ManualAnswers['house'], answers);
+                    }
                     void saveSession({
-                      answers: { ...live, [id]: value },
+                      answers: answers as Record<string, unknown>,
                       answerSources: sources,
                       answerProposals: now.answerProposals.filter((entry) => entry.path !== key),
                       result: null,

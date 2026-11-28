@@ -4,6 +4,7 @@ import {
   CAP_80CCD_1B,
   CAP_80G_CASH,
   HP_SELF_OCCUPIED_INTEREST_CAP,
+  HP_SELF_OCCUPIED_INTEREST_CAP_30K,
   HP_STANDARD_DEDUCTION_BP,
   PRESUMPTIVE_MIN_BP,
 } from '../../modules/engine/constants';
@@ -92,23 +93,45 @@ export interface HouseInsight {
   nav: number;
   standardDeduction: number;
   selfOccupiedInterest: number;
-  selfOccupiedCap: number;
+  selfOccupiedCap: number | null;
 }
 
 export function houseInsight(values: Record<string, unknown>): HouseInsight {
   const properties = rowsOf(values.house);
-  const rent = properties.reduce((sum, row) => sum + money(row.rent), 0);
-  const municipal = properties.reduce((sum, row) => sum + money(row.municipalTaxes), 0);
-  const nav = Math.max(0, rent - municipal);
-  return {
-    nav,
-    standardDeduction: Math.round((nav * HP_STANDARD_DEDUCTION_BP) / 10_000),
-    selfOccupiedInterest: properties.reduce(
-      (sum, row) => sum + (row.type === 'self_occupied' ? money(row.interestPaid) : 0),
-      0,
-    ),
-    selfOccupiedCap: HP_SELF_OCCUPIED_INTEREST_CAP,
-  };
+  const loans = rowsOf(values.houseLoans);
+  let nav = 0;
+  let standardDeduction = 0;
+  let selfOccupiedInterest = 0;
+  let capUnknown = false;
+  const categories = new Set<string>();
+  for (const [index, row] of properties.entries()) {
+    const factor = (money(row.share) || 100) / 100;
+    const rowNav = Math.round(Math.max(0, (money(row.rent) - money(row.municipalTaxes)) * factor));
+    nav += rowNav;
+    standardDeduction += Math.round((rowNav * HP_STANDARD_DEDUCTION_BP) / 10_000);
+    if (row.type !== 'self_occupied') continue;
+    const propertyLoans = loans.filter((loan) => Number(loan.property) === index + 1);
+    const interest = propertyLoans.length > 0
+      ? propertyLoans.reduce((sum, loan) => sum + money(loan.interest), 0)
+      : money(row.interestPaid);
+    selfOccupiedInterest += Math.round(interest * factor);
+    if (interest <= 0) continue;
+    const category = propertyLoans.length > 0
+      ? propertyLoans[0].qualifiesFor2L === true || propertyLoans[0].qualifiesFor2L === 'yes'
+        ? 'buy'
+        : propertyLoans[0].qualifiesFor2L === false || propertyLoans[0].qualifiesFor2L === 'no'
+          ? 'other'
+          : undefined
+      : row.loanPurpose;
+    if (typeof category === 'string') categories.add(category);
+    else capUnknown = true;
+  }
+  const selfOccupiedCap = capUnknown || categories.size > 1
+    ? null
+    : categories.has('other')
+      ? HP_SELF_OCCUPIED_INTEREST_CAP_30K
+      : HP_SELF_OCCUPIED_INTEREST_CAP;
+  return { nav, standardDeduction, selfOccupiedInterest, selfOccupiedCap };
 }
 
 export interface BusinessInsight {

@@ -332,9 +332,8 @@ describe('required answers cannot be skipped', () => {
     clickContinue();
 
     expect(onNext).not.toHaveBeenCalled();
-    const message = screen.getByText(/please fill in/i).textContent ?? '';
-    expect(message).toContain(copy('q.addrDetail'));
-    expect(message).toContain(copy('section.house.type'));
+    const message = screen.getByText(/choose whether this is the home you live in/i).textContent ?? '';
+    expect(message).toContain('Property 1');
   });
 
   it('asks the Form 10-IEA question where a business return is being filled', () => {

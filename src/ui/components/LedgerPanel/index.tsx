@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import type {
@@ -51,6 +52,15 @@ export function LedgerPanel({
 }: LedgerPanelProps) {
   const chapterLabels = new Map(chapters.map((chapter) => [chapter.id, chapter.labelKey]));
   const currentIndex = Math.max(0, points.findIndex((point) => point.id === current));
+  const [openSections, setOpenSections] = useState<Set<JourneyPointId>>(new Set());
+  const toggleSections = (id: JourneyPointId): void => {
+    setOpenSections((ids) => {
+      const next = new Set(ids);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
   const chapterIndex = Math.max(
     0,
     chapters.findIndex((chapter) => chapter.id === points[currentIndex]?.chapter),
@@ -156,6 +166,21 @@ export function LedgerPanel({
                       </span>
                     ) : null}
                   </span>
+                  {point.id !== 'about' && point.sections.length > 0 ? (
+                    <button
+                      type="button"
+                      className="ledger-panel__fold"
+                      aria-expanded={openSections.has(point.id) ? true : false}
+                      aria-controls={`ledger-sections-${point.id}`}
+                      aria-label={copy(
+                        openSections.has(point.id) ? 'shell.sectionsHide' : 'shell.sectionsShow',
+                        { point: copy(point.labelKey) },
+                      )}
+                      onClick={() => toggleSections(point.id)}
+                    >
+                      <Icon name="chevron" />
+                    </button>
+                  ) : null}
                 </span>
                 {isCurrent && point.id === 'about' && onAboutView !== undefined ? (
                   <ol className="ledger-panel__sections">
@@ -188,7 +213,11 @@ export function LedgerPanel({
                   </ol>
                 ) : null}
                 {point.id !== 'about' && point.sections.length > 0 ? (
-                  <ol className="ledger-panel__sections">
+                  <ol
+                    className="ledger-panel__sections"
+                    id={`ledger-sections-${point.id}`}
+                    hidden={!openSections.has(point.id)}
+                  >
                     {point.sections.map((section) => {
                       const available =
                         section.state === 'done' ||

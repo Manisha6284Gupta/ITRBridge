@@ -80,7 +80,7 @@ describe('Task 14 — live section helpers', () => {
         values={{
           house: [
             { type: 'let_out', rent: 1_000_000, municipalTaxes: 100_000, interestPaid: 200_000 },
-            { type: 'self_occupied', rent: 0, municipalTaxes: 0, interestPaid: 2_500_000 },
+            { type: 'self_occupied', rent: 0, municipalTaxes: 0, interestPaid: 2_500_000, loanPurpose: 'buy' },
           ],
         }}
         onChange={noop}

@@ -515,7 +515,7 @@ describe('the details identity cards', () => {
     expect(onChange).toHaveBeenLastCalledWith('bankRows', [], 'bankRows');
   });
 
-  it('requires a bank account when the return has a refund', () => {
+  it('requires a bank account before the details can be saved', () => {
     expect(detailsCardProgress({}, 'ITR-1', true)).toEqual({ done: 0, total: 6 });
     expect(detailsAreComplete({}, 'ITR-1', true)).toBe(false);
     const onNext = vi.fn();
@@ -530,7 +530,7 @@ describe('the details identity cards', () => {
     );
     expect(container.querySelector('[data-card="bank"] .details-card__badge')?.textContent).toContain('Required');
     fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
-    expect(screen.getByText(/add a bank account because this return has a refund/i)).toBeTruthy();
+    expect(screen.getByText(/add at least one bank account before continuing/i)).toBeTruthy();
     expect(onNext).not.toHaveBeenCalled();
   });
 });

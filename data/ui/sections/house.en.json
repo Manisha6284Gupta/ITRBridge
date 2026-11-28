@@ -8,7 +8,6 @@
       "id": "house",
       "labelKey": "section.house.properties",
       "kind": "rows",
-      "groupKey": "section.house.group.properties",
       "rowTitleKey": "section.house.another",
       "fields": [
         {
@@ -21,20 +20,32 @@
             { "value": "let_out", "labelKey": "section.house.letOut" }
           ]
         },
-        { "id": "rent", "labelKey": "q.rent", "kind": "money" },
-        { "id": "municipalTaxes", "labelKey": "q.municipalTaxes", "kind": "money" },
+        {
+          "id": "rent",
+          "labelKey": "q.rent",
+          "kind": "money",
+          "required": true,
+          "visibleWhen": { "field": "type", "equals": "let_out" }
+        },
+        {
+          "id": "municipalTaxes",
+          "labelKey": "q.municipalTaxes",
+          "kind": "money",
+          "visibleWhen": { "field": "type", "equals": "let_out" }
+        },
         { "id": "interestPaid", "labelKey": "q.interestPaid", "kind": "money" },
         {
           "id": "loanPurpose",
           "labelKey": "q.loanPurpose",
           "kind": "choice",
+          "visibleWhen": { "field": "type", "equals": "self_occupied" },
           "options": [
             { "value": "buy", "labelKey": "q.loanPurpose.buy" },
             { "value": "other", "labelKey": "q.loanPurpose.other" }
           ]
         },
-        { "id": "addrDetail", "labelKey": "q.addrDetail", "kind": "text", "required": true },
-        { "id": "city", "labelKey": "q.city", "kind": "text", "required": true },
+        { "id": "addrDetail", "labelKey": "q.addrDetail", "kind": "text", "required": true, "maxLength": 50 },
+        { "id": "city", "labelKey": "q.city", "kind": "text", "required": true, "maxLength": 50 },
         {
           "id": "state",
           "labelKey": "q.state",
@@ -42,7 +53,7 @@
           "optionsFrom": "states",
           "required": true
         },
-        { "id": "share", "labelKey": "q.share", "kind": "number" }
+        { "id": "share", "labelKey": "q.share", "kind": "number", "decimal": true }
       ]
     },
     {
@@ -51,11 +62,12 @@
       "kind": "rows",
       "groupKey": "section.house.group.owners",
       "rowTitleKey": "section.house.anotherCoOwner",
+      "startEmpty": true,
       "fields": [
-        { "id": "property", "labelKey": "q.propertyNumber", "kind": "number", "required": true },
-        { "id": "name", "labelKey": "q.coOwnerName", "kind": "text", "required": true },
+        { "id": "property", "labelKey": "q.propertyNumber", "kind": "choice", "optionsFrom": "properties", "required": true },
+        { "id": "name", "labelKey": "q.coOwnerName", "kind": "text", "required": true, "maxLength": 125 },
         { "id": "pan", "labelKey": "q.coOwnerPan", "kind": "text", "format": "pan" },
-        { "id": "share", "labelKey": "q.coOwnerShare", "kind": "number", "required": true }
+        { "id": "share", "labelKey": "q.coOwnerShare", "kind": "number", "required": true, "decimal": true }
       ]
     },
     {
@@ -63,9 +75,10 @@
       "labelKey": "section.house.loans",
       "kind": "rows",
       "groupKey": "section.house.group.loans",
-      "rowTitleKey": "section.house.anotherLoan",
+      "rowTitleKey": "section.house.loan",
+      "startEmpty": true,
       "fields": [
-        { "id": "property", "labelKey": "q.propertyNumber", "kind": "number", "required": true },
+        { "id": "property", "labelKey": "q.propertyNumber", "kind": "choice", "optionsFrom": "properties", "required": true },
         {
           "id": "lenderType",
           "labelKey": "q.lenderType",
@@ -76,8 +89,8 @@
             { "value": "I", "labelKey": "q.lenderType.institution" }
           ]
         },
-        { "id": "lenderName", "labelKey": "q.lenderName", "kind": "text", "required": true },
-        { "id": "accountNo", "labelKey": "q.loanAccount", "kind": "text", "required": true },
+        { "id": "lenderName", "labelKey": "q.lenderName", "kind": "text", "required": true, "maxLength": 125 },
+        { "id": "accountNo", "labelKey": "q.loanAccount", "kind": "text", "required": true, "maxLength": 20, "format": "bankAccount" },
         { "id": "date", "labelKey": "q.loanDate", "kind": "date", "required": true },
         { "id": "totalLoan", "labelKey": "q.loanTotal", "kind": "money", "required": true },
         { "id": "outstanding", "labelKey": "q.loanOutstanding", "kind": "money", "required": true },
@@ -86,7 +99,6 @@
           "id": "qualifiesFor2L",
           "labelKey": "q.loanPurpose2L",
           "kind": "choice",
-          "required": true,
           "options": [
             { "value": "yes", "labelKey": "q.loanPurpose2L.yes" },
             { "value": "no", "labelKey": "q.loanPurpose2L.no" }

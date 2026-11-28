@@ -26,15 +26,17 @@ const MANUAL = {
   'section-place': 'Pune',
 };
 
-/** Answer the five facts on the combined About you page. */
+/** Answer the four facts on the combined About you page. */
 async function answerFacts(page: Page): Promise<void> {
-  if ((await page.locator('[data-fact="business"]').count()) === 0) {
+  if ((await page.locator('[data-fact="income"]').count()) === 0) {
     await page.getByRole('button', { name: /open questions/i }).click();
   }
   const facts = page.locator('.facts');
   await expect(facts).toBeVisible();
-  await page.locator('[data-fact="business"]').getByRole('button', { name: 'No', exact: true }).click();
-  await page.locator('[data-fact="professional"]').getByRole('button', { name: 'No', exact: true }).click();
+  await page
+    .locator('[data-fact="income"]')
+    .getByRole('radio', { name: 'Professional', exact: true })
+    .click();
   await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
   await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();
@@ -53,6 +55,15 @@ async function openAllDetailCards(page: Page): Promise<void> {
   for (const toggle of await page.locator('.details-card__toggle').all()) await toggle.click();
 }
 
+async function addBankAccount(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /add bank account/i }).click();
+  await page.locator('#section-bankRows-0-bankName').fill('HDFC Bank');
+  await page.locator('#section-bankRows-0-accountNumber').fill('1234567890');
+  await page.locator('#section-bankRows-0-ifsc').fill('HDFC0001234');
+  await page.locator('#section-bankRows-0-accountType').selectOption('SB');
+  await page.locator('#section-bankRows-0-confirmAccountNumber').fill('1234567890');
+}
+
 test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /fill step by step/i }).click();
@@ -61,6 +72,7 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'section');
   await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
   await openAllDetailCards(page);
+  await addBankAccount(page);
 
   for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
   await page.locator('[data-field="revised"]').getByRole('radio', { name: 'No', exact: true }).click();
@@ -76,6 +88,10 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await page.locator('#section-salaryRows-0-employerName').fill('Acme Systems Pvt Ltd');
   await page.locator('#section-salaryRows-0-grossSalary').fill('1200000');
   await page.locator('#section-salaryRows-0-tds').fill('0');
+  await page.locator('#section-salaryRows-0-employerAddress').fill('Acme House');
+  await page.locator('#section-salaryRows-0-employerCity').fill('Pune');
+  await page.locator('#section-salaryRows-0-employerState').selectOption('Maharashtra');
+  await page.locator('#section-salaryRows-0-natureOfEmployment').selectOption('OTH');
   await continueSection(page, /your salary/i);
 
   await continueSection(page, /your other income/i);
@@ -138,10 +154,13 @@ test('answering one question leaves every untouched choice unselected', async ({
   await page.goto('/app');
   await page.getByRole('button', { name: /fill step by step/i }).click();
   await page.getByRole('button', { name: /open questions/i }).click();
-  await page.locator('[data-fact="business"]').getByRole('button', { name: 'No', exact: true }).click();
-  await expect(page.locator('[data-fact="business"]')).toHaveAttribute('data-state', 'answered');
+  await page
+    .locator('[data-fact="income"]')
+    .getByRole('radio', { name: 'No source of income', exact: true })
+    .click();
+  await expect(page.locator('[data-fact="income"]')).toHaveAttribute('data-state', 'answered');
 
-  for (const field of ['professional', 'house', 'shares', 'carriedLoss']) {
+  for (const field of ['house', 'shares', 'carriedLoss']) {
     await expect(
       page.locator(`[data-fact="${field}"] .facts__choice[aria-pressed="true"]`),
     ).toHaveCount(0);
@@ -152,8 +171,8 @@ test('the question being filled has a motion cue that respects reduced motion', 
   await page.goto('/app');
   await page.getByRole('button', { name: /fill step by step/i }).click();
   await page.getByRole('button', { name: /open questions/i }).click();
-  const icon = page.locator('[data-fact="business"] .facts__card-icon');
-  await expect(page.locator('[data-fact="business"]')).toHaveAttribute('data-active', 'yes');
+  const icon = page.locator('[data-fact="income"] .facts__card-icon');
+  await expect(page.locator('[data-fact="income"]')).toHaveAttribute('data-active', 'yes');
   expect(await icon.evaluate((node) => getComputedStyle(node).animationName)).toContain(
     'about-work-pulse',
   );
@@ -226,6 +245,53 @@ test('bank accounts validate, collapse into a row and remove with confirmation',
   page.once('dialog', (dialog) => dialog.accept());
   await remove.click();
   await expect(page.locator('.section__bank-card')).toHaveCount(0);
+});
+
+test('the house page asks only relevant fields and validates before moving on', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /fill step by step/i }).click();
+  await page.getByRole('button', { name: /open questions/i }).click();
+  await page
+    .locator('[data-fact="income"]')
+    .getByRole('radio', { name: 'No source of income', exact: true })
+    .click();
+  await page.locator('[data-fact="house"]').getByRole('button', { name: 'One', exact: true }).click();
+  await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
+  await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();
+  await page.locator('.about-group__actions .section__next').click();
+  await page.locator('[data-point="income"] button').first().click();
+  await page.locator('[data-point="income"] .ledger-panel__fold').click();
+  await page.locator('[data-ledger-section="house"] button').click();
+
+  await expect(page.locator('.section__group').filter({ hasText: 'Properties' })).toHaveCount(0);
+  await expect(page.locator('[data-field="houseCoOwners"] .section__row')).toHaveCount(0);
+  await expect(page.locator('[data-field="houseLoans"] .section__row')).toHaveCount(0);
+  await page.locator('[data-field="type"]').getByRole('radio', { name: /let out/i }).click();
+  await page.locator('#section-house-0-rent').fill('24000');
+  await page.locator('#section-house-0-addrDetail').fill('Flat 1');
+  await page.locator('#section-house-0-city').fill('Pune');
+  await page.locator('#section-house-0-state').selectOption('Maharashtra');
+  await page.locator('#section-house-0-share').fill('33.33');
+
+  await page.getByRole('button', { name: /add co-owner/i }).click();
+  await page.locator('#section-houseCoOwners-0-property').selectOption('1');
+  await page.locator('#section-houseCoOwners-0-name').fill('Spouse');
+  await page.locator('#section-houseCoOwners-0-share').fill('66.67');
+
+  await page.getByRole('button', { name: /add home loan/i }).click();
+  await page.locator('#section-houseLoans-0-property').selectOption('1');
+  await page.locator('[data-field="lenderType"]').getByRole('radio', { name: /^bank$/i }).click();
+  await page.locator('#section-houseLoans-0-lenderName').fill('HDFC Bank');
+  await page.locator('#section-houseLoans-0-accountNo').fill('HL-1');
+  await page.locator('#section-houseLoans-0-date').fill('2020-01-01');
+  await page.locator('#section-houseLoans-0-totalLoan').fill('500000');
+  await page.locator('#section-houseLoans-0-outstanding').fill('400000');
+  await page.locator('#section-houseLoans-0-interest').fill('100000');
+  await expect(page.locator('[data-field="qualifiesFor2L"]')).toHaveCount(0);
+  await expect(page.locator('.section__house-interest-total')).toContainText('1,00,000');
+
+  await page.getByRole('button', { name: /^continue$/i }).click();
+  await expect(page.getByRole('heading', { name: /your other income/i })).toBeVisible();
 });
 
 test('the form uses the laptop width, with one column on a phone', async ({ page }) => {
@@ -326,6 +392,7 @@ test('a stop walks the working steps and refuses at the end', async ({ page }) =
   // The special situation no longer blocks the working steps.
   await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
   await openAllDetailCards(page);
+  await addBankAccount(page);
 
   for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
   await page.locator('[data-field="revised"]').getByRole('radio', { name: 'No', exact: true }).click();

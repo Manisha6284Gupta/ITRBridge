@@ -53,11 +53,14 @@ beforeAll(async () => {
 
 const committed = (): FilingOutcome => ({ status: 'committed', result: real, warnings: [] });
 
-/** Answer the five facts on the combined About you page. None is a default. */
+/**
+ * Answer the four facts on the combined About you page. Business tests choose Business;
+ * everything else chooses Professional so Salary stays open. Nothing is a display default.
+ */
 const pastFacts = async (
   answers: { business?: 'yes' | 'no'; carriedLoss?: 'yes' | 'no' } = {},
 ): Promise<void> => {
-  if (document.querySelector('[data-fact="business"]') === null) {
+  if (document.querySelector('[data-fact="income"]') === null) {
     await waitFor(() =>
       expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
@@ -67,8 +70,11 @@ const pastFacts = async (
   const answer = (field: string, name: RegExp): void => {
     fireEvent.click(within(document.querySelector(`[data-fact="${field}"]`) as HTMLElement).getByRole('button', { name }));
   };
-  answer('business', answers.business === 'yes' ? /^yes$/i : /^no$/i);
-  answer('professional', /^no$/i);
+  fireEvent.click(
+    within(document.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
+      name: answers.business === 'yes' ? /^business$/i : /^professional$/i,
+    }),
+  );
   answer('house', /^none$/i);
   answer('shares', /^no$/i);
   answer('carriedLoss', answers.carriedLoss === 'yes' ? /^yes$/i : /^no$/i);
@@ -111,6 +117,15 @@ const COMPLETE = {
   cityOrTownOrDistrict: 'Pune',
   state: 'Maharashtra',
   pinCode: '411038',
+  bankRows: [
+    {
+      bankName: 'HDFC Bank',
+      accountNumber: '1234567890',
+      ifsc: 'HDFC0001234',
+      accountType: 'SB',
+      accountConfirmed: true,
+    },
+  ],
   fatherName: 'Suresh Sharma',
   capacity: 'S',
   place: 'Pune',
@@ -527,7 +542,7 @@ describe('runner — the doors', () => {
     expect(container.querySelectorAll('.details-card')).toHaveLength(0);
 
     fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
-    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(5));
+    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(4));
     expect(container.querySelectorAll('.details-card')).toHaveLength(0);
     expect(container.querySelector('.app-header__crumb[aria-current="page"]')?.textContent).toBe('Questions');
     expect(screen.getByText(/do any of these special situations apply/i)).toBeTruthy();
@@ -542,20 +557,20 @@ describe('runner — the doors', () => {
     fireEvent.click(
       container.querySelector('[data-about-group="questions"] button') as HTMLButtonElement,
     );
-    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(5));
+    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(4));
   });
 
-  it('locks Salary in the sidebar as soon as Business is answered Yes', async () => {
+  it('locks Salary in the sidebar as soon as business income is chosen', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await waitFor(() =>
       expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
     fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
-    await waitFor(() => expect(container.querySelector('[data-fact="business"]')).toBeTruthy());
+    await waitFor(() => expect(container.querySelector('[data-fact="income"]')).toBeTruthy());
     fireEvent.click(
-      within(container.querySelector('[data-fact="business"]') as HTMLElement).getByRole('button', {
-        name: /^yes$/i,
+      within(container.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
+        name: /^business$/i,
       }),
     );
 
@@ -572,24 +587,24 @@ describe('runner — the doors', () => {
       expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
     fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
-    await waitFor(() => expect(container.querySelector('[data-fact="business"]')).toBeTruthy());
+    await waitFor(() => expect(container.querySelector('[data-fact="income"]')).toBeTruthy());
     fireEvent.click(
-      within(container.querySelector('[data-fact="business"]') as HTMLElement).getByRole('button', {
-        name: /^no$/i,
+      within(container.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
+        name: /no source of income/i,
       }),
     );
     await waitFor(() =>
-      expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-state')).toBe('answered'),
+      expect(container.querySelector('[data-fact="income"]')?.getAttribute('data-state')).toBe('answered'),
     );
     fireEvent.click(screen.getByRole('button', { name: /back to about you/i }));
-    expect(screen.getByText('1 of 5 questions answered')).toBeTruthy();
+    expect(screen.getByText('1 of 4 questions answered')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
-    await waitFor(() => expect(container.querySelector('[data-fact="professional"]')).toBeTruthy());
-    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-state')).toBe('answered');
-    expect(container.querySelector('[data-fact="professional"]')?.getAttribute('data-state')).toBe('open');
-    expect(container.querySelector('.about-group__status')?.textContent).toContain('1 of 5 questions answered');
-    expect(getSession().factAnswers).toEqual(['business']);
+    await waitFor(() => expect(container.querySelector('[data-fact="house"]')).toBeTruthy());
+    expect(container.querySelector('[data-fact="income"]')?.getAttribute('data-state')).toBe('answered');
+    expect(container.querySelector('[data-fact="house"]')?.getAttribute('data-state')).toBe('open');
+    expect(container.querySelector('.about-group__status')?.textContent).toContain('1 of 4 questions answered');
+    expect(getSession().factAnswers).toEqual(['business', 'professional']);
   });
 
   it('restores the exact Questions count on the overview', async () => {
@@ -605,11 +620,11 @@ describe('runner — the doors', () => {
     fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
-    expect(screen.getByText('5 of 5 questions answered')).toBeTruthy();
-    expect(screen.getByText('5 of 5 required cards complete')).toBeTruthy();
+    expect(screen.getByText('4 of 4 questions answered')).toBeTruthy();
+    expect(screen.getByText('6 of 6 required cards complete')).toBeTruthy();
     expect(container.querySelector('.about-overview__next')?.hasAttribute('disabled')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
-    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(5));
+    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(4));
     expect(container.querySelector('.app-header__crumb[aria-current="page"]')?.textContent).toBe('Questions');
   });
 
@@ -644,7 +659,7 @@ describe('runner — the doors', () => {
       door: 'empty',
       screen: 'section',
       sectionId: 'salary',
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: true, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
       answers: { ...COMPLETE },
     });
@@ -707,12 +722,12 @@ describe('runner — the doors', () => {
     fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
-    expect(screen.getByText('5 of 5 questions answered')).toBeTruthy();
+    expect(screen.getByText('4 of 4 questions answered')).toBeTruthy();
     expect(screen.getByText('1 to confirm')).toBeTruthy();
     expect(container.querySelector('.about-overview__next')?.hasAttribute('disabled')).toBe(true);
   });
 
-  it('re-asks the two split income questions for an older saved record', async () => {
+  it('re-asks the combined income question for an older saved record', async () => {
     await saveSession({
       door: 'empty',
       screen: 'section',
@@ -726,30 +741,22 @@ describe('runner — the doors', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
-    await waitFor(() => expect(container.querySelector('[data-fact="business"]')).toBeTruthy());
-    expect(container.querySelector('[data-fact="business"]')?.tagName).toBe('FIELDSET');
-    expect(container.querySelector('[data-fact="professional"]')?.tagName).toBe('FIELDSET');
-    expect(container.querySelector('.about-group__status')?.textContent).toContain('3 of 5 questions answered');
-    expect(container.querySelector('.about-group__review')?.textContent).toBe('2 to confirm');
+    await waitFor(() => expect(container.querySelector('[data-fact="income"]')).toBeTruthy());
+    expect(container.querySelector('[data-fact="income"]')?.tagName).toBe('FIELDSET');
+    expect(container.querySelector('.about-group__status')?.textContent).toContain('3 of 4 questions answered');
+    expect(container.querySelector('.about-group__review')?.textContent).toBe('1 to confirm');
     expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(true);
 
     fireEvent.click(
-      within(container.querySelector('[data-fact="business"]') as HTMLElement).getByRole('button', {
-        name: /not sure/i,
+      within(container.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
+        name: /^business$/i,
       }),
     );
-    fireEvent.click(
-      within(container.querySelector('[data-fact="professional"]') as HTMLElement).getByRole('button', {
-        name: /not sure/i,
-      }),
+    await waitFor(() =>
+      expect(container.querySelector('[data-fact="income"]')?.getAttribute('data-state')).toBe('answered'),
     );
-    fireEvent.click(screen.getByRole('button', { name: /back to about you/i }));
-    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
-    await waitFor(() => expect(container.querySelector('[data-fact="business"]')).toBeTruthy());
-    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-status')).toBe('unsure');
-    expect(container.querySelector('[data-fact="professional"]')?.getAttribute('data-status')).toBe('unsure');
-    expect(container.querySelector('.about-group__status')?.textContent).toContain('5 of 5 questions answered');
-    expect(container.querySelector('.about-group__review')?.textContent).toBe('2 to confirm');
+    expect(container.querySelector('[data-fact="income"]')?.getAttribute('data-status')).toBe('yes');
+    expect(container.querySelector('.about-group__status')?.textContent).toContain('4 of 4 questions answered');
   });
 
   it('takes the empty-handed door straight to the sections', async () => {
@@ -849,7 +856,7 @@ describe('runner — the sections are the manual journey', () => {
       screen: 'section',
       sectionId: 'savings',
       sectionIndex: 0,
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: true, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: {
         skipped: [],
         documentsSkipped: [],
@@ -1070,7 +1077,7 @@ describe('runner — the sections are the manual journey', () => {
     const house = document.querySelector('[data-section="house"]');
     fireEvent.click(house!.querySelector('button')!);
     await waitFor(() =>
-      expect(screen.getByLabelText(/business income/i)).toBeTruthy(),
+      expect(screen.getByLabelText(/what do you earn from/i)).toBeTruthy(),
     );
     fireEvent.click(screen.getByRole('button', { name: /^save questions$/i }));
     await waitFor(() =>

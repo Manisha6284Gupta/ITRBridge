@@ -403,6 +403,10 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   list-style: none;
 }
 
+.ledger-panel__sections[hidden] {
+  display: none;
+}
+
 .ledger-panel__point {
   display: grid;
   gap: 2px;
@@ -593,6 +597,38 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   font-size: var(--ledger-text-sm);
 }
 
+.ledger-panel__fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ledger-ink-2);
+  cursor: pointer;
+}
+
+.ledger-panel__fold:hover,
+.ledger-panel__fold:focus-visible {
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-seal);
+}
+
+.ledger-panel__fold .icon {
+  width: 14px;
+  height: 14px;
+  transition: transform 160ms ease;
+}
+
+.ledger-panel__fold[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+
 .ledger-panel__sections {
   margin-top: 2px;
   padding-left: 22px;
@@ -657,6 +693,10 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 }
 
 html[data-motion='reduced'] .ledger-panel__row {
+  transition: none;
+}
+
+html[data-motion='reduced'] .ledger-panel__fold .icon {
   transition: none;
 }
 
@@ -1853,6 +1893,19 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   grid-column: 1 / -1;
 }
 
+.section__house-interest-total {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius);
+  background: var(--ledger-surface-muted);
+}
+
+.section__house-interest-total strong {
+  color: var(--ledger-ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .section__ifsc-badge {
   align-self: center;
   padding: 3px 9px;
@@ -2736,6 +2789,23 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 .about-questions .facts__checklist-row[data-checked='true'] {
   border-color: var(--ledger-seal);
   background: var(--ledger-seal-tint);
+}
+
+/* The income question is a single choice, so its marks are round bullets, not tick boxes. */
+.about-questions .facts__income-list .facts__checklist-box {
+  border-radius: 50%;
+}
+
+.about-questions .facts__income-list .facts__checklist-box::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ledger-seal-ink);
+}
+
+.about-questions .facts__income-list .facts__checklist-box:checked::after {
+  display: block;
 }
 
 .about-questions .facts__checklist-row--none {

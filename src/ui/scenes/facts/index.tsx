@@ -10,10 +10,15 @@ import { likelyForm } from '../../session/form';
 import type { FilingFacts } from '../../session/record';
 import { factsStop, formHints, unlockKey, type FactsProps } from './contract';
 
-/** The five questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
+/** The four questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
-  field: 'business' | 'professional' | 'house' | 'shares' | 'carriedLoss';
-  kind: 'yesNo' | 'count';
+  field: 'business' | 'house' | 'shares' | 'carriedLoss';
+  kind: 'yesNo' | 'count' | 'income';
+  labelKey: CopyKey;
+}
+
+export interface IncomeChoice {
+  value: 'business' | 'professional' | 'both' | 'none';
   labelKey: CopyKey;
 }
 
@@ -35,6 +40,7 @@ export interface StopChoice {
 
 interface FactsData {
   questions: FactQuestion[];
+  incomeChoices: IncomeChoice[];
   houseChoices: HouseChoice[];
   stopChoices: StopChoice[];
   stops: FactStop[];
@@ -44,6 +50,28 @@ interface FactsData {
 const FACTS = factsJson as FactsData;
 
 export const QUESTIONS: readonly FactQuestion[] = FACTS.questions;
+const INCOME: readonly IncomeChoice[] = FACTS.incomeChoices;
+
+/** The one choice the combined question shows; `null` means an older Not sure record. */
+function incomeState(facts: FilingFacts): IncomeChoice['value'] | null {
+  if (facts.business === 'unsure' || facts.professional === 'unsure') return null;
+  if (facts.business && facts.professional) return 'both';
+  if (facts.business) return 'business';
+  if (facts.professional) return 'professional';
+  return 'none';
+}
+
+function questionAnswered(question: FactQuestion, answered: Set<string>): boolean {
+  return question.kind === 'income'
+    ? answered.has('business') && answered.has('professional')
+    : answered.has(question.field);
+}
+
+function questionUnsure(question: FactQuestion, facts: FilingFacts): boolean {
+  return question.kind === 'income'
+    ? facts.business === 'unsure' || facts.professional === 'unsure'
+    : question.field !== 'house' && facts[question.field] === 'unsure';
+}
 
 /** The same counts the screen uses, also available before the questions group is mounted. */
 export function factsProgress(
@@ -51,19 +79,21 @@ export function factsProgress(
   reaskIncome = false,
   answeredFacts?: string[],
 ): { answered: number; total: number; unsure: number } {
-  const asked = QUESTIONS.filter(
-    (question) =>
-      (!reaskIncome || (question.field !== 'business' && question.field !== 'professional')) &&
-      (answeredFacts === undefined || answeredFacts.includes(question.field)),
-  );
+  const asked = QUESTIONS.filter((question) => !reaskIncome || question.kind !== 'income');
+  const answered =
+    facts === null
+      ? 0
+      : asked.filter((question) =>
+          answeredFacts === undefined
+            ? true
+            : question.kind === 'income'
+              ? answeredFacts.includes('business') && answeredFacts.includes('professional')
+              : answeredFacts.includes(question.field),
+        ).length;
   return {
-    answered: facts === null ? 0 : asked.length,
+    answered,
     total: QUESTIONS.length,
-    unsure:
-      facts === null
-        ? 0
-        : QUESTIONS.filter((question) => question.field !== 'house' && facts[question.field] === 'unsure')
-            .length,
+    unsure: facts === null ? 0 : QUESTIONS.filter((question) => questionUnsure(question, facts)).length,
   };
 }
 export const HOUSE: readonly HouseChoice[] = FACTS.houseChoices;
@@ -71,6 +101,10 @@ export const STOP_CHOICES: readonly StopChoice[] = FACTS.stopChoices;
 export const STOPS: readonly FactStop[] = FACTS.stops;
 
 function answerStatus(question: FactQuestion, facts: FilingFacts): 'yes' | 'no' | 'unsure' {
+  if (question.kind === 'income') {
+    const state = incomeState(facts);
+    return state === null ? 'unsure' : state === 'none' ? 'no' : 'yes';
+  }
   const value = facts[question.field];
   if (value === 'unsure') return 'unsure';
   return value === true || (question.field === 'house' && (value as number) > 0) ? 'yes' : 'no';
@@ -78,6 +112,11 @@ function answerStatus(question: FactQuestion, facts: FilingFacts): 'yes' | 'no' 
 
 /** The one-word status a settled card shows beside its sentence. */
 function settledStatus(question: FactQuestion, facts: FilingFacts): string {
+  if (question.kind === 'income') {
+    const state = incomeState(facts);
+    if (state === null) return copy('facts.unsure');
+    return copy(state === 'none' ? 'facts.row.status.no' : (`facts.income.${state}` as CopyKey));
+  }
   const status = answerStatus(question, facts);
   return copy(status === 'unsure' ? 'facts.unsure' : status === 'yes' ? 'facts.row.status.yes' : 'facts.row.status.no');
 }
@@ -101,6 +140,7 @@ for (const stop of STOPS) {
   copy(stop.labelKey);
 }
 for (const question of QUESTIONS) copy(question.labelKey);
+for (const choice of INCOME) copy(choice.labelKey);
 for (const row of HOUSE) copy(row.labelKey);
 for (const row of STOP_CHOICES) copy(row.labelKey);
 
@@ -137,10 +177,16 @@ const TRUTH: ReadonlyArray<['yes' | 'no' | 'unsure', CopyKey]> = [
 
 const QUESTION_ICONS: Record<FactQuestion['field'], string> = {
   business: 'ledger',
-  professional: 'payslip',
   house: 'roof',
   shares: 'chart',
   carriedLoss: 'flag',
+};
+
+const INCOME_ICONS: Record<IncomeChoice['value'], string> = {
+  business: 'ledger',
+  professional: 'payslip',
+  both: 'flag',
+  none: 'shield',
 };
 
 const STOP_ICONS: Record<string, string> = {
@@ -155,6 +201,9 @@ const STOP_ICONS: Record<string, string> = {
 
 /** The sentence a settled card shows, from the answer itself. */
 function answerKey(question: FactQuestion, facts: FilingFacts): CopyKey {
+  if (question.kind === 'income') {
+    return `facts.answer.income.${incomeState(facts) ?? 'unsure'}` as CopyKey;
+  }
   if (question.field === 'house') {
     const suffix = facts.house === 0 ? 'none' : facts.house === 1 ? 'one' : facts.house === 2 ? 'two' : 'more';
     return `facts.answer.house.${suffix}` as CopyKey;
@@ -162,6 +211,26 @@ function answerKey(question: FactQuestion, facts: FilingFacts): CopyKey {
   const value = facts[question.field];
   const suffix = value === 'unsure' ? 'unsure' : value ? 'yes' : 'no';
   return `facts.answer.${question.field}.${suffix}` as CopyKey;
+}
+
+/** The one line under a settled answer: what opens and what stays locked. */
+function unlockTextKey(question: FactQuestion, facts: FilingFacts): CopyKey {
+  if (question.kind === 'income') {
+    const state = incomeState(facts);
+    if (state === null) return 'facts.unlock.unsure';
+    if (state === 'none') return 'facts.unlock.incomeNone';
+    if (state === 'both') return 'facts.unlock.incomeBoth';
+    return state === 'professional' ? 'facts.unlock.professionalYes' : 'facts.unlock.businessYes';
+  }
+  return unlockKey(question.field, facts);
+}
+
+/** The pair of facts one income choice writes. */
+function incomePatch(value: IncomeChoice['value']): Pick<FilingFacts, 'business' | 'professional'> {
+  return {
+    business: value === 'business' || value === 'both',
+    professional: value === 'professional' || value === 'both',
+  };
 }
 
 export function Facts({
@@ -191,29 +260,32 @@ export function Facts({
   // Which questions the person has actually answered. A screen that was never touched must not
   // write its display defaults into the record: `false` and `0` are real answers, and the record
   // cannot tell them from "not asked yet". A record that already exists counts as answered.
-  const [answered, setAnswered] = useState<Set<string>>(
-    () =>
-      new Set(
-        facts === null
-          ? []
-          : QUESTIONS.filter(
-              (question) =>
-                (!reaskIncome ||
-                  (question.field !== 'business' && question.field !== 'professional')) &&
-                (answeredFacts === undefined || answeredFacts.includes(question.field)),
-            ).map((question) => question.field),
-      ),
-  );
+  const [answered, setAnswered] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    if (facts === null) return initial;
+    for (const question of QUESTIONS) {
+      if (reaskIncome && question.kind === 'income') continue;
+      const included =
+        answeredFacts === undefined
+          ? true
+          : question.kind === 'income'
+            ? answeredFacts.includes('business') && answeredFacts.includes('professional')
+            : answeredFacts.includes(question.field);
+      if (!included) continue;
+      initial.add(question.field);
+      if (question.kind === 'income') initial.add('professional');
+    }
+    return initial;
+  });
   const [editing, setEditing] = useState<Set<string>>(new Set());
   const selected = STOP_IDS.filter((id) => current.stops.includes(id));
   const selectedLabels = STOPS.filter((stop) => current.stops.includes(stop.id)).map((stop) =>
     copy(stop.labelKey),
   );
-  const unsure = QUESTIONS.filter(
-    (question) => question.field !== 'house' && current[question.field] === 'unsure',
-  ).length;
-  const complete = answered.size === QUESTIONS.length && unsure === 0;
-  const firstOpen = QUESTIONS.findIndex((question) => !answered.has(question.field));
+  const unsure = QUESTIONS.filter((question) => questionUnsure(question, current)).length;
+  const answeredCount = QUESTIONS.filter((question) => questionAnswered(question, answered)).length;
+  const complete = answeredCount === QUESTIONS.length && unsure === 0;
+  const firstOpen = QUESTIONS.findIndex((question) => !questionAnswered(question, answered));
 
   useEffect(() => {
     latest.current = facts ?? BASE;
@@ -224,8 +296,8 @@ export function Facts({
   }, [complete]);
 
   useEffect(() => {
-    onProgressChange?.({ answered: answered.size, total: QUESTIONS.length, unsure });
-  }, [answered, unsure]);
+    onProgressChange?.({ answered: answeredCount, total: QUESTIONS.length, unsure });
+  }, [answeredCount, unsure]);
 
   const motionPrefs = useMotionPrefs();
   const stop = factsStop(current);
@@ -235,9 +307,11 @@ export function Facts({
   const set = (patch: Partial<FilingFacts>, field: string): void => {
     const next = { ...latest.current, ...patch };
     latest.current = next;
-    if (QUESTIONS.some((question) => question.field === field)) {
+    const question = QUESTIONS.find((entry) => entry.field === field);
+    if (question !== undefined) {
       const nextAnswered = new Set(answered);
       nextAnswered.add(field);
+      if (question.kind === 'income') nextAnswered.add('professional');
       const nextEditing = new Set(editing);
       nextEditing.delete(field);
       setAnswered(nextAnswered);
@@ -260,23 +334,25 @@ export function Facts({
       {embedded ? null : (
         <p className="facts__progress" aria-live="polite">
           {unsure > 0
-            ? copy('facts.progressReview', { count: answered.size, total: QUESTIONS.length, unsure })
-            : copy('facts.progress', { count: answered.size, total: QUESTIONS.length })}
+            ? copy('facts.progressReview', { count: answeredCount, total: QUESTIONS.length, unsure })
+            : copy('facts.progress', { count: answeredCount, total: QUESTIONS.length })}
         </p>
       )}
 
       {QUESTIONS.map((question, index) => {
-        const done = answered.has(question.field);
+        const done = questionAnswered(question, answered);
         const chosen = done || editing.has(question.field);
         const active = !done && index === firstOpen;
+        const cardId = question.kind === 'income' ? 'income' : question.field;
+        const selectedIncome = question.kind === 'income' && chosen ? incomeState(current) : null;
         if (done) {
           return (
             <section
               className="facts__card"
-              data-fact={question.field}
+              data-fact={cardId}
               data-state="answered"
               data-status={answerStatus(question, current)}
-              key={question.field}
+              key={cardId}
               aria-label={copy(question.labelKey)}
             >
               <span className="facts__card-icon" aria-hidden="true">
@@ -284,13 +360,18 @@ export function Facts({
               </span>
               <span className="facts__card-text">{copy(answerKey(question, current))}</span>
                 <span className="facts__card-status">{settledStatus(question, current)}</span>
-              <span className="facts__unlock">{copy(unlockKey(question.field, current))}</span>
+              <span className="facts__unlock">{copy(unlockTextKey(question, current))}</span>
               <button
                 type="button"
                 className="facts__change"
                 onClick={() => {
                   const next = new Set(answered);
-                  next.delete(question.field);
+                  if (question.kind === 'income') {
+                    next.delete('business');
+                    next.delete('professional');
+                  } else {
+                    next.delete(question.field);
+                  }
                   const nextEditing = new Set(editing);
                   nextEditing.add(question.field);
                   setAnswered(next);
@@ -306,10 +387,10 @@ export function Facts({
         return (
           <fieldset
             className="facts__card"
-            data-fact={question.field}
+            data-fact={cardId}
             data-state="open"
             data-active={active ? 'yes' : 'no'}
-            key={question.field}
+            key={cardId}
           >
             <legend className="facts__label">
               <span className="facts__card-icon" aria-hidden="true">
@@ -317,66 +398,95 @@ export function Facts({
               </span>
               <span>{copy(question.labelKey)}</span>
             </legend>
-            <div className="facts__choices">
-              {question.kind === 'yesNo'
-                ? TRUTH.map(([value, key]) => {
-                    const active = chosen && facts !== null && current[question.field] === truth(value);
-                    return (
-                      <button
-                        type="button"
-                        className="facts__choice"
-                        key={value}
-                        aria-pressed={active}
-                        data-selected={active ? 'true' : 'false'}
-                        onClick={() =>
-                          set(
-                            { [question.field]: truth(value) } as Partial<FilingFacts>,
-                            question.field,
-                          )
-                        }
-                      >
-                        {copy(key)}
-                        {active ? (
-                          <motion.span
-                            className="facts__choice-check"
-                            aria-hidden="true"
-                            initial={motionPrefs.reduced ? false : { opacity: 0, scale: 0.7 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: motionPrefs.reduced ? 0 : DURATION.fast }}
-                          >
-                            <Icon name="check" />
-                          </motion.span>
-                        ) : null}
-                      </button>
-                    );
-                  })
-                : HOUSE.map((row) => {
-                    const active = chosen && facts !== null && current.house === row.count;
-                    return (
-                      <button
-                        type="button"
-                        className="facts__choice"
-                        key={row.value}
-                        aria-pressed={active}
-                        data-selected={active ? 'true' : 'false'}
-                        onClick={() => set({ house: row.count }, question.field)}
-                      >
-                        {copy(row.labelKey)}
-                        {active ? (
-                          <motion.span
-                            className="facts__choice-check"
-                            aria-hidden="true"
-                            initial={motionPrefs.reduced ? false : { opacity: 0, scale: 0.7 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: motionPrefs.reduced ? 0 : DURATION.fast }}
-                          >
-                            <Icon name="check" />
-                          </motion.span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-            </div>
+            {question.kind === 'income' ? (
+              <ul className="facts__checklist facts__income-list" aria-label={copy('facts.income')}>
+                {INCOME.map((choice) => {
+                  const checked = selectedIncome === choice.value;
+                  return (
+                    <li
+                      className={`facts__checklist-row${choice.value === 'none' ? ' facts__checklist-row--none' : ''}`}
+                      data-checked={checked ? 'true' : 'false'}
+                      key={choice.value}
+                    >
+                      <label className="facts__checklist-row-label">
+                        <span className="facts__checklist-icon" aria-hidden="true">
+                          <Icon name={INCOME_ICONS[choice.value]} />
+                        </span>
+                        <input
+                          type="radio"
+                          className="facts__checklist-box"
+                          name={`facts-income-${question.field}`}
+                          checked={checked}
+                          onChange={() => set(incomePatch(choice.value), question.field)}
+                        />
+                        <span className="facts__checklist-text">{copy(choice.labelKey)}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="facts__choices">
+                {question.kind === 'yesNo'
+                  ? TRUTH.map(([value, key]) => {
+                      const active = chosen && facts !== null && current[question.field] === truth(value);
+                      return (
+                        <button
+                          type="button"
+                          className="facts__choice"
+                          key={value}
+                          aria-pressed={active}
+                          data-selected={active ? 'true' : 'false'}
+                          onClick={() =>
+                            set(
+                              { [question.field]: truth(value) } as Partial<FilingFacts>,
+                              question.field,
+                            )
+                          }
+                        >
+                          {copy(key)}
+                          {active ? (
+                            <motion.span
+                              className="facts__choice-check"
+                              aria-hidden="true"
+                              initial={motionPrefs.reduced ? false : { opacity: 0, scale: 0.7 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ duration: motionPrefs.reduced ? 0 : DURATION.fast }}
+                            >
+                              <Icon name="check" />
+                            </motion.span>
+                          ) : null}
+                        </button>
+                      );
+                    })
+                  : HOUSE.map((row) => {
+                      const active = chosen && facts !== null && current.house === row.count;
+                      return (
+                        <button
+                          type="button"
+                          className="facts__choice"
+                          key={row.value}
+                          aria-pressed={active}
+                          data-selected={active ? 'true' : 'false'}
+                          onClick={() => set({ house: row.count }, question.field)}
+                        >
+                          {copy(row.labelKey)}
+                          {active ? (
+                            <motion.span
+                              className="facts__choice-check"
+                              aria-hidden="true"
+                              initial={motionPrefs.reduced ? false : { opacity: 0, scale: 0.7 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ duration: motionPrefs.reduced ? 0 : DURATION.fast }}
+                            >
+                              <Icon name="check" />
+                            </motion.span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+              </div>
+            )}
           </fieldset>
         );
       })}

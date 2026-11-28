@@ -4,9 +4,15 @@ test.use({ reducedMotion: 'reduce' });
 
 /** The facts screen sits between the door and the first section. */
 async function pastFacts(page: Page): Promise<void> {
+  if ((await page.locator('[data-fact="income"]').count()) === 0) {
+    await page.getByRole('button', { name: /open questions/i }).click();
+  }
   const facts = page.locator('.facts');
   await expect(facts).toBeVisible();
-  await page.locator('[data-fact="business"]').getByRole('button', { name: 'No', exact: true }).click();
+  await page
+    .locator('[data-fact="income"]')
+    .getByRole('radio', { name: 'No source of income', exact: true })
+    .click();
   await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
   await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();

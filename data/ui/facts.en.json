@@ -1,10 +1,15 @@
 {
   "questions": [
-    { "field": "business", "kind": "yesNo", "labelKey": "facts.business" },
-    { "field": "professional", "kind": "yesNo", "labelKey": "facts.professional" },
+    { "field": "business", "kind": "income", "labelKey": "facts.income" },
     { "field": "house", "kind": "count", "labelKey": "facts.house" },
     { "field": "shares", "kind": "yesNo", "labelKey": "facts.shares" },
     { "field": "carriedLoss", "kind": "yesNo", "labelKey": "facts.loss" }
+  ],
+  "incomeChoices": [
+    { "value": "business", "labelKey": "facts.income.business" },
+    { "value": "professional", "labelKey": "facts.income.professional" },
+    { "value": "both", "labelKey": "facts.income.both" },
+    { "value": "none", "labelKey": "facts.income.none" }
   ],
   "houseChoices": [
     { "value": "0", "count": 0, "labelKey": "facts.house.none" },
