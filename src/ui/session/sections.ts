@@ -70,6 +70,8 @@ export interface SectionField {
   groupKey?: CopyKey;
   /** A plain format check on blur; the value is kept, never reverted. */
   format?: SectionFieldFormat;
+  /** CBDT text limit; blank optional values stay absent. */
+  maxLength?: number;
   appliesTo?: FormKey[];
   required?: boolean;
   /** Required only when another answer already on this screen has this value (or one of them). */
@@ -235,6 +237,17 @@ function parseField(
     format = value as SectionFieldFormat;
   }
 
+  if (
+    field.maxLength !== undefined &&
+    (!Number.isInteger(field.maxLength) || (field.maxLength as number) <= 0)
+  ) {
+    throw new Error(`${section}.${id} maxLength must be a positive whole number`);
+  }
+  if (field.maxLength !== undefined && kind !== 'text') {
+    throw new Error(`${section}.${id} maxLength is only valid for text`);
+  }
+  const maxLength = field.maxLength as number | undefined;
+
   if (kind === 'rows') {
     if (rowKeys !== undefined) throw new Error(`${section}.${id}: a row cannot hold rows`);
     const shape = ROW_KEYS[id];
@@ -355,6 +368,7 @@ function parseField(
       ? {}
       : { appliesTo: formList(field.appliesTo, `${section}.${id} appliesTo`) }),
     ...(format === undefined ? {} : { format }),
+    ...(maxLength === undefined ? {} : { maxLength }),
     ...(field.groupKey === undefined
       ? {}
       : { groupKey: copyKey(field.groupKey, `${section}.${id} group`) }),

@@ -52,4 +52,10 @@ export interface SectionProps {
   /** Blocks the single Continue action while another part of the page is incomplete. */
   continueDisabled?: boolean;
   continueHint?: CopyKey;
+  /** About you can present the same section under a group heading. */
+  titleKey?: CopyKey;
+  backLabel?: CopyKey;
+  continueLabel?: CopyKey;
+  /** A short completion line under the section heading. */
+  status?: ReactNode;
 }

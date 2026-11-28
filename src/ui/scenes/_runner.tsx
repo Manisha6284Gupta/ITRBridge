@@ -71,6 +71,7 @@ import {
   type SessionState,
 } from '../session/store';
 import { toIslandVM, type Regime, type ReviewLedgerVM } from '../session/vm';
+import { AboutYou, type AboutView } from '../components/AboutYou';
 import { loadStory } from './_manifest';
 import type { SceneId, Story } from './_contract';
 import { DocGuides } from './docGuides';
@@ -79,14 +80,14 @@ import { DropHero } from './dropHero';
 import { Documents } from './documents';
 import { Extraction } from './extraction';
 import { factsStop } from '../session/facts';
-import { Facts } from './facts';
+import { Facts, factsProgress } from './facts';
 import { proposalFor } from './facts/contract';
 import { FixThese } from './fixThese';
 import { ManualReview } from './manualReview';
 import { RegimeCompare } from './regimeCompare';
 import { Resume, summarise } from './resume';
 import { Review } from './review';
-import { Section } from './section';
+import { Section, detailsAreComplete, detailsCardProgress } from './section';
 import { SectionMenu } from './section/SectionMenu';
 import { Start } from './start';
 
@@ -342,6 +343,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const session = useSession();
   const { reduced } = useMotionPrefs();
   const [scene, setScene] = useState<SceneId>('start');
+  const [aboutView, setAboutView] = useState<AboutView>('overview');
+  const [questionProgress, setQuestionProgress] = useState(() =>
+    factsProgress(session.facts, session.reaskIncome, session.factAnswers),
+  );
   const [documentKind, setDocumentKind] = useState<DocumentKind | null>(null);
   const [fixField, setFixField] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
@@ -365,7 +370,27 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     void loadSession().then((loaded) => {
       // F15: if the person has already answered before the read resolves, the read must not drag
       // them back to whatever the stored record says. `go` records every move they make.
-      if (!moved.current) setScene(openOn(loaded));
+      if (!moved.current) {
+        const loadedDetails = {
+          ...(loaded.answers as ManualAnswers),
+          bankRows: bankRowsFromFlat(loaded.answers as ManualAnswers),
+        };
+        if (
+          detailsAreComplete(loadedDetails, likelyForm(loaded.facts, loaded.documents)) &&
+          (!loaded.confirmed.savedSections.includes('details') ||
+            loaded.confirmed.skipped.includes('details'))
+        ) {
+          void saveSession({
+            confirmed: {
+              ...loaded.confirmed,
+              savedSections: [...new Set([...loaded.confirmed.savedSections, 'details'])],
+              skipped: loaded.confirmed.skipped.filter((id) => id !== 'details'),
+            },
+          });
+        }
+        setQuestionProgress(factsProgress(loaded.facts, loaded.reaskIncome, loaded.factAnswers));
+        setScene(openOn(loaded));
+      }
       // §5.5's one exception: a result is stored but nothing behind it is, so it cannot be rebuilt
       // and the papers have to be asked for again. A manual return keeps its answers and a document
       // return keeps its slots, so neither reaches this line. `fragments` is not the test: nothing in
@@ -412,8 +437,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     }).then(() => go('section'));
   }
 
-  function openAboutYou(back: 'income' | 'deductions' | null = null): void {
+  function openAboutYou(
+    back: 'income' | 'deductions' | null = null,
+    view: AboutView = 'overview',
+  ): void {
     factsBack.current = back;
+    setAboutView(view);
     void saveSession({
       screen: 'section',
       sectionId: 'details',
@@ -489,9 +518,38 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     });
   }
 
-  async function advanceAboutYou(): Promise<void> {
+  async function finishQuestions(): Promise<void> {
     const now = getSession();
     if (!now.confirmed.factsAnswered) return;
+    const back = factsBack.current;
+    factsBack.current = null;
+    await saveSession({ confirmed: { ...now.confirmed, factsAnswered: true } });
+    if (back !== null) openMenu(back);
+    else setAboutView('overview');
+  }
+
+  async function saveDetails(): Promise<void> {
+    const now = getSession();
+    await saveSession({
+      confirmed: {
+        ...now.confirmed,
+        savedSections: [...new Set([...now.confirmed.savedSections, 'details'])],
+        skipped: now.confirmed.skipped.filter((entry) => entry !== 'details'),
+      },
+    });
+    setAboutView('overview');
+  }
+
+  function exitAboutYou(): void {
+    const back = factsBack.current;
+    factsBack.current = null;
+    if (back === null) go('start');
+    else openMenu(back);
+  }
+
+  async function advanceAboutYou(): Promise<void> {
+    const now = getSession();
+    if (!questionsComplete || !detailsComplete) return;
     const house = (now.facts ?? { house: 0 }).house;
     await saveSession({
       answers: { ...now.answers, houseProperties: house },
@@ -707,12 +765,19 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   }
 
   const view: SceneId = ledger.error === null ? scene : 'manualReview';
+  const aboutOpen = view === 'facts' || (view === 'section' && session.sectionId === 'details');
 
   // A new scene starts at its own top, and so does the next section: the savings screen is long
   // enough that a Continue would otherwise land the next screen halfway down.
   useEffect(() => {
     spine.current?.scrollIntoView?.({ block: 'start' });
   }, [view, session.sectionIndex]);
+
+  useEffect(() => {
+    if (aboutOpen) {
+      spine.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [aboutView, aboutOpen]);
 
   const stopSentence = session.facts === null ? null : factsStop(session.facts);
   const shownReasons =
@@ -765,55 +830,87 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     journeyData.chapters.find((chapter) => chapter.id === currentPoint?.chapter)?.labelKey ??
       'app.name',
   );
-  const sectionLabel =
-    view === 'section' && currentSectionId !== null && currentSectionId !== 'details'
+  const sectionLabel = aboutOpen
+    ? aboutView === 'overview'
+      ? null
+      : copy(aboutView === 'questions' ? 'about.group.questions' : 'about.group.details')
+    : view === 'section' && currentSectionId !== null
       ? copy(loadSection(currentSectionId).titleKey)
       : null;
   const aboutSection = journeyPlan(session, 'section', 'details').sections.find(
     (section) => section.id === 'details',
   );
-  const aboutYou = (
+  const detailsValues = {
+    ...(session.answers as ManualAnswers),
+    bankRows: bankRowsFromFlat(session.answers as ManualAnswers),
+  };
+  const aboutForm = likelyForm(session.facts, session.documents);
+  const detailsProgress = detailsCardProgress(detailsValues, aboutForm);
+  const questionsComplete =
+    session.confirmed.factsAnswered &&
+    questionProgress.answered === questionProgress.total &&
+    questionProgress.unsure === 0;
+  const detailsComplete = detailsAreComplete(detailsValues, aboutForm);
+  const questionsPanel = (
+    <Facts
+      facts={session.facts}
+      sections={factsPlan.sections.filter(
+        (section) => section.point === 'income' || section.point === 'deductions',
+      )}
+      proposals={factsProposal === null ? [] : [factsProposal]}
+      embedded
+      answeredFacts={session.factAnswers}
+      reaskIncome={session.reaskIncome}
+      onChange={(next, factAnswers) => {
+        setTaxChange(null);
+        const now = getSession();
+        const answered = factAnswers ?? now.factAnswers;
+        const splitDone = answered.includes('business') && answered.includes('professional');
+        void saveSession({
+          facts: next,
+          factAnswers: answered,
+          answers: { ...now.answers, houseProperties: next.house },
+          result: null,
+          confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
+          ...(splitDone ? { reaskIncome: false } : {}),
+        });
+      }}
+      onAnsweredChange={(fields) => {
+        const now = getSession();
+        void saveSession({ factAnswers: fields });
+      }}
+      onCompleteChange={(complete) => {
+        const now = getSession();
+        if (now.confirmed.factsAnswered === complete) return;
+        void saveSession({
+          confirmed: { ...now.confirmed, factsAnswered: complete },
+          ...(complete ? { reaskIncome: false } : {}),
+        });
+      }}
+      onProgressChange={setQuestionProgress}
+      onPause={pauseSection}
+      onNext={() => undefined}
+    />
+  );
+  const detailsPanel = (
     <Section
       spec={loadSection('details')}
-      intro={
-        <Facts
-          facts={session.facts}
-          sections={factsPlan.sections.filter(
-            (section) => section.point === 'income' || section.point === 'deductions',
-          )}
-          proposals={factsProposal === null ? [] : [factsProposal]}
-          embedded
-          reaskIncome={!session.confirmed.factsAnswered}
-          onChange={(next) => {
-            setTaxChange(null);
-            const now = getSession();
-            void saveSession({
-              facts: next,
-              answers: { ...now.answers, houseProperties: next.house },
-              result: null,
-              confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
-            });
-          }}
-          onCompleteChange={(complete) => {
-            const now = getSession();
-            if (now.confirmed.factsAnswered === complete) return;
-            void saveSession({
-              confirmed: { ...now.confirmed, factsAnswered: complete },
-            });
-          }}
-          onPause={pauseSection}
-          onNext={() => undefined}
-        />
+      titleKey="about.group.details"
+      backLabel="about.back"
+      continueLabel="about.details.save"
+      values={detailsValues}
+      status={
+        <p className="about-details__status" data-complete={detailsProgress.done === detailsProgress.total ? 'yes' : 'no'}>
+          {copy('about.details.progress', { done: detailsProgress.done, total: detailsProgress.total })}
+        </p>
       }
-      values={{
-        ...(session.answers as ManualAnswers),
-        bankRows: bankRowsFromFlat(session.answers as ManualAnswers),
-      }}
       onChange={(id, value, path) => {
         setTaxChange(null);
         const now = getSession();
         const live = now.answers as ManualAnswers;
         const key = path ?? String(id);
+        const nextValues = { ...detailsValues, [id]: value };
+        const complete = detailsAreComplete(nextValues, aboutForm);
         const sources = { ...now.answerSources };
         if (sources[key] !== undefined) sources[key] = 'edited';
         void saveSession({
@@ -821,31 +918,57 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           answerSources: sources,
           answerProposals: now.answerProposals.filter((entry) => entry.path !== key),
           result: null,
-          confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
+          confirmed: {
+            ...now.confirmed,
+            reviewed: false,
+            downloaded: false,
+            savedSections: complete
+              ? [...new Set([...now.confirmed.savedSections, 'details'])]
+              : now.confirmed.savedSections.filter((entry) => entry !== 'details'),
+            skipped: complete
+              ? now.confirmed.skipped.filter((entry) => entry !== 'details')
+              : now.confirmed.skipped,
+          },
         });
       }}
-      onNext={() => void advanceAboutYou()}
-      onBack={() => {
-        const back = factsBack.current;
-        factsBack.current = null;
-        if (back === null) go('start');
-        else openMenu(back);
-      }}
+      onNext={() => void saveDetails()}
+      onBack={() => setAboutView('overview')}
       icon={aboutSection?.icon}
       whyKey={aboutSection?.whyKey}
       source={aboutSection?.source}
-      form={likelyForm(session.facts, session.documents)}
+      form={aboutForm}
       sources={session.answerSources}
       proposals={session.answerProposals}
       onUseProposal={applyProposal}
       onDismissProposal={dismissProposal}
       focusField={fixField ?? undefined}
-      continueDisabled={!session.confirmed.factsAnswered}
-      continueHint="facts.needAnswers"
+    />
+  );
+  const aboutYou = (
+    <AboutYou
+      view={aboutView}
+      onViewChange={setAboutView}
+      questions={questionsPanel}
+      details={detailsPanel}
+      questionsComplete={questionsComplete}
+      detailsComplete={detailsComplete}
+      questionsAnswered={questionProgress.answered}
+      questionsTotal={questionProgress.total}
+      questionsUnsure={questionProgress.unsure}
+      detailsDone={detailsProgress.done}
+      detailsTotal={detailsProgress.total}
+      onQuestionsContinue={() => void finishQuestions()}
+      onContinue={() => void advanceAboutYou()}
+      onExit={exitAboutYou}
     />
   );
   return (
-    <div className="spine" data-view={view} ref={spine}>
+    <div
+      className="spine"
+      data-view={view}
+      data-about={aboutOpen ? 'yes' : 'no'}
+      ref={spine}
+    >
       <header className="spine__chrome">
         <AppHeader
           saveState={saveStatus(session)}
@@ -889,6 +1012,15 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             current={railPlan.current ?? 'start'}
             onSelect={openPoint}
             onLocked={explainPoint}
+            onSelectSection={openSection}
+            currentSectionId={currentSectionId}
+            aboutView={aboutView}
+            onAboutView={(group) => {
+              factsBack.current = null;
+              setAboutView(group);
+            }}
+            questionsComplete={questionsComplete}
+            detailsComplete={detailsComplete}
           />
         )}
         <motion.div
@@ -923,6 +1055,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 void saveSession({ door: 'empty' }).then(() => openAboutYou());
               }}
               added={addedDocuments(session.documents)}
+              allowDirectUpload={session.facts !== null || Object.keys(session.answers).length > 0}
+              onRead={() => {
+                void saveSession({ door: 'papers' }).then(() => openAboutYou());
+              }}
               onUpload={async (kind, file) =>
                 // readAndSeed stores the paper and its figures together, in one write.
                 readAndSeed(
@@ -1116,7 +1252,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 sections={own}
                 onOpen={(section) => openSection(section.id)}
                 onPause={pauseSection}
-                onFacts={() => openAboutYou(menuPoint)}
+                onFacts={() => openAboutYou(menuPoint, 'questions')}
                 onNext={() => menuNext(menuPoint)}
                 onBack={() => menuBack(menuPoint)}
                 onUpload={(section) => {

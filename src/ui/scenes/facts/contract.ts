@@ -13,7 +13,7 @@ export interface FactProposal {
 
 export interface FactsProps {
   facts: FilingFacts | null;
-  onChange: (facts: FilingFacts) => void;
+  onChange: (facts: FilingFacts, answeredFacts?: string[]) => void;
   onNext: () => void;
   onBack?: () => void;
   /** The journey cards; a paused one offers Keep or Remove under the questions. */
@@ -25,6 +25,10 @@ export interface FactsProps {
   embedded?: boolean;
   /** Reports whether all five facts are answered so the one page action can enable. */
   onCompleteChange?: (complete: boolean) => void;
+  onProgressChange?: (progress: { answered: number; total: number; unsure: number }) => void;
+  /** Exact card answers survive group changes and reloads; defaults do not count. */
+  answeredFacts?: string[];
+  onAnsweredChange?: (fields: string[]) => void;
   /** Older combined income answers must be split again before the page can continue. */
   reaskIncome?: boolean;
 }

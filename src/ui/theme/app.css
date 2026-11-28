@@ -109,7 +109,11 @@
 }
 
 .app-header__crumb[aria-current='page'] {
-  color: var(--ledger-ink);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  font-weight: 600;
 }
 
 .app-header__crumb-sep {
@@ -135,6 +139,36 @@
 .app-header__save .icon {
   width: 15px;
   height: 15px;
+  transform-origin: center;
+}
+
+.app-header__save[data-save='saving'] .icon {
+  animation: save-pulse 900ms ease-in-out infinite;
+}
+
+.app-header__save[data-save='saved'] .icon {
+  animation: save-pop 360ms ease-out;
+}
+
+@keyframes save-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes save-pop {
+  0% { transform: scale(0.7); }
+  70% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header__save .icon {
+    animation: none;
+  }
+}
+
+html[data-motion='reduced'] .app-header__save .icon {
+  animation: none;
 }
 
 /* The words stay in the markup for a screen reader; on a narrow bar the mark is enough to see. */
@@ -599,6 +633,23 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   opacity: 0.65;
 }
 
+.ledger-panel__section[data-current='yes'],
+.ledger-panel__section[data-current='yes'] .ledger-panel__button {
+  color: var(--app-seal-text);
+  font-weight: 600;
+}
+
+.ledger-panel__section[data-current='yes']::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: -23px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--ledger-seal);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ledger-panel__row {
     transition: none;
@@ -645,6 +696,13 @@ html[data-motion='reduced'] .ledger-panel__row {
   margin: 0;
   color: var(--ledger-ink-2);
   font-size: var(--ledger-text-xs);
+}
+
+.start__direct-note {
+  margin: -8px 0 0;
+  color: var(--app-seal-text);
+  font-size: var(--ledger-text-sm);
+  font-weight: 600;
 }
 
 /* The assessment year, stated once so no screen below has to repeat it. */
@@ -1203,11 +1261,13 @@ html[data-motion='reduced'] .ledger-panel__row {
 
 .facts__checklist-box {
   appearance: none;
+  display: grid;
+  place-items: center;
   grid-column: 2;
   grid-row: 1 / span 2;
   width: 18px;
   height: 18px;
-  margin: 5px 0 0;
+  margin: 3px 0 0;
   border: 1.5px solid var(--ledger-seal);
   border-radius: var(--ledger-radius-xs);
   background: var(--ledger-card);
@@ -1218,10 +1278,10 @@ html[data-motion='reduced'] .ledger-panel__row {
 
 .facts__checklist-box::after {
   content: '✓';
-  position: absolute;
-  inset: -2px;
+  position: static;
   color: var(--ledger-seal-ink);
   font-size: 12px;
+  line-height: 1;
   display: none;
 }
 
@@ -1489,6 +1549,13 @@ html[data-motion='reduced'] .ledger-panel__row {
   cursor: pointer;
 }
 
+.section__add:disabled {
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-ink-2);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
 .section__remove {
   display: inline-flex;
   align-items: center;
@@ -1521,7 +1588,10 @@ html[data-motion='reduced'] .ledger-panel__row {
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   align-items: start;
+  width: 100%;
+  min-height: 44px;
   padding: 16px 18px;
+  cursor: pointer;
 }
 
 .details-card[data-open='yes'] .details-card__head {
@@ -2134,6 +2204,749 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   gap: 6px;
   color: var(--ledger-ink-2);
   font-size: var(--ledger-text-sm);
+}
+
+/* About you: one overview, then one focused group at a time. */
+.about-overview {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 56rem);
+  margin: 0 auto;
+}
+
+.about-overview__head,
+.about-group__head {
+  display: grid;
+  gap: 8px;
+}
+
+.about-overview__title,
+.about-group__title {
+  margin: 0;
+  color: var(--ledger-ink);
+  font-family: var(--ledger-font-display);
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.about-overview__subtitle,
+.about-group__status {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.about-group__status[data-complete='yes'] {
+  color: var(--app-seal-text);
+  font-weight: 600;
+}
+
+.about-overview__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.about-card {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 8px;
+  min-height: 190px;
+  padding: 20px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius-lg);
+  background: var(--ledger-card);
+  color: var(--ledger-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--ledger-shadow-sm);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.about-card:hover,
+.about-card:focus-visible {
+  border-color: var(--app-seal-text);
+  box-shadow: var(--ledger-shadow-md);
+  transform: translateY(-2px);
+}
+
+.about-card[data-complete='yes'] {
+  border-color: color-mix(in srgb, var(--ledger-seal) 38%, var(--ledger-hairline));
+}
+
+.about-card__icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--ledger-seal-tint);
+  color: var(--app-seal-text);
+}
+
+.about-card__icon .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.about-card__title {
+  font-family: var(--ledger-font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.about-card__description {
+  color: var(--ledger-ink-2);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.about-card__status {
+  display: grid;
+  gap: 2px;
+  color: var(--ledger-ink-2);
+  font-size: 0.74rem;
+}
+
+.about-card__status small,
+.about-group__review {
+  color: var(--app-gold-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.about-group__review {
+  display: block;
+}
+
+.about-card[data-complete='yes'] .about-card__status {
+  color: var(--app-seal-text);
+  font-weight: 600;
+}
+
+.about-card__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ledger-hairline);
+  color: var(--app-seal-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.about-overview__actions,
+.about-group__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.about-overview__next {
+  min-width: 180px;
+}
+
+.about-overview__hint {
+  margin: -12px 0 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-xs);
+  text-align: right;
+}
+
+.about-group {
+  margin-inline: auto;
+}
+
+.about-questions {
+  width: min(100%, 44rem);
+}
+
+.about-details {
+  width: 100%;
+}
+
+.about-group__head {
+  margin-bottom: 14px;
+}
+
+.about-questions .facts {
+  width: 100%;
+  padding-inline: 0;
+}
+
+/* Compact, state-aware About you groups. */
+.about-overview__next:disabled,
+.about-group__actions .section__next:disabled {
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-ink-2);
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.about-group__actions,
+.about-details .section__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 8;
+  padding-block: 10px;
+  background: linear-gradient(to bottom, transparent, var(--ledger-bg) 28%);
+}
+
+.about-group__actions .section__back,
+.about-details .section__back {
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.about-group__actions .section__next,
+.about-details .section__next {
+  min-height: 44px;
+  font-size: 0.88rem;
+}
+
+.about-questions .facts {
+  gap: 6px;
+  font-size: 15px;
+}
+
+.about-questions .facts__progress {
+  margin-bottom: 2px;
+  font-size: 0.72rem;
+}
+
+.about-questions .facts__card {
+  gap: 8px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.about-questions fieldset.facts__card {
+  display: grid;
+  gap: 8px;
+}
+
+.about-questions .facts__label {
+  gap: 8px;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.about-questions .facts__card-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  transition: transform 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.about-questions .facts__card-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.about-questions .facts__card[data-active='yes'] .facts__card-icon,
+.about-details .details-card[data-open='yes'] .details-card__icon {
+  animation: about-work-pulse 2.2s ease-in-out infinite;
+}
+
+.about-questions .facts__card:hover .facts__card-icon {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.about-questions .facts__choices {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.about-questions .facts__choice {
+  min-height: 44px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+}
+
+.about-questions .facts__card[data-state='answered'] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: 10px;
+  row-gap: 1px;
+}
+
+.about-questions .facts__card[data-state='answered'] .facts__card-icon {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.about-questions .facts__card[data-state='answered'] .facts__card-text {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 0.86rem;
+}
+
+.about-questions .facts__card[data-state='answered'] .facts__card-status {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.about-questions .facts__card[data-state='answered'] .facts__change {
+  grid-column: 4;
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.about-questions .facts__unlock {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--ledger-ink-2);
+  font-size: 0.7rem;
+  line-height: 1.3;
+}
+
+.about-questions .facts__card-status {
+  padding: 3px 9px;
+  font-size: 0.68rem;
+}
+
+.about-questions .facts__card[data-status='yes'] .facts__card-icon {
+  background: var(--ledger-seal-tint);
+  color: var(--ledger-seal);
+}
+
+.about-questions .facts__card[data-status='no'] .facts__card-icon {
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-ink-2);
+}
+
+.about-questions .facts__card[data-status='unsure'] .facts__card-icon {
+  background: var(--ledger-brass-tint);
+  color: var(--app-gold-text);
+  animation: about-state-pop 240ms ease-out;
+}
+
+.about-questions .facts__card[data-status='unsure'] .facts__card-status {
+  border-color: var(--app-gold-text);
+  background: var(--ledger-brass-tint);
+  color: var(--app-gold-text);
+}
+
+.about-questions .facts__change {
+  min-height: 44px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+}
+
+.about-questions .facts__stops {
+  position: relative;
+  overflow: visible;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 10px;
+  background: var(--ledger-card);
+}
+
+.about-questions .facts__stops-preview {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 12;
+  padding: 10px 12px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 10px;
+  background: var(--ledger-card);
+  box-shadow: var(--ledger-shadow-md);
+  color: var(--ledger-ink);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 160ms ease;
+}
+
+.about-questions .facts__stops-summary:hover .facts__stops-preview,
+.about-questions .facts__stops-summary:focus-visible .facts__stops-preview {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.about-questions .facts__stops:not([open]) > .facts__stops-body {
+  display: none;
+}
+
+.about-questions .facts__stops[open] {
+  overflow: hidden;
+}
+
+.about-questions .facts__stops[open] .facts__stops-preview {
+  display: none;
+}
+
+.about-questions .facts__stops-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.about-questions .facts__stops-summary::-webkit-details-marker {
+  display: none;
+}
+
+.about-questions .facts__stops-heading {
+  font-size: 0.88rem;
+  line-height: 1.3;
+}
+
+.about-questions .facts__stops-summary-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.about-questions .facts__stops-summary-right .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ledger-ink-2);
+  transition: transform 160ms ease;
+}
+
+.about-questions .facts__stops[open] .facts__stops-summary-right .icon {
+  transform: rotate(180deg);
+}
+
+.about-questions .facts__stops-body {
+  padding: 0 12px 12px;
+}
+
+.about-questions .facts__stops-subtitle {
+  margin-bottom: 8px;
+  font-size: 0.74rem;
+  line-height: 1.4;
+}
+
+.about-questions .facts__checklist {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.about-questions .facts__checklist-row {
+  min-height: 44px;
+  padding: 7px 8px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 8px;
+  background: var(--ledger-bg);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.about-questions .facts__checklist-row[data-checked='true'] {
+  border-color: var(--ledger-seal);
+  background: var(--ledger-seal-tint);
+}
+
+.about-questions .facts__checklist-row-label {
+  gap: 7px;
+  min-height: 44px;
+  font-size: 0.76rem;
+}
+
+.about-questions .facts__checklist-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.about-questions .facts__checklist-icon .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.about-questions .facts__checklist-row[data-checked='true'] .facts__checklist-icon {
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+  animation: about-state-pop 240ms ease-out;
+}
+
+.about-questions .facts__checklist-helper {
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.about-questions .facts__stops-clear {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.about-questions .facts__stops-clear .facts__seg-btn {
+  min-height: 44px;
+  font-size: 0.74rem;
+}
+
+.about-questions .facts__estimate {
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+}
+
+.about-questions .facts__hint {
+  font-size: 0.74rem;
+}
+
+.about-details .section {
+  gap: 10px;
+  font-size: 15px;
+}
+
+.about-details .section__head {
+  gap: 8px;
+}
+
+.about-details .section__title {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.about-details__status {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: 0.8rem;
+}
+
+.about-details__status[data-complete='yes'] {
+  color: var(--app-seal-text);
+  font-weight: 600;
+}
+
+.about-details .section__why {
+  font-size: 0.78rem;
+}
+
+.about-details .details-cards {
+  gap: 8px;
+}
+
+.about-details .details-card {
+  border-radius: 10px;
+}
+
+.about-details .details-card__head {
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+}
+
+.about-details .details-card__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.about-details .details-card__icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.about-details .details-card:hover .details-card__icon {
+  transform: translateY(-1px);
+}
+
+.about-details .details-card[data-state='complete'] .details-card__icon {
+  background: var(--ledger-seal-tint);
+  color: var(--ledger-seal);
+}
+
+.about-details .details-card[data-state='missing'] .details-card__icon {
+  background: var(--ledger-brass-tint);
+  color: var(--app-gold-text);
+}
+
+.about-details .details-card[data-state='optional'] .details-card__icon {
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-ink-2);
+}
+
+.about-details .details-card__titles {
+  gap: 2px;
+}
+
+.about-details .details-card__title-row {
+  gap: 7px;
+}
+
+.about-details .details-card__title {
+  font-size: 0.94rem;
+  line-height: 1.25;
+}
+
+.about-details .details-card__note {
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.about-details .details-card__badge {
+  padding: 2px 7px;
+  font-size: 0.64rem;
+}
+
+.about-details .details-card__badge[data-state='complete'] {
+  background: var(--ledger-seal);
+  color: var(--ledger-seal-ink);
+}
+
+.about-details .details-card__badge[data-state='missing'] {
+  background: var(--ledger-brass-tint);
+  color: var(--app-gold-text);
+}
+
+.about-details .details-card__badge[data-state='optional'] {
+  background: var(--ledger-surface-muted);
+  color: var(--ledger-ink-2);
+}
+
+.about-details .details-card__toggle {
+  width: 44px;
+  height: 44px;
+}
+
+.about-details .details-card__toggle:hover,
+.about-details .details-card__toggle:focus-visible {
+  border-color: var(--ledger-seal);
+  color: var(--ledger-seal);
+  background: var(--ledger-seal-tint);
+}
+
+.about-details .details-card[data-state='complete'] .details-card__icon {
+  animation: about-state-pop 240ms ease-out;
+}
+
+.about-details .details-card[data-state='complete'][data-open='yes'] .details-card__icon {
+  animation: about-state-pop 240ms ease-out, about-work-pulse 2.2s ease-in-out 260ms infinite;
+}
+
+@keyframes about-work-pulse {
+  0%, 100% { opacity: 0.82; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes about-state-pop {
+  0% { transform: scale(0.86); }
+  70% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.ledger-panel__about-group[data-current='yes'],
+.ledger-panel__about-group[data-current='yes'] .ledger-panel__button {
+  color: var(--app-seal-text);
+  font-weight: 600;
+}
+
+@media (max-width: 48rem) {
+  .app-header__crumbs .app-header__crumb:not([aria-current='page']),
+  .app-header__crumbs .app-header__crumb-sep {
+    display: none;
+  }
+
+  .about-overview__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .about-overview__title,
+  .about-group__title {
+    font-size: 2rem;
+  }
+
+  .about-card {
+    min-height: 160px;
+    padding: 16px;
+  }
+
+  .about-card__description {
+    font-size: 0.8rem;
+  }
+
+  .about-overview__hint {
+    text-align: left;
+  }
+
+  .about-questions .facts__checklist {
+    grid-template-columns: 1fr;
+  }
+
+  .about-questions .facts__card[data-state='answered'] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .about-questions .facts__card[data-state='answered'] .facts__change {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .about-questions .facts__card[data-state='answered'] .facts__card-status {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .about-details .section__actions {
+    flex-wrap: nowrap;
+  }
+
+  .about-details .section__back,
+  .about-details .section__next {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-card,
+  .about-questions .facts__card-icon,
+  .about-questions .facts__stops-summary-right .icon,
+  .about-questions .facts__stops-preview,
+  .about-details .details-card__icon {
+    transition: none;
+  }
+
+  .about-card:hover,
+  .about-card:focus-visible,
+  .about-questions .facts__card:hover .facts__card-icon,
+  .about-details .details-card:hover .details-card__icon {
+    transform: none;
+  }
+
+  .about-questions .facts__card[data-status='unsure'] .facts__card-icon,
+  .about-questions .facts__checklist-row[data-checked='true'] .facts__checklist-icon,
+  .about-questions .facts__card[data-active='yes'] .facts__card-icon,
+  .about-details .details-card[data-open='yes'] .details-card__icon,
+  .about-details .details-card[data-state='complete'][data-open='yes'] .details-card__icon,
+  .about-details .details-card[data-state='complete'] .details-card__icon {
+    animation: none;
+  }
 }
 
 /* Pick up where you left off: a balanced, centered two-column hero plus the saved-return panel. */

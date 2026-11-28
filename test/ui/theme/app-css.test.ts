@@ -213,6 +213,68 @@ describe('the Ledger surface tokens and app primitives', () => {
     expect(css).toContain(".ledger-panel__section-open::before");
   });
 
+  it('keeps the About you overview compact and Questions in a reading column', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const grid = css.match(/\.about-overview__grid\s*\{([^}]*)\}/)?.[1] ?? '';
+    const questions = css.match(/\.about-questions\s*\{([^}]*)\}/)?.[1] ?? '';
+    const facts = css.match(/\.about-questions \.facts\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(grid).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    expect(questions).toContain('width: min(100%, 44rem)');
+    expect(facts).toContain('width: 100%');
+    expect(facts).toContain('padding-inline: 0');
+  });
+
+  it('keeps About you touch targets usable without resizing the top bar', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const choice = css.match(/\.about-questions \.facts__choice\s*\{([^}]*)\}/)?.[1] ?? '';
+    const head = css.match(/\.about-details \.details-card__head\s*\{([^}]*)\}/)?.[1] ?? '';
+    const actions = css.match(/\.about-group__actions,\s*\.about-details \.section__actions\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(choice).toContain('min-height: 44px');
+    expect(head).toContain('width: 100%');
+    expect(head).toContain('min-height: 44px');
+    expect(actions).toContain('position: sticky');
+    expect(css).not.toContain(".spine[data-about='yes'] .app-header");
+    expect(css).toContain(".app-header__crumbs .app-header__crumb:not([aria-current='page'])");
+  });
+
+  it('centres checkbox ticks and gives save feedback a restrained animation', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const box = css.match(/\.facts__checklist-box\s*\{([^}]*)\}/)?.[1] ?? '';
+    const tick = css.match(/\.facts__checklist-box::after\s*\{([^}]*)\}/)?.[1] ?? '';
+    const saving = css.match(/\.app-header__save\[data-save='saving'\] \.icon\s*\{([^}]*)\}/)?.[1] ?? '';
+    const saved = css.match(/\.app-header__save\[data-save='saved'\] \.icon\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(box).toContain('display: grid');
+    expect(box).toContain('place-items: center');
+    expect(tick).toContain('position: static');
+    expect(saving).toContain('animation:');
+    expect(saved).toContain('animation:');
+    expect(css).toContain(".app-header__save[data-save='saving'] .icon");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css).toContain('.facts__stops-summary:hover .facts__stops-preview');
+    expect(css).toContain(".facts__stops:not([open]) > .facts__stops-body");
+  });
+
+  it('draws attention to the block being filled without ignoring reduced motion', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    expect(css).toContain(".facts__card[data-active='yes'] .facts__card-icon");
+    expect(css).toContain(".details-card[data-open='yes'] .details-card__icon");
+    expect(css).toContain('@keyframes about-work-pulse');
+    const completeOpen = ".about-details .details-card[data-state='complete'][data-open='yes'] .details-card__icon";
+    expect(css.split(completeOpen).length - 1).toBe(2);
+  });
+
+  it('fills the current top breadcrumb so the location is obvious', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const current = css.match(/\.app-header__crumb\[aria-current='page'\]\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    expect(current).toContain('background: var(--ledger-seal)');
+    expect(current).toContain('color: var(--ledger-seal-ink)');
+    expect(current).toContain('font-weight: 600');
+  });
+
   it('ships state-driven app primitives with no dynamic class computation', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     for (const name of [

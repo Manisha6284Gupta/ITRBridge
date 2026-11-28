@@ -1,10 +1,11 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CapProgressBar } from '../../components/CapProgressBar';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { Icon } from '../../components/Icon';
 import { MoneyField } from '../../components/MoneyField';
 import { formatRupees, parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import { PillSelect } from '../../components/PillSelect';
+import type { ManualAnswers } from '../../session/answers';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import {
@@ -13,7 +14,7 @@ import {
   salaryInsight,
   savingsInsights,
 } from '../../session/sectionInsights';
-import type { SectionField, SectionSpec } from '../../session/sections';
+import { loadSection, type SectionField, type SectionSpec } from '../../session/sections';
 import type { AnswerSource } from '../../session/store';
 import type { FormKey } from '../_contract';
 import type { SectionProps, SectionValue } from './contract';
@@ -122,6 +123,46 @@ function applies(field: SectionField, form: FormKey | null | undefined): boolean
   return form == null || field.appliesTo === undefined || field.appliesTo.includes(form);
 }
 
+/** Required detail cards only; the optional bank card is reported separately by its badge. */
+function detailsCardIsComplete(
+  card: DetailsCard,
+  values: Partial<ManualAnswers>,
+  form: FormKey | null | undefined,
+): boolean {
+  const scope = values as Record<string, unknown>;
+  const spec = loadSection('details');
+  const fields = card.fields
+    .map((id) => spec.fields.find((field) => String(field.id) === id))
+    .filter((field): field is SectionField => field !== undefined)
+    .filter((field) => applies(field, form) && visible(field, scope));
+  return (
+    fields.length > 0 &&
+    fields.every(
+      (field) =>
+        (!requiredFor(field, scope) || !blank(scope[field.id])) &&
+        formatMessage(field, asText(scope[field.id])) === null,
+    )
+  );
+}
+
+export function detailsCardProgress(
+  values: Partial<ManualAnswers>,
+  form: FormKey | null | undefined,
+): { done: number; total: number } {
+  const required = DETAILS_CARDS.filter((card) => card.badge);
+  const done = required.filter((card) => detailsCardIsComplete(card, values, form)).length;
+  return { done, total: required.length };
+}
+
+/** Required answers and their formats are valid; the optional bank card may stay empty. */
+export function detailsAreComplete(
+  values: Partial<ManualAnswers>,
+  form: FormKey | null | undefined,
+): boolean {
+  const spec = loadSection('details');
+  return formatProblem(spec, values, form) === null && missingRequired(spec, values, form).length === 0;
+}
+
 /** True once every answer this row needs has been given, so the next row can be offered. */
 function rowComplete(
   field: SectionField,
@@ -148,6 +189,9 @@ function rowComplete(
 
 function formatMessage(field: SectionField, value: string): string | null {
   if (value.trim() === '') return null;
+  if (field.maxLength !== undefined && value.length > field.maxLength) {
+    return copy('section.tooLong', { field: copy(field.labelKey), max: field.maxLength });
+  }
   if (field.kind === 'date') {
     const at = Date.parse(value);
     return Number.isFinite(at) && at > Date.now() ? copy('section.futureDate') : null;
@@ -170,6 +214,13 @@ function asText(value: unknown): string {
 
 function numberValue(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function rowTitleText(field: SectionField, index: number): string {
+  const name = copy(field.rowTitleKey ?? field.labelKey);
+  return index === 0
+    ? name.charAt(0).toUpperCase() + name.slice(1)
+    : copy('section.anotherRow', { what: name });
 }
 
 function rowSubtotal(field: SectionField, row: Record<string, unknown>): number | null {
@@ -291,19 +342,37 @@ export function Section({
   intro,
   continueDisabled = false,
   continueHint,
+  titleKey,
+  backLabel,
+  continueLabel,
+  status,
 }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [closedCards, setClosedCards] = useState<string[]>(DETAILS_CARDS.map((card) => card.id));
   const [saved, setSaved] = useState(false);
+  const pendingFocus = useRef<string | null>(null);
+
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (id === null) return;
+    const input = document.getElementById(id);
+    if (input === null) return;
+    pendingFocus.current = null;
+    input.focus();
+    input.scrollIntoView?.({ block: 'center' });
+  }, [closedCards]);
 
   useEffect(() => {
     if (focusField === undefined || focusField === '') return;
-    if (spec.id === 'details') setClosedCards([]);
+    const id = `section-${focusField.split('.').join('-')}`;
+    if (spec.id === 'details') {
+      revealDetailsField(id);
+      return;
+    }
     if (typeof requestAnimationFrame !== 'function') return;
     const frame = requestAnimationFrame(() => {
-      const id = `section-${focusField.split('.').join('-')}`;
       const element =
         document.getElementById(id) ??
         document.querySelector<HTMLInputElement>(`[data-field="${focusField}"] input`);
@@ -383,12 +452,14 @@ export function Section({
               <div className="section__bank-card" key={index} data-index={index}>
                 <div className="section__bank-head">
                   <span className="section__bank-name">
-                    {copy(field.rowTitleKey ?? field.labelKey)} {index + 1}
+                    {rowTitleText(field, index)} {index + 1}
                   </span>
-                  <span className="section__bank-badges">
-                    <span className="section__badge">{copy('section.details.primaryBadge')}</span>
-                    <span className="section__badge">{copy('section.details.refundBadge')}</span>
-                  </span>
+                  {index === 0 ? (
+                    <span className="section__bank-badges">
+                      <span className="section__badge">{copy('section.details.primaryBadge')}</span>
+                      <span className="section__badge">{copy('section.details.refundBadge')}</span>
+                    </span>
+                  ) : null}
                 </div>
                 <div className="section__bank-grid">
                   {(field.fields ?? [])
@@ -417,7 +488,7 @@ export function Section({
             );
           })}
           <button type="button" className="section__add" onClick={() => set([...bankRows, {}])}>
-            {copy('section.details.addAccount')}
+            {copy(bankRows.length === 0 ? 'section.details.addFirstAccount' : 'section.details.addAccount')}
           </button>
         </div>
       );
@@ -445,7 +516,7 @@ export function Section({
             const rowTitle =
               field.id === 'salaryRows' && asText(row.employerName) !== ''
                 ? asText(row.employerName)
-                : `${copy(field.rowTitleKey ?? field.labelKey)} ${index + 1}`;
+                : `${rowTitleText(field, index)} ${index + 1}`;
             return (
               <div className="section__row" key={index}>
                 <CollapsibleCard
@@ -487,15 +558,23 @@ export function Section({
               </div>
             );
           })}
-          {canAdd ? (
+          {starter ? null : (
             <button
               type="button"
               className="section__add"
               onClick={() => set([...rows, {}])}
+              disabled={!canAdd}
+              title={
+                canAdd
+                  ? undefined
+                  : copy('section.completeRowFirst', {
+                      what: copy(field.rowTitleKey ?? field.labelKey),
+                    })
+              }
             >
               {copy('section.addRow', { what: copy(field.rowTitleKey ?? field.labelKey) })}
             </button>
-          ) : null}
+          )}
         </fieldset>
       );
     }
@@ -655,6 +734,7 @@ export function Section({
             type={type}
             autoComplete={autoComplete}
             inputMode={inputMode}
+            maxLength={field.maxLength}
             placeholder={compact ? copy(field.labelKey) : undefined}
             value={shown}
             aria-label={compact ? copy(field.labelKey) : undefined}
@@ -719,14 +799,7 @@ export function Section({
   }
 
   function detailsCardDone(card: DetailsCard): boolean {
-    if (!card.badge) return false;
-    const fields = detailsCardFields(card);
-    return (
-      fields.length > 0 &&
-      fields
-        .filter((field) => requiredFor(field, values))
-        .every((field) => !blank(values[field.id]))
-    );
+    return card.badge && detailsCardIsComplete(card, values, form);
   }
 
   function toggleCard(id: string): void {
@@ -735,9 +808,21 @@ export function Section({
     );
   }
 
+  function revealDetailsField(fieldId: string): void {
+    const card = DETAILS_CARDS.find((entry) =>
+      entry.fields.some((id) => fieldId === `section-${id}` || fieldId.startsWith(`section-${id}-`)),
+    );
+    pendingFocus.current = fieldId;
+    if (card !== undefined) {
+      setClosedCards((ids) => ids.filter((id) => id !== card.id));
+    }
+  }
+
   function renderDetailsCard(card: DetailsCard): ReactNode {
     const open = !closedCards.includes(card.id);
     const fields = detailsCardFields(card);
+    const done = detailsCardDone(card);
+    const state = done ? 'complete' : card.badge ? 'missing' : 'optional';
     const nameFields = fields.filter((field) => NAME_FIELDS.includes(String(field.id)));
     const rest = fields.filter((field) => !NAME_FIELDS.includes(String(field.id)));
     const bodyId = `details-card-${card.id}`;
@@ -746,21 +831,20 @@ export function Section({
         className="details-card"
         data-card={card.id}
         data-open={open ? 'yes' : 'no'}
+        data-state={state}
         key={card.id}
       >
-        <div className="details-card__head">
+        <div className="details-card__head" onClick={() => toggleCard(card.id)}>
           <span className="details-card__icon" aria-hidden="true">
             <Icon name={card.icon} />
           </span>
           <div className="details-card__titles">
             <div className="details-card__title-row">
               <h2 className="details-card__title">{copy(card.titleKey)}</h2>
-              {detailsCardDone(card) ? (
-                <span className="details-card__badge">
-                  <Icon name="check" />
-                  {copy('section.details.badge')}
-                </span>
-              ) : null}
+              <span className="details-card__badge" data-state={state}>
+                {done ? <Icon name="check" /> : null}
+                {copy(done ? 'section.details.complete' : card.badge ? 'section.details.required' : 'section.details.optional')}
+              </span>
             </div>
             <p className="details-card__note">{copy(card.noteKey)}</p>
           </div>
@@ -774,7 +858,6 @@ export function Section({
                 ? copy('section.details.collapse', { card: copy(card.titleKey) })
                 : copy('section.details.expand', { card: copy(card.titleKey) })
             }
-            onClick={() => toggleCard(card.id)}
           >
             <Icon name="chevron" />
           </button>
@@ -791,6 +874,7 @@ export function Section({
                   </span>
                 </span>
                 <span className="section__help">{copy('section.details.nameHint')}</span>
+                <span className="section__help">{copy('section.details.nameOptional')}</span>
               </div>
               <div className="details-card__name-fields">
                 {nameFields.map((field) =>
@@ -929,13 +1013,11 @@ export function Section({
       onNext();
       return;
     }
-    // A closed card hides its inputs, so open every card before pointing at the one to fix.
-    const detailsClosed = spec.id === 'details' && closedCards.length > 0;
-    if (detailsClosed) setClosedCards([]);
     const bad = formatProblem(spec, values, form);
     if (bad !== null) {
       setFormatError(bad);
-      if (!detailsClosed) {
+      if (spec.id === 'details') revealDetailsField(bad.field);
+      else {
         const input = document.getElementById(bad.field);
         input?.focus();
         input?.scrollIntoView?.({ block: 'center' });
@@ -950,7 +1032,8 @@ export function Section({
           fields: absent.map((entry) => entry.label).join(', '),
         }),
       );
-      if (!detailsClosed) {
+      if (spec.id === 'details') revealDetailsField(absent[0].id);
+      else {
         const first = document.getElementById(absent[0].id);
         first?.focus();
         first?.scrollIntoView?.({ block: 'center' });
@@ -996,7 +1079,8 @@ export function Section({
       <header className="section__head">
         {icon === undefined ? null : <Icon name={icon} />}
         <div className="section__heading">
-          <h1 className="section__title">{copy(spec.titleKey)}</h1>
+          <h1 className="section__title">{copy(titleKey ?? spec.titleKey)}</h1>
+          {status}
           {source === undefined ? null : (
             <p className="section__source">{copy('section.fromPapers')}</p>
           )}
@@ -1065,12 +1149,12 @@ export function Section({
           <div className="section__actions">
             {onBack === undefined ? null : (
               <button type="button" className="section__back" onClick={onBack}>
-                {copy('action.back')}
+                {copy(backLabel ?? 'action.back')}
               </button>
             )}
             <button type="button" className="section__next" onClick={next} disabled={continueDisabled}>
-              <Icon name="check" />
-              {copy('action.continue')}
+              <Icon name={continueLabel === 'about.details.save' ? 'save' : 'check'} />
+              {copy(continueLabel ?? 'action.continue')}
             </button>
           </div>
           {saved ? (

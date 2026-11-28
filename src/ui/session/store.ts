@@ -9,6 +9,8 @@ import { SECTION_IDS, type SectionId } from './sections';
 
 export const STORAGE_WARNING = 'storage/idb-unavailable';
 
+const FACT_FIELDS = ['business', 'professional', 'house', 'shares', 'carriedLoss'] as const;
+
 export type AnswerSource =
   | 'manual'
   | 'form16'
@@ -41,6 +43,10 @@ export interface SessionState {
   screen: SceneId | null;
   /** The five facts no document contains, including the split business and professional questions. */
   facts: FilingFacts | null;
+  /** Exactly which fact cards the person has answered; display defaults are not answers. */
+  factAnswers: string[];
+  /** An old combined income answer must be split again before the page can continue. */
+  reaskIncome: boolean;
   /** Which of the manual section screens is open. Lost on a reload without this. */
   sectionIndex: number;
   /** The current form section, stored by id so a reorder cannot open the wrong one. */
@@ -73,6 +79,8 @@ export function emptySession(): SessionState {
     chosenRegime: null,
     screen: null,
     facts: null,
+    factAnswers: [],
+    reaskIncome: false,
     sectionIndex: 0,
     sectionId: null,
     sectionPoint: null,
@@ -157,13 +165,35 @@ export async function loadSession(): Promise<SessionState> {
     // between it and "I do not have this".
     documentsDeferred: [],
   };
+  merged.acknowledgedWarnings = merged.acknowledgedWarnings ?? [];
+  merged.reaskIncome = merged.reaskIncome ?? false;
+  const storedAnswers = (stored as Partial<SessionState>).factAnswers;
+  merged.factAnswers = Array.isArray(storedAnswers)
+    ? storedAnswers.filter(
+        (field): field is string =>
+          typeof field === 'string' && FACT_FIELDS.includes(field as typeof FACT_FIELDS[number]),
+      )
+    : merged.facts === null
+      ? []
+      : FACT_FIELDS.filter((field) => Object.hasOwn(merged.facts as object, field));
+  if (
+    merged.factAnswers.length === 0 &&
+    merged.confirmed.factsAnswered &&
+    merged.facts !== null
+  ) {
+    merged.factAnswers = FACT_FIELDS.filter((field) => Object.hasOwn(merged.facts as object, field));
+  }
   // The old combined business/professional answer cannot say which income the person meant.
   // Re-ask both split questions rather than inventing a professional answer.
   if (merged.facts !== null && (merged.facts as Partial<FilingFacts>).professional === undefined) {
     merged.facts = { ...merged.facts, business: 'unsure', professional: 'unsure' };
     merged.confirmed = { ...merged.confirmed, factsAnswered: false };
+    merged.reaskIncome = true;
+    merged.factAnswers = FACT_FIELDS.filter(
+      (field) =>
+        field !== 'business' && field !== 'professional' && Object.hasOwn(merged.facts as object, field),
+    );
   }
-  merged.acknowledgedWarnings = merged.acknowledgedWarnings ?? [];
   if (merged.sectionId === null || !SECTION_IDS.includes(merged.sectionId)) {
     merged.sectionId = null;
   }
@@ -181,6 +211,8 @@ export async function loadSession(): Promise<SessionState> {
     'screen',
     'answers',
     'facts',
+    'factAnswers',
+    'reaskIncome',
     'sectionIndex',
     'sectionId',
     'sectionPoint',

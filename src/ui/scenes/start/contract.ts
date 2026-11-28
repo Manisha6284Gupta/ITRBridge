@@ -9,4 +9,8 @@ export interface StartProps {
   onUpload?: (kind: DocumentKind, file: File) => Promise<DocumentRead>;
   /** The kinds already stored; their chip says so and offers no second upload. */
   added?: readonly DocumentKind[];
+  /** A return with answers may add one paper here instead of restarting the papers loop. */
+  allowDirectUpload?: boolean;
+  /** Called after a direct read succeeds, so the runner can show the seeded answers. */
+  onRead?: () => void;
 }

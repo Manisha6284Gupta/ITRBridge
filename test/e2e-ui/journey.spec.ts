@@ -28,6 +28,9 @@ const MANUAL = {
 
 /** Answer the five facts on the combined About you page. */
 async function answerFacts(page: Page): Promise<void> {
+  if ((await page.locator('[data-fact="business"]').count()) === 0) {
+    await page.getByRole('button', { name: /open questions/i }).click();
+  }
   const facts = page.locator('.facts');
   await expect(facts).toBeVisible();
   await page.locator('[data-fact="business"]').getByRole('button', { name: 'No', exact: true }).click();
@@ -35,11 +38,19 @@ async function answerFacts(page: Page): Promise<void> {
   await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
   await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();
+  await expect(page.locator('.section__next')).toBeEnabled();
+  await page.locator('.section__next').click();
+  await expect(page.getByRole('button', { name: /open details/i })).toBeVisible();
 }
 
 async function continueSection(page: Page, title: RegExp): Promise<void> {
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await page.locator('.section__next').click();
+}
+
+async function openAllDetailCards(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /open details/i }).click();
+  for (const toggle of await page.locator('.details-card__toggle').all()) await toggle.click();
 }
 
 test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
@@ -49,14 +60,16 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
 
   await expect(page.locator('[data-view]')).toHaveAttribute('data-view', 'section');
   await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
+  await openAllDetailCards(page);
 
   for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
-  await page.locator('#section-revised').selectOption('no');
+  await page.locator('[data-field="revised"]').getByRole('radio', { name: 'No', exact: true }).click();
   await page.locator('#section-state').selectOption('Maharashtra');
   await page.locator('#section-capacity').selectOption('S');
-  await continueSection(page, /about you/i);
+  await continueSection(page, /personal details/i);
+  await page.locator('.about-overview__next').click();
 
-  // Details belongs to About you, so its Continue opens the Income menu; the menu opens Salary.
+  // The About you overview Continue opens the Income menu; the menu opens Salary.
   await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
   await page.locator('.section-menu__next').click();
   await expect(page.getByRole('heading', { name: /your salary/i })).toBeVisible();
@@ -121,12 +134,78 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   expect((await download).suggestedFilename()).toMatch(/^ITR-1-.*\.json$/);
 });
 
+test('answering one question leaves every untouched choice unselected', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /fill step by step/i }).click();
+  await page.getByRole('button', { name: /open questions/i }).click();
+  await page.locator('[data-fact="business"]').getByRole('button', { name: 'No', exact: true }).click();
+  await expect(page.locator('[data-fact="business"]')).toHaveAttribute('data-state', 'answered');
+
+  for (const field of ['professional', 'house', 'shares', 'carriedLoss']) {
+    await expect(
+      page.locator(`[data-fact="${field}"] .facts__choice[aria-pressed="true"]`),
+    ).toHaveCount(0);
+  }
+});
+
+test('the question being filled has a motion cue that respects reduced motion', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /fill step by step/i }).click();
+  await page.getByRole('button', { name: /open questions/i }).click();
+  const icon = page.locator('[data-fact="business"] .facts__card-icon');
+  await expect(page.locator('[data-fact="business"]')).toHaveAttribute('data-active', 'yes');
+  expect(await icon.evaluate((node) => getComputedStyle(node).animationName)).toContain(
+    'about-work-pulse',
+  );
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await icon.evaluate((node) => getComputedStyle(node).animationName)).toBe('none');
+});
+
+test('About you collapses from the whole header and explains optional names', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /fill step by step/i }).click();
+  await answerFacts(page);
+  await page.getByRole('button', { name: /open questions/i }).click();
+
+  await page.locator('.facts__stops-summary').click();
+  await expect(page.locator('.facts__stops-body')).toBeHidden();
+  await page.locator('.facts__stops-summary').hover();
+  await expect(page.locator('.facts__stops-preview')).toBeVisible();
+  await page.locator('.facts__stops-heading').click();
+  await expect(page.locator('.facts__stops-body')).toBeVisible();
+
+  await page.getByRole('button', { name: /back to about you/i }).click();
+  await page.getByRole('button', { name: /open details/i }).click();
+  await page.locator('[data-card="permanent"] .details-card__head').click();
+  await expect(page.locator('#section-middleName')).toBeVisible();
+  await expect(page.locator('#section-middleName')).toHaveAttribute('maxlength', '25');
+  await expect(page.getByText(/first and last name are required\. middle name is optional/i)).toBeVisible();
+});
+
+test('a manual return can add one parsed paper without losing its answers', async ({ page }) => {
+  await page.goto('/app');
+  await page.getByRole('button', { name: /fill step by step/i }).click();
+  await answerFacts(page);
+  await page.locator('[data-point="start"] button').click();
+  await page.getByRole('button', { name: /upload your tax papers/i }).click();
+  await expect(page.locator('.start__need-drawer')).toBeVisible();
+  await page.getByRole('button', { name: /^portal download$/i }).click();
+  await page.locator('.start__need-file').setInputFiles('test/fixtures/prefill/sample_itr1.json');
+
+  await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
+  await page.getByRole('button', { name: /open details/i }).click();
+  await page.locator('[data-card="pan"] .details-card__head').click();
+  await expect(page.locator('#section-pan')).toHaveValue('ABCDE1234F');
+});
+
 test('the form uses the laptop width, with one column on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/app');
   await page.getByRole('button', { name: /fill step by step/i }).click();
   await answerFacts(page);
   await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
+  await page.getByRole('button', { name: /open details/i }).click();
 
   const width = await page.locator('.section').evaluate((el) => el.getBoundingClientRect().width);
   expect(width).toBeGreaterThan(700);
@@ -210,18 +289,21 @@ test('a file the app cannot place is named, not dropped', async ({ page }) => {
 test('a stop walks the working steps and refuses at the end', async ({ page }) => {
   await page.goto('/app');
   await page.getByRole('button', { name: /fill step by step/i }).click();
+  await page.getByRole('button', { name: /open questions/i }).click();
   await page.getByLabel(/crypto or virtual assets/i).check();
 
   await answerFacts(page);
 
   // The special situation no longer blocks the working steps.
   await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
+  await openAllDetailCards(page);
 
   for (const [id, value] of Object.entries(MANUAL)) await page.locator(`#${id}`).fill(value);
-  await page.locator('#section-revised').selectOption('no');
+  await page.locator('[data-field="revised"]').getByRole('radio', { name: 'No', exact: true }).click();
   await page.locator('#section-state').selectOption('Maharashtra');
   await page.locator('#section-capacity').selectOption('S');
-  await continueSection(page, /about you/i);
+  await continueSection(page, /personal details/i);
+  await page.locator('.about-overview__next').click();
 
   await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
   await page.locator('.section-menu__next').click();

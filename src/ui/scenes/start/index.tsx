@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../components/Icon';
 import { cardReveal, staggerGrid } from '../../motion/variants';
 import { useMotionPrefs } from '../../motion/reduced';
@@ -22,9 +22,18 @@ interface Picked {
 }
 
 /** The first screen: one question and two answers. Nothing else, so no answer can be ignored (S1). */
-export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
+export function Start({
+  onPapers,
+  onEmpty,
+  onUpload,
+  added = [],
+  allowDirectUpload = false,
+  onRead,
+}: StartProps) {
   const motionPrefs = useMotionPrefs();
   const [openGuide, setOpenGuide] = useState<GuideId | null>(null);
+  const [needsOpen, setNeedsOpen] = useState(false);
+  const drawer = useRef<HTMLDetailsElement>(null);
   const [busy, setBusy] = useState<GuideId | null>(null);
   const [picked, setPicked] = useState<Partial<Record<GuideId, Picked>>>({});
   const openNeed = openGuide === null ? null : NEEDS.find((need) => need.guide === openGuide) ?? null;
@@ -39,6 +48,10 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
     !already &&
     (openNeed.reader === undefined || onUpload !== undefined) &&
     (pick === undefined || pick.reasons !== undefined);
+
+  useEffect(() => {
+    if (needsOpen) drawer.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [needsOpen]);
 
   function acceptFor(need: Need): string {
     if (need.reader === undefined) return PAPER_FILES;
@@ -62,6 +75,7 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
         ? { name: file.name, count: figuresIn(kind, receipt.slot) }
         : { name: file.name, reasons: receipt.reasons },
     }));
+    if (receipt.ok) onRead?.();
   }
 
   return (
@@ -91,7 +105,14 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
           variants={motionPrefs.reduced ? undefined : cardReveal}
           whileHover={motionPrefs.reduced ? undefined : { y: -3 }}
           whileTap={motionPrefs.reduced ? undefined : { scale: 0.99 }}
-          onClick={onPapers}
+          onClick={() => {
+            if (!allowDirectUpload) {
+              onPapers();
+              return;
+            }
+            setNeedsOpen(true);
+            setOpenGuide(NEEDS[0].guide);
+          }}
         >
           <span className="start__badge">{copy('start.path.papers.badge')}</span>
           <span className="start__answer-icon">
@@ -132,6 +153,10 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
         </motion.button>
       </motion.div>
 
+      {allowDirectUpload ? (
+        <p className="start__direct-note">{copy('start.path.papers.add')}</p>
+      ) : null}
+
       <section className="start__walk" aria-label={copy('start.how.steps')}>
         <h2 className="start__strip-title">{copy('start.how.steps')}</h2>
         <ol className="start__walk-list">
@@ -141,7 +166,12 @@ export function Start({ onPapers, onEmpty, onUpload, added = [] }: StartProps) {
         </ol>
       </section>
 
-      <details className="start__need-drawer">
+      <details
+        className="start__need-drawer"
+        ref={drawer}
+        open={needsOpen}
+        onToggle={(event) => setNeedsOpen(event.currentTarget.open)}
+      >
         <summary className="start__strip-title">{copy('start.need.title')}</summary>
         <div className="start__needs">
         <p className="start__need-lead">{copy('start.need.lead')}</p>

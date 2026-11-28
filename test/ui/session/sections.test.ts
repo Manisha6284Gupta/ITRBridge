@@ -125,6 +125,27 @@ describe('the nine sections', () => {
     ).toThrow(/earlier/);
   });
 
+  it('loads the CBDT name length limits and keeps the middle name optional', () => {
+    const fields = loadSection('details').fields;
+    expect(fields.find((field) => field.id === 'firstName')?.maxLength).toBe(25);
+    const middle = fields.find((field) => field.id === 'middleName');
+    expect(middle?.maxLength).toBe(25);
+    expect(middle?.required).not.toBe(true);
+    expect(fields.find((field) => field.id === 'lastName')?.maxLength).toBe(75);
+  });
+
+  it('refuses an invalid maxLength', () => {
+    expect(() =>
+      parseSection({
+        id: 'details',
+        titleKey: 'section.details.title',
+        appliesTo: ['ITR-1'],
+        canBeEmpty: false,
+        fields: [{ id: 'pan', labelKey: 'q.pan', kind: 'text', maxLength: 0 }],
+      }),
+    ).toThrow(/maxLength/);
+  });
+
   it('loads the known formats and rejects an unknown one', () => {
     expect(loadSection('details').fields.find((field) => field.id === 'mobile')?.format).toBe('mobile');
     expect(loadSection('details').fields.find((field) => field.id === 'pinCode')?.format).toBe('pin');

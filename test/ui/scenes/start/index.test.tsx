@@ -18,6 +18,24 @@ describe('start — one question, two answers', () => {
     expect(container.querySelector('input[type="file"]')).toBeNull();
   });
 
+  it('opens the direct paper chooser when a return already has answers', () => {
+    const onPapers = vi.fn();
+    const { container } = render(
+      <Start
+        onPapers={onPapers}
+        onEmpty={vi.fn()}
+        onUpload={vi.fn()}
+        allowDirectUpload
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /upload your tax papers/i }));
+    expect(onPapers).not.toHaveBeenCalled();
+    expect((container.querySelector('.start__need-drawer') as HTMLDetailsElement).open).toBe(true);
+    expect(container.querySelector('.start__need-file')).toBeTruthy();
+    expect(screen.getByText(/add one paper to this return\. your answers stay saved/i)).toBeTruthy();
+  });
+
   it('takes each answer to its own branch', () => {
     const onPapers = vi.fn();
     const onEmpty = vi.fn();
@@ -160,6 +178,30 @@ describe('start — what you need', () => {
     );
     expect(screen.getByText(/added\. the figures from this paper/i)).toBeTruthy();
     expect(container.querySelector('.start__need-file')).toBeNull();
+  });
+
+  it('continues to the filled return after a direct paper read', async () => {
+    const onRead = vi.fn();
+    const onUpload = vi.fn(async () => ({
+      ok: true as const,
+      slot: { name: 'prefill.json', figures: 4, raw: {}, mapped: {}, fragments: {}, warnings: [] },
+      warnings: [],
+    }));
+    const { container } = render(
+      <Start
+        onPapers={vi.fn()}
+        onEmpty={vi.fn()}
+        onUpload={onUpload}
+        onRead={onRead}
+        allowDirectUpload
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^portal download$/i }));
+    fireEvent.change(container.querySelector('.start__need-file') as HTMLInputElement, {
+      target: { files: [new File(['{}'], 'prefill.json', { type: 'application/json' })] },
+    });
+
+    await waitFor(() => expect(onRead).toHaveBeenCalledTimes(1));
   });
 
   it('takes a file for a paper with no reader and says it is not opened', () => {

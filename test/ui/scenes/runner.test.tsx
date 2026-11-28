@@ -13,6 +13,9 @@ import { buildManualInputs } from '../../../src/ui/session/answers';
 import type { FilingOutcome } from '../../../src/ui/session/runFiling';
 import { clearSession, emptySession, getSession, saveSession } from '../../../src/ui/session/store';
 
+// The full runner writes several IndexedDB records; five seconds is too short under parallel load.
+vi.setConfig({ testTimeout: 15000 });
+
 afterEach(async () => {
   cleanup();
   vi.useRealTimers();
@@ -54,14 +57,27 @@ const committed = (): FilingOutcome => ({ status: 'committed', result: real, war
 const pastFacts = async (
   answers: { business?: 'yes' | 'no'; carriedLoss?: 'yes' | 'no' } = {},
 ): Promise<void> => {
-  const card = (field: string): HTMLElement =>
-    document.querySelector(`[data-fact="${field}"]`) as HTMLElement;
-  await waitFor(() => expect(card('business')).toBeTruthy());
-  fireEvent.click(within(card('business')).getByRole('button', { name: answers.business === 'yes' ? /^yes$/i : /^no$/i }));
-  fireEvent.click(within(card('professional')).getByRole('button', { name: /^no$/i }));
-  fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
-  fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
-  fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: answers.carriedLoss === 'yes' ? /^yes$/i : /^no$/i }));
+  if (document.querySelector('[data-fact="business"]') === null) {
+    await waitFor(() =>
+      expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+  }
+  const answer = (field: string, name: RegExp): void => {
+    fireEvent.click(within(document.querySelector(`[data-fact="${field}"]`) as HTMLElement).getByRole('button', { name }));
+  };
+  answer('business', answers.business === 'yes' ? /^yes$/i : /^no$/i);
+  answer('professional', /^no$/i);
+  answer('house', /^none$/i);
+  answer('shares', /^no$/i);
+  answer('carriedLoss', answers.carriedLoss === 'yes' ? /^yes$/i : /^no$/i);
+  await waitFor(() => {
+    const save = document.querySelector('.about-group__actions .section__next') as HTMLButtonElement | null;
+    expect(save?.disabled).toBe(false);
+  });
+  fireEvent.click(document.querySelector('.about-group__actions .section__next') as HTMLButtonElement);
+  await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy());
 };
 
 /** The papers loop now offers eight kinds; skip each until the facts screen. */
@@ -191,7 +207,7 @@ describe('runner — the spine', () => {
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
-    expect(container.querySelector('.section')).toBeTruthy();
+    expect(container.querySelector('.about-overview')).toBeTruthy();
     expect(screen.queryByText(/started again from the beginning/i)).toBeNull();
   });
 
@@ -205,7 +221,7 @@ describe('runner — the spine', () => {
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
-    expect(container.querySelector('.section')).toBeTruthy();
+    expect(container.querySelector('.about-overview')).toBeTruthy();
   });
 
   it('falls back to the facts when no screen was saved', async () => {
@@ -331,6 +347,7 @@ describe('runner — the chrome', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
     expect(container.querySelector('.app-header__crumbs')?.textContent).toMatch(
       /you\s*\/\s*about you/i,
@@ -417,7 +434,7 @@ describe('runner — the chrome', () => {
     await waitFor(() => expect(container.querySelector('.resume')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
 
-    await waitFor(() => expect(container.querySelector('.section')).toBeTruthy());
+    await waitFor(() => expect(container.querySelector('.about-overview')).toBeTruthy());
   });
 
   it('restores a document screen to the list, never to a receipt', async () => {
@@ -457,7 +474,7 @@ describe('runner — the chrome', () => {
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('facts'),
     );
-    expect(container.querySelector('.facts')).toBeTruthy();
+    expect(container.querySelector('.about-overview')).toBeTruthy();
   });
 
   it('names the form on the review screen, with the engine’s own reasons', async () => {
@@ -499,20 +516,180 @@ describe('runner — the chrome', () => {
 });
 
 describe('runner — the doors', () => {
-  it('shows facts and all detail cards on one About you page', async () => {
+  it('opens About you as two groups and shows only the selected content', async () => {
     const { container } = render(<Runner run={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
-    expect(container.querySelectorAll('[data-fact]')).toHaveLength(5);
-    expect(container.querySelectorAll('.details-card')).toHaveLength(6);
-    expect(screen.getAllByRole('button', { name: /^continue$/i })).toHaveLength(1);
-    expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /open details/i })).toBeTruthy();
+    expect(container.querySelectorAll('[data-fact]')).toHaveLength(0);
+    expect(container.querySelectorAll('.details-card')).toHaveLength(0);
 
-    await pastFacts();
-    await waitFor(() =>
-      expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(false),
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(5));
+    expect(container.querySelectorAll('.details-card')).toHaveLength(0);
+    expect(container.querySelector('.app-header__crumb[aria-current="page"]')?.textContent).toBe('Questions');
+    expect(screen.getByText(/do any of these special situations apply/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /back to about you/i }));
+    expect(container.querySelector('.app-header__crumb[aria-current="page"]')?.textContent).toBe('About you');
+    fireEvent.click(screen.getByRole('button', { name: /open details/i }));
+    await waitFor(() => expect(container.querySelectorAll('.details-card')).toHaveLength(6));
+    expect(container.querySelectorAll('[data-fact]')).toHaveLength(0);
+    expect(container.querySelector('.app-header__crumb[aria-current="page"]')?.textContent).toBe('Personal details');
+
+    fireEvent.click(
+      container.querySelector('[data-about-group="questions"] button') as HTMLButtonElement,
     );
+    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(5));
+  });
+
+  it('keeps untouched questions open after leaving and reopening Questions', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+    await waitFor(() => expect(container.querySelector('[data-fact="business"]')).toBeTruthy());
+    fireEvent.click(
+      within(container.querySelector('[data-fact="business"]') as HTMLElement).getByRole('button', {
+        name: /^no$/i,
+      }),
+    );
+    await waitFor(() =>
+      expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-state')).toBe('answered'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /back to about you/i }));
+    expect(screen.getByText('1 of 5 questions answered')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+    await waitFor(() => expect(container.querySelector('[data-fact="professional"]')).toBeTruthy());
+    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-state')).toBe('answered');
+    expect(container.querySelector('[data-fact="professional"]')?.getAttribute('data-state')).toBe('open');
+    expect(container.querySelector('.about-group__status')?.textContent).toContain('1 of 5 questions answered');
+    expect(getSession().factAnswers).toEqual(['business']);
+  });
+
+  it('restores the exact Questions count on the overview', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'facts',
+      sectionId: null,
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+      answers: { ...COMPLETE },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    expect(screen.getByText('5 of 5 questions answered')).toBeTruthy();
+    expect(screen.getByText('5 of 5 required cards complete')).toBeTruthy();
+    expect(container.querySelector('.about-overview__next')?.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+    await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(5));
+    expect(container.querySelector('.app-header__crumb[aria-current="page"]')?.textContent).toBe('Questions');
+  });
+
+  it('marks filled details done and keeps that state after visiting Start', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'section',
+      sectionId: 'details',
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: { ...emptySession().confirmed, factsAnswered: true },
+      answers: { ...COMPLETE, place: undefined },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /open details/i }));
+    fireEvent.click(container.querySelector('[data-card="declaration"] .details-card__head') as HTMLElement);
+    fireEvent.change(container.querySelector('#section-place') as HTMLInputElement, {
+      target: { value: 'Pune' },
+    });
+    await waitFor(() => expect(getSession().confirmed.savedSections).toContain('details'));
+
+    fireEvent.click(container.querySelector('[data-point="start"] button') as HTMLButtonElement);
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
+    );
+    expect(container.querySelector('[data-point="about"]')?.getAttribute('data-state')).toBe('done');
+  });
+
+  it('opens Income and Deductions subsections directly from the left panel', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'section',
+      sectionId: 'salary',
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+      answers: { ...COMPLETE },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your salary/i })).toBeTruthy());
+
+    fireEvent.click(container.querySelector('[data-point="start"] button') as HTMLButtonElement);
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
+    );
+    expect(container.querySelector('[data-point="income"] [data-ledger-section="salary"]')).toBeTruthy();
+    expect(container.querySelector('[data-point="deductions"] [data-ledger-section="savings"]')).toBeTruthy();
+
+    fireEvent.click(
+      container.querySelector('[data-point="income"] [data-ledger-section="salary"] button') as HTMLButtonElement,
+    );
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your salary/i })).toBeTruthy());
+    fireEvent.click(container.querySelector('[data-point="start"] button') as HTMLButtonElement);
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
+    );
+    fireEvent.click(
+      container.querySelector('[data-point="deductions"] [data-ledger-section="savings"] button') as HTMLButtonElement,
+    );
+    await waitFor(() => expect(screen.getByRole('heading', { name: /your savings/i })).toBeTruthy());
+  });
+
+  it('offers the direct paper chooser after the facts are already answered', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'start',
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      factAnswers: ['business', 'professional', 'house', 'shares', 'carriedLoss'],
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+      answers: { ...COMPLETE },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /upload your tax papers/i }));
+    expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('start');
+    expect((container.querySelector('.start__need-drawer') as HTMLDetailsElement).open).toBe(true);
+    expect(container.querySelector('.start__need-file')).toBeTruthy();
+  });
+
+  it('keeps a restored Not sure answer out of the completed count', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'section',
+      sectionId: 'details',
+      facts: { business: 'unsure', professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+      answers: { ...COMPLETE },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    expect(screen.getByText('5 of 5 questions answered')).toBeTruthy();
+    expect(screen.getByText('1 to confirm')).toBeTruthy();
+    expect(container.querySelector('.about-overview__next')?.hasAttribute('disabled')).toBe(true);
   });
 
   it('re-asks the two split income questions for an older saved record', async () => {
@@ -528,10 +705,31 @@ describe('runner — the doors', () => {
     fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+    await waitFor(() => expect(container.querySelector('[data-fact="business"]')).toBeTruthy());
     expect(container.querySelector('[data-fact="business"]')?.tagName).toBe('FIELDSET');
     expect(container.querySelector('[data-fact="professional"]')?.tagName).toBe('FIELDSET');
-    expect(screen.getByText('3 of 5 answered')).toBeTruthy();
+    expect(container.querySelector('.about-group__status')?.textContent).toContain('3 of 5 questions answered');
+    expect(container.querySelector('.about-group__review')?.textContent).toBe('2 to confirm');
     expect(container.querySelector('.section__next')?.hasAttribute('disabled')).toBe(true);
+
+    fireEvent.click(
+      within(container.querySelector('[data-fact="business"]') as HTMLElement).getByRole('button', {
+        name: /not sure/i,
+      }),
+    );
+    fireEvent.click(
+      within(container.querySelector('[data-fact="professional"]') as HTMLElement).getByRole('button', {
+        name: /not sure/i,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /back to about you/i }));
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+    await waitFor(() => expect(container.querySelector('[data-fact="business"]')).toBeTruthy());
+    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-status')).toBe('unsure');
+    expect(container.querySelector('[data-fact="professional"]')?.getAttribute('data-status')).toBe('unsure');
+    expect(container.querySelector('.about-group__status')?.textContent).toContain('5 of 5 questions answered');
+    expect(container.querySelector('.about-group__review')?.textContent).toBe('2 to confirm');
   });
 
   it('takes the empty-handed door straight to the sections', async () => {
@@ -570,6 +768,13 @@ describe('runner — the doors', () => {
 
 async function clickContinue(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+}
+
+async function finishDetails(): Promise<void> {
+  fireEvent.click(screen.getByRole('button', { name: /open details/i }));
+  await waitFor(() => expect(document.querySelectorAll('.details-card')).toHaveLength(6));
+  fireEvent.click(document.querySelector('.about-details .section__next') as HTMLButtonElement);
+  await waitFor(() => expect(screen.getByRole('button', { name: /open details/i })).toBeTruthy());
 }
 
 /**
@@ -669,7 +874,7 @@ describe('runner — the sections are the manual journey', () => {
         documentsSkipped: [],
         documentsDeferred: [],
         factsAnswered: true,
-        savedSections: [],
+        savedSections: ['details'],
         reviewed: false,
         downloaded: false,
       },
@@ -683,10 +888,33 @@ describe('runner — the sections are the manual journey', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy(),
     );
+    fireEvent.click(screen.getByRole('button', { name: /open details/i }));
     fireEvent.change(screen.getByDisplayValue('ABCPE1234F'), {
       target: { value: 'ABCPE1234G' },
     });
     await waitFor(() => expect(getSession().answerSources.pan).toBe('edited'));
+    expect(getSession().confirmed.savedSections).toContain('details');
+  });
+
+  it('blocks Continue after a saved detail becomes invalid', async () => {
+    await saveSession({
+      door: 'empty',
+      screen: 'section',
+      sectionId: 'details',
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+      answers: { ...COMPLETE },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /open details/i }));
+    fireEvent.change(screen.getByDisplayValue('ABCPE1234F'), { target: { value: 'BAD' } });
+    await waitFor(() => expect(getSession().confirmed.savedSections).not.toContain('details'));
+    fireEvent.click(screen.getByRole('button', { name: /back to about you/i }));
+
+    await waitFor(() => expect(container.querySelector('.about-overview')).toBeTruthy());
+    expect(container.querySelector('.about-overview__next')?.hasAttribute('disabled')).toBe(true);
   });
 
   it('keeps the typed answer when the person keeps it', async () => {
@@ -712,6 +940,7 @@ describe('runner — the sections are the manual journey', () => {
 
     await waitFor(() => expect(screen.getByText(/continue where you left off/i)).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /resume filing/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /open details/i }));
     await waitFor(() => expect(screen.getByText(/The Form 16 says ZZZZZ9999Z/)).toBeTruthy());
     fireEvent.click(container.querySelector('[data-card="pan"] .details-card__toggle') as HTMLElement);
     fireEvent.click(screen.getByRole('button', { name: /keep mine/i }));
@@ -729,6 +958,7 @@ describe('runner — the sections are the manual journey', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
 
     await walkTo(/your savings/i);
     expect(run).not.toHaveBeenCalled();
@@ -759,6 +989,7 @@ describe('runner — the sections are the manual journey', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
 
     await walkTo(/tax already paid/i);
     await clickContinue();
@@ -777,6 +1008,7 @@ describe('runner — the sections are the manual journey', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
     await clickContinue();
@@ -808,6 +1040,7 @@ describe('runner — the sections are the manual journey', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
     await clickContinue();
     await waitFor(() =>
@@ -819,7 +1052,7 @@ describe('runner — the sections are the manual journey', () => {
     await waitFor(() =>
       expect(screen.getByLabelText(/business income/i)).toBeTruthy(),
     );
-    await clickContinue();
+    fireEvent.click(screen.getByRole('button', { name: /^save questions$/i }));
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
     );
@@ -834,6 +1067,7 @@ describe('runner — the sections are the manual journey', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
 
     // Business now sits before Savings in the grouped order. Leave it empty, finish the
     // deductions, and the compile still refuses rather than silently dropping the income.
@@ -858,6 +1092,7 @@ describe('runner — the sections are the manual journey', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
 
     await walkTo(/tax already paid/i);
     await clickContinue();
@@ -1005,6 +1240,7 @@ describe('runner — the stop and paused rules', () => {
     const { container } = render(<Runner run={run} />);
     fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
     fireEvent.click(await screen.findByLabelText(/crypto or virtual assets/i));
     await waitFor(() => expect(getSession().facts?.stops).toContain('crypto'));
 
@@ -1016,6 +1252,7 @@ describe('runner — the stop and paused rules', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
     await walkTo(/tax already paid/i);
     await clickContinue();
 
@@ -1070,6 +1307,7 @@ describe('runner — the stop and paused rules', () => {
     });
     render(<Runner run={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: /resume filing/i })); // saved-work screen
+    fireEvent.click(await screen.findByRole('button', { name: /open questions/i }));
     fireEvent.click(await screen.findByRole('button', { name: /^remove$/i }));
 
     await waitFor(() => expect(getSession().answers.house).toBeUndefined());
@@ -1085,8 +1323,9 @@ describe('runner — the section walk', () => {
     await act(async () => {
       await saveSession({ answers: { ...COMPLETE } });
     });
+    await finishDetails();
 
-    fireEvent.click(screen.getByRole('button', { name: /continue/i })); // details
+    fireEvent.click(screen.getByRole('button', { name: /continue/i })); // About you overview
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
     );

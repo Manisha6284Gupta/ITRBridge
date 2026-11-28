@@ -44,6 +44,15 @@ describe('AppHeader', () => {
     expect(save.getAttribute('data-save')).toBe('saved');
   });
 
+  it('moves the save mark from saving to saved for animation', () => {
+    const { rerender } = render(<AppHeader {...IDLE} saveState="saving" />);
+    expect(screen.getByRole('status').getAttribute('data-save')).toBe('saving');
+
+    rerender(<AppHeader {...IDLE} saveState="saved" />);
+    expect(screen.getByRole('status').getAttribute('data-save')).toBe('saved');
+    expect(screen.getByRole('status').querySelector('.icon')).toBeTruthy();
+  });
+
   it('shows the chapter and the point once one is open', () => {
     render(
       <AppHeader

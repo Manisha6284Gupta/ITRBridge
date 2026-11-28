@@ -143,6 +143,7 @@ describe('the one section screen', () => {
     render(<Section spec={loadSection('salary')} values={{}} onChange={onChange} onNext={vi.fn()} />);
 
     expect(document.querySelectorAll('.section__row')).toHaveLength(1);
+    expect(document.querySelector('.collapsible-card__title')?.textContent).toBe('Employer 1');
     expect(screen.queryByRole('button', { name: /add another employer/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /remove this one/i })).toBeNull();
 
@@ -156,7 +157,7 @@ describe('the one section screen', () => {
     );
   });
 
-  it('offers another row only once the last one is complete', () => {
+  it('keeps another row visible but enables it only once the last one is complete', () => {
     const complete = { employerName: 'Acme', grossSalary: 4_500_000, tds: 0 };
     const { rerender } = render(
       <Section
@@ -167,7 +168,7 @@ describe('the one section screen', () => {
         form="ITR-1"
       />,
     );
-    expect(screen.queryByRole('button', { name: /add another employer/i })).toBeNull();
+    expect((screen.getByRole('button', { name: /add another employer/i }) as HTMLButtonElement).disabled).toBe(true);
 
     rerender(
       <Section
@@ -178,7 +179,7 @@ describe('the one section screen', () => {
         form="ITR-1"
       />,
     );
-    expect(screen.getByRole('button', { name: /add another employer/i })).toBeTruthy();
+    expect((screen.getByRole('button', { name: /add another employer/i }) as HTMLButtonElement).disabled).toBe(false);
 
     rerender(
       <Section
@@ -189,7 +190,12 @@ describe('the one section screen', () => {
         form="ITR-1"
       />,
     );
-    expect(screen.queryByRole('button', { name: /add another employer/i })).toBeNull();
+    expect((screen.getByRole('button', { name: /add another employer/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(document.querySelectorAll('.section__row')).toHaveLength(2);
+    expect([...document.querySelectorAll('.collapsible-card__title')].map((node) => node.textContent)).toEqual([
+      'Acme',
+      'Another employer 2',
+    ]);
   });
 
   it('shows a stored amount as the rupees the person typed', () => {

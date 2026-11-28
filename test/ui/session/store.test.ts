@@ -29,6 +29,8 @@ describe('session flags', () => {
     expect(state.savedAt).toBeNull();
     expect(state.sectionId).toBeNull();
     expect(state.sectionPoint).toBeNull();
+    expect(state.factAnswers).toEqual([]);
+    expect(state.reaskIncome).toBe(false);
   });
 
   it('records a completed save without persisting the live signal', async () => {
@@ -71,6 +73,18 @@ describe('session flags', () => {
     const reloaded = await loadSession();
     expect(reloaded.facts).toMatchObject({ business: 'unsure', professional: 'unsure' });
     expect(reloaded.confirmed.factsAnswered).toBe(false);
+    expect(reloaded.reaskIncome).toBe(true);
+    expect(reloaded.factAnswers).toEqual(['house', 'shares', 'carriedLoss']);
+  });
+
+  it('persists exactly which fact cards were answered', async () => {
+    await saveSession({
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      factAnswers: ['business'],
+    });
+
+    const reloaded = await loadSession();
+    expect(reloaded.factAnswers).toEqual(['business']);
   });
 
   it('persists the section and menu point, not an index', async () => {

@@ -41,7 +41,8 @@ describe('the ledger panel', () => {
     );
   });
 
-  it('keeps the details inside About you without a duplicate subsection', () => {
+  it('shows Questions and Personal details under About you', () => {
+    const onAboutView = vi.fn();
     const { container } = render(
       <LedgerPanel
         points={points}
@@ -50,12 +51,20 @@ describe('the ledger panel', () => {
         current="about"
         onSelect={vi.fn()}
         onLocked={vi.fn()}
+        aboutView="questions"
+        onAboutView={onAboutView}
+        questionsComplete
+        detailsComplete={false}
       />,
     );
 
     const current = container.querySelector('[aria-current="step"]') as HTMLElement;
     expect(current.textContent).toContain('About you');
-    expect(current.querySelector('.ledger-panel__sections')).toBeNull();
+    expect(current.textContent).toContain('Questions');
+    expect(current.textContent).toContain('Personal details');
+    expect(current.querySelectorAll('.ledger-panel__about-group')).toHaveLength(2);
+    fireEvent.click(current.querySelector('[data-about-group="details"] button') as HTMLButtonElement);
+    expect(onAboutView).toHaveBeenCalledWith('details');
   });
 
   it('keeps the summary fixed and puts only the step list in a scrollable region', () => {
@@ -107,6 +116,41 @@ describe('the ledger panel', () => {
     expect(container.querySelectorAll('.ledger-panel__section-tick')).toHaveLength(1);
     expect(container.querySelectorAll('.ledger-panel__section-open').length).toBeGreaterThan(0);
     expect(container.querySelectorAll('.ledger-panel__section-lock')).toHaveLength(1);
+  });
+
+  it('keeps unlocked subsections visible and clickable when another point is open', () => {
+    const onSelectSection = vi.fn();
+    const sectionPoints = points.map((point) =>
+      point.id === 'income'
+        ? {
+            ...point,
+            sections: point.sections.map((section, index) => ({
+              ...section,
+              state: (['done', 'open', 'locked'] as const)[index] ?? section.state,
+            })),
+          }
+        : point,
+    );
+    const { container } = render(
+      <LedgerPanel
+        points={sectionPoints}
+        chapters={journeyData.chapters}
+        readiness={plan.readiness}
+        current="start"
+        currentSectionId={null}
+        onSelect={vi.fn()}
+        onLocked={vi.fn()}
+        onSelectSection={onSelectSection}
+      />,
+    );
+
+    const income = container.querySelector('[data-point="income"]') as HTMLElement;
+    const salary = income.querySelector('[data-ledger-section="salary"]') as HTMLElement;
+    expect(salary).toBeTruthy();
+    fireEvent.click(salary.querySelector('button') as HTMLButtonElement);
+    expect(onSelectSection).toHaveBeenCalledWith('salary');
+    expect(income.querySelector('[data-state="locked"] button')).toBeNull();
+    expect(container.querySelector('[data-point="deductions"] .ledger-panel__sections')).toBeTruthy();
   });
 
   it('marks the current step with a dot and keeps locked steps quiet', () => {

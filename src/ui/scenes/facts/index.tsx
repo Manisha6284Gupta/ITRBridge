@@ -8,7 +8,7 @@ import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import { likelyForm } from '../../session/form';
 import type { FilingFacts } from '../../session/record';
-import { factsStop, formHints, type FactsProps } from './contract';
+import { factsStop, formHints, unlockKey, type FactsProps } from './contract';
 
 /** The five questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
@@ -44,15 +44,42 @@ interface FactsData {
 const FACTS = factsJson as FactsData;
 
 export const QUESTIONS: readonly FactQuestion[] = FACTS.questions;
+
+/** The same counts the screen uses, also available before the questions group is mounted. */
+export function factsProgress(
+  facts: FilingFacts | null,
+  reaskIncome = false,
+  answeredFacts?: string[],
+): { answered: number; total: number; unsure: number } {
+  const asked = QUESTIONS.filter(
+    (question) =>
+      (!reaskIncome || (question.field !== 'business' && question.field !== 'professional')) &&
+      (answeredFacts === undefined || answeredFacts.includes(question.field)),
+  );
+  return {
+    answered: facts === null ? 0 : asked.length,
+    total: QUESTIONS.length,
+    unsure:
+      facts === null
+        ? 0
+        : QUESTIONS.filter((question) => question.field !== 'house' && facts[question.field] === 'unsure')
+            .length,
+  };
+}
 export const HOUSE: readonly HouseChoice[] = FACTS.houseChoices;
 export const STOP_CHOICES: readonly StopChoice[] = FACTS.stopChoices;
 export const STOPS: readonly FactStop[] = FACTS.stops;
 
+function answerStatus(question: FactQuestion, facts: FilingFacts): 'yes' | 'no' | 'unsure' {
+  const value = facts[question.field];
+  if (value === 'unsure') return 'unsure';
+  return value === true || (question.field === 'house' && (value as number) > 0) ? 'yes' : 'no';
+}
+
 /** The one-word status a settled card shows beside its sentence. */
 function settledStatus(question: FactQuestion, facts: FilingFacts): string {
-  const value = facts[question.field];
-  const yes = value === true || (question.field === 'house' && (value as number) > 0);
-  return copy(yes ? 'facts.row.status.yes' : 'facts.row.status.no');
+  const status = answerStatus(question, facts);
+  return copy(status === 'unsure' ? 'facts.unsure' : status === 'yes' ? 'facts.row.status.yes' : 'facts.row.status.no');
 }
 
 /** The same seven refusals the record's `stops` field names, and nothing else. */
@@ -109,8 +136,8 @@ const TRUTH: ReadonlyArray<['yes' | 'no' | 'unsure', CopyKey]> = [
 ];
 
 const QUESTION_ICONS: Record<FactQuestion['field'], string> = {
-  business: 'chart',
-  professional: 'chart',
+  business: 'ledger',
+  professional: 'payslip',
   house: 'roof',
   shares: 'chart',
   carriedLoss: 'flag',
@@ -147,30 +174,46 @@ export function Facts({
   proposals = [],
   embedded = false,
   onCompleteChange,
+  onProgressChange,
+  answeredFacts,
+  onAnsweredChange,
   reaskIncome = false,
 }: FactsProps) {
   const current = facts ?? BASE;
   const latest = useRef(current);
   const hints = formHints(current);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [stopsOpen, setStopsOpen] = useState(
+    () =>
+      (facts?.stops.length ?? 0) > 0 ||
+      (typeof window !== 'undefined' && window.innerWidth >= 768),
+  );
   // Which questions the person has actually answered. A screen that was never touched must not
   // write its display defaults into the record: `false` and `0` are real answers, and the record
   // cannot tell them from "not asked yet". A record that already exists counts as answered.
   const [answered, setAnswered] = useState<Set<string>>(
-    () => new Set(
-      facts === null
-        ? []
-        : QUESTIONS
-            .filter(
+    () =>
+      new Set(
+        facts === null
+          ? []
+          : QUESTIONS.filter(
               (question) =>
-                !reaskIncome ||
-                (question.field !== 'business' && question.field !== 'professional'),
-            )
-            .map((question) => question.field),
-    ),
+                (!reaskIncome ||
+                  (question.field !== 'business' && question.field !== 'professional')) &&
+                (answeredFacts === undefined || answeredFacts.includes(question.field)),
+            ).map((question) => question.field),
+      ),
   );
+  const [editing, setEditing] = useState<Set<string>>(new Set());
   const selected = STOP_IDS.filter((id) => current.stops.includes(id));
-  const complete = answered.size === QUESTIONS.length;
+  const selectedLabels = STOPS.filter((stop) => current.stops.includes(stop.id)).map((stop) =>
+    copy(stop.labelKey),
+  );
+  const unsure = QUESTIONS.filter(
+    (question) => question.field !== 'house' && current[question.field] === 'unsure',
+  ).length;
+  const complete = answered.size === QUESTIONS.length && unsure === 0;
+  const firstOpen = QUESTIONS.findIndex((question) => !answered.has(question.field));
 
   useEffect(() => {
     latest.current = facts ?? BASE;
@@ -180,19 +223,29 @@ export function Facts({
     onCompleteChange?.(complete);
   }, [complete]);
 
+  useEffect(() => {
+    onProgressChange?.({ answered: answered.size, total: QUESTIONS.length, unsure });
+  }, [answered, unsure]);
+
   const motionPrefs = useMotionPrefs();
   const stop = factsStop(current);
   const form = complete ? likelyForm(current, {}) : null;
   const estimateState = stop !== null ? 'refusal' : !complete ? 'waiting' : form === null ? 'unsure' : 'ready';
 
   const set = (patch: Partial<FilingFacts>, field: string): void => {
-    setAnswered((previous) => {
-      if (!QUESTIONS.some((question) => question.field === field)) return previous;
-      return new Set(previous).add(field);
-    });
     const next = { ...latest.current, ...patch };
     latest.current = next;
-    onChange(next);
+    if (QUESTIONS.some((question) => question.field === field)) {
+      const nextAnswered = new Set(answered);
+      nextAnswered.add(field);
+      const nextEditing = new Set(editing);
+      nextEditing.delete(field);
+      setAnswered(nextAnswered);
+      setEditing(nextEditing);
+      onChange(next, [...nextAnswered]);
+    } else {
+      onChange(next);
+    }
   };
 
   return (
@@ -204,17 +257,25 @@ export function Facts({
         </h1>
       )}
       {embedded ? null : <p className="facts__subtitle">{copy('facts.subtitle')}</p>}
-      <p className="facts__progress" aria-live="polite">
-        {copy('facts.progress', { count: answered.size, total: QUESTIONS.length })}
-      </p>
+      {embedded ? null : (
+        <p className="facts__progress" aria-live="polite">
+          {unsure > 0
+            ? copy('facts.progressReview', { count: answered.size, total: QUESTIONS.length, unsure })
+            : copy('facts.progress', { count: answered.size, total: QUESTIONS.length })}
+        </p>
+      )}
 
-      {QUESTIONS.map((question) => {
+      {QUESTIONS.map((question, index) => {
         const done = answered.has(question.field);
+        const chosen = done || editing.has(question.field);
+        const active = !done && index === firstOpen;
         if (done) {
           return (
             <section
               className="facts__card"
               data-fact={question.field}
+              data-state="answered"
+              data-status={answerStatus(question, current)}
               key={question.field}
               aria-label={copy(question.labelKey)}
             >
@@ -223,16 +284,19 @@ export function Facts({
               </span>
               <span className="facts__card-text">{copy(answerKey(question, current))}</span>
                 <span className="facts__card-status">{settledStatus(question, current)}</span>
+              <span className="facts__unlock">{copy(unlockKey(question.field, current))}</span>
               <button
                 type="button"
                 className="facts__change"
-                onClick={() =>
-                  setAnswered((previous) => {
-                    const next = new Set(previous);
-                    next.delete(question.field);
-                    return next;
-                  })
-                }
+                onClick={() => {
+                  const next = new Set(answered);
+                  next.delete(question.field);
+                  const nextEditing = new Set(editing);
+                  nextEditing.add(question.field);
+                  setAnswered(next);
+                  setEditing(nextEditing);
+                  onAnsweredChange?.([...next]);
+                }}
               >
                 {copy('facts.change')}
               </button>
@@ -240,7 +304,13 @@ export function Facts({
           );
         }
         return (
-          <fieldset className="facts__card" data-fact={question.field} key={question.field}>
+          <fieldset
+            className="facts__card"
+            data-fact={question.field}
+            data-state="open"
+            data-active={active ? 'yes' : 'no'}
+            key={question.field}
+          >
             <legend className="facts__label">
               <span className="facts__card-icon" aria-hidden="true">
                 <Icon name={QUESTION_ICONS[question.field]} />
@@ -250,7 +320,7 @@ export function Facts({
             <div className="facts__choices">
               {question.kind === 'yesNo'
                 ? TRUTH.map(([value, key]) => {
-                    const active = facts !== null && current[question.field] === truth(value);
+                    const active = chosen && facts !== null && current[question.field] === truth(value);
                     return (
                       <button
                         type="button"
@@ -281,7 +351,7 @@ export function Facts({
                     );
                   })
                 : HOUSE.map((row) => {
-                    const active = facts !== null && current.house === row.count;
+                    const active = chosen && facts !== null && current.house === row.count;
                     return (
                       <button
                         type="button"
@@ -311,65 +381,93 @@ export function Facts({
         );
       })}
 
-      <section className="facts__stops" aria-label={copy('facts.stops')}>
-        <h2 className="facts__stops-heading">{copy('facts.stops.heading')}</h2>
-        <p className="facts__stops-subtitle">{copy('facts.stops.subtitle')}</p>
-        <span className="facts__seg-counter" aria-live="polite">
-          {copy('facts.stops.count', { count: selected.length })}
-        </span>
-        <ul className="facts__checklist" aria-label={copy('facts.stops')}>
-          {STOPS.map((stop) => (
-            <li
-              className="facts__checklist-row"
-              data-checked={current.stops.includes(stop.id) ? 'true' : 'false'}
-              data-selected={current.stops.includes(stop.id) ? 'true' : 'false'}
-              key={stop.id}
-            >
-              <label className="facts__checklist-row-label">
-                <span className="facts__checklist-icon" aria-hidden="true">
-                  <Icon name={STOP_ICONS[stop.id]} />
-                </span>
-                <input
-                  type="checkbox"
-                  className="facts__checklist-box"
-                  checked={current.stops.includes(stop.id)}
-                  onChange={() => {
-                    const next = current.stops.includes(stop.id)
-                      ? current.stops.filter((id) => id !== stop.id)
-                      : [...current.stops, stop.id];
-                    set({ stops: next }, 'stops');
-                  }}
-                />
-                <span className="facts__checklist-text">{copy(stop.labelKey)}</span>
-                <p className="facts__checklist-helper">{copy(HELPER_KEYS[stop.id])}</p>
-              </label>
-            </li>
-          ))}
-        </ul>
-        {selected.length === 0 ? (
-          <p className="facts__stops-banner">{copy('facts.stops.banner')}</p>
-        ) : null}
-        {embedded ? null : (
-          <div className="facts__stops-actions">
-            <button
-              type="button"
-              className="facts__stops-continue"
-              onClick={onNext}
-              disabled={!complete}
-            >
-              {copy('facts.stops.continue')}
-            </button>
-            <button
-              type="button"
-              className="facts__seg-btn"
-              onClick={() => set({ stops: [] }, 'stops')}
-            >
-              {copy('facts.stops.none')}
-            </button>
-          </div>
-        )}
-        <p className="facts__stops-footnote">{copy('facts.stops.footnote')}</p>
-      </section>
+      <details
+        className="facts__stops"
+        open={embedded ? stopsOpen : true}
+        onToggle={(event) => setStopsOpen(event.currentTarget.open)}
+        aria-label={copy('facts.stops')}
+      >
+        <summary
+          className="facts__stops-summary"
+          aria-describedby={selected.length === 0 ? undefined : 'facts-stops-preview'}
+        >
+          <h2 className="facts__stops-heading">{copy('facts.stops.heading')}</h2>
+          <span className="facts__stops-preview" id="facts-stops-preview" role="tooltip">
+            {selectedLabels.length === 0 ? copy('facts.stops.banner') : selectedLabels.join(' · ')}
+          </span>
+          <span className="facts__stops-summary-right">
+            <span className="facts__seg-counter" aria-live="polite">
+              {copy('facts.stops.count', { count: selected.length })}
+            </span>
+            <Icon name="chevron" />
+          </span>
+        </summary>
+        <div className="facts__stops-body">
+          <p className="facts__stops-subtitle">{copy('facts.stops.subtitle')}</p>
+          <ul className="facts__checklist" aria-label={copy('facts.stops')}>
+            {STOPS.map((stop) => (
+              <li
+                className="facts__checklist-row"
+                data-checked={current.stops.includes(stop.id) ? 'true' : 'false'}
+                data-selected={current.stops.includes(stop.id) ? 'true' : 'false'}
+                key={stop.id}
+              >
+                <label className="facts__checklist-row-label">
+                  <span className="facts__checklist-icon" aria-hidden="true">
+                    <Icon name={STOP_ICONS[stop.id]} />
+                  </span>
+                  <input
+                    type="checkbox"
+                    className="facts__checklist-box"
+                    checked={current.stops.includes(stop.id)}
+                    onChange={() => {
+                      const next = current.stops.includes(stop.id)
+                        ? current.stops.filter((id) => id !== stop.id)
+                        : [...current.stops, stop.id];
+                      set({ stops: next }, 'stops');
+                    }}
+                  />
+                  <span className="facts__checklist-text">{copy(stop.labelKey)}</span>
+                  <p className="facts__checklist-helper">{copy(HELPER_KEYS[stop.id])}</p>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {selected.length === 0 ? (
+            <p className="facts__stops-banner">{copy('facts.stops.banner')}</p>
+          ) : null}
+          {embedded ? (
+            <div className="facts__stops-clear">
+              <button
+                type="button"
+                className="facts__seg-btn"
+                onClick={() => set({ stops: [] }, 'stops')}
+              >
+                {copy('facts.stops.none')}
+              </button>
+            </div>
+          ) : (
+            <div className="facts__stops-actions">
+              <button
+                type="button"
+                className="facts__stops-continue"
+                onClick={onNext}
+                disabled={!complete}
+              >
+                {copy('facts.stops.continue')}
+              </button>
+              <button
+                type="button"
+                className="facts__seg-btn"
+                onClick={() => set({ stops: [] }, 'stops')}
+              >
+                {copy('facts.stops.none')}
+              </button>
+            </div>
+          )}
+          <p className="facts__stops-footnote">{copy('facts.stops.footnote')}</p>
+        </div>
+      </details>
 
       <section className="facts__estimate" data-state={estimateState} aria-live="polite">
         <Icon name={estimateState === 'refusal' ? 'shield' : 'info'} />

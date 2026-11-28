@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
 import { Facts } from '../../../../src/ui/scenes/facts';
-import { Section } from '../../../../src/ui/scenes/section';
+import { Section, detailsAreComplete, detailsCardProgress } from '../../../../src/ui/scenes/section';
 import {
   buildManualInputs,
   readyToCompile,
@@ -69,6 +69,31 @@ describe('the details identity cards', () => {
     expect(screen.getByRole('heading', { name: copy('section.details.group.you') })).toBeTruthy();
   });
 
+  it('opens a detail card from anywhere on its header', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const card = container.querySelector('[data-card="contact"]') as HTMLElement;
+    const head = card.querySelector('.details-card__head') as HTMLElement;
+    const body = card.querySelector('.details-card__body') as HTMLElement;
+
+    expect(head.getAttribute('aria-expanded')).toBeNull();
+    fireEvent.click(head);
+    expect(body.hidden).toBe(false);
+    expect(card.querySelector('.details-card__toggle')?.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('shows the ITR name limits and makes the middle name optional', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+
+    expect(container.querySelector('[data-field="firstName"] input')?.getAttribute('maxlength')).toBe('25');
+    expect(container.querySelector('[data-field="middleName"] input')?.getAttribute('maxlength')).toBe('25');
+    expect(container.querySelector('[data-field="lastName"] input')?.getAttribute('maxlength')).toBe('75');
+    expect(screen.getByText(/first and last name are required\. middle name is optional/i)).toBeTruthy();
+  });
+
   it('accepts embedded facts and one disabled continue action', () => {
     const { container } = render(
       <Section
@@ -87,6 +112,23 @@ describe('the details identity cards', () => {
     expect(screen.getByText(copy('facts.needAnswers'))).toBeTruthy();
   });
 
+  it('can use the Personal details heading inside About you', () => {
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        onBack={vi.fn()}
+        titleKey="about.group.details"
+        backLabel="about.back"
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Personal details' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back to About you' })).toBeTruthy();
+  });
+
   it('keeps embedded fact controls interactive', () => {
     const onChange = vi.fn();
     render(
@@ -101,6 +143,27 @@ describe('the details identity cards', () => {
 
     fireEvent.click(screen.getByLabelText(/crypto or virtual assets/i));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ stops: ['crypto'] }));
+  });
+
+  it('reports required-card progress and opens only the first missing card', () => {
+    expect(detailsCardProgress({}, 'ITR-1')).toEqual({ done: 0, total: 5 });
+    expect(detailsCardProgress(COMPLETE, 'ITR-1')).toEqual({ done: 5, total: 5 });
+    expect(detailsAreComplete(COMPLETE, 'ITR-1')).toBe(true);
+    expect(detailsCardProgress({ ...COMPLETE, pan: 'BAD' }, 'ITR-1')).toEqual({ done: 4, total: 5 });
+    expect(detailsAreComplete({ ...COMPLETE, pan: undefined }, 'ITR-1')).toBe(false);
+    expect(detailsAreComplete({ ...COMPLETE, pan: 'BAD' }, 'ITR-1')).toBe(false);
+    expect(detailsAreComplete({ ...COMPLETE, middleName: 'abcdefghijklmnopqrstuvwxyz' }, 'ITR-1')).toBe(false);
+    expect(detailsCardProgress({ ...COMPLETE, middleName: 'abcdefghijklmnopqrstuvwxyz' }, 'ITR-1')).toEqual({ done: 4, total: 5 });
+    expect(detailsAreComplete({ ...COMPLETE, bankRows: [{ bankName: 'HDFC Bank' }] }, 'ITR-1')).toBe(false);
+
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+
+    expect(container.querySelector('[data-card="pan"]')?.getAttribute('data-open')).toBe('yes');
+    expect(container.querySelector('[data-card="permanent"]')?.getAttribute('data-open')).toBe('no');
+    expect(screen.getByText(/please fill in these before you continue/i)).toBeTruthy();
   });
 
   it('keeps the PAN input and its helper line inside the PAN card', () => {
@@ -133,7 +196,10 @@ describe('the details identity cards', () => {
     const { container, rerender } = render(
       <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
     );
-    expect(container.querySelectorAll('.details-card__badge')).toHaveLength(0);
+    expect(container.querySelectorAll('.details-card__badge')).toHaveLength(6);
+    expect(container.querySelector('[data-card="permanent"] .details-card__badge')?.textContent).toContain(
+      copy('section.details.required'),
+    );
 
     rerender(
       <Section
@@ -151,9 +217,25 @@ describe('the details identity cards', () => {
 
     const permanent = container.querySelector('[data-card="permanent"]');
     expect(permanent?.querySelector('.details-card__badge')?.textContent).toContain(
-      copy('section.details.badge'),
+      copy('section.details.complete'),
     );
-    expect(container.querySelectorAll('.details-card__badge')).toHaveLength(1);
+    expect(container.querySelectorAll('.details-card__badge[data-state="complete"]')).toHaveLength(1);
+  });
+
+  it('does not mark a malformed required answer as complete', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ ...COMPLETE, pan: 'BAD' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector('[data-card="pan"] .details-card__badge')?.textContent).toContain(
+      copy('section.details.required'),
+    );
+    expect(container.querySelectorAll('.details-card__badge[data-state="complete"]')).toHaveLength(4);
   });
 
   it('keeps the PAN card incomplete until the revised-return facts are given', () => {
@@ -165,7 +247,9 @@ describe('the details identity cards', () => {
         onNext={vi.fn()}
       />,
     );
-    expect(container.querySelector('[data-card="pan"] .details-card__badge')).toBeNull();
+    expect(container.querySelector('[data-card="pan"] .details-card__badge')?.textContent).toContain(
+      copy('section.details.required'),
+    );
 
     rerender(
       <Section
@@ -201,7 +285,9 @@ describe('the details identity cards', () => {
         onNext={vi.fn()}
       />,
     );
-    expect(container.querySelector('[data-card="bank"] .details-card__badge')).toBeNull();
+    expect(container.querySelector('[data-card="bank"] .details-card__badge')?.textContent).toContain(
+      copy('section.details.optional'),
+    );
   });
 
   it('folds a card closed and open again', () => {
@@ -224,23 +310,33 @@ describe('the details identity cards', () => {
     expect(body.hidden).toBe(true);
   });
 
-  it('opens every card when Continue finds a missing answer', () => {
+  it('opens only the first missing card when Continue finds a missing answer', async () => {
     const { container } = render(
       <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
     );
-    expect(
-      [...container.querySelectorAll('.details-card__body')].every(
-        (body) => (body as HTMLElement).hidden,
-      ),
-    ).toBe(true);
-
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
-    expect(
-      [...container.querySelectorAll('.details-card__body')].every(
-        (body) => !(body as HTMLElement).hidden,
-      ),
-    ).toBe(true);
+    expect((container.querySelector('[data-card="pan"] .details-card__body') as HTMLElement).hidden).toBe(false);
+    expect((container.querySelector('[data-card="permanent"] .details-card__body') as HTMLElement).hidden).toBe(true);
+    await waitFor(() => expect(document.activeElement?.id).toBe('section-pan'));
+  });
+
+  it('opens only the card that owns a requested focus field', async () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        focusField="email"
+      />,
+    );
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-card="contact"]')?.getAttribute('data-open')).toBe('yes'),
+    );
+    expect(container.querySelector('[data-card="pan"]')?.getAttribute('data-open')).toBe('no');
+    expect(container.querySelector('[data-card="permanent"]')?.getAttribute('data-open')).toBe('no');
   });
 
   it('renders each bank account in its own card with a header and remove control', () => {
@@ -259,16 +355,31 @@ describe('the details identity cards', () => {
     );
     const cards = container.querySelectorAll('.section__bank-card');
     expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector('.section__bank-name')?.textContent).toContain('Bank account 1');
+    expect(cards[1].querySelector('.section__bank-name')?.textContent).toContain('Another bank account 2');
+    expect(cards[0].querySelector('.section__bank-badges')).toBeTruthy();
+    expect(cards[1].querySelector('.section__bank-badges')).toBeNull();
     expect(cards[0].querySelector('[data-field="bankName"]')).toBeTruthy();
     expect(cards[0].querySelector('[data-field="accountNumber"]')).toBeTruthy();
     expect(cards[0].querySelector('[data-field="ifsc"]')).toBeTruthy();
   });
 
-  it('offers an outlined add-another-account button below the bank cards', () => {
-    const { container } = render(
+  it('offers add bank account first and add another after one exists', () => {
+    const { container, rerender } = render(
       <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
     );
     fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    expect(screen.getByRole('button', { name: /add bank account/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /add another bank account/i })).toBeNull();
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [{ bankName: 'HDFC Bank' }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
     expect(screen.getByRole('button', { name: /add another bank account/i })).toBeTruthy();
   });
 });
@@ -342,6 +453,27 @@ describe('the details section', () => {
     expect(screen.getByText(/please fill in/i).textContent).toContain(
       copy('q.bankAccountNumber'),
     );
+  });
+
+  it('shows the CBDT length error instead of accepting an overlong seeded name', () => {
+    render(
+      <Section
+        spec={loadSection('details')}
+        values={{ ...COMPLETE, middleName: 'abcdefghijklmnopqrstuvwxyz' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/middle name must be 25 characters or fewer/i)).toBeTruthy();
+  });
+
+  it('omits a blank middle name from the filed identity', () => {
+    expect(buildManualInputs({ ...COMPLETE, middleName: undefined }).manualIdentity?.name).toEqual({
+      first: 'Ravi',
+      last: 'Sharma',
+    });
   });
 
   it('writes the middle name when it was given', () => {

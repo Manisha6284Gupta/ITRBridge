@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Facts } from '../../../../src/ui/scenes/facts';
+import { Facts, factsProgress } from '../../../../src/ui/scenes/facts';
 import { factsStop, formHints } from '../../../../src/ui/scenes/facts/contract';
 import type { FilingFacts } from '../../../../src/ui/session/record';
+import { copy } from '../../../../src/ui/session/copy';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const empty: FilingFacts = { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] };
 
@@ -29,8 +33,53 @@ describe('facts — the horizontal fact cards', () => {
 
     expect(container.querySelector('.facts__title')).toBeNull();
     expect(container.querySelector('.facts__actions')).toBeNull();
-    expect(container.querySelector('.facts__stops-actions')).toBeNull();
+    expect(container.querySelector('.facts__progress')).toBeNull();
+    expect(container.querySelector('.facts__stops-continue')).toBeNull();
+    const stops = container.querySelector('.facts__stops') as HTMLDetailsElement;
+    expect(stops.open).toBe(true);
+    expect(screen.getByRole('button', { name: /^none of these$/i })).toBeTruthy();
+    fireEvent.click(container.querySelector('.facts__stops-summary') as HTMLElement);
+    expect(stops.open).toBe(false);
+    fireEvent.click(container.querySelector('.facts__stops-summary') as HTMLElement);
+    expect(screen.getByRole('button', { name: /^none of these$/i })).toBeTruthy();
     expect(onCompleteChange).toHaveBeenCalledWith(true);
+  });
+
+  it('starts special situations closed on a phone', () => {
+    vi.stubGlobal('innerWidth', 390);
+    const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} embedded />);
+
+    expect((container.querySelector('.facts__stops') as HTMLDetailsElement).open).toBe(false);
+    fireEvent.click(container.querySelector('.facts__stops-summary') as HTMLElement);
+    expect(screen.getByRole('button', { name: /^none of these$/i })).toBeTruthy();
+  });
+
+  it('remembers only the cards actually answered', () => {
+    const onAnsweredChange = vi.fn();
+    const { container } = render(
+      <Facts
+        facts={empty}
+        answeredFacts={['business']}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        onAnsweredChange={onAnsweredChange}
+      />,
+    );
+
+    expect(screen.getByText('1 of 5 answered')).toBeTruthy();
+    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-state')).toBe('answered');
+    expect(container.querySelector('[data-fact="professional"]')?.getAttribute('data-state')).toBe('open');
+    fireEvent.click(container.querySelector('[data-fact="business"] .facts__change') as HTMLElement);
+    expect(onAnsweredChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it('reports restored progress before the questions group is opened', () => {
+    expect(factsProgress(null)).toEqual({ answered: 0, total: 5, unsure: 0 });
+    expect(factsProgress(empty)).toEqual({ answered: 5, total: 5, unsure: 0 });
+    expect(factsProgress(empty, false, ['business'])).toEqual({ answered: 1, total: 5, unsure: 0 });
+    expect(
+      factsProgress({ ...empty, business: 'unsure', professional: 'unsure' }, true),
+    ).toEqual({ answered: 3, total: 5, unsure: 2 });
   });
 
   it('re-asks only the split income questions for an older saved record', () => {
@@ -43,7 +92,7 @@ describe('facts — the horizontal fact cards', () => {
       />,
     );
 
-    expect(screen.getByText('3 of 5 answered')).toBeTruthy();
+    expect(screen.getByText(/3 of 5 answered · 2 to confirm/i)).toBeTruthy();
     expect(container.querySelector('[data-fact="business"]')?.tagName).toBe('FIELDSET');
     expect(container.querySelector('[data-fact="professional"]')?.tagName).toBe('FIELDSET');
     expect(
@@ -80,6 +129,27 @@ describe('facts — what is asked', () => {
     expect(screen.getByText('0 of 5 answered')).toBeTruthy();
     for (const card of container.querySelectorAll('[data-fact]')) {
       expect(card.querySelector('.facts__card-icon .icon')).toBeTruthy();
+    }
+  });
+
+  it('does not show display defaults as selected on untouched questions', () => {
+    const { container } = render(
+      <Facts
+        facts={empty}
+        answeredFacts={['business']}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-state')).toBe('answered');
+    for (const field of ['professional', 'house', 'shares', 'carriedLoss']) {
+      const choices = container.querySelectorAll(`[data-fact="${field}"] .facts__choice`);
+      expect(choices.length).toBeGreaterThan(0);
+      for (const choice of choices) {
+        expect(choice.getAttribute('aria-pressed')).toBe('false');
+        expect(choice.getAttribute('data-selected')).toBe('false');
+      }
     }
   });
 
@@ -122,6 +192,8 @@ describe('facts — what is asked', () => {
     expect(screen.getByRole('group', { name: /sell any shares or mutual funds/i })).toBeTruthy();
     expect(screen.getByRole('group', { name: /loss carried forward/i })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /not sure/i })).toHaveLength(4);
+    expect(container.querySelector('[data-fact="business"]')?.getAttribute('data-active')).toBe('yes');
+    expect(container.querySelector('[data-fact="professional"]')?.getAttribute('data-active')).toBe('no');
   });
 
   it('shows the refusals under the checklist', () => {
@@ -138,14 +210,17 @@ describe('facts — what is asked', () => {
       <Facts facts={{ ...empty, business: true }} onChange={onChange} onNext={vi.fn()} />,
     );
     expect(screen.getByText('You have business income.')).toBeTruthy();
-    expect(screen.queryByText(/we will open business/i)).toBeNull();
+    expect(screen.getByText(/we will open business/i)).toBeTruthy();
 
     const card = container.querySelector('[data-fact="business"]') as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: /change/i }));
     const reopened = container.querySelector('[data-fact="business"]') as HTMLElement;
     expect(within(reopened).queryByText('You have business income.')).toBeNull();
     fireEvent.click(within(reopened).getByRole('button', { name: /^yes$/i }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ business: true }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ business: true }),
+      expect.arrayContaining(['business']),
+    );
   });
 
   it('passes the count through as a number, never a boolean', () => {
@@ -155,7 +230,7 @@ describe('facts — what is asked', () => {
 
     fireEvent.click(within(house).getByRole('button', { name: /more than two/i }));
 
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ house: 3 }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ house: 3 }), ['house']);
   });
 
   it('holds Continue until all five are answered', () => {
@@ -176,6 +251,24 @@ describe('facts — what is asked', () => {
     };
     render(<Facts facts={answered} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy();
+  });
+
+  it('keeps Not sure visible and blocks Continue until it is resolved', () => {
+    const onProgressChange = vi.fn();
+    const { container } = render(
+      <Facts
+        facts={{ ...empty, business: 'unsure' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        onProgressChange={onProgressChange}
+      />,
+    );
+
+    const business = container.querySelector('[data-fact="business"]') as HTMLElement;
+    expect(within(business).getByText('Not sure')).toBeTruthy();
+    expect(business.getAttribute('data-status')).toBe('unsure');
+    expect((screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(onProgressChange).toHaveBeenCalledWith({ answered: 5, total: 5, unsure: 1 });
   });
 
   it('keeps the bottom buttons and shows the refusal sentence when a stop is ticked', () => {
@@ -216,6 +309,21 @@ describe('facts — the special situations section', () => {
     ).toBeTruthy();
   });
 
+  it('shows the selected situations on hover and opens from the heading', () => {
+    const { container } = render(
+      <Facts facts={{ ...empty, stops: ['crypto'] }} onChange={vi.fn()} onNext={vi.fn()} embedded />,
+    );
+    const stops = container.querySelector('.facts__stops') as HTMLDetailsElement;
+    fireEvent.click(container.querySelector('.facts__stops-summary') as HTMLElement);
+    expect(stops.open).toBe(false);
+    expect(container.querySelector('.facts__stops-preview')?.textContent).toContain(
+      copy('facts.crypto'),
+    );
+
+    fireEvent.click(container.querySelector('.facts__stops-heading') as HTMLElement);
+    expect(stops.open).toBe(true);
+  });
+
   it('shows the footer reassurance under the checklist', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     expect(screen.getByText(/you can change these selections anytime before filing/i)).toBeTruthy();
@@ -223,7 +331,7 @@ describe('facts — the special situations section', () => {
 
   it('shows the status banner and the checklist when nothing is selected', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.getByText(/no special tax situations selected/i)).toBeTruthy();
+    expect(document.querySelector('.facts__stops-banner')?.textContent).toMatch(/no special tax situations selected/i);
     expect(screen.getByRole('checkbox', { name: /nri or rnor/i })).toBeTruthy();
   });
 
@@ -395,6 +503,6 @@ describe('facts — the journey preview', () => {
     );
     expect(screen.getByText(/from your papers/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /use this/i }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ shares: true }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ shares: true }), ['shares']);
   });
 });

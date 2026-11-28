@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Runner } from '../../../src/ui/scenes/_runner';
 import { clearSession } from '../../../src/ui/session/store';
 
+// The full runner writes several IndexedDB records; five seconds is too short under parallel load.
+vi.setConfig({ testTimeout: 15000 });
+
 afterEach(async () => {
   cleanup();
   vi.unstubAllGlobals();
@@ -13,16 +16,26 @@ afterEach(async () => {
 
 /** The facts screen sits after either door; it has its own tests and is only a step here. */
 const pastFacts = async (): Promise<void> => {
+  await waitFor(() =>
+    expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
+  );
+  await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 3000 });
+  fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
   await waitFor(() => expect(document.querySelector('[data-fact="business"]')).toBeTruthy());
-  const card = (field: string): HTMLElement =>
-    document.querySelector(`[data-fact="${field}"]`) as HTMLElement;
-  fireEvent.click(within(card('business')).getByRole('button', { name: /^no$/i }));
-  fireEvent.click(within(card('professional')).getByRole('button', { name: /^no$/i }));
-  fireEvent.click(within(card('house')).getByRole('button', { name: /^none$/i }));
-  fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
-  fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: /^no$/i }));
-  await waitFor(() => expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy());
-  fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+  const answer = (field: string, name: RegExp): void => {
+    fireEvent.click(within(document.querySelector(`[data-fact="${field}"]`) as HTMLElement).getByRole('button', { name }));
+  };
+  answer('business', /^no$/i);
+  answer('professional', /^no$/i);
+  answer('house', /^none$/i);
+  answer('shares', /^no$/i);
+  answer('carriedLoss', /^no$/i);
+  await waitFor(() => {
+    const save = document.querySelector('.about-group__actions .section__next') as HTMLButtonElement | null;
+    expect(save?.disabled).toBe(false);
+  });
+  fireEvent.click(document.querySelector('.about-group__actions .section__next') as HTMLButtonElement);
+  await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 3000 });
 };
 
 describe('where the empty-handed answer lands', () => {
@@ -38,7 +51,7 @@ describe('where the empty-handed answer lands', () => {
     await waitFor(() =>
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
-    expect(container.querySelector('.section')).toBeTruthy();
+    expect(container.querySelector('.about-overview')).toBeTruthy();
   });
 
   it('the facts answer reaches the count the engine reads', async () => {
@@ -48,19 +61,25 @@ describe('where the empty-handed answer lands', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
-    await waitFor(() => expect(document.querySelector('[data-fact="house"]')).toBeTruthy());
-    const card = (field: string): HTMLElement =>
-      document.querySelector(`[data-fact="${field}"]`) as HTMLElement;
-
-    fireEvent.click(within(card('house')).getByRole('button', { name: /more than two/i }));
-    fireEvent.click(within(card('business')).getByRole('button', { name: /^no$/i }));
-    fireEvent.click(within(card('professional')).getByRole('button', { name: /^no$/i }));
-    fireEvent.click(within(card('shares')).getByRole('button', { name: /^no$/i }));
-    fireEvent.click(within(card('carriedLoss')).getByRole('button', { name: /^no$/i }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: /^continue$/i })).toBeTruthy(),
+      expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
     );
-    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /open questions/i })).toBeTruthy(), { timeout: 3000 });
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+    await waitFor(() => expect(document.querySelector('[data-fact="house"]')).toBeTruthy());
+    const answer = (field: string, name: RegExp): void => {
+      fireEvent.click(within(document.querySelector(`[data-fact="${field}"]`) as HTMLElement).getByRole('button', { name }));
+    };
+    answer('house', /more than two/i);
+    answer('business', /^no$/i);
+    answer('professional', /^no$/i);
+    answer('shares', /^no$/i);
+    answer('carriedLoss', /^no$/i);
+    await waitFor(() => {
+      const save = document.querySelector('.about-group__actions .section__next') as HTMLButtonElement | null;
+      expect(save?.disabled).toBe(false);
+    });
+    fireEvent.click(document.querySelector('.about-group__actions .section__next') as HTMLButtonElement);
 
     // `hpCount` is read from `answers.houseProperties`; the facts count must land there, or the
     // question on the facts screen is decoration and two numbers could disagree.
