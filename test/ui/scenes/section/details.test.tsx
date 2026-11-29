@@ -102,7 +102,9 @@ describe('the details identity cards', () => {
     expect(container.querySelector('[data-field="firstName"] input')?.getAttribute('maxlength')).toBe('25');
     expect(container.querySelector('[data-field="middleName"] input')?.getAttribute('maxlength')).toBe('25');
     expect(container.querySelector('[data-field="lastName"] input')?.getAttribute('maxlength')).toBe('75');
-    expect(screen.getByText(/first and last name are required\. middle name is optional/i)).toBeTruthy();
+    expect((container.querySelector('#section-middleName') as HTMLInputElement).placeholder).toBe(
+      copy('section.details.middleNamePlaceholder'),
+    );
   });
 
   it('accepts embedded facts and one disabled continue action', () => {
@@ -198,9 +200,71 @@ describe('the details identity cards', () => {
     expect(row?.textContent).toContain(copy('section.details.nameHint'));
   });
 
-  it('shows the date-of-birth helper line', () => {
-    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
-    expect(screen.getByText(copy('section.details.dobHint'))).toBeTruthy();
+  it('keeps the date-of-birth row to a label, a DD/MM/YYYY field and a calendar button', () => {
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+    const row = container.querySelector('[data-field="dob"]');
+
+    expect(row?.querySelector('.section__help')).toBeNull();
+    expect((row?.querySelector('#section-dob') as HTMLInputElement).placeholder).toBe(
+      copy('section.datePlaceholder'),
+    );
+    expect(row?.querySelector('.date-field__pick')?.getAttribute('aria-label')).toBe(
+      copy('section.chooseDate'),
+    );
+  });
+
+  it('shows a stored date as DD/MM/YYYY and stores it back as ISO', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ dob: '1990-01-15' }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    const input = container.querySelector('#section-dob') as HTMLInputElement;
+
+    expect(input.value).toBe('15/01/1990');
+
+    fireEvent.change(input, { target: { value: '29/02/1988' } });
+
+    expect(onChange).toHaveBeenCalledWith('dob', '1988-02-29', 'dob');
+  });
+
+  it('refuses a date that does not exist', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={onChange} onNext={vi.fn()} />,
+    );
+
+    fireEvent.change(container.querySelector('#section-dob') as HTMLInputElement, {
+      target: { value: '31/02/1990' },
+    });
+
+    expect(screen.getByText(copy('section.badDate'))).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('offers the return type as a two-pill radio group with its helper', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={onChange} onNext={vi.fn()} />,
+    );
+    const field = container.querySelector('[data-field="revised"]');
+    fireEvent.click(container.querySelector('[data-card="pan"] .details-card__head') as HTMLElement);
+
+    expect(field?.textContent).toContain(copy('section.details.returnType'));
+    expect(field?.textContent).toContain(copy('section.details.returnTypeHint'));
+    expect(screen.getByRole('radiogroup', { name: copy('section.details.returnType') })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Yes' }));
+    expect(onChange).toHaveBeenCalledWith('revised', 'yes', 'revised');
+
+    fireEvent.keyDown(screen.getByRole('radio', { name: 'No' }), { key: 'ArrowRight' });
+    expect(onChange).toHaveBeenCalledWith('revised', 'yes', 'revised');
   });
 
   it('shows Details Added only when the card’s required answers are complete', () => {
@@ -375,6 +439,70 @@ describe('the details identity cards', () => {
     expect(cards[0].querySelector('[data-field="ifsc"]')).toBeTruthy();
   });
 
+  it('tints the bank tags and keeps remove on the summary line', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [BANK] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    const head = container.querySelector('.section__bank-head');
+    const badges = head?.querySelectorAll('.section__badge');
+
+    expect(badges).toHaveLength(2);
+    expect(badges?.[0].getAttribute('data-tone')).toBe('primary');
+    expect(badges?.[1].getAttribute('data-tone')).toBe('refund');
+    expect(head?.querySelector('.section__bank-remove')?.getAttribute('aria-label')).toMatch(
+      /remove bank account/i,
+    );
+    expect(container.querySelector('.section__bank-footer')).toBeNull();
+  });
+
+  it('starts a new bank account on Savings', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Section spec={loadSection('details')} values={{}} onChange={onChange} onNext={vi.fn()} />,
+    );
+    fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    fireEvent.click(screen.getByRole('button', { name: /add bank account/i }));
+
+    expect(onChange).toHaveBeenCalledWith('bankRows', [{ accountType: 'SB' }], 'bankRows');
+  });
+
+  it('types the bank name and IFSC in capitals', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [{ ...BANK, accountConfirmed: true }] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    fireEvent.click(container.querySelector('.section__bank-head') as HTMLElement);
+
+    fireEvent.change(container.querySelector('#section-bankRows-0-bankName') as HTMLInputElement, {
+      target: { value: 'punjab bank' },
+    });
+    expect(onChange).toHaveBeenCalledWith(
+      'bankRows',
+      [expect.objectContaining({ bankName: 'PUNJAB BANK' })],
+      'bankRows',
+    );
+
+    fireEvent.change(container.querySelector('#section-bankRows-0-ifsc') as HTMLInputElement, {
+      target: { value: 'hdfc0001234' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      'bankRows',
+      [expect.objectContaining({ ifsc: 'HDFC0001234' })],
+      'bankRows',
+    );
+  });
+
   it('offers add bank account first and add another after one exists', () => {
     const { container, rerender } = render(
       <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
@@ -428,6 +556,9 @@ describe('the details identity cards', () => {
     expect(container.querySelector('[data-field="accountNumber"] input')?.getAttribute('maxlength')).toBe('20');
     expect(container.querySelector('[data-field="ifsc"] input')?.getAttribute('maxlength')).toBe('11');
     expect(screen.getByText('IFSC format valid')).toBeTruthy();
+    expect(
+      container.querySelector('[data-field="ifsc"] .section__ifsc-badge .icon'),
+    ).toBeTruthy();
     expect(screen.queryByText('IFSC Verified')).toBeNull();
   });
 

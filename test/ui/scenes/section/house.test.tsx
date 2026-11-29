@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
 import { Section } from '../../../../src/ui/scenes/section';
-import { buildManualInputs, remapHouseReferences, syncHouseInterestTotals, type HouseAnswer } from '../../../../src/ui/session/answers';
+import { buildManualInputs, remapHouseReferences, syncHouseInterestTotals, type HouseAnswer, type ManualAnswers } from '../../../../src/ui/session/answers';
 import { loadSection } from '../../../../src/ui/session/sections';
 import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
 
@@ -21,6 +22,34 @@ const letOut: HouseAnswer = {
   share: 100,
 };
 
+const openCard = (container: HTMLElement, field: string, index = 0): void => {
+  const header = container.querySelectorAll(
+    `[data-field="${field}"] .collapsible-card__header`,
+  )[index] as HTMLElement;
+  if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header);
+};
+
+function HouseHarness({
+  initial,
+  onChange,
+}: {
+  initial: Partial<ManualAnswers>;
+  onChange: (id: string, value: unknown, path?: string) => void;
+}) {
+  const [values, setValues] = useState(initial);
+  return (
+    <Section
+      spec={loadSection('house')}
+      values={values}
+      onChange={(id, value, path) => {
+        setValues((all) => ({ ...all, [id]: value }) as Partial<ManualAnswers>);
+        onChange(String(id), value, path);
+      }}
+      onNext={vi.fn()}
+    />
+  );
+}
+
 describe('the house section', () => {
   it('shows one block per property, with that property’s figures', () => {
     const { container } = render(
@@ -35,6 +64,7 @@ describe('the house section', () => {
     expect(
       container.querySelectorAll('[data-field="house"] .section__row'),
     ).toHaveLength(1);
+    openCard(container, 'house');
     const rent = container.querySelector('[data-field="rent"] input') as HTMLInputElement;
     expect(rent.value).toBe('24,000');
   });
@@ -47,16 +77,99 @@ describe('the house section', () => {
     expect(container.querySelectorAll('[data-field="house"] .section__row')).toHaveLength(1);
     expect(container.querySelectorAll('[data-field="houseCoOwners"] .section__row')).toHaveLength(0);
     expect(container.querySelectorAll('[data-field="houseLoans"] .section__row')).toHaveLength(0);
-    expect(screen.getByRole('button', { name: /add co-owner/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /add home loan/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /add co-owner/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /add home loan/i })).toBeNull();
+    expect(
+      screen.getByRole('radiogroup', { name: /does anyone else own this property/i }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('radiogroup', { name: /do you pay a home loan on this property/i }),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /add another property/i })).toBeNull();
     expect([...container.querySelectorAll('.section__group')].some((node) => node.textContent === 'Properties')).toBe(false);
+  });
+
+  it('adds, edits and removes co-owners from the same property', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const onChange = vi.fn();
+    const { container } = render(
+      <HouseHarness
+        initial={{ house: [letOut], houseProperties: 1 }}
+        onChange={onChange}
+      />,
+    );
+    const owners = container.querySelector('[data-field="houseCoOwners"]') as HTMLElement;
+    const ownersNow = () => container.querySelector('[data-field="houseCoOwners"]') as HTMLElement;
+
+    expect(within(owners).queryByLabelText('Number of co-owners')).toBeNull();
+    fireEvent.click(within(owners).getByRole('radio', { name: 'Yes' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      'houseCoOwners',
+      [{ property: 1 }],
+      'houseCoOwners',
+    );
+
+    const count = within(ownersNow()).getByLabelText('Number of co-owners') as HTMLInputElement;
+    expect(count.value).toBe('1');
+    fireEvent.change(count, { target: { value: '2' } });
+    expect(ownersNow().querySelectorAll('.house-item')).toHaveLength(2);
+
+    fireEvent.change(container.querySelector('#section-houseCoOwners-0-name') as HTMLInputElement, {
+      target: { value: 'Anita Rao' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      'houseCoOwners',
+      [expect.objectContaining({ property: 1, name: 'Anita Rao' }), { property: 1 }],
+      'houseCoOwners.0.name',
+    );
+
+    fireEvent.click(
+      within(ownersNow()).getAllByRole('button', { name: /remove this co-owner/i })[1],
+    );
+    expect(ownersNow().querySelectorAll('.house-item')).toHaveLength(1);
+
+    fireEvent.click(within(ownersNow()).getByRole('radio', { name: 'No' }));
+    expect(confirm).toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith('houseCoOwners', [], 'houseCoOwners');
+    expect(ownersNow().querySelectorAll('.house-item')).toHaveLength(0);
+  });
+
+  it('opens and closes the home-loan questions from the property', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const onChange = vi.fn();
+    const { container } = render(
+      <HouseHarness initial={{ house: [letOut], houseProperties: 1 }} onChange={onChange} />,
+    );
+    const loans = container.querySelector('[data-field="houseLoans"]') as HTMLElement;
+
+    expect(container.querySelector('#section-houseLoans-0-lenderName')).toBeNull();
+    fireEvent.click(within(loans).getByRole('radio', { name: 'Yes' }));
+    expect(onChange).toHaveBeenLastCalledWith('houseLoans', [{ property: 1 }], 'houseLoans');
+    expect(container.querySelector('#section-houseLoans-0-lenderName')).toBeTruthy();
+
+    fireEvent.change(container.querySelector('#section-houseLoans-0-lenderName') as HTMLInputElement, {
+      target: { value: 'HDFC Bank' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      'houseLoans',
+      [expect.objectContaining({ property: 1, lenderName: 'HDFC Bank' })],
+      'houseLoans.0.lenderName',
+    );
+
+    fireEvent.click(
+      within(container.querySelector('[data-field="houseLoans"]') as HTMLElement).getByRole('radio', {
+        name: 'No',
+      }),
+    );
+    expect(confirm).toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith('houseLoans', [], 'houseLoans');
   });
 
   it('shows only the fields that fit the property type', () => {
     const { container, rerender } = render(
       <Section spec={loadSection('house')} values={{ house: [{ ...letOut, type: 'self_occupied', rent: undefined, municipalTaxes: undefined }] }} onChange={vi.fn()} onNext={vi.fn()} />,
     );
+    openCard(container, 'house');
     expect(container.querySelector('[data-field="rent"]')).toBeNull();
     expect(container.querySelector('[data-field="municipalTaxes"]')).toBeNull();
     expect(container.querySelector('[data-field="loanPurpose"]')).toBeTruthy();
@@ -64,6 +177,7 @@ describe('the house section', () => {
     rerender(
       <Section spec={loadSection('house')} values={{ house: [letOut] }} onChange={vi.fn()} onNext={vi.fn()} />,
     );
+    openCard(container, 'house');
     expect(container.querySelector('[data-field="rent"]')).toBeTruthy();
     expect(container.querySelector('[data-field="loanPurpose"]')).toBeNull();
   });
@@ -88,6 +202,7 @@ describe('the house section', () => {
         onNext={vi.fn()}
       />,
     );
+    openCard(container, 'house');
     expect(container.querySelector('[data-field="qualifiesFor2L"]')).toBeTruthy();
     expect(container.querySelector('[data-field="loanPurpose"]')).toBeNull();
 
@@ -99,10 +214,11 @@ describe('the house section', () => {
         onNext={vi.fn()}
       />,
     );
+    openCard(container, 'house');
     expect(container.querySelector('[data-field="qualifiesFor2L"]')).toBeNull();
   });
 
-  it('accepts decimal shares and offers real property choices', () => {
+  it('accepts decimal shares and keeps co-owners under their property', () => {
     const onChange = vi.fn();
     const { container } = render(
       <Section
@@ -115,15 +231,12 @@ describe('the house section', () => {
         onNext={vi.fn()}
       />,
     );
+    openCard(container, 'house');
     expect((container.querySelector('[data-field="share"] input') as HTMLInputElement).value).toBe('33.33');
-    const property = container.querySelector('[data-field="property"] select') as HTMLSelectElement;
-    expect([...property.options].map((option) => option.textContent)).toContain('Property 1 — Flat 3');
-    fireEvent.change(property, { target: { value: '1' } });
-    expect(onChange).toHaveBeenCalledWith(
-      'houseCoOwners',
-      [{ property: 1, name: 'Spouse', share: 66.67 }],
-      'houseCoOwners.0.property',
-    );
+    expect(container.querySelector('[data-field="houseCoOwners"] [data-field="property"]')).toBeNull();
+    expect(
+      (container.querySelector('[data-field="houseCoOwners"] [data-field="name"] input') as HTMLInputElement).value,
+    ).toBe('Spouse');
     fireEvent.change(container.querySelector('[data-field="share"] input') as HTMLInputElement, {
       target: { value: '50.25' },
     });
@@ -150,27 +263,92 @@ describe('the house section', () => {
         onNext={vi.fn()}
       />,
     );
-    expect(container.querySelector('.collapsible-card__title')?.textContent).toContain('Flat 3');
-    expect(container.querySelector('.collapsible-card__title')?.textContent).toContain('Pune');
+    openCard(container, 'house');
+    expect(container.querySelector('.collapsible-card__title')?.textContent).toContain('Property 1');
+    expect(container.querySelector('.collapsible-card__meta')?.textContent).toContain('Flat 3');
+    expect(container.querySelector('.collapsible-card__meta')?.textContent).toContain('Pune');
     expect(container.querySelector('[data-field="interestPaid"]')).toBeNull();
     expect(container.querySelector('.section__house-interest-total')?.textContent).toContain('15,000');
   });
-  it('adds an empty property row and removes one', () => {
+
+  it('shows as many properties as About you says and points back there to change the count', () => {
     const onChange = vi.fn();
-    render(
+    const onEditHouses = vi.fn();
+    const { container } = render(
       <Section
         spec={loadSection('house')}
-        values={{ house: [letOut] }}
+        values={{ house: [letOut], houseProperties: 2 }}
         onChange={onChange}
+        onNext={vi.fn()}
+        onEditHouses={onEditHouses}
+      />,
+    );
+    const cards = container.querySelectorAll('[data-field="house"] .collapsible-card');
+
+    expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector('.collapsible-card__title')?.textContent).toContain(
+      'Property 1 of 2',
+    );
+    expect(cards[1].querySelector('.collapsible-card__title')?.textContent).toContain(
+      'Property 2 of 2',
+    );
+    expect(cards[0].querySelector('.collapsible-card__status')?.textContent).toBe('Complete');
+    expect(cards[1].querySelector('.collapsible-card__status')?.textContent).toBe('Not started');
+    expect(cards[0].querySelector('.collapsible-card__subtotal-note')?.textContent).toContain(
+      'your 100% share',
+    );
+    expect(screen.queryByRole('button', { name: /add another property/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /remove this one/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /edit in about you/i }));
+    expect(onEditHouses).toHaveBeenCalled();
+
+    openCard(container, 'house', 1);
+    fireEvent.change(container.querySelector('#section-house-1-addrDetail') as HTMLInputElement, {
+      target: { value: 'Flat 4' },
+    });
+    expect(onChange).toHaveBeenLastCalledWith(
+      'house',
+      [letOut, expect.objectContaining({ addrDetail: 'Flat 4' })],
+      'house.1.addrDetail',
+    );
+  });
+
+  it('shows exactly the number of properties from About, with no add or remove property button', () => {
+    const rows = [
+      { ...letOut, addrDetail: 'One' },
+      { ...letOut, addrDetail: 'Two' },
+      { ...letOut, addrDetail: 'Three' },
+    ];
+    const { container } = render(
+      <Section
+        spec={loadSection('house')}
+        values={{ house: rows, houseProperties: 3 }}
+        onChange={vi.fn()}
         onNext={vi.fn()}
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /add another property/i }));
-    expect(onChange).toHaveBeenLastCalledWith('house', [letOut, {}], 'house');
+    expect(container.querySelectorAll('[data-field="house"] .collapsible-card')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /add another property/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /remove this one/i })).toBeNull();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /remove this one/i }));
-    expect(onChange).toHaveBeenLastCalledWith('house', [], 'house');
+  it('blocks Continue until every About property has a card', () => {
+    const onNext = vi.fn();
+    render(
+      <Section
+        spec={loadSection('house')}
+        values={{ house: [letOut], houseProperties: 2 }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/fill all 2 property cards/i)).toBeTruthy();
   });
 
   it('shows ownership mistakes on the page before Continue', () => {

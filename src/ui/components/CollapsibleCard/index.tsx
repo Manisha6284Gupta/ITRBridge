@@ -11,6 +11,8 @@ export interface CollapsibleCardProps {
   summary?: string;
   count?: number;
   subtotalPaise?: number | null;
+  subtotalNote?: string;
+  status?: { label: string; tone: 'complete' | 'missing' | 'idle' };
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -22,6 +24,8 @@ export function CollapsibleCard({
   summary,
   count,
   subtotalPaise,
+  subtotalNote,
+  status,
   defaultOpen = true,
   open,
   onOpenChange,
@@ -64,8 +68,15 @@ export function CollapsibleCard({
         onClick={toggle}
       >
         <span className="collapsible-card__titles">
-          <span className="collapsible-card__title" id={titleId}>
-            {title}
+          <span className="collapsible-card__title-row">
+            <span className="collapsible-card__title" id={titleId}>
+              {title}
+            </span>
+            {status === undefined ? null : (
+              <span className="collapsible-card__status" data-tone={status.tone}>
+                {status.label}
+              </span>
+            )}
           </span>
           {summary === undefined && countText === undefined ? null : (
             <span className="collapsible-card__meta">
@@ -74,8 +85,19 @@ export function CollapsibleCard({
             </span>
           )}
         </span>
-        {subtotalPaise === undefined || subtotalPaise === null ? null : (
-          <span className="collapsible-card__subtotal">{formatRupees(subtotalPaise)}</span>
+        {subtotalPaise === undefined || subtotalPaise === null ? (
+          subtotalNote === undefined ? null : (
+            <span className="collapsible-card__figures">
+              <span className="collapsible-card__subtotal-note">{subtotalNote}</span>
+            </span>
+          )
+        ) : (
+          <span className="collapsible-card__figures">
+            <span className="collapsible-card__subtotal">{formatRupees(subtotalPaise)}</span>
+            {subtotalNote === undefined ? null : (
+              <span className="collapsible-card__subtotal-note">{subtotalNote}</span>
+            )}
+          </span>
         )}
         <motion.span
           className="collapsible-card__chevron"

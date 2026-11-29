@@ -156,6 +156,27 @@ describe('the ledger panel', () => {
     expect(container.querySelector('[data-point="deductions"] .ledger-panel__sections')).toBeTruthy();
   });
 
+  it('opens the section list on a section page so the current link is visible', () => {
+    const { container } = render(
+      <LedgerPanel
+        points={points}
+        chapters={journeyData.chapters}
+        readiness={plan.readiness}
+        current="income"
+        currentSectionId="salary"
+        onSelect={vi.fn()}
+        onLocked={vi.fn()}
+        onSelectSection={vi.fn()}
+      />,
+    );
+
+    const income = container.querySelector('[data-point="income"]') as HTMLElement;
+    expect(income.querySelector('.ledger-panel__sections')?.hasAttribute('hidden')).toBe(false);
+    expect(
+      income.querySelector('[data-ledger-section="salary"]')?.getAttribute('data-current'),
+    ).toBe('yes');
+  });
+
   it('marks the current step with a dot and keeps locked steps quiet', () => {
     const { container } = render(
       <LedgerPanel

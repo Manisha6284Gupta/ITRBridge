@@ -566,6 +566,17 @@ export function syncHouseInterestTotals(answers: ManualAnswers): ManualAnswers {
   };
 }
 
+/** The About count is the number of cards; drop rows and references beyond it. */
+export function trimHouseRows(answers: ManualAnswers, count: number): ManualAnswers {
+  const keep = Math.max(0, Math.trunc(count));
+  return {
+    ...answers,
+    house: answers.house?.slice(0, keep),
+    houseCoOwners: answers.houseCoOwners?.filter((row) => Number(row.property) <= keep),
+    houseLoans: answers.houseLoans?.filter((row) => Number(row.property) <= keep),
+  };
+}
+
 /** Removing a property shifts later property numbers; invalid old references stay loud. */
 export function remapHouseReferences(
   previous: ManualAnswers['house'],

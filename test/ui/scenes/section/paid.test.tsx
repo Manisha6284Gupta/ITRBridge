@@ -7,6 +7,13 @@ import { loadSection } from '../../../../src/ui/session/sections';
 
 afterEach(cleanup);
 
+const openRow = (container: HTMLElement, fieldId: string, index = 0): void => {
+  const header = container.querySelectorAll(
+    `[data-field="${fieldId}"] .collapsible-card__header`,
+  )[index] as HTMLElement;
+  if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header);
+};
+
 describe('the paid section', () => {
   it('asks for the deductor and collector details, not bare amounts', () => {
     const { container } = render(
@@ -29,6 +36,7 @@ describe('the paid section', () => {
       />,
     );
 
+    openRow(container, 'tdsRows');
     for (const id of ['deductorName', 'deductorTan', 'section', 'grossAmount', 'tdsAmount', 'year']) {
       expect(container.querySelector(`[data-field="${id}"]`), id).not.toBeNull();
     }
@@ -49,6 +57,7 @@ describe('the paid section', () => {
       />,
     );
 
+    openRow(container, 'tcsRows');
     for (const id of ['collectorName', 'collectorTan', 'grossAmount', 'tcsAmount', 'year']) {
       expect(container.querySelector(`[data-field="${id}"]`), id).not.toBeNull();
     }
@@ -63,6 +72,8 @@ describe('the paid section', () => {
         onNext={vi.fn()}
       />,
     );
+    openRow(container, 'advanceRows');
+    openRow(container, 'selfAssessmentRows');
     for (const id of ['amount', 'bsrCode', 'serial', 'date']) {
       expect(container.querySelectorAll(`[data-field="${id}"]`).length).toBeGreaterThanOrEqual(2);
     }

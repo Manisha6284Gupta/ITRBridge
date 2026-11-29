@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
@@ -94,6 +94,7 @@ describe('the salary section', () => {
         onNext={vi.fn()}
       />,
     );
+    fireEvent.click(container.querySelector('[data-field="salaryRows"] .collapsible-card__header') as HTMLElement);
     const select = container.querySelector(
       '[data-field="natureOfEmployment"] select',
     ) as HTMLSelectElement;
@@ -101,5 +102,26 @@ describe('the salary section', () => {
 
     expect(labels).toContain('Others');
     expect(labels).not.toContain('OTH');
+  });
+
+  it('keeps one compact header row, one HRA heading and an arrow footer', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={{}}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+        onBack={vi.fn()}
+        whyKey="journey.why.salary"
+      />,
+    );
+    const next = container.querySelector('.section__next') as HTMLButtonElement;
+
+    expect(container.querySelector('.section')?.getAttribute('data-section')).toBe('salary');
+    expect(container.querySelector('.section__why summary .icon')).toBeTruthy();
+    expect(screen.getAllByText(copy('section.salary.group.hra'))).toHaveLength(1);
+    expect(container.querySelector('.section__actions .section__back')).toBeTruthy();
+    expect(next.textContent).toContain(copy('action.continue'));
+    expect(next.lastElementChild?.tagName.toLowerCase()).toBe('svg');
   });
 });

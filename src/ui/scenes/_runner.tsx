@@ -14,6 +14,7 @@ import {
   remapHouseReferences,
   salaryRowsFromFlat,
   syncHouseInterestTotals,
+  trimHouseRows,
   type ManualAnswers,
   type SalaryRowAnswer,
 } from '../session/answers';
@@ -553,8 +554,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     const now = getSession();
     if (!questionsComplete || !detailsComplete) return;
     const house = (now.facts ?? { house: 0 }).house;
+    const answers = trimHouseRows(now.answers as ManualAnswers, house);
     await saveSession({
-      answers: { ...now.answers, houseProperties: house },
+      answers: { ...answers, houseProperties: house },
       confirmed: {
         ...now.confirmed,
         factsAnswered: true,
@@ -792,6 +794,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const factsPlan = journeyPlan(session, 'facts', null);
   const factsProposal = proposalFor(session.documents, session.facts ?? EMPTY_FACTS);
   const currentSectionId = session.sectionId ?? sectionPlan(session)[session.sectionIndex] ?? null;
+  const ledgerSectionId = view === 'section' && session.sectionId !== null ? currentSectionId : null;
   const railPlan = journeyPlan(session, view, currentSectionId, session.sectionPoint ?? undefined);
   const stops = (door === null ? [] : story.scenes.filter((entry) => entry.doors.includes(door))).map(
     (entry) => ({ id: entry.id, labelKey: STOP_KEYS[entry.id] }),
@@ -868,10 +871,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         const now = getSession();
         const answered = factAnswers ?? now.factAnswers;
         const splitDone = answered.includes('business') && answered.includes('professional');
+        const answers = trimHouseRows(now.answers as ManualAnswers, next.house);
         void saveSession({
           facts: next,
           factAnswers: answered,
-          answers: { ...now.answers, houseProperties: next.house },
+          answers: { ...answers, houseProperties: next.house },
           result: null,
           confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
           ...(splitDone ? { reaskIncome: false } : {}),
@@ -1016,7 +1020,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             onSelect={openPoint}
             onLocked={explainPoint}
             onSelectSection={openSection}
-            currentSectionId={currentSectionId}
+            currentSectionId={ledgerSectionId}
             aboutView={aboutView}
             onAboutView={(group) => {
               factsBack.current = null;
@@ -1245,6 +1249,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   }}
                   onNext={() => void advanceSection(sectionId)}
                   onBack={() => backSection(sectionId)}
+                  onEditHouses={
+                    sectionId === 'house'
+                      ? () => openAboutYou('income', 'questions')
+                      : undefined
+                  }
                 />
               );
             }

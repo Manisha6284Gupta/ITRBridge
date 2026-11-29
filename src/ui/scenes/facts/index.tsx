@@ -358,7 +358,11 @@ export function Facts({
               <span className="facts__card-icon" aria-hidden="true">
                 <Icon name={QUESTION_ICONS[question.field]} />
               </span>
-              <span className="facts__card-text">{copy(answerKey(question, current))}</span>
+              <span className="facts__card-text">
+                {question.field === 'house' && current.house > 2
+                  ? copy('facts.answer.house.count', { count: current.house })
+                  : copy(answerKey(question, current))}
+              </span>
                 <span className="facts__card-status">{settledStatus(question, current)}</span>
               <span className="facts__unlock">{copy(unlockTextKey(question, current))}</span>
               <button
@@ -460,7 +464,9 @@ export function Facts({
                       );
                     })
                   : HOUSE.map((row) => {
-                      const active = chosen && facts !== null && current.house === row.count;
+                      const active = chosen &&
+                        facts !== null &&
+                        (row.value === 'more' ? current.house >= 3 : current.house === row.count);
                       return (
                         <button
                           type="button"
@@ -468,7 +474,19 @@ export function Facts({
                           key={row.value}
                           aria-pressed={active}
                           data-selected={active ? 'true' : 'false'}
-                          onClick={() => set({ house: row.count }, question.field)}
+                          onClick={() => {
+                            if (row.value === 'more') {
+                              const next = { ...latest.current, house: Math.max(3, current.house) };
+                              latest.current = next;
+                              const nextAnswered = new Set(answered);
+                              nextAnswered.delete('house');
+                              setAnswered(nextAnswered);
+                              setEditing(new Set([...editing, 'house']));
+                              onChange(next, [...nextAnswered]);
+                              return;
+                            }
+                            set({ house: row.count }, question.field);
+                          }}
                         >
                           {copy(row.labelKey)}
                           {active ? (
@@ -487,6 +505,35 @@ export function Facts({
                     })}
               </div>
             )}
+            {question.field === 'house' && chosen && current.house >= 3 ? (
+              <div className="facts__house-count">
+                <label className="facts__house-count-label">
+                  {copy('facts.house.count')}
+                  <input
+                    className="facts__house-count-input"
+                    type="number"
+                    min={3}
+                    max={50}
+                    step={1}
+                    value={current.house}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      if (!Number.isFinite(value) || value < 3) return;
+                      const next = { ...latest.current, house: Math.round(value) };
+                      latest.current = next;
+                      onChange(next);
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="facts__house-count-done"
+                  onClick={() => set({ house: Math.max(3, current.house) }, question.field)}
+                >
+                  {copy('facts.house.countDone')}
+                </button>
+              </div>
+            ) : null}
           </fieldset>
         );
       })}

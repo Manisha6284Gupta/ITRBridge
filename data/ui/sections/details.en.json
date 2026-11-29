@@ -7,7 +7,8 @@
     { "id": "pan", "labelKey": "q.pan", "kind": "text", "format": "pan", "groupKey": "section.details.group.you", "required": true, "helpKey": "section.details.panHelper" },
     {
       "id": "revised",
-      "labelKey": "q.revised",
+      "labelKey": "section.details.returnType",
+      "helpKey": "section.details.returnTypeHint",
       "kind": "choice",
       "groupKey": "section.details.group.you",
       "required": true,
@@ -35,7 +36,7 @@
     { "id": "firstName", "labelKey": "q.firstName", "kind": "text", "groupKey": "section.details.group.you", "required": true, "maxLength": 25 },
     { "id": "middleName", "labelKey": "q.middleName", "kind": "text", "groupKey": "section.details.group.you", "maxLength": 25 },
     { "id": "lastName", "labelKey": "q.lastName", "kind": "text", "groupKey": "section.details.group.you", "required": true, "maxLength": 75 },
-    { "id": "dob", "labelKey": "q.dob", "kind": "date", "groupKey": "section.details.group.you", "required": true, "helpKey": "section.details.dobHint" },
+    { "id": "dob", "labelKey": "q.dob", "kind": "date", "groupKey": "section.details.group.you", "required": true },
     { "id": "email", "labelKey": "q.email", "kind": "text", "format": "email", "groupKey": "section.details.group.contact", "required": true },
     { "id": "mobile", "labelKey": "q.mobile", "kind": "text", "format": "mobile", "groupKey": "section.details.group.contact", "required": true },
     { "id": "residenceNo", "labelKey": "q.residenceNo", "kind": "text", "groupKey": "section.details.group.address", "required": true },

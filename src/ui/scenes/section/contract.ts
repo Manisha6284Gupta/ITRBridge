@@ -60,4 +60,6 @@ export interface SectionProps {
   status?: ReactNode;
   /** A refund makes the optional bank card required. */
   bankRequired?: boolean;
+  /** The house section points back to the About you count that decides its cards. */
+  onEditHouses?: () => void;
 }

@@ -39,40 +39,37 @@ export function PillSelect({ label, value, options, onChange, layoutId }: PillSe
 
   return (
     <div className="pill-select" role="radiogroup" aria-label={label}>
-      <span className="pill-select__label">{label}</span>
-      <div className="pill-select__options">
-        {options.map((option, index) => {
-          const selected = option.value === value;
-          return (
-            <button
-              key={option.value}
-              ref={(node) => {
-                optionRefs.current[index] = node;
-              }}
-              type="button"
-              role="radio"
-              className="pill-select__option"
-              data-option={option.value}
-              data-selected={selected ? 'true' : 'false'}
-              aria-checked={selected}
-              tabIndex={selected || (selectedIndex === -1 && index === 0) ? 0 : -1}
-              onClick={() => onChange(option.value)}
-              onKeyDown={(event) => keyDown(index, event)}
-            >
-              {selected ? (
-                <motion.span
-                  className="pill-select__indicator"
-                  layoutId={layoutId ?? generatedId}
-                  layout={reduced ? false : 'position'}
-                  transition={reduced ? { duration: 0 } : SPRING.snappy}
-                  aria-hidden="true"
-                />
-              ) : null}
-              <span className="pill-select__text">{option.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {options.map((option, index) => {
+        const selected = option.value === value;
+        return (
+          <button
+            key={option.value}
+            ref={(node) => {
+              optionRefs.current[index] = node;
+            }}
+            type="button"
+            role="radio"
+            className="pill-select__option"
+            data-option={option.value}
+            data-selected={selected ? 'true' : 'false'}
+            aria-checked={selected}
+            tabIndex={selected || (selectedIndex === -1 && index === 0) ? 0 : -1}
+            onClick={() => onChange(option.value)}
+            onKeyDown={(event) => keyDown(index, event)}
+          >
+            {selected ? (
+              <motion.span
+                className="pill-select__indicator"
+                layoutId={layoutId ?? generatedId}
+                layout={reduced ? false : 'position'}
+                transition={reduced ? { duration: 0 } : SPRING.snappy}
+                aria-hidden="true"
+              />
+            ) : null}
+            <span className="pill-select__text">{option.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
@@ -22,6 +22,7 @@ describe('the other-income section', () => {
         onNext={() => undefined}
       />,
     );
+    fireEvent.click(document.querySelector('[data-field="otherRows"] .collapsible-card__header') as HTMLElement);
     const kind = document.querySelector('[data-field="kind"] select') as HTMLSelectElement;
     const labels = [...kind.options].map((option) => option.textContent).filter(Boolean);
 

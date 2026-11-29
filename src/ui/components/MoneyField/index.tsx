@@ -14,6 +14,7 @@ export interface MoneyFieldProps {
   onDismissProposal?: () => void;
   error?: string;
   required?: boolean;
+  onBlur?: () => void;
 }
 
 export function MoneyField({
@@ -27,6 +28,7 @@ export function MoneyField({
   onDismissProposal,
   error,
   required,
+  onBlur,
 }: MoneyFieldProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
@@ -102,10 +104,14 @@ export function MoneyField({
           }}
           onChange={change}
           onBlur={() => {
-            if (draft === null) return;
+            if (draft === null) {
+              onBlur?.();
+              return;
+            }
             const paise = parseRupeesToPaise(draft);
             if (draft !== '' && paise !== undefined) onChange(paise);
             if (draft === '' || paise !== undefined) setDraft(null);
+            onBlur?.();
           }}
         />
       </div>

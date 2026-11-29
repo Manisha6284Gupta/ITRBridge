@@ -32,6 +32,22 @@
   --ledger-tone-error-bg: #f9e7e7;
   --ledger-glass-bg: color-mix(in srgb, var(--ledger-card) 88%, transparent);
 
+  --ledger-control-track: #ece8e1;
+  --ledger-control-line: #dcd6cc;
+  --ledger-control-ink: #292524;
+  --ledger-control-active: #14532d;
+  --ledger-control-active-ink: #fff;
+  --ledger-field-line: #e6e1d8;
+  --ledger-field-bg: #fff;
+  --ledger-field-ink: #1c1917;
+  --ledger-field-placeholder: #a8a29e;
+  --ledger-note-ink: #57534e;
+  --ledger-row-line: #ece7df;
+  --ledger-tag-green-bg: #e6f4ea;
+  --ledger-tag-green-ink: #137333;
+  --ledger-tag-blue-bg: #e8f0fe;
+  --ledger-tag-blue-ink: #1a73e8;
+
   --ledger-font-display: 'Fraunces', Georgia, serif;
   --ledger-font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
   --ledger-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -89,6 +105,19 @@
     --ledger-tone-error: #ef8c8c;
     --ledger-tone-error-bg: #2e1717;
     --ledger-glass-bg: color-mix(in srgb, var(--ledger-card) 88%, transparent);
+    --ledger-control-track: #201d17;
+    --ledger-control-line: #2a2721;
+    --ledger-control-ink: #f7f5f0;
+    --ledger-field-line: #2a2721;
+    --ledger-field-bg: #1a1712;
+    --ledger-field-ink: #f7f5f0;
+    --ledger-field-placeholder: #8a8578;
+    --ledger-note-ink: #a8a396;
+    --ledger-row-line: #2a2721;
+    --ledger-tag-green-bg: #143126;
+    --ledger-tag-green-ink: #7fc9a4;
+    --ledger-tag-blue-bg: #172a46;
+    --ledger-tag-blue-ink: #8ab4f8;
     color-scheme: dark;
   }
 }
@@ -118,6 +147,19 @@
   --ledger-tone-error: #ef8c8c;
   --ledger-tone-error-bg: #2e1717;
   --ledger-glass-bg: color-mix(in srgb, var(--ledger-card) 88%, transparent);
+  --ledger-control-track: #201d17;
+  --ledger-control-line: #2a2721;
+  --ledger-control-ink: #f7f5f0;
+  --ledger-field-line: #2a2721;
+  --ledger-field-bg: #1a1712;
+  --ledger-field-ink: #f7f5f0;
+  --ledger-field-placeholder: #8a8578;
+  --ledger-note-ink: #a8a396;
+  --ledger-row-line: #2a2721;
+  --ledger-tag-green-bg: #143126;
+  --ledger-tag-green-ink: #7fc9a4;
+  --ledger-tag-blue-bg: #172a46;
+  --ledger-tag-blue-ink: #8ab4f8;
   color-scheme: dark;
 }
 

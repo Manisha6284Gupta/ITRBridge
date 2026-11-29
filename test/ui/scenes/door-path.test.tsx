@@ -99,6 +99,11 @@ describe('where the empty-handed answer lands', () => {
     };
     answer('house', /more than two/i);
     fireEvent.click(
+      within(document.querySelector('[data-fact="house"]') as HTMLElement).getByRole('button', {
+        name: /use this number/i,
+      }),
+    );
+    fireEvent.click(
       within(document.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
         name: /no source of income/i,
       }),

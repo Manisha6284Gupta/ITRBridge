@@ -9,6 +9,8 @@ import {
   bankRowsHaveDuplicates,
   validBankAccountNumber,
   type BankRowAnswer,
+  type HouseCoOwnerAnswer,
+  type HouseLoanAnswer,
   type ManualAnswers,
 } from '../../session/answers';
 import { copy } from '../../session/copy';
@@ -318,6 +320,148 @@ function numberValue(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
 }
 
+/** Stored ISO dates show as DD/MM/YYYY; the form still stores ISO. */
+function isoToDateText(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return match === null ? '' : `${match[3]}/${match[2]}/${match[1]}`;
+}
+
+function dateTextToIso(text: string): string | null {
+  const digits = text.replace(/\D/g, '');
+  if (digits.length !== 8) return null;
+  const day = Number(digits.slice(0, 2));
+  const month = Number(digits.slice(2, 4));
+  const year = Number(digits.slice(4));
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    year < 1900 ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${digits.slice(4)}-${digits.slice(2, 4)}-${digits.slice(0, 2)}`;
+}
+
+function dateTextMask(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+interface DobFieldProps {
+  id: string;
+  value: unknown;
+  label: string;
+  required: boolean;
+  message: string | null;
+  onChange: (iso: string | undefined) => void;
+  onBlur: (iso: string) => void;
+}
+
+/** A typed DD/MM/YYYY field with the native calendar one click away. */
+function DobField({ id, value, label, required, message, onChange, onBlur }: DobFieldProps) {
+  const iso = asText(value);
+  const [text, setText] = useState(() => isoToDateText(iso));
+  const [localError, setLocalError] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement | null>(null);
+  const shownError = localError ?? message;
+
+  useEffect(() => {
+    setText(isoToDateText(iso));
+  }, [iso]);
+
+  function edit(raw: string): void {
+    const next = dateTextMask(raw);
+    setText(next);
+    setLocalError(null);
+    const digits = next.replace(/\D/g, '');
+    if (digits.length !== 8) return;
+    const nextIso = dateTextToIso(next);
+    if (nextIso === null) {
+      setLocalError(copy('section.badDate'));
+      return;
+    }
+    onChange(nextIso);
+  }
+
+  function blur(): void {
+    const digits = text.replace(/\D/g, '');
+    if (digits.length === 0) {
+      setText('');
+      setLocalError(null);
+      onChange(undefined);
+      onBlur('');
+      return;
+    }
+    const nextIso = dateTextToIso(text);
+    if (nextIso === null) {
+      setText('');
+      setLocalError(copy('section.badDate'));
+      onChange(undefined);
+      return;
+    }
+    setLocalError(null);
+    onChange(nextIso);
+    onBlur(nextIso);
+  }
+
+  return (
+    <span className="date-field">
+      <span className="date-field__control">
+        <input
+          id={id}
+          className="section__input date-field__input"
+          type="text"
+          inputMode="numeric"
+          placeholder={copy('section.datePlaceholder')}
+          value={text}
+          aria-label={label}
+          aria-required={required}
+          aria-invalid={shownError === null ? undefined : true}
+          aria-describedby={shownError === null ? undefined : `${id}-format`}
+          onChange={(event) => edit(event.target.value)}
+          onBlur={blur}
+        />
+        <button
+          type="button"
+          className="date-field__pick"
+          aria-label={copy('section.chooseDate')}
+          onClick={() => {
+            const input = picker.current;
+            if (input === null) return;
+            if (typeof input.showPicker === 'function') input.showPicker();
+            else input.click();
+          }}
+        >
+          <Icon name="calendar" />
+        </button>
+        <input
+          ref={picker}
+          className="date-field__native"
+          type="date"
+          tabIndex={-1}
+          aria-hidden="true"
+          value={iso}
+          onChange={(event) => {
+            const next = event.target.value;
+            setText(isoToDateText(next));
+            setLocalError(null);
+            onChange(next === '' ? undefined : next);
+          }}
+        />
+      </span>
+      {shownError === null ? null : (
+        <span className="section__format" id={`${id}-format`} role="alert">
+          {shownError}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function rowTitleText(field: SectionField, index: number): string {
   const name = copy(field.rowTitleKey ?? field.labelKey);
   return index === 0
@@ -452,10 +596,12 @@ export function Section({
   continueLabel,
   status,
   bankRequired = false,
+  onEditHouses,
 }: SectionProps) {
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
+  const [freshRow, setFreshRow] = useState<string | null>(null);
   const [closedCards, setClosedCards] = useState<string[]>(DETAILS_CARDS.map((card) => card.id));
   const [saved, setSaved] = useState(false);
   const pendingFocus = useRef<string | null>(null);
@@ -537,10 +683,11 @@ export function Section({
     prefix: string,
     scope: Record<string, unknown> = values,
     path: string = String(field.id),
-    options: { compact?: boolean; required?: boolean } = {},
+    options: { compact?: boolean; required?: boolean; uppercase?: boolean } = {},
   ): ReactNode {
     const compact = options.compact === true;
-    const needed = options.required ?? (
+    const uppercase = options.uppercase === true;
+    const needed = options.required === true || (
       requiredFor(field, scope) ||
       (spec.id === 'house' &&
         String(field.id) === 'loanPurpose' &&
@@ -608,10 +755,30 @@ export function Section({
                   <span className="section__bank-summary">{summary}</span>
                   {index === 0 ? (
                     <span className="section__bank-badges">
-                      <span className="section__badge">{copy('section.details.primaryBadge')}</span>
-                      <span className="section__badge">{copy('section.details.refundBadge')}</span>
+                      <span className="section__badge" data-tone="primary">
+                        {copy('section.details.primaryBadge')}
+                      </span>
+                      <span className="section__badge" data-tone="refund">
+                        {copy('section.details.refundBadge')}
+                      </span>
                     </span>
                   ) : null}
+                  <button
+                    type="button"
+                    className="section__bank-remove"
+                    aria-label={copy('section.details.removeAccount')}
+                    title={copy('section.details.removeAccount')}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      if (typeof window !== 'undefined' && !window.confirm(copy('section.details.removeConfirm'))) return;
+                      setBankOpen((all) => all.filter((_, at) => at !== index));
+                      setBankConfirmations((all) => all.filter((_, at) => at !== index));
+                      set(bankRows.filter((_, at) => at !== index));
+                    }}
+                  >
+                    <Icon name="trash" />
+                  </button>
                   <Icon name="chevron" />
                 </summary>
                 <div className="section__bank-body">
@@ -627,6 +794,10 @@ export function Section({
                             bankId,
                             row,
                             `${field.id}.${index}.${nested.id}`,
+                            {
+                              uppercase:
+                                String(nested.id) === 'bankName' || String(nested.id) === 'ifsc',
+                            },
                           )}
                           {String(nested.id) === 'accountNumber' && needsConfirmation ? (
                             <label className="section__field" data-field="confirmAccountNumber">
@@ -663,22 +834,6 @@ export function Section({
                         </Fragment>
                       ))}
                   </div>
-                  <div className="section__bank-footer">
-                    <button
-                      type="button"
-                      className="section__bank-remove"
-                      aria-label={copy('section.details.removeAccount')}
-                      title={copy('section.details.removeAccount')}
-                      onClick={() => {
-                        if (typeof window !== 'undefined' && !window.confirm(copy('section.details.removeConfirm'))) return;
-                        setBankOpen((all) => all.filter((_, at) => at !== index));
-                        setBankConfirmations((all) => all.filter((_, at) => at !== index));
-                        set(bankRows.filter((_, at) => at !== index));
-                      }}
-                    >
-                      <Icon name="trash" />
-                    </button>
-                  </div>
                 </div>
               </details>
             );
@@ -688,7 +843,7 @@ export function Section({
             className="section__add"
             onClick={() => {
               setBankConfirmations((all) => [...all, '']);
-              set([...bankRows, {}]);
+              set([...bankRows, { accountType: 'SB' }]);
             }}
           >
             {copy(bankRows.length === 0 ? 'section.details.addFirstAccount' : 'section.details.addAccount')}
@@ -699,7 +854,13 @@ export function Section({
     if (field.kind === 'rows') {
       const rows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
       const starter = rows.length === 0;
-      const shownRows = starter && field.startEmpty !== true ? [{}] : rows;
+      const houseLimit = numberValue(values.houseProperties);
+      const propertyCount = field.id === 'house'
+        ? Math.max(1, houseLimit || rows.length || 1)
+        : 0;
+      const shownRows = field.id === 'house'
+        ? Array.from({ length: propertyCount }, (_, index) => rows[index] ?? {})
+        : starter && field.startEmpty !== true ? [{}] : rows;
       const canAdd = shownRows.length > 0 && rowComplete(
         field,
         shownRows[shownRows.length - 1],
@@ -707,6 +868,103 @@ export function Section({
         values,
         shownRows.length - 1,
       );
+      const houseOwners = field.id === 'house'
+        ? (Array.isArray(values.houseCoOwners) ? values.houseCoOwners : []) as HouseCoOwnerAnswer[]
+        : [];
+      const houseLoanRows = field.id === 'house'
+        ? (Array.isArray(values.houseLoans) ? values.houseLoans : []) as HouseLoanAnswer[]
+        : [];
+      const houseOwnerField = spec.fields.find((entry) => String(entry.id) === 'houseCoOwners');
+      const houseLoanField = spec.fields.find((entry) => String(entry.id) === 'houseLoans');
+      const rowHasText = (row: Record<string, unknown>, keys: string[]): boolean =>
+        keys.some((key) => String(row[key] ?? '').trim() !== '');
+      const ownerEntriesFor = (propertyIndex: number): Array<{ row: HouseCoOwnerAnswer; at: number }> =>
+        houseOwners
+          .map((row, at) => ({ row, at }))
+          .filter(({ row }) => Number(row.property) === propertyIndex + 1);
+      const loanEntriesFor = (propertyIndex: number): Array<{ row: HouseLoanAnswer; at: number }> =>
+        houseLoanRows
+          .map((row, at) => ({ row, at }))
+          .filter(({ row }) => Number(row.property) === propertyIndex + 1);
+      const setOwners = (next: HouseCoOwnerAnswer[], path = 'houseCoOwners'): void => {
+        onChange('houseCoOwners', next as Array<Record<string, unknown>>, path);
+      };
+      const setLoans = (next: HouseLoanAnswer[], path = 'houseLoans'): void => {
+        onChange('houseLoans', next as Array<Record<string, unknown>>, path);
+      };
+      const addOwners = (propertyIndex: number, count = 1): void => {
+        setOwners([
+          ...houseOwners,
+          ...Array.from({ length: count }, () => ({ property: propertyIndex + 1 })),
+        ]);
+      };
+      const setOwnerCount = (propertyIndex: number, count: number): void => {
+        const current = ownerEntriesFor(propertyIndex);
+        if (count === current.length) return;
+        if (count > current.length) {
+          addOwners(propertyIndex, count - current.length);
+          return;
+        }
+        const removed = current.slice(count);
+        if (removed.some(({ row }) => rowHasText(row as Record<string, unknown>, ['name', 'pan', 'share']))) {
+          if (typeof window !== 'undefined' && !window.confirm(copy('section.house.removeOwnersConfirm'))) return;
+        }
+        const drop = new Set(removed.map(({ at }) => at));
+        setOwners(houseOwners.filter((_, at) => !drop.has(at)));
+      };
+      const removeOwner = (at: number): void => {
+        if (rowHasText(houseOwners[at] as Record<string, unknown>, ['name', 'pan', 'share'])) {
+          if (typeof window !== 'undefined' && !window.confirm(copy('section.house.removeOwnersConfirm'))) return;
+        }
+        setOwners(houseOwners.filter((_, position) => position !== at));
+      };
+      const chooseOwners = (propertyIndex: number, yes: boolean): void => {
+        const current = ownerEntriesFor(propertyIndex);
+        if (yes) {
+          if (current.length === 0) addOwners(propertyIndex);
+          return;
+        }
+        if (current.length === 0) return;
+        if (typeof window !== 'undefined' && !window.confirm(copy('section.house.removeOwnersConfirm'))) return;
+        const drop = new Set(current.map(({ at }) => at));
+        setOwners(houseOwners.filter((_, at) => !drop.has(at)));
+      };
+      const updateOwner = (at: number, id: SectionField['id'], next: SectionValue): void => {
+        setOwners(
+          houseOwners.map((row, position) => (
+            position === at ? { ...row, [id]: next } : row
+          )),
+          `houseCoOwners.${at}.${String(id)}`,
+        );
+      };
+      const addLoan = (propertyIndex: number): void => {
+        setLoans([...houseLoanRows, { property: propertyIndex + 1 }]);
+      };
+      const removeLoan = (at: number): void => {
+        if (rowHasText(houseLoanRows[at] as Record<string, unknown>, ['lenderName', 'accountNo', 'date', 'totalLoan', 'outstanding', 'interest'])) {
+          if (typeof window !== 'undefined' && !window.confirm(copy('section.house.removeLoansConfirm'))) return;
+        }
+        setLoans(houseLoanRows.filter((_, position) => position !== at));
+      };
+      const chooseLoans = (propertyIndex: number, yes: boolean): void => {
+        const current = loanEntriesFor(propertyIndex);
+        if (yes) {
+          if (current.length === 0) addLoan(propertyIndex);
+          return;
+        }
+        if (current.length === 0) return;
+        if (typeof window !== 'undefined' && !window.confirm(copy('section.house.removeLoansConfirm'))) return;
+        const drop = new Set(current.map(({ at }) => at));
+        setLoans(houseLoanRows.filter((_, at) => !drop.has(at)));
+      };
+      const updateLoan = (at: number, id: SectionField['id'], next: SectionValue): void => {
+        setLoans(
+          houseLoanRows.map((row, position) => (
+            position === at ? { ...row, [id]: next } : row
+          )),
+          `houseLoans.${at}.${String(id)}`,
+        );
+      };
       return (
         <fieldset className="section__rows" key={field.id} data-field={field.id} data-kind="rows">
           <legend className="section__label">
@@ -727,19 +985,60 @@ export function Section({
               : row.type === 'let_out'
                 ? copy('section.house.letOut')
                 : null;
+            const propertyAddress = [asText(row.addrDetail), asText(row.city), asText(row.state)]
+              .filter(Boolean)
+              .join(', ');
+            const propertyHasData = field.id === 'house' && Object.values(row).some(
+              (entry) => entry !== undefined && entry !== null && String(entry) !== '',
+            );
+            const propertyReady = field.id === 'house' &&
+              rowComplete(field, row, form, values, index);
+            const propertyStatus = field.id !== 'house'
+              ? undefined
+              : propertyReady
+                ? { label: copy('section.house.complete'), tone: 'complete' as const }
+                : propertyHasData
+                  ? {
+                      label: asText(row.addrDetail).trim() === ''
+                        ? copy('section.house.needsAddress')
+                        : copy('section.house.inProgress'),
+                      tone: 'missing' as const,
+                    }
+                  : { label: copy('section.house.notStarted'), tone: 'idle' as const };
             const rowTitle =
-              field.id === 'salaryRows' && asText(row.employerName) !== ''
-                ? asText(row.employerName)
-                : field.id === 'house' && asText(row.addrDetail) !== ''
-                  ? [propertyType, asText(row.addrDetail), asText(row.city)].filter(Boolean).join(' · ')
+              field.id === 'house'
+                ? propertyCount > 1
+                  ? copy('section.house.propertyOf', { index: index + 1, count: propertyCount })
+                  : copy('section.house.property', { index: index + 1 })
+                : field.id === 'salaryRows' && asText(row.employerName) !== ''
+                  ? asText(row.employerName)
                   : `${rowTitleText(field, index)} ${index + 1}`;
-            const houseSummary = field.id === 'house' && propertyType !== null
-              ? `${propertyType} · ${formatRupees(
-                  row.type === 'let_out' ? numberValue(row.rent) : houseInterestTotal(values, index),
-                )}`
+            const houseSummary = field.id === 'house'
+              ? [propertyType, propertyAddress].filter(Boolean).join(' · ') ||
+                copy('section.house.noAddress')
+              : undefined;
+            const ownerEntries = field.id === 'house' ? ownerEntriesFor(index) : [];
+            const loanEntries = field.id === 'house' ? loanEntriesFor(index) : [];
+            const coOwnerShare = ownerEntries.reduce(
+              (sum, entry) => sum + numberValue(entry.row.share),
+              0,
+            );
+            const suggestedShare = Math.max(0, 100 - coOwnerShare);
+            const storedShare = numberValue(row.share);
+            const houseShareNote = field.id === 'house'
+              ? copy('section.house.yourShare', {
+                  share: storedShare > 0
+                    ? storedShare
+                    : ownerEntries.length > 0
+                      ? suggestedShare
+                      : 100,
+                })
               : undefined;
             const controlledHouse = field.id === 'house' || field.id === 'houseCoOwners' || field.id === 'houseLoans';
-            const defaultOpen = starter || index === 0 || focusField?.startsWith(String(field.id)) === true;
+            const defaultOpen = (field.id === 'house' && index === 0) ||
+              (starter && index === 0) ||
+              freshRow === `${field.id}:${index}` ||
+              focusField?.startsWith(String(field.id)) === true;
             const rowOpen = controlledHouse
               ? houseOpenRows[String(field.id)]?.includes(index) ?? defaultOpen
               : undefined;
@@ -749,6 +1048,8 @@ export function Section({
                   title={rowTitle}
                   summary={houseSummary}
                   subtotalPaise={rowSubtotal(field, row)}
+                  subtotalNote={houseShareNote}
+                  status={propertyStatus}
                   open={rowOpen}
                   onOpenChange={controlledHouse
                     ? (open) => setHouseOpenRows((all) => {
@@ -775,11 +1076,19 @@ export function Section({
                           nested,
                           row[nested.id],
                           (next) => {
-                            const updated = starter
-                              ? [{ ...row, [nested.id]: next }]
-                              : rows.map((entry, at) =>
-                                  at === index ? { ...entry, [nested.id]: next } : entry,
-                                );
+                            if (field.id === 'house' || field.id === 'houseCoOwners' || field.id === 'houseLoans') {
+                              setHouseOpenRows((all) =>
+                                all[String(field.id)]?.includes(index)
+                                  ? all
+                                  : {
+                                      ...all,
+                                      [field.id]: [...new Set([...(all[String(field.id)] ?? []), index])],
+                                    },
+                              );
+                            }
+                            const updated = [...rows];
+                            while (updated.length <= index) updated.push({});
+                            updated[index] = { ...row, [nested.id]: next };
                             onChange(field.id, updated, `${field.id}.${index}.${nested.id}`);
                           },
                           `${prefix}-${field.id}-${index}`,
@@ -793,15 +1102,197 @@ export function Section({
                           },
                         ),
                       )}
-                    {field.id === 'house' && hasHouseLoan(values, index) ? (
-                      <div className="section__field section__house-interest-total">
-                        <span className="section__label">{copy('q.interestPaid')}</span>
-                        <strong>{formatRupees(houseInterestTotal(values, index))}</strong>
-                        <span className="section__help">{copy('section.house.interestFromLoans')}</span>
-                      </div>
-                    ) : null}
                   </div>
-                  {starter ? null : (
+                  {field.id === 'house' && houseOwnerField !== undefined ? (
+                    <section className="house-section" data-field="houseCoOwners">
+                      <div className="house-section__head">
+                        <h3 className="house-section__title">
+                          {copy('section.house.coOwnersTitle')}
+                        </h3>
+                        {ownerEntries.length === 0 ? null : (
+                          <span className="house-section__count">
+                            {copy('section.house.coOwnerCount', { count: ownerEntries.length })}
+                          </span>
+                        )}
+                      </div>
+                      <span className="section__label">
+                        {copy('section.house.coOwnersQuestion')}
+                      </span>
+                      <PillSelect
+                        label={copy('section.house.coOwnersQuestion')}
+                        value={ownerEntries.length > 0 ? 'yes' : 'no'}
+                        options={[
+                          { value: 'yes', label: copy('section.yes') },
+                          { value: 'no', label: copy('section.no') },
+                        ]}
+                        onChange={(next) => chooseOwners(index, next === 'yes')}
+                        layoutId={`${prefix}-houseCoOwners-${index}`}
+                      />
+                      {ownerEntries.length === 0 ? null : (
+                        <>
+                          <label className="house-count">
+                            <span>{copy('section.house.coOwnersNumber')}</span>
+                            <input
+                              className="section__input house-count__input"
+                              type="number"
+                              min={1}
+                              max={20}
+                              step={1}
+                              value={ownerEntries.length}
+                              onChange={(event) => {
+                                const value = Number(event.target.value);
+                                if (!Number.isFinite(value)) return;
+                                setOwnerCount(index, Math.max(1, Math.min(20, Math.round(value))));
+                              }}
+                            />
+                          </label>
+                          <div className="house-list">
+                            {ownerEntries.map(({ row: owner, at }, position) => (
+                              <div className="house-item" key={at}>
+                                <div className="house-item__head">
+                                  <span className="house-item__title">
+                                    {copy('section.house.coOwner', { index: position + 1 })}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="house-item__remove"
+                                    aria-label={copy('section.house.removeCoOwner')}
+                                    title={copy('section.house.removeCoOwner')}
+                                    onClick={() => removeOwner(at)}
+                                  >
+                                    <Icon name="trash" />
+                                  </button>
+                                </div>
+                                <div className="house-item__grid">
+                                  {(houseOwnerField.fields ?? [])
+                                    .filter((nested) => (
+                                      String(nested.id) !== 'property' && applies(nested, form)
+                                    ))
+                                    .map((nested) => (
+                                      <Fragment key={nested.id}>
+                                        {renderField(
+                                          nested,
+                                          (owner as Record<string, unknown>)[nested.id],
+                                          (next) => updateOwner(at, nested.id, next),
+                                          `${prefix}-houseCoOwners-${at}`,
+                                          owner as Record<string, unknown>,
+                                          `houseCoOwners.${at}.${nested.id}`,
+                                        )}
+                                      </Fragment>
+                                    ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            className="section__add"
+                            onClick={() => addOwners(index)}
+                          >
+                            {copy('section.addRow', {
+                              what: copy('section.house.anotherCoOwner'),
+                            })}
+                          </button>
+                        </>
+                      )}
+                    </section>
+                  ) : null}
+                  {field.id === 'house' && houseLoanField !== undefined ? (
+                    <section className="house-section" data-field="houseLoans">
+                      <div className="house-section__head">
+                        <h3 className="house-section__title">
+                          {copy('section.house.homeLoanTitle')}
+                        </h3>
+                        {loanEntries.length === 0 ? null : (
+                          <span className="house-section__count">
+                            {copy('section.house.loanCount', { count: loanEntries.length })}
+                          </span>
+                        )}
+                      </div>
+                      <span className="section__label">
+                        {copy('section.house.homeLoanQuestion')}
+                      </span>
+                      <PillSelect
+                        label={copy('section.house.homeLoanQuestion')}
+                        value={loanEntries.length > 0 ? 'yes' : 'no'}
+                        options={[
+                          { value: 'yes', label: copy('section.yes') },
+                          { value: 'no', label: copy('section.no') },
+                        ]}
+                        onChange={(next) => chooseLoans(index, next === 'yes')}
+                        layoutId={`${prefix}-houseLoans-${index}`}
+                      />
+                      {loanEntries.length === 0 ? null : (
+                        <>
+                          <div className="house-list">
+                            {loanEntries.map(({ row: loan, at }, position) => (
+                              <div className="house-item" key={at}>
+                                <div className="house-item__head">
+                                  <span className="house-item__title">
+                                    {copy('section.house.loanNumber', { index: position + 1 })}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="house-item__remove"
+                                    aria-label={copy('section.house.removeLoan')}
+                                    title={copy('section.house.removeLoan')}
+                                    onClick={() => removeLoan(at)}
+                                  >
+                                    <Icon name="trash" />
+                                  </button>
+                                </div>
+                                <div className="house-item__grid">
+                                  {(houseLoanField.fields ?? [])
+                                    .filter((nested) => (
+                                      String(nested.id) !== 'property' &&
+                                      applies(nested, form) &&
+                                      houseNestedVisible('houseLoans', nested, values, index, loan as Record<string, unknown>)
+                                    ))
+                                    .map((nested) => (
+                                      <Fragment key={nested.id}>
+                                        {renderField(
+                                          nested,
+                                          (loan as Record<string, unknown>)[nested.id],
+                                          (next) => updateLoan(at, nested.id, next),
+                                          `${prefix}-houseLoans-${at}`,
+                                          loan as Record<string, unknown>,
+                                          `houseLoans.${at}.${nested.id}`,
+                                          {
+                                            required:
+                                              String(nested.id) === 'qualifiesFor2L' &&
+                                              row.type === 'self_occupied',
+                                          },
+                                        )}
+                                      </Fragment>
+                                    ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            className="section__add"
+                            onClick={() => addLoan(index)}
+                          >
+                            {copy('section.addRow', { what: copy('section.house.loan') })}
+                          </button>
+                          <div className="section__field section__house-interest-total">
+                            <span className="section__label">{copy('q.interestPaid')}</span>
+                            <strong>{formatRupees(houseInterestTotal(values, index))}</strong>
+                            <span className="section__help">
+                              {copy('section.house.interestFromLoans')}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </section>
+                  ) : null}
+                  {field.id === 'house' && ownerEntries.length > 0 ? (
+                    <p className="house-share-hint">
+                      {copy('section.house.yourShareHint', { share: suggestedShare })}
+                    </p>
+                  ) : null}
+                  {starter || field.id === 'house' ? null : (
                     <button
                       type="button"
                       className="section__remove"
@@ -814,11 +1305,21 @@ export function Section({
               </div>
             );
           })}
-          {starter && field.startEmpty !== true ? null : (
+          {field.id === 'house' || (starter && field.startEmpty !== true) ? null : (
             <button
               type="button"
               className="section__add"
-              onClick={() => set([...rows, {}])}
+              onClick={() => {
+                if (field.id === 'house' || field.id === 'houseCoOwners' || field.id === 'houseLoans') {
+                  setHouseOpenRows((all) => ({
+                    ...all,
+                    [field.id]: [...new Set([...(all[String(field.id)] ?? []), rows.length])],
+                  }));
+                } else {
+                  setFreshRow(`${field.id}:${rows.length}`);
+                }
+                set([...rows, {}]);
+              }}
               disabled={!starter && !canAdd}
               title={
                 starter || canAdd
@@ -838,11 +1339,39 @@ export function Section({
     }
 
     const id = `${prefix}-${field.id}`;
-    const shown =
+    const rawShown =
       field.kind === 'money' && typeof value === 'number' ? rupeesText(value) : asText(value);
+    const shown = uppercase ? rawShown.toUpperCase() : rawShown;
     const details = spec.id === 'details';
+    const isDob = field.kind === 'date' && String(field.id) === 'dob';
 
-    const invalid = formatError?.field === id || missing.includes(id);
+    const message =
+      formatError?.field === id
+        ? formatError.message
+        : missing.includes(id)
+          ? copy('section.requiredInline')
+          : null;
+    const invalid = message !== null;
+
+    /** Re-check a typed value without shouting before the first blur. */
+    const checkFormat = (text: string, force = false): void => {
+      setFormatError((current) => {
+        if (text.trim() === '') return current?.field === id ? null : current;
+        const bad = formatMessage(field, text);
+        if (bad !== null) {
+          return force || current?.field === id ? { field: id, message: bad } : current;
+        }
+        return current?.field === id ? null : current;
+      });
+    };
+
+    const checkBlur = (text: string): void => {
+      if (text.trim() === '' && needed) {
+        setFormatError({ field: id, message: copy('section.requiredInline') });
+        return;
+      }
+      checkFormat(text, true);
+    };
 
     const type =
       field.kind === 'date'
@@ -877,7 +1406,12 @@ export function Section({
             id={id}
             label={copy(field.labelKey)}
             value={typeof value === 'number' ? value : null}
-            onChange={(next) => set(next ?? undefined)}
+            onChange={(next) => {
+              setError(null);
+              setMissing((ids) => ids.filter((entry) => entry !== id));
+              setFormatError((current) => (current?.field === id ? null : current));
+              set(next ?? undefined);
+            }}
             source={sourceTag}
             proposal={proposal !== undefined && typeof proposal.value === 'number'
               ? { value: proposal.value }
@@ -888,8 +1422,13 @@ export function Section({
             onDismissProposal={onDismissProposal === undefined || proposal === undefined
               ? undefined
               : () => onDismissProposal(path)}
-            error={formatError?.field === id ? formatError.message : undefined}
+            error={message ?? undefined}
             required={needed}
+            onBlur={() => {
+              if (needed && (value === undefined || value === null)) {
+                setFormatError({ field: id, message: copy('section.requiredInline') });
+              }
+            }}
           />
           {field.helpKey === undefined ? null : (
             <span className="section__help">{copy(field.helpKey)}</span>
@@ -917,6 +1456,22 @@ export function Section({
           data-field={field.id}
           data-kind="choice"
         >
+          {compact ? null : (
+            <span className="section__field-head">
+              <span className="section__label">
+                {copy(field.labelKey)}{' '}
+                {needed ? (
+                  <span className="section__need" data-required="yes">
+                    <span aria-hidden="true">*</span>
+                    <span className="section__visually-hidden">{copy('section.required')}</span>
+                  </span>
+                ) : null}
+              </span>
+              {field.helpKey === undefined ? null : (
+                <span className="section__help">{copy(field.helpKey)}</span>
+              )}
+            </span>
+          )}
           <PillSelect
             label={copy(field.labelKey)}
             value={asText(value) || null}
@@ -925,13 +1480,17 @@ export function Section({
               label: option.label ?? ('labelKey' in option && option.labelKey !== undefined ? copy(option.labelKey) : option.value),
             }))}
             onChange={(next) => {
+              setError(null);
               setMissing((ids) => ids.filter((entry) => entry !== id));
+              setFormatError((current) => (current?.field === id ? null : current));
               set(field.optionsFrom === 'properties' ? Number(next) : next);
             }}
             layoutId={`${spec.id}-${String(field.id)}`}
           />
-          {field.helpKey === undefined ? null : (
-            <span className="section__help">{copy(field.helpKey)}</span>
+          {message === null ? null : (
+            <span className="section__format" id={`${id}-format`} role="alert">
+              {message}
+            </span>
           )}
           {proposal === undefined ? null : (
             <span className="section__proposal">
@@ -977,8 +1536,15 @@ export function Section({
             aria-label={compact ? copy(field.labelKey) : undefined}
             aria-required={needed}
             aria-invalid={invalid ? true : undefined}
+            aria-describedby={message === null ? undefined : `${id}-format`}
+            onBlur={(event) => {
+              if (needed && event.currentTarget.value === '') {
+                setFormatError({ field: id, message: copy('section.requiredInline') });
+              }
+            }}
             onChange={(event) => {
               setMissing((ids) => ids.filter((entry) => entry !== id));
+              setFormatError((current) => (current?.field === id ? null : current));
               const next = event.target.value;
               change(field, next, (value) =>
                 set(field.optionsFrom === 'properties' ? Number(value) : value),
@@ -992,6 +1558,22 @@ export function Section({
               </option>
             ))}
           </select>
+        ) : isDob ? (
+          <DobField
+            id={id}
+            value={value}
+            label={copy(field.labelKey)}
+            required={needed}
+            message={message}
+            onChange={(next) => {
+              setError(null);
+              setMissing((ids) => ids.filter((entry) => entry !== id));
+              setFormatError((current) => (current?.field === id ? null : current));
+              set(next);
+              checkFormat(next ?? '');
+            }}
+            onBlur={(next) => checkBlur(next)}
+          />
         ) : (
           <input
             id={id}
@@ -1001,30 +1583,40 @@ export function Section({
             inputMode={inputMode}
             maxLength={field.maxLength}
             step={field.decimal ? '0.01' : undefined}
-            placeholder={compact ? copy(field.labelKey) : undefined}
+            placeholder={
+              compact
+                ? String(field.id) === 'middleName'
+                  ? copy('section.details.middleNamePlaceholder')
+                  : copy(field.labelKey)
+                : undefined
+            }
             value={shown}
             aria-label={compact ? copy(field.labelKey) : undefined}
             aria-required={needed}
             aria-invalid={invalid ? true : undefined}
-            aria-describedby={formatError?.field === id ? `${id}-format` : undefined}
+            aria-describedby={message === null ? undefined : `${id}-format`}
             onChange={(event) => {
               setMissing((ids) => ids.filter((entry) => entry !== id));
-              change(field, event.target.value, set);
+              const next = uppercase ? event.target.value.toUpperCase() : event.target.value;
+              change(field, next, set);
+              checkFormat(next);
             }}
             onBlur={() => {
-              const message = formatMessage(field, shown);
-              setFormatError(message === null ? null : { field: id, message });
+              checkBlur(shown);
             }}
           />
         )}
         {details && String(field.id) === 'ifsc' && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(asText(value)) ? (
-          <span className="section__ifsc-badge">{copy('section.details.ifscVerified')}</span>
-        ) : null}
-        {formatError?.field === id ? (
-          <span className="section__format" id={`${id}-format`} role="alert">
-            {formatError.message}
+          <span className="section__ifsc-badge">
+            <Icon name="check" />
+            {copy('section.details.ifscVerified')}
           </span>
         ) : null}
+        {message === null || isDob ? null : (
+          <span className="section__format" id={`${id}-format`} role="alert">
+            {message}
+          </span>
+        )}
         {sourceTag === undefined ? null : (
           <span className="section__source-tag">{copy(SOURCE_KEY[sourceTag])}</span>
         )}
@@ -1096,6 +1688,7 @@ export function Section({
     const nameFields = fields.filter((field) => NAME_FIELDS.includes(String(field.id)));
     const rest = fields.filter((field) => !NAME_FIELDS.includes(String(field.id)));
     const bodyId = `details-card-${card.id}`;
+    const hideNote = card.id === 'bank' && bankRows(values).length > 0;
     return (
       <section
         className="details-card"
@@ -1124,9 +1717,11 @@ export function Section({
                 )}
               </span>
             </div>
-            <p className="details-card__note">
-              {copy(card.id === 'bank' && bankRequired ? 'section.details.card.bankRequiredNote' : card.noteKey)}
-            </p>
+            {hideNote ? null : (
+              <p className="details-card__note">
+                {copy(card.id === 'bank' && bankRequired ? 'section.details.card.bankRequiredNote' : card.noteKey)}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -1154,7 +1749,6 @@ export function Section({
                   </span>
                 </span>
                 <span className="section__help">{copy('section.details.nameHint')}</span>
-                <span className="section__help">{copy('section.details.nameOptional')}</span>
               </div>
               <div className="details-card__name-fields">
                 {nameFields.map((field) =>
@@ -1283,6 +1877,14 @@ export function Section({
   }
 
   function next(): void {
+    if (spec.id === 'house') {
+      const count = Math.max(0, numberValue(values.houseProperties));
+      const rows = houseRowsOf(values);
+      if (count > 0 && rows.length !== count) {
+        setError(copy('section.house.countMismatch', { count }));
+        return;
+      }
+    }
     // An untouched section that may be empty means "nothing to add". Once anything is answered,
     // every required answer must be there before the screen lets go (D57).
     const started = spec.fields.some(
@@ -1360,10 +1962,14 @@ export function Section({
     onNext();
   }
 
-  const shownFields = spec.fields.filter((field) => applies(field, form) && visible(field, values));
+  const shownFields = spec.fields.filter((field) => applies(field, form) && visible(field, values))
+    .filter((field) => !(
+      spec.id === 'house' &&
+      (String(field.id) === 'houseCoOwners' || String(field.id) === 'houseLoans')
+    ));
 
   return (
-    <section className="section">
+    <section className="section" data-section={spec.id}>
       {steps === undefined ? null : (
         <nav className="section-steps" aria-label={copy(steps.labelKey)}>
           <ol className="section-steps__list">
@@ -1400,7 +2006,10 @@ export function Section({
           )}
           {whyKey === undefined ? null : (
             <details className="section__why">
-              <summary>{copy('section.why')}</summary>
+              <summary>
+                {copy('section.why')}
+                <Icon name="info" />
+              </summary>
               <p>{copy(whyKey)}</p>
             </details>
           )}
@@ -1408,6 +2017,15 @@ export function Section({
       </header>
 
       {intro}
+
+      {spec.id === 'house' && onEditHouses !== undefined ? (
+        <p className="section__house-count">
+          {copy('section.house.countNote')}{' '}
+          <button type="button" className="section__link" onClick={onEditHouses}>
+            {copy('section.house.editCount')}
+          </button>
+        </p>
+      ) : null}
 
       {spec.fields.length === 0 ? (
         // No questions yet: a Continue here would mark the section done without asking anything.
@@ -1433,7 +2051,11 @@ export function Section({
             shownFields.map((field, index) => (
               <Fragment key={field.id}>
                 {field.groupKey !== undefined &&
-                field.groupKey !== shownFields[index - 1]?.groupKey ? (
+                field.groupKey !== shownFields[index - 1]?.groupKey &&
+                !(
+                  spec.id === 'house' &&
+                  (String(field.id) === 'houseCoOwners' || String(field.id) === 'houseLoans')
+                ) ? (
                   <h2 className="section__group">{copy(field.groupKey)}</h2>
                 ) : null}
                 {renderField(
@@ -1467,8 +2089,11 @@ export function Section({
               </button>
             )}
             <button type="button" className="section__next" onClick={next} disabled={continueDisabled}>
-              <Icon name={continueLabel === 'about.details.save' ? 'save' : 'check'} />
+              {spec.id === 'salary' ? null : (
+                <Icon name={continueLabel === 'about.details.save' ? 'save' : 'check'} />
+              )}
               {copy(continueLabel ?? 'action.continue')}
+              {spec.id === 'salary' ? <Icon name="arrow" /> : null}
             </button>
           </div>
           {saved ? (

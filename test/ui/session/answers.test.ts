@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
-import { buildManualInputs, type ManualAnswers, type ShareSaleAnswer } from '../../../src/ui/session/answers';
+import { buildManualInputs, trimHouseRows, type ManualAnswers, type ShareSaleAnswer } from '../../../src/ui/session/answers';
 import { lookupSecurity } from '../../../src/ui/session/securities';
 import type { BrokerRow, Form16Summary } from '../../../src/modules/types';
 
@@ -318,6 +318,28 @@ describe('buildManualInputs', () => {
     const inputs = buildManualInputs(answers({ houseProperties: 2 }), TODAY);
     expect(inputs.hpCount).toBe(2);
     expect(inputs.today).toBe(TODAY);
+  });
+
+  it('drops the houses and references beyond the About count', () => {
+    const trimmed = trimHouseRows(
+      answers({
+        house: [{ addrDetail: 'One' }, { addrDetail: 'Two' }],
+        houseCoOwners: [
+          { property: 1, name: 'One owner', share: 50 },
+          { property: 2, name: 'Two owner', share: 50 },
+        ],
+        houseLoans: [
+          { property: 1, lenderName: 'One lender', interest: 1000 },
+          { property: 2, lenderName: 'Two lender', interest: 2000 },
+        ],
+      }),
+      1,
+    );
+
+    expect(trimmed.house).toEqual([{ addrDetail: 'One' }]);
+    expect(trimmed.houseCoOwners).toEqual([{ property: 1, name: 'One owner', share: 50 }]);
+    expect(trimmed.houseLoans).toEqual([{ property: 1, lenderName: 'One lender', interest: 1000 }]);
+    expect(trimHouseRows(answers({ house: [{}, {}, {}, {}] }), 3).house).toHaveLength(3);
   });
 
   it('uses the Indian calendar day when no date is given', () => {

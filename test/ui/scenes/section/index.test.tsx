@@ -10,6 +10,13 @@ afterEach(cleanup);
 const field = (id: string): HTMLElement =>
   document.querySelector(`[data-field="${id}"]`) as HTMLElement;
 
+const openRow = (container: HTMLElement, fieldId: string, index = 0): void => {
+  const header = container.querySelectorAll(
+    `[data-field="${fieldId}"] .collapsible-card__header`,
+  )[index] as HTMLElement;
+  if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header);
+};
+
 describe('the one section screen', () => {
   it('renders exactly the fields the data gives, and nothing else', () => {
     const spec = loadSection('details');
@@ -42,7 +49,7 @@ describe('the one section screen', () => {
 
   it('does not block on a required row field the likely form hides', () => {
     const onNext = vi.fn();
-    const { rerender } = render(
+    const { container, rerender } = render(
       <Section
         spec={loadSection('salary')}
         values={{ salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
@@ -65,15 +72,16 @@ describe('the one section screen', () => {
         form="ITR-2"
       />,
     );
+    openRow(container, 'salaryRows');
     expect(field('employerAddress')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     expect(onNext).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('alert').textContent).toMatch(/employer address/i);
+    expect(screen.getAllByRole('alert').some((node) => /employer address/i.test(node.textContent ?? ''))).toBe(true);
   });
 
   it('shows money in rupees and hands back paise', () => {
     const onChange = vi.fn();
-    render(
+    const { container } = render(
       <Section
         spec={loadSection('salary')}
         values={{ salaryRows: [{}] }}
@@ -81,6 +89,7 @@ describe('the one section screen', () => {
         onNext={vi.fn()}
       />,
     );
+    openRow(container, 'salaryRows');
 
     fireEvent.change(field('grossSalary').querySelector('input') as HTMLInputElement, {
       target: { value: '45000' },
@@ -91,6 +100,20 @@ describe('the one section screen', () => {
       [{ grossSalary: 4_500_000 }],
       'salaryRows.0.grossSalary',
     );
+  });
+
+  it('shows a required message beside the field after blur', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{}] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    openRow(container, 'salaryRows');
+    fireEvent.blur(field('employerName').querySelector('input') as HTMLInputElement);
+    expect(screen.getByText(copy('section.requiredInline'))).toBeTruthy();
   });
 
   it('shows where a seeded answer came from and offers a conflict', () => {
@@ -120,7 +143,7 @@ describe('the one section screen', () => {
 
   it('passes the answer path for a row field', () => {
     const onChange = vi.fn();
-    render(
+    const { container } = render(
       <Section
         spec={loadSection('salary')}
         values={{ salaryRows: [{}] }}
@@ -128,6 +151,7 @@ describe('the one section screen', () => {
         onNext={vi.fn()}
       />,
     );
+    openRow(container, 'salaryRows');
     fireEvent.change(field('employerName').querySelector('input') as HTMLInputElement, {
       target: { value: 'Acme' },
     });
@@ -199,7 +223,7 @@ describe('the one section screen', () => {
   });
 
   it('shows a stored amount as the rupees the person typed', () => {
-    render(
+    const { container } = render(
       <Section
         spec={loadSection('salary')}
         values={{ salaryRows: [{ grossSalary: 4_500_000 }] }}
@@ -207,6 +231,7 @@ describe('the one section screen', () => {
         onNext={vi.fn()}
       />,
     );
+    openRow(container, 'salaryRows');
 
     const input = field('grossSalary').querySelector('input') as HTMLInputElement;
     // Stored as paise; shown as the rupees the person typed.
@@ -250,7 +275,7 @@ describe('the one section screen', () => {
 
   it('says an amount is not a number instead of storing it', () => {
     const onChange = vi.fn();
-    render(
+    const { container } = render(
       <Section
         spec={loadSection('salary')}
         values={{ salaryRows: [{}] }}
@@ -258,6 +283,7 @@ describe('the one section screen', () => {
         onNext={vi.fn()}
       />,
     );
+    openRow(container, 'salaryRows');
 
     fireEvent.change(field('grossSalary').querySelector('input') as HTMLInputElement, {
       target: { value: '4o' },
@@ -488,7 +514,7 @@ describe('section labels and formats', () => {
     render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /continue/i }));
 
-    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
     expect(
       (field('pan').querySelector('input') as HTMLInputElement).getAttribute('aria-invalid'),
     ).toBe('true');
@@ -647,7 +673,7 @@ describe('section labels and formats', () => {
   });
 
   it('checks a TAN in the paid rows', () => {
-    render(
+    const { container } = render(
       <Section
         spec={loadSection('paid')}
         values={{ tdsRows: [{ deductorTan: 'BAD' }] }}
@@ -655,6 +681,7 @@ describe('section labels and formats', () => {
         onNext={vi.fn()}
       />,
     );
+    openRow(container, 'tdsRows');
     const tan = document.querySelector('[data-field="deductorTan"] input') as HTMLInputElement;
     fireEvent.blur(tan);
     expect(screen.getByText(copy('section.badTan'))).toBeTruthy();

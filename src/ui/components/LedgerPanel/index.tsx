@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import type {
@@ -53,6 +53,19 @@ export function LedgerPanel({
   const chapterLabels = new Map(chapters.map((chapter) => [chapter.id, chapter.labelKey]));
   const currentIndex = Math.max(0, points.findIndex((point) => point.id === current));
   const [openSections, setOpenSections] = useState<Set<JourneyPointId>>(new Set());
+  useEffect(() => {
+    if (currentSectionId === null) return;
+    const point = points.find((entry) =>
+      entry.sections.some((section) => section.id === currentSectionId),
+    );
+    if (point === undefined || point.id === 'about') return;
+    setOpenSections((ids) => {
+      if (ids.has(point.id)) return ids;
+      const next = new Set(ids);
+      next.add(point.id);
+      return next;
+    });
+  }, [currentSectionId, points]);
   const toggleSections = (id: JourneyPointId): void => {
     setOpenSections((ids) => {
       const next = new Set(ids);

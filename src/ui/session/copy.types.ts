@@ -63,6 +63,7 @@ export type CopyKey =
   | "facts.answer.carriedLoss.no"
   | "facts.answer.carriedLoss.unsure"
   | "facts.answer.carriedLoss.yes"
+  | "facts.answer.house.count"
   | "facts.answer.house.more"
   | "facts.answer.house.none"
   | "facts.answer.house.one"
@@ -85,6 +86,8 @@ export type CopyKey =
   | "facts.farm"
   | "facts.foreign"
   | "facts.house"
+  | "facts.house.count"
+  | "facts.house.countDone"
   | "facts.house.more"
   | "facts.house.none"
   | "facts.house.one"
@@ -1099,6 +1102,7 @@ export type CopyKey =
   | "section.anotherRow"
   | "section.badAmount"
   | "section.badBankAccount"
+  | "section.badDate"
   | "section.badEmail"
   | "section.badIfsc"
   | "section.badMobile"
@@ -1110,7 +1114,9 @@ export type CopyKey =
   | "section.business.profitHelp"
   | "section.business.title"
   | "section.business.turnoverHelp"
+  | "section.chooseDate"
   | "section.completeRowFirst"
+  | "section.datePlaceholder"
   | "section.details.addAccount"
   | "section.details.addFirstAccount"
   | "section.details.anotherAccount"
@@ -1131,7 +1137,6 @@ export type CopyKey =
   | "section.details.confirmMismatch"
   | "section.details.confirmMissing"
   | "section.details.declarationDateHelp"
-  | "section.details.dobHint"
   | "section.details.duplicateAccount"
   | "section.details.expand"
   | "section.details.group.address"
@@ -1141,8 +1146,8 @@ export type CopyKey =
   | "section.details.group.declaration"
   | "section.details.group.you"
   | "section.details.ifscVerified"
+  | "section.details.middleNamePlaceholder"
   | "section.details.nameHint"
-  | "section.details.nameOptional"
   | "section.details.nameRow"
   | "section.details.optional"
   | "section.details.panHelper"
@@ -1152,23 +1157,50 @@ export type CopyKey =
   | "section.details.removeAccount"
   | "section.details.removeConfirm"
   | "section.details.required"
+  | "section.details.returnType"
+  | "section.details.returnTypeHint"
   | "section.details.title"
   | "section.fromPapers"
   | "section.futureDate"
   | "section.house.another"
   | "section.house.anotherCoOwner"
+  | "section.house.coOwner"
+  | "section.house.coOwnerCount"
   | "section.house.coOwners"
+  | "section.house.coOwnersNumber"
+  | "section.house.coOwnersQuestion"
+  | "section.house.coOwnersTitle"
+  | "section.house.complete"
+  | "section.house.countMismatch"
+  | "section.house.countNote"
+  | "section.house.editCount"
   | "section.house.group.loans"
   | "section.house.group.owners"
   | "section.house.group.properties"
+  | "section.house.homeLoanQuestion"
+  | "section.house.homeLoanTitle"
+  | "section.house.inProgress"
   | "section.house.interestFromLoans"
   | "section.house.letOut"
   | "section.house.loan"
+  | "section.house.loanCount"
+  | "section.house.loanNumber"
   | "section.house.loans"
+  | "section.house.needsAddress"
+  | "section.house.noAddress"
+  | "section.house.notStarted"
   | "section.house.properties"
+  | "section.house.property"
+  | "section.house.propertyOf"
+  | "section.house.removeCoOwner"
+  | "section.house.removeLoan"
+  | "section.house.removeLoansConfirm"
+  | "section.house.removeOwnersConfirm"
   | "section.house.self"
   | "section.house.title"
   | "section.house.type"
+  | "section.house.yourShare"
+  | "section.house.yourShareHint"
   | "section.insight.80gCash"
   | "section.insight.business"
   | "section.insight.deductionCaps"
@@ -1181,6 +1213,7 @@ export type CopyKey =
   | "section.losses.help"
   | "section.losses.rows"
   | "section.losses.title"
+  | "section.no"
   | "section.nothingYet"
   | "section.optional"
   | "section.other.another"
@@ -1202,6 +1235,7 @@ export type CopyKey =
   | "section.paid.title"
   | "section.removeRow"
   | "section.required"
+  | "section.requiredInline"
   | "section.requiredMissing"
   | "section.salary.anotherEmployer"
   | "section.salary.employers"
@@ -1231,6 +1265,7 @@ export type CopyKey =
   | "section.shares.title"
   | "section.tooLong"
   | "section.why"
+  | "section.yes"
   | "seed.26as.incomplete"
   | "seed.26as.noBsr"
   | "seed.ais.unknown"
@@ -1395,6 +1430,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.answer.carriedLoss.no",
   "facts.answer.carriedLoss.unsure",
   "facts.answer.carriedLoss.yes",
+  "facts.answer.house.count",
   "facts.answer.house.more",
   "facts.answer.house.none",
   "facts.answer.house.one",
@@ -1417,6 +1453,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.farm",
   "facts.foreign",
   "facts.house",
+  "facts.house.count",
+  "facts.house.countDone",
   "facts.house.more",
   "facts.house.none",
   "facts.house.one",
@@ -2431,6 +2469,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.anotherRow",
   "section.badAmount",
   "section.badBankAccount",
+  "section.badDate",
   "section.badEmail",
   "section.badIfsc",
   "section.badMobile",
@@ -2442,7 +2481,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.business.profitHelp",
   "section.business.title",
   "section.business.turnoverHelp",
+  "section.chooseDate",
   "section.completeRowFirst",
+  "section.datePlaceholder",
   "section.details.addAccount",
   "section.details.addFirstAccount",
   "section.details.anotherAccount",
@@ -2463,7 +2504,6 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.details.confirmMismatch",
   "section.details.confirmMissing",
   "section.details.declarationDateHelp",
-  "section.details.dobHint",
   "section.details.duplicateAccount",
   "section.details.expand",
   "section.details.group.address",
@@ -2473,8 +2513,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.details.group.declaration",
   "section.details.group.you",
   "section.details.ifscVerified",
+  "section.details.middleNamePlaceholder",
   "section.details.nameHint",
-  "section.details.nameOptional",
   "section.details.nameRow",
   "section.details.optional",
   "section.details.panHelper",
@@ -2484,23 +2524,50 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.details.removeAccount",
   "section.details.removeConfirm",
   "section.details.required",
+  "section.details.returnType",
+  "section.details.returnTypeHint",
   "section.details.title",
   "section.fromPapers",
   "section.futureDate",
   "section.house.another",
   "section.house.anotherCoOwner",
+  "section.house.coOwner",
+  "section.house.coOwnerCount",
   "section.house.coOwners",
+  "section.house.coOwnersNumber",
+  "section.house.coOwnersQuestion",
+  "section.house.coOwnersTitle",
+  "section.house.complete",
+  "section.house.countMismatch",
+  "section.house.countNote",
+  "section.house.editCount",
   "section.house.group.loans",
   "section.house.group.owners",
   "section.house.group.properties",
+  "section.house.homeLoanQuestion",
+  "section.house.homeLoanTitle",
+  "section.house.inProgress",
   "section.house.interestFromLoans",
   "section.house.letOut",
   "section.house.loan",
+  "section.house.loanCount",
+  "section.house.loanNumber",
   "section.house.loans",
+  "section.house.needsAddress",
+  "section.house.noAddress",
+  "section.house.notStarted",
   "section.house.properties",
+  "section.house.property",
+  "section.house.propertyOf",
+  "section.house.removeCoOwner",
+  "section.house.removeLoan",
+  "section.house.removeLoansConfirm",
+  "section.house.removeOwnersConfirm",
   "section.house.self",
   "section.house.title",
   "section.house.type",
+  "section.house.yourShare",
+  "section.house.yourShareHint",
   "section.insight.80gCash",
   "section.insight.business",
   "section.insight.deductionCaps",
@@ -2513,6 +2580,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.losses.help",
   "section.losses.rows",
   "section.losses.title",
+  "section.no",
   "section.nothingYet",
   "section.optional",
   "section.other.another",
@@ -2534,6 +2602,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.paid.title",
   "section.removeRow",
   "section.required",
+  "section.requiredInline",
   "section.requiredMissing",
   "section.salary.anotherEmployer",
   "section.salary.employers",
@@ -2563,6 +2632,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.shares.title",
   "section.tooLong",
   "section.why",
+  "section.yes",
   "seed.26as.incomplete",
   "seed.26as.noBsr",
   "seed.ais.unknown",

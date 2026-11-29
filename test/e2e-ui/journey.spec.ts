@@ -15,7 +15,7 @@ const MANUAL = {
   'section-pan': 'ABCPE1234F',
   'section-firstName': 'Ravi',
   'section-lastName': 'Sharma',
-  'section-dob': '1990-01-15',
+  'section-dob': '15/01/1990',
   'section-email': 'ravi.sharma@example.com',
   'section-mobile': '9876543210',
   'section-residenceNo': '12A',
@@ -85,6 +85,8 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
   await page.locator('.section-menu__next').click();
   await expect(page.getByRole('heading', { name: /your salary/i })).toBeVisible();
+  const salaryHeader = page.locator('[data-field="salaryRows"] .collapsible-card__header').first();
+  if ((await salaryHeader.getAttribute('aria-expanded')) === 'false') await salaryHeader.click();
   await page.locator('#section-salaryRows-0-employerName').fill('Acme Systems Pvt Ltd');
   await page.locator('#section-salaryRows-0-grossSalary').fill('1200000');
   await page.locator('#section-salaryRows-0-tds').fill('0');
@@ -199,7 +201,11 @@ test('About you collapses from the whole header and explains optional names', as
   await page.locator('[data-card="permanent"] .details-card__head').click();
   await expect(page.locator('#section-middleName')).toBeVisible();
   await expect(page.locator('#section-middleName')).toHaveAttribute('maxlength', '25');
-  await expect(page.getByText(/first and last name are required\. middle name is optional/i)).toBeVisible();
+  await expect(page.locator('#section-middleName')).toHaveAttribute(
+    'placeholder',
+    'Middle name (optional)',
+  );
+  await expect(page.getByText(/must match your pan/i)).toBeVisible();
 });
 
 test('a manual return can add one parsed paper without losing its answers', async ({ page }) => {
@@ -266,6 +272,8 @@ test('the house page asks only relevant fields and validates before moving on', 
   await expect(page.locator('.section__group').filter({ hasText: 'Properties' })).toHaveCount(0);
   await expect(page.locator('[data-field="houseCoOwners"] .section__row')).toHaveCount(0);
   await expect(page.locator('[data-field="houseLoans"] .section__row')).toHaveCount(0);
+  const propertyHeader = page.locator('[data-field="house"] .collapsible-card__header').first();
+  if ((await propertyHeader.getAttribute('aria-expanded')) === 'false') await propertyHeader.click();
   await page.locator('[data-field="type"]').getByRole('radio', { name: /let out/i }).click();
   await page.locator('#section-house-0-rent').fill('24000');
   await page.locator('#section-house-0-addrDetail').fill('Flat 1');
@@ -273,13 +281,17 @@ test('the house page asks only relevant fields and validates before moving on', 
   await page.locator('#section-house-0-state').selectOption('Maharashtra');
   await page.locator('#section-house-0-share').fill('33.33');
 
-  await page.getByRole('button', { name: /add co-owner/i }).click();
-  await page.locator('#section-houseCoOwners-0-property').selectOption('1');
+  await page
+    .locator('[data-field="houseCoOwners"]')
+    .getByRole('radio', { name: 'Yes', exact: true })
+    .click();
   await page.locator('#section-houseCoOwners-0-name').fill('Spouse');
   await page.locator('#section-houseCoOwners-0-share').fill('66.67');
 
-  await page.getByRole('button', { name: /add home loan/i }).click();
-  await page.locator('#section-houseLoans-0-property').selectOption('1');
+  await page
+    .locator('[data-field="houseLoans"]')
+    .getByRole('radio', { name: 'Yes', exact: true })
+    .click();
   await page.locator('[data-field="lenderType"]').getByRole('radio', { name: /^bank$/i }).click();
   await page.locator('#section-houseLoans-0-lenderName').fill('HDFC Bank');
   await page.locator('#section-houseLoans-0-accountNo').fill('HL-1');

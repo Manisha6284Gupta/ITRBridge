@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Facts, factsProgress } from '../../../../src/ui/scenes/facts';
@@ -251,12 +252,36 @@ describe('facts — what is asked', () => {
 
   it('passes the count through as a number, never a boolean', () => {
     const onChange = vi.fn();
-    const { container } = render(<Facts facts={null} onChange={onChange} onNext={vi.fn()} />);
-    const house = container.querySelector('[data-fact="house"]') as HTMLElement;
+    function Harness() {
+      const [facts, setFacts] = useState<FilingFacts | null>(null);
+      return (
+        <Facts
+          facts={facts}
+          onChange={(next, answered) => {
+            setFacts(next);
+            onChange(next, answered);
+          }}
+          onNext={vi.fn()}
+        />
+      );
+    }
+    const { container } = render(<Harness />);
+    const house = () => container.querySelector('[data-fact="house"]') as HTMLElement;
 
-    fireEvent.click(within(house).getByRole('button', { name: /more than two/i }));
+    fireEvent.click(within(house()).getByRole('button', { name: /more than two/i }));
 
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ house: 3 }), ['house']);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ house: 3 }), []);
+
+    const input = within(house()).getByLabelText(copy('facts.house.count')) as HTMLInputElement;
+    expect(input.value).toBe('3');
+    fireEvent.change(input, { target: { value: '5' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ house: 5 }), undefined);
+    expect(
+      (within(house()).getByLabelText(copy('facts.house.count')) as HTMLInputElement).value,
+    ).toBe('5');
+
+    fireEvent.click(within(house()).getByRole('button', { name: /use this number/i }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ house: 5 }), ['house']);
   });
 
   it('holds Continue until all four are answered', () => {
