@@ -299,6 +299,16 @@ describe('the Ledger surface tokens and app primitives', () => {
     expect(current).toContain('font-weight: 600');
   });
 
+  it('wraps donation choices and stacks review figures on phones', () => {
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const phone = [...css.matchAll(/@media \(max-width: 48rem\) \{([\s\S]*?)\n\}/g)]
+      .map((match) => match[1])
+      .find((block) => block.includes('.review__row')) ?? '';
+
+    expect(phone).toMatch(/\.pill-select\s*\{[^}]*flex-wrap:\s*wrap;[^}]*max-width:\s*100%;/);
+    expect(phone).toMatch(/\.review__hero\s*\{[^}]*grid-template-columns:\s*1fr;/);
+  });
+
   it('ships state-driven app primitives with no dynamic class computation', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     for (const name of [

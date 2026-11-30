@@ -252,6 +252,19 @@ function parseField(
   }
   const maxLength = field.maxLength as number | undefined;
 
+  let visibleWhen: SectionField['visibleWhen'];
+  if (field.visibleWhen !== undefined) {
+    const condition = record(field.visibleWhen, `${section}.${id} visibleWhen`);
+    const name = word(condition.field, `${section}.${id} visibleWhen field`);
+    if (name === id || !seen.has(name)) {
+      throw new Error(`${section}.${id} visibleWhen must point to an earlier field`);
+    }
+    const equals = Array.isArray(condition.equals)
+      ? condition.equals.map((entry) => word(entry, `${section}.${id} visibleWhen value`))
+      : word(condition.equals, `${section}.${id} visibleWhen value`);
+    visibleWhen = { field: name as keyof ManualAnswers, equals };
+  }
+
   if (kind === 'rows') {
     if (rowKeys !== undefined) throw new Error(`${section}.${id}: a row cannot hold rows`);
     const shape = ROW_KEYS[id];
@@ -289,6 +302,7 @@ function parseField(
       ...(field.appliesTo === undefined
         ? {}
         : { appliesTo: formList(field.appliesTo, `${section}.${id} appliesTo`) }),
+      ...(visibleWhen === undefined ? {} : { visibleWhen }),
       fields: nested,
     };
   }
@@ -323,19 +337,6 @@ function parseField(
       ? condition.equals.map((entry) => word(entry, `${section}.${id} requiredWhen value`))
       : word(condition.equals, `${section}.${id} requiredWhen value`);
     requiredWhen = { field: name as keyof ManualAnswers, equals };
-  }
-
-  let visibleWhen: SectionField['visibleWhen'];
-  if (field.visibleWhen !== undefined) {
-    const condition = record(field.visibleWhen, `${section}.${id} visibleWhen`);
-    const name = word(condition.field, `${section}.${id} visibleWhen field`);
-    if (name === id || !seen.has(name)) {
-      throw new Error(`${section}.${id} visibleWhen must point to an earlier field`);
-    }
-    const equals = Array.isArray(condition.equals)
-      ? condition.equals.map((entry) => word(entry, `${section}.${id} visibleWhen value`))
-      : word(condition.equals, `${section}.${id} visibleWhen value`);
-    visibleWhen = { field: name as keyof ManualAnswers, equals };
   }
 
   let requiredWhenPositive: SectionField['requiredWhenPositive'];

@@ -5320,6 +5320,15 @@ html[data-motion='reduced'] .regime__bar {
     grid-template-columns: 1fr;
   }
 
+  .pill-select {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .review__hero {
+    grid-template-columns: 1fr;
+  }
+
   .review__row {
     grid-template-columns: 1fr;
   }

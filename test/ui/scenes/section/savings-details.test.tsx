@@ -28,6 +28,7 @@ describe('the savings gates', () => {
     expect(field('savingsInterest')).toBeNull();
     expect(field('savings80D')).toBeNull();
     expect(field('savings80DdbAmount')).toBeNull();
+    expect(field('donations')).toBeNull();
   });
 
   it('shows only the group the person opened', () => {
@@ -48,6 +49,19 @@ describe('the savings gates', () => {
     expect(field('savings80E')).toBeNull();
     const disease = field('savings80DdbDisease').querySelector('select') as HTMLSelectElement;
     expect(disease.options).toHaveLength(15);
+  });
+
+  it('shows Donations when the answer is Yes', () => {
+    render(
+      <Section
+        spec={loadSection('savings')}
+        values={{ savingsHasDonations: 'yes' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    expect(field('donations')).toBeTruthy();
   });
 
   it('offers Nothing here applies as its own way forward', () => {
