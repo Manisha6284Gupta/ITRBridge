@@ -1098,7 +1098,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
             return (
               <Documents
                 kind={kind}
-                read={(k, file) => readAndSeed(k, file, session)}
+                read={(k, file) => readAndSeed(k, file, getSession())}
                 onStored={(slot) => {
                   // The paper and its figures were stored together when the file was read, so this
                   // only clears a result the new paper has outdated.

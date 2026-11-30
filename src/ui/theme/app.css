@@ -2493,6 +2493,55 @@ html[data-motion='reduced'] .section__bank-head > .icon {
   color: var(--app-seal-text);
 }
 
+.batch__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  margin-top: 6px;
+}
+
+.batch__kind {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-xs);
+}
+
+.batch__kind-select,
+.batch__remove {
+  min-height: 44px;
+  border: 1px solid var(--ledger-control-line);
+  border-radius: var(--ledger-radius-sm);
+  background: var(--ledger-card);
+  color: var(--ledger-ink);
+  font: inherit;
+  font-size: var(--ledger-text-sm);
+}
+
+.batch__kind-select {
+  width: 100%;
+  max-width: 20rem;
+  padding: 8px 10px;
+}
+
+.batch__remove {
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.batch__remove:hover {
+  background: var(--app-mint-soft);
+}
+
+.batch__kind-select:disabled,
+.batch__remove:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .batch__forward {
   justify-self: start;
   min-height: 44px;
@@ -2508,6 +2557,24 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 
 .batch__forward:hover {
   background: color-mix(in srgb, var(--app-accent) 88%, var(--ledger-ink));
+}
+
+@media (max-width: 34rem) {
+  .batch__card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .batch__card-status {
+    grid-column: 2;
+  }
+
+  .batch__kind {
+    flex-basis: 100%;
+  }
+
+  .batch__remove {
+    width: 100%;
+  }
 }
 
 .document {

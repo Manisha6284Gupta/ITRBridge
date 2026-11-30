@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as XLSX from 'xlsx';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import type { PipelineResult } from '../../../src/core/orchestrator';
@@ -54,6 +55,19 @@ beforeAll(async () => {
 });
 
 const committed = (): FilingOutcome => ({ status: 'committed', result: real, warnings: [] });
+
+const brokerFile = (name: string, symbol: string, buyValue: string, sellValue: string): File => {
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet([
+      ['Symbol', 'Segment', 'Quantity', 'Buy Value', 'Sell Value', 'Brokerage', 'Taxes and Charges', 'Realised P&L'],
+      [symbol, 'EQ', '1', buyValue, sellValue, '0.00', '0.00', '100.00'],
+    ]),
+    'PnL',
+  );
+  return new File([XLSX.write(workbook, { type: 'array', bookType: 'xlsx' })], name);
+};
 
 beforeEach(async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
@@ -503,6 +517,39 @@ describe('runner — the chrome', () => {
     );
     expect(container.querySelector('.document')).toBeTruthy();
     expect(container.querySelector('[data-receipt]')).toBeNull();
+  });
+
+  it('keeps both broker papers and both sets of answers from one drop', async () => {
+    await saveSession({ door: 'papers', screen: 'documents' });
+    const { container } = render(<Runner run={vi.fn()} />);
+    const input = await waitFor(() => {
+      const found = container.querySelector('.batch__input');
+      expect(found).toBeTruthy();
+      return found as HTMLInputElement;
+    });
+
+    fireEvent.change(input, {
+      target: {
+        files: [
+          brokerFile('first.xlsx', 'FIRSTONE', '1000.00', '1100.00'),
+          brokerFile('second.xlsx', 'SECONDTWO', '2000.00', '2500.00'),
+        ],
+      },
+    });
+
+    await waitFor(() =>
+      expect(container.querySelectorAll('.batch__card[data-status="ready"]')).toHaveLength(2),
+    );
+    const state = getSession();
+    expect(state.documents.broker?.map((slot) => slot.name)).toEqual(['first.xlsx', 'second.xlsx']);
+    expect(state.documents.broker?.map((slot) => slot.rows.length)).toEqual([1, 1]);
+    expect(state.answers.shareSales).toHaveLength(2);
+    expect(state.answers.shareSales).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'FIRSTONE', qty: '1', buyValue: 100_000, sellValue: 110_000 }),
+        expect.objectContaining({ name: 'SECONDTWO', qty: '1', buyValue: 200_000, sellValue: 250_000 }),
+      ]),
+    );
   });
 
   it('never leaves a blank stage when every document is answered', async () => {

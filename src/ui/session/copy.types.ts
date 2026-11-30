@@ -29,7 +29,10 @@ export type CopyKey =
   | "batch.continuePlural"
   | "batch.duplicate"
   | "batch.hint"
+  | "batch.kind"
   | "batch.mismatch"
+  | "batch.remove"
+  | "batch.replace"
   | "batch.status.duplicate"
   | "batch.status.error"
   | "batch.status.mismatch"
@@ -37,6 +40,7 @@ export type CopyKey =
   | "batch.status.unknown"
   | "batch.title"
   | "batch.unplaced"
+  | "batch.what"
   | "capProgress.full"
   | "capProgress.over"
   | "capProgress.used"
@@ -1403,7 +1407,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "batch.continuePlural",
   "batch.duplicate",
   "batch.hint",
+  "batch.kind",
   "batch.mismatch",
+  "batch.remove",
+  "batch.replace",
   "batch.status.duplicate",
   "batch.status.error",
   "batch.status.mismatch",
@@ -1411,6 +1418,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "batch.status.unknown",
   "batch.title",
   "batch.unplaced",
+  "batch.what",
   "capProgress.full",
   "capProgress.over",
   "capProgress.used",
