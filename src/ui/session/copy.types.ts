@@ -182,8 +182,11 @@ export type CopyKey =
   | "guide.badge"
   | "guide.blocked"
   | "guide.checked"
+  | "guide.confirm"
+  | "guide.confirmNo"
+  | "guide.confirmTitle"
+  | "guide.confirmYes"
   | "guide.delete"
-  | "guide.deleted"
   | "guide.download"
   | "guide.downloadHash"
   | "guide.downloadSize"
@@ -1553,8 +1556,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "guide.badge",
   "guide.blocked",
   "guide.checked",
+  "guide.confirm",
+  "guide.confirmNo",
+  "guide.confirmTitle",
+  "guide.confirmYes",
   "guide.delete",
-  "guide.deleted",
   "guide.download",
   "guide.downloadHash",
   "guide.downloadSize",

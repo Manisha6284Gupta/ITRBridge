@@ -61,7 +61,7 @@ describe('downloadGuide — the payload', () => {
 
   it('offers the payload as a download the browser can take', async () => {
     await saveSession({ result: result(), chosenRegime: 'new' });
-    const { container } = render(<DownloadGuide />);
+    const { container } = render(<DownloadGuide onDeleted={() => {}} />);
 
     const link = container.querySelector('a[download]') as HTMLAnchorElement;
     expect(link.getAttribute('download')).toBe('ITR-1-AY2026-27.json');
@@ -72,7 +72,7 @@ describe('downloadGuide — the payload', () => {
 describe('downloadGuide — the checks', () => {
   it('shows the local file size and three utility import steps', async () => {
     await saveSession({ result: result(), chosenRegime: 'new' });
-    const { container } = render(<DownloadGuide />);
+    const { container } = render(<DownloadGuide onDeleted={() => {}} />);
     expect(container.querySelector('.guide__download-size')?.textContent).toMatch(/bytes/i);
     expect(container.querySelectorAll('.guide__import-card')).toHaveLength(3);
     expect(screen.getByText(/open the offline utility/i)).toBeTruthy();
@@ -90,7 +90,7 @@ describe('downloadGuide — the checks', () => {
       }),
       chosenRegime: 'new',
     });
-    render(<DownloadGuide />);
+    render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(screen.getByText('Verification: Place is required before filing.')).toBeTruthy();
     expect(screen.getByText(/layer 2/i)).toBeTruthy();
@@ -112,7 +112,7 @@ describe('downloadGuide — the checks', () => {
       }),
       chosenRegime: 'new',
     });
-    const { container } = render(<DownloadGuide />);
+    const { container } = render(<DownloadGuide onDeleted={() => {}} />);
 
     const l3 = container.querySelector('[data-layer="L3"]');
     expect(l3?.textContent).toContain('Layer 3');
@@ -123,7 +123,7 @@ describe('downloadGuide — the checks', () => {
 
   it('carries the estimate label and the 234-I caveat', async () => {
     await saveSession({ result: result(), chosenRegime: 'new' });
-    render(<DownloadGuide />);
+    render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(screen.getByText('ESTIMATE')).toBeTruthy();
     expect(screen.getByText(/unaudited reading of the 234-I rule/i)).toBeTruthy();
@@ -131,7 +131,7 @@ describe('downloadGuide — the checks', () => {
 
   it('lists the warnings it was given', async () => {
     await saveSession({ result: result(), chosenRegime: 'new' });
-    render(<DownloadGuide />);
+    render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(screen.getByText('Check the 80G aggregate claim.')).toBeTruthy();
     expect(screen.getByText('Only one employer certificate was read.')).toBeTruthy();
@@ -161,7 +161,7 @@ describe('downloadGuide — the checks', () => {
     }));
 
     try {
-      const { container } = render(<DownloadGuide />);
+      const { container } = render(<DownloadGuide onDeleted={() => {}} />);
 
       // Reduced motion removes the shiver, never the state: a failed layer still looks failed.
       const failed = container.querySelector('[data-verdict="fail"]');
@@ -177,7 +177,7 @@ describe('downloadGuide — the checks', () => {
 describe('downloadGuide — what it may claim', () => {
   it('says what was checked, and never claims the utility will accept the file', async () => {
     await saveSession({ result: result(), chosenRegime: 'new' });
-    render(<DownloadGuide />);
+    render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(screen.getByText(/passed our own checks/i)).toBeTruthy();
     expect(screen.getByText(/do not replace the government utility/i)).toBeTruthy();
@@ -200,7 +200,7 @@ describe('downloadGuide — what it may claim', () => {
         },
       }),
     });
-    render(<DownloadGuide />);
+    render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(screen.queryByText(/passed our own checks/i)).toBeNull();
     // The scope of the checks is still stated even when they fail.
@@ -223,7 +223,7 @@ describe('downloadGuide — what it may claim', () => {
         },
       }),
     });
-    render(<DownloadGuide />);
+    render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(screen.queryByText(/passed our own checks/i)).toBeNull();
     expect(screen.getByText(/do not replace the government utility/i)).toBeTruthy();
@@ -234,29 +234,50 @@ describe('downloadGuide — what it may claim', () => {
       result: result({ checks: { ran: ['L1', 'L2'], leftOut: ['ScheduleAL'] } }),
       chosenRegime: 'new',
     });
-    render(<DownloadGuide />);
+    render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(screen.queryByText(/passed our own checks/i)).toBeNull();
   });
 });
 
 describe('downloadGuide — deleting everything', () => {
-  it('wipes the store and says so', async () => {
+  it('keeps the session when deletion is cancelled', async () => {
     await saveSession({ result: result(), chosenRegime: 'new', answers: { pan: 'ABCPE1234F' } });
-    render(<DownloadGuide />);
+    const onDeleted = vi.fn();
+    render(<DownloadGuide onDeleted={onDeleted} />);
 
     fireEvent.click(screen.getByRole('button', { name: /delete my data/i }));
+    expect(await screen.findByRole('dialog', { name: /delete all your data/i })).toBeTruthy();
+    expect(getSession().result).toEqual(result());
+    expect(getSession().answers).toEqual({ pan: 'ABCPE1234F' });
 
-    await waitFor(() => expect(getSession().result).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: /^cancel$/i }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(getSession().result).toEqual(result());
+    expect(getSession().answers).toEqual({ pan: 'ABCPE1234F' });
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it('clears the session and calls onDeleted after confirmation', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new', answers: { pan: 'ABCPE1234F' } });
+    const onDeleted = vi.fn();
+    render(<DownloadGuide onDeleted={onDeleted} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /delete my data/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^delete everything$/i }));
+
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+    expect(getSession().result).toBeNull();
     expect(getSession().answers).toEqual({});
-    expect(await screen.findByText(/deleted from this device/i)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
 describe('downloadGuide — before a regime is chosen', () => {
   it('refuses to offer a file and says what is missing', async () => {
     await saveSession({ result: result(), chosenRegime: null });
-    const { container } = render(<DownloadGuide />);
+    const { container } = render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(container.querySelector('a[download]')).toBeNull();
     expect(screen.getByText(/choose a regime/i)).toBeTruthy();
@@ -274,7 +295,7 @@ describe('the utility guide', () => {
 
   it('is rendered with the download so the file is usable', async () => {
     await saveSession({ result: result(), chosenRegime: 'new' });
-    render(<DownloadGuide />);
+    render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(screen.getByText(utilityGuide().title)).toBeTruthy();
   });
@@ -295,7 +316,7 @@ describe('the utility guide', () => {
       }),
       chosenRegime: 'new',
     });
-    const { container } = render(<DownloadGuide />);
+    const { container } = render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(container.querySelector('a[download]')).toBeNull();
     expect(screen.getByText(/fix these/i)).toBeTruthy();
@@ -303,7 +324,7 @@ describe('the utility guide', () => {
 
   it('keeps the download when there is only a warning', async () => {
     await saveSession({ result: result(), chosenRegime: 'new' });
-    const { container } = render(<DownloadGuide />);
+    const { container } = render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(container.querySelector('a[download]')).not.toBeNull();
   });
@@ -314,7 +335,7 @@ describe('the utility guide', () => {
       chosenRegime: 'new',
       facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: ['crypto'] },
     });
-    const { container } = render(<DownloadGuide />);
+    const { container } = render(<DownloadGuide onDeleted={() => {}} />);
 
     expect(container.querySelector('a[download]')).toBeNull();
     expect(screen.getByText(/crypto/i)).toBeTruthy();

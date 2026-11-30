@@ -1318,7 +1318,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               })()
             : null}
 
-          {view === 'downloadGuide' ? <DownloadGuide onBack={() => go('fixThese')} /> : null}
+          {view === 'downloadGuide' ? (
+            <DownloadGuide onBack={() => go('fixThese')} onDeleted={() => setScene('start')} />
+          ) : null}
 
           {view === 'manualReview' ? (
             <ManualReview

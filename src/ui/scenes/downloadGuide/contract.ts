@@ -5,6 +5,8 @@ import type { Regime } from '../../session/vm';
 export interface DownloadGuideProps {
   /** Back to Fix these; the runner owns the route. */
   onBack?: () => void;
+  /** Back to Start after the data is deleted; the runner owns the route. */
+  onDeleted: () => void;
 }
 
 export interface DownloadPayload {

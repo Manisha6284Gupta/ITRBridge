@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Icon } from '../../components/Icon';
@@ -12,19 +13,11 @@ import { toGuideVM, type Regime } from '../../session/vm';
 import { buildDownload, utilityGuide, type DownloadGuideProps, type DownloadPayload } from './contract';
 
 /** The file, what the checks said, and the way to take it to the utility. */
-export function DownloadGuide({ onBack }: DownloadGuideProps) {
+export function DownloadGuide({ onBack, onDeleted }: DownloadGuideProps) {
   const session = useSession();
   const { reduced } = useMotionPrefs();
-  const [deleted, setDeleted] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const regime = session.chosenRegime;
-
-  if (deleted) {
-    return (
-      <section className="guide guide--deleted">
-        <p className="guide__deleted">{copy('guide.deleted')}</p>
-      </section>
-    );
-  }
 
   const stopped = session.facts === null ? null : factsStop(session.facts);
   if (stopped !== null) {
@@ -183,15 +176,46 @@ export function DownloadGuide({ onBack }: DownloadGuideProps) {
             {copy('action.back')}
           </button>
         )}
-        <button
-          type="button"
-          className="guide__delete"
-          onClick={() => {
-            void deleteAllMyData().then(() => setDeleted(true));
-          }}
-        >
-          {copy('guide.delete')}
-        </button>
+        <Dialog.Root open={confirming} onOpenChange={setConfirming}>
+          <Dialog.Trigger asChild>
+            <button type="button" className="guide__delete">
+              {copy('guide.delete')}
+            </button>
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="resume__dialog-overlay" />
+            <Dialog.Content
+              className="resume__dialog"
+              aria-describedby="guide-delete-confirm-description"
+            >
+              <Dialog.Title className="resume__dialog-title">
+                {copy('guide.confirmTitle')}
+              </Dialog.Title>
+              <Dialog.Description
+                className="resume__dialog-description"
+                id="guide-delete-confirm-description"
+              >
+                {copy('guide.confirm')}
+              </Dialog.Description>
+              <div className="resume__dialog-actions">
+                <Dialog.Close asChild>
+                  <button type="button" className="resume__quiet" autoFocus>
+                    {copy('guide.confirmNo')}
+                  </button>
+                </Dialog.Close>
+                <button
+                  type="button"
+                  className="resume__danger"
+                  onClick={() => {
+                    void deleteAllMyData().then(onDeleted);
+                  }}
+                >
+                  {copy('guide.confirmYes')}
+                </button>
+              </div>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       </div>
     </section>
   );
