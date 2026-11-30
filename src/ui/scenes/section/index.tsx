@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CapProgressBar } from '../../components/CapProgressBar';
 import { CollapsibleCard } from '../../components/CollapsibleCard';
 import { Icon } from '../../components/Icon';
+import { IfscStatus } from '../../components/IfscStatus';
 import { MoneyField } from '../../components/MoneyField';
 import { formatRupees, parseRupeesToPaise, rupeesText } from '../../components/MoneyFig/format';
 import { PillSelect } from '../../components/PillSelect';
@@ -16,6 +17,7 @@ import {
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import { houseProblem } from '../../session/houseValidation';
+import { cachedIfsc, ifscReady, lookupIfsc, validIfsc, type IfscState } from '../../session/ifsc';
 import {
   businessInsight,
   houseInsight,
@@ -49,6 +51,19 @@ interface DetailsCard {
   noteKey: CopyKey;
   fields: readonly string[];
   badge: boolean;
+}
+
+interface IfscEntry {
+  code: string;
+  state: IfscState;
+}
+
+interface IfscAnswer {
+  id: string;
+  code: string;
+  bankIndex?: number;
+  fieldId?: string;
+  rowIndex?: number;
 }
 
 /** The one screen that reads as cards; every other section keeps the plain field stack. */
@@ -184,12 +199,11 @@ function bankRowReady(
   const field = loadSection('details').fields.find((entry) => entry.id === 'bankRows');
   if (field === undefined || !rowComplete(field, row, form)) return false;
   if (row.accountConfirmed === false) return false;
-  return (field.fields ?? []).every(
-    (nested) =>
-      !applies(nested, form) ||
-      !visible(nested, row) ||
-      formatMessage(nested, asText(row[nested.id])) === null,
-  );
+  return (field.fields ?? []).every((nested) => {
+    if (!applies(nested, form) || !visible(nested, row)) return true;
+    if (formatMessage(nested, asText(row[nested.id])) !== null) return false;
+    return nested.format !== 'ifsc' || ifscReady(asText(row[nested.id]));
+  });
 }
 
 function bankRowsProblem(
@@ -259,7 +273,8 @@ export function detailsAreComplete(
     bankRowsProblem(values, bankRequired) === null &&
     bankConfirmationProblem(values) === null &&
     formatProblem(spec, values, form) === null &&
-    missingRequired(spec, values, form).length === 0
+    missingRequired(spec, values, form).length === 0 &&
+    ifscFields(spec, values, form).every(({ code }) => ifscReady(code))
   );
 }
 
@@ -306,7 +321,7 @@ function formatMessage(field: SectionField, value: string): string | null {
   }
   if (field.format === 'pan' && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(value)) return copy('section.badPan');
   if (field.format === 'pin' && !/^\d{6}$/.test(value)) return copy('section.badPin');
-  if (field.format === 'ifsc' && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(value)) return copy('section.badIfsc');
+  if (field.format === 'ifsc' && !validIfsc(value)) return copy('section.badIfsc');
   if (field.format === 'bankAccount' && !validBankAccountNumber(value)) return copy('section.badBankAccount');
   if (field.format === 'tan' && !/^[A-Z]{4}\d{5}[A-Z]$/.test(value)) return copy('section.badTan');
   return null;
@@ -524,6 +539,45 @@ function formatProblem(
   return null;
 }
 
+/** Every visible IFSC answer, so Continue can check the ones that were looked up. */
+function ifscFields(
+  spec: SectionSpec,
+  values: SectionProps['values'],
+  form: FormKey | null | undefined,
+): IfscAnswer[] {
+  const found: IfscAnswer[] = [];
+  for (const field of spec.fields) {
+    if (!applies(field, form) || !visible(field, values)) continue;
+    if (field.format === 'ifsc') {
+      const code = asText(values[field.id]);
+      if (validIfsc(code)) found.push({ id: `section-${field.id}`, code, fieldId: String(field.id) });
+      continue;
+    }
+    if (field.kind !== 'rows') continue;
+    const rows = Array.isArray(values[field.id])
+      ? (values[field.id] as Array<Record<string, unknown>>)
+      : [];
+    rows.forEach((row, index) => {
+      for (const nested of field.fields ?? []) {
+        if (nested.format !== 'ifsc') continue;
+        if (!applies(nested, form) || !visible(nested, row)) continue;
+        if (!houseNestedVisible(String(field.id), nested, values, index, row)) continue;
+        const code = asText(row[nested.id]);
+        if (validIfsc(code)) {
+          found.push({
+            id: `section-${field.id}-${index}-${nested.id}`,
+            code,
+            bankIndex: spec.id === 'details' && field.id === 'bankRows' ? index : undefined,
+            fieldId: String(field.id),
+            rowIndex: index,
+          });
+        }
+      }
+    });
+  }
+  return found;
+}
+
 /** The required answers this screen is still waiting for, with the id of the input to focus. */
 function missingRequired(
   spec: SectionSpec,
@@ -608,6 +662,19 @@ export function Section({
   const [bankOpen, setBankOpen] = useState<boolean[]>([]);
   const [bankConfirmations, setBankConfirmations] = useState<string[]>([]);
   const [houseOpenRows, setHouseOpenRows] = useState<Record<string, number[]>>({});
+  const [ifscStates, setIfscStates] = useState<Record<string, IfscEntry>>({});
+  const ifscStatesRef = useRef<Record<string, IfscEntry>>({});
+  const ifscCodes = useRef<Record<string, string>>({});
+  const mounted = useRef(true);
+  const valuesRef = useRef(values);
+  valuesRef.current = values;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     const id = pendingFocus.current;
@@ -676,6 +743,60 @@ export function Section({
     set(raw === '' ? undefined : raw);
   }
 
+  function setIfscState(id: string, code: string, state: IfscState): void {
+    const next = { ...ifscStatesRef.current, [id]: { code, state } };
+    ifscStatesRef.current = next;
+    setIfscStates(next);
+  }
+
+  function clearIfscState(id: string): void {
+    if (ifscStatesRef.current[id] === undefined) return;
+    const next = { ...ifscStatesRef.current };
+    delete next[id];
+    ifscStatesRef.current = next;
+    setIfscStates(next);
+  }
+
+  /** Fill the bank name from the directory only when the person has not typed one. */
+  function applyIfscBank(index: number, bank: string): boolean {
+    const current = Array.isArray(valuesRef.current.bankRows)
+      ? (valuesRef.current.bankRows as Array<Record<string, unknown>>)
+      : [];
+    const owner = current[index];
+    if (owner === undefined || asText(owner.bankName).trim() !== '') return false;
+    const next = current.map((entry, at) =>
+      at === index ? { ...entry, bankName: bank } : entry,
+    );
+    valuesRef.current = { ...valuesRef.current, bankRows: next };
+    onChange('bankRows', next, `bankRows.${index}.bankName`);
+    return true;
+  }
+
+  function checkIfsc(id: string, code: string, onBank?: (bank: string) => void): void {
+    ifscCodes.current[id] = code;
+    const known = cachedIfsc(code);
+    if (known !== undefined) {
+      setIfscState(id, code, known);
+      if (known.status === 'found') onBank?.(known.bank);
+      return;
+    }
+    const stored = ifscStatesRef.current[id];
+    if (stored?.code === code && stored.state.status === 'checking') return;
+    setIfscState(id, code, { status: 'checking' });
+    void lookupIfsc(code).then((outcome) => {
+      if (!mounted.current || ifscCodes.current[id] !== code) return;
+      setIfscState(id, code, outcome);
+      const checking = ifscFields(spec, valuesRef.current, form).some(({ id: fieldId, code: fieldCode }) => {
+        const entry = ifscStatesRef.current[fieldId];
+        return entry?.code === fieldCode && entry.state.status === 'checking';
+      });
+      if (!checking) {
+        setError((current) => current === copy('section.details.ifscChecking') ? null : current);
+      }
+      if (outcome.status === 'found') onBank?.(outcome.bank);
+    });
+  }
+
   function renderField(
     field: SectionField,
     value: unknown,
@@ -683,7 +804,12 @@ export function Section({
     prefix: string,
     scope: Record<string, unknown> = values,
     path: string = String(field.id),
-    options: { compact?: boolean; required?: boolean; uppercase?: boolean } = {},
+    options: {
+      compact?: boolean;
+      required?: boolean;
+      uppercase?: boolean;
+      onIfscBank?: (bank: string) => void;
+    } = {},
   ): ReactNode {
     const compact = options.compact === true;
     const uppercase = options.uppercase === true;
@@ -718,8 +844,7 @@ export function Section({
               accountNumber === '' ? 'Account number needed' : `••••${accountNumber.slice(-4)}`,
               asText(row.ifsc),
             ].filter(Boolean).join(' · ');
-            const setRow = (next: Record<string, unknown>): void => {
-              const nextNumber = asText(next.accountNumber);
+            const setRow = (next: Record<string, unknown>): void => {              const nextNumber = asText(next.accountNumber);
               const duplicate = nextNumber !== '' && bankRows.some(
                 (entry, at) => at !== index && asText(entry.accountNumber).trim() === nextNumber.trim(),
               );
@@ -727,8 +852,9 @@ export function Section({
               if (nextNumber !== accountNumber) {
                 next = { ...next, accountConfirmed: false };
                 setBankConfirmations((all) => all.map((entry, at) => at === index ? '' : entry));
-              }
-              set(bankRows.map((entry, at) => (at === index ? next : entry)));
+              }              const nextRows = bankRows.map((entry, at) => (at === index ? next : entry));
+              valuesRef.current = { ...valuesRef.current, bankRows: nextRows };
+              set(nextRows);
             };
             return (
               <details
@@ -771,8 +897,7 @@ export function Section({
                     onClick={(event) => {
                       event.preventDefault();
                       event.stopPropagation();
-                      if (typeof window !== 'undefined' && !window.confirm(copy('section.details.removeConfirm'))) return;
-                      setBankOpen((all) => all.filter((_, at) => at !== index));
+                      if (typeof window !== 'undefined' && !window.confirm(copy('section.details.removeConfirm'))) return;                      setBankOpen((all) => all.filter((_, at) => at !== index));
                       setBankConfirmations((all) => all.filter((_, at) => at !== index));
                       set(bankRows.filter((_, at) => at !== index));
                     }}
@@ -797,6 +922,9 @@ export function Section({
                             {
                               uppercase:
                                 String(nested.id) === 'bankName' || String(nested.id) === 'ifsc',
+                              onIfscBank: String(nested.id) === 'ifsc'
+                                ? (bank) => applyIfscBank(index, bank)
+                                : undefined,
                             },
                           )}
                           {String(nested.id) === 'accountNumber' && needsConfirmation ? (
@@ -848,6 +976,7 @@ export function Section({
           >
             {copy(bankRows.length === 0 ? 'section.details.addFirstAccount' : 'section.details.addAccount')}
           </button>
+          <p className="section__ifsc-privacy">{copy('section.details.ifscPrivacy')}</p>
         </div>
       );
     }
@@ -1043,7 +1172,12 @@ export function Section({
               ? houseOpenRows[String(field.id)]?.includes(index) ?? defaultOpen
               : undefined;
             return (
-              <div className="section__row" key={index}>
+              <div
+                className="section__row"
+                data-row-field={String(field.id)}
+                data-row-index={index}
+                key={index}
+              >
                 <CollapsibleCard
                   title={rowTitle}
                   summary={houseSummary}
@@ -1338,8 +1472,13 @@ export function Section({
     const rawShown =
       field.kind === 'money' && typeof value === 'number' ? rupeesText(value) : asText(value);
     const shown = uppercase ? rawShown.toUpperCase() : rawShown;
-    const details = spec.id === 'details';
     const isDob = field.kind === 'date' && String(field.id) === 'dob';
+    const ifscId = `${id}-ifsc`;
+    const storedIfsc = ifscStates[id];
+    const ifscState = validIfsc(shown)
+      ? cachedIfsc(shown) ?? (storedIfsc?.code === shown ? storedIfsc.state : undefined) ?? null
+      : null;
+    if (field.format === 'ifsc') ifscCodes.current[id] = shown;
 
     const message =
       formatError?.field === id
@@ -1347,6 +1486,7 @@ export function Section({
         : missing.includes(id)
           ? copy('section.requiredInline')
           : null;
+    const describedBy = message === null ? undefined : `${id}-format`;
     const invalid = message !== null;
 
     /** Re-check a typed value without shouting before the first blur. */
@@ -1587,27 +1727,29 @@ export function Section({
                 : undefined
             }
             value={shown}
-            aria-label={compact ? copy(field.labelKey) : undefined}
+            aria-label={compact || field.format === 'ifsc' ? copy(field.labelKey) : undefined}
             aria-required={needed}
             aria-invalid={invalid ? true : undefined}
-            aria-describedby={message === null ? undefined : `${id}-format`}
+            aria-describedby={describedBy}
             onChange={(event) => {
               setMissing((ids) => ids.filter((entry) => entry !== id));
               const next = uppercase ? event.target.value.toUpperCase() : event.target.value;
               change(field, next, set);
               checkFormat(next);
+              if (field.format === 'ifsc') {
+                ifscCodes.current[id] = next;
+                clearIfscState(id);
+              }
             }}
             onBlur={() => {
               checkBlur(shown);
+              if (field.format === 'ifsc' && validIfsc(shown)) {
+                checkIfsc(id, shown, options.onIfscBank);
+              }
             }}
           />
         )}
-        {details && String(field.id) === 'ifsc' && /^[A-Z]{4}0[A-Z0-9]{6}$/.test(asText(value)) ? (
-          <span className="section__ifsc-badge">
-            <Icon name="check" />
-            {copy('section.details.ifscVerified')}
-          </span>
-        ) : null}
+        <IfscStatus id={ifscId} state={ifscState} />
         {message === null || isDob ? null : (
           <span className="section__format" id={`${id}-format`} role="alert">
             {message}
@@ -1670,6 +1812,36 @@ export function Section({
     if (card !== undefined) {
       setClosedCards((ids) => ids.filter((id) => id !== card.id));
     }
+  }
+
+  function revealIfscField({ id, bankIndex, fieldId, rowIndex }: IfscAnswer): void {
+    if (bankIndex !== undefined) {
+      setBankOpen((all) => {
+        const next = [...all];
+        next[bankIndex] = true;
+        return next;
+      });
+    }
+    if (spec.id === 'details') {
+      revealDetailsField(id);
+      return;
+    }
+    if (fieldId !== undefined && rowIndex !== undefined) {
+      const row = document.querySelector<HTMLElement>(
+        `.section__rows[data-field="${fieldId}"] .section__row[data-row-index="${rowIndex}"]`,
+      );
+      const card = row?.querySelector<HTMLElement>('.collapsible-card');
+      if (card?.getAttribute('data-open') === 'false') {
+        card.querySelector<HTMLButtonElement>('.collapsible-card__toggle')?.click();
+      }
+    }
+    const focus = (): void => {
+      const input = document.getElementById(id);
+      input?.focus();
+      input?.scrollIntoView?.({ block: 'center' });
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus);
+    else focus();
   }
 
   function renderDetailsCard(card: DetailsCard): ReactNode {
@@ -1928,6 +2100,35 @@ export function Section({
       }
       return;
     }
+    const ifscAnswers = ifscFields(spec, values, form).map((answer) => {
+      const stored = ifscStatesRef.current[answer.id];
+      return {
+        ...answer,
+        state: cachedIfsc(answer.code) ?? (stored?.code === answer.code ? stored.state : undefined),
+      };
+    });
+    let filledBank = false;
+    for (const { id, code, bankIndex, state } of ifscAnswers) {
+      if (state?.status === 'found') {
+        setIfscState(id, code, state);
+        if (bankIndex !== undefined) filledBank = applyIfscBank(bankIndex, state.bank) || filledBank;
+      }
+    }
+    const unchecked = ifscAnswers.filter((entry) => entry.state === undefined);
+    if (unchecked.length > 0) {
+      for (const { id, code, bankIndex } of unchecked) {
+        checkIfsc(id, code, bankIndex === undefined ? undefined : (bank) => {
+          applyIfscBank(bankIndex, bank);
+        });
+      }
+      setError(copy('section.details.ifscChecking'));
+      revealIfscField(unchecked[0]);
+      return;
+    }
+    if (filledBank) {
+      setError(null);
+      return;
+    }
     const absent = missingRequired(spec, values, form);
     if (absent.length > 0) {
       setMissing(absent.map((entry) => entry.id));
@@ -1951,6 +2152,18 @@ export function Section({
         setClosedCards((ids) => ids.filter((id) => id !== 'bank'));
         return;
       }
+    }
+    const missingBranch = ifscAnswers.find((entry) => entry.state?.status === 'notFound');
+    if (missingBranch !== undefined) {
+      setError(copy('section.details.ifscNotFound'));
+      revealIfscField(missingBranch);
+      return;
+    }
+    const checkingBranch = ifscAnswers.find((entry) => entry.state?.status === 'checking');
+    if (checkingBranch !== undefined) {
+      setError(copy('section.details.ifscChecking'));
+      revealIfscField(checkingBranch);
+      return;
     }
     setMissing([]);
     setError(null);

@@ -2073,7 +2073,7 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   font-variant-numeric: tabular-nums;
 }
 
-.section__ifsc-badge {
+.section__ifsc-status {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2081,14 +2081,54 @@ html[data-motion='reduced'] .details-card__toggle .icon {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ledger-tag-green-ink);
   font-size: 13px;
   font-weight: 500;
 }
 
-.section__ifsc-badge .icon {
+.section__ifsc-status[data-state='found'] {
+  color: var(--ledger-tag-green-ink);
+}
+
+.section__ifsc-status[data-state='notFound'] {
+  color: var(--ledger-tone-error);
+}
+
+.section__ifsc-status[data-state='checking'] {
+  color: var(--ledger-ink-2);
+}
+
+.section__ifsc-status[data-state='unavailable'] {
+  color: var(--ledger-tone-warn);
+}
+
+.section__ifsc-status .icon {
   width: 14px;
   height: 14px;
+}
+
+.section__ifsc-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ifsc-spin 0.8s linear infinite;
+}
+
+@keyframes ifsc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.section__ifsc-privacy {
+  margin: 0;
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
+html[data-motion='reduced'] .section__ifsc-spinner {
+  animation: none;
 }
 
 .section__bank-remove {
@@ -2124,6 +2164,10 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 @media (prefers-reduced-motion: reduce) {
   .section__bank-head > .icon {
     transition: none;
+  }
+
+  .section__ifsc-spinner {
+    animation: none;
   }
 }
 

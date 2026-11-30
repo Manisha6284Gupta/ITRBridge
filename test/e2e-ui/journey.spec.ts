@@ -26,6 +26,15 @@ const MANUAL = {
   'section-place': 'Pune',
 };
 
+/** Keep the IFSC check off the real bank directory; the tests must not call it. */
+async function mockIfsc(page: Page): Promise<void> {
+  await page.route('https://ifsc.razorpay.com/**', (route) =>
+    route.fulfill({
+      json: { BANK: 'HDFC Bank', BRANCH: 'Koramangala', CITY: 'Bangalore', STATE: 'Karnataka' },
+    }),
+  );
+}
+
 /** Answer the four facts on the combined About you page. */
 async function answerFacts(page: Page): Promise<void> {
   if ((await page.locator('[data-fact="income"]').count()) === 0) {
@@ -56,10 +65,12 @@ async function openAllDetailCards(page: Page): Promise<void> {
 }
 
 async function addBankAccount(page: Page): Promise<void> {
+  await mockIfsc(page);
   await page.getByRole('button', { name: /add bank account/i }).click();
   await page.locator('#section-bankRows-0-bankName').fill('HDFC Bank');
   await page.locator('#section-bankRows-0-accountNumber').fill('1234567890');
   await page.locator('#section-bankRows-0-ifsc').fill('HDFC0001234');
+  await page.locator('#section-bankRows-0-ifsc').press('Tab');
   await page.locator('#section-bankRows-0-accountType').selectOption('SB');
   await page.locator('#section-bankRows-0-confirmAccountNumber').fill('1234567890');
 }
@@ -224,7 +235,51 @@ test('a manual return can add one parsed paper without losing its answers', asyn
   await expect(page.locator('#section-pan')).toHaveValue('ABCDE1234F');
 });
 
+test('a prefilled IFSC is checked on Continue', async ({ page }) => {
+  await mockIfsc(page);
+  let ifscRequests = 0;
+  page.on('request', (request) => {
+    if (request.url().startsWith('https://ifsc.razorpay.com/')) ifscRequests += 1;
+  });
+  await page.goto('/app');
+  await page.getByRole('button', { name: /fill step by step/i }).click();
+  await answerFacts(page);
+  await page.locator('[data-point="start"] button').click();
+  await page.getByRole('button', { name: /upload your tax papers/i }).click();
+  await expect(page.locator('.start__need-drawer')).toBeVisible();
+  await page.getByRole('button', { name: /^portal download$/i }).click();
+  await page.locator('.start__need-file').setInputFiles('test/fixtures/prefill/sample_itr1.json');
+
+  await expect(page.getByRole('heading', { name: /about you/i })).toBeVisible();
+  await page.getByRole('button', { name: /open details/i }).click();
+  for (const card of ['pan', 'permanent', 'bank', 'declaration']) {
+    await page.locator(`[data-card="${card}"] .details-card__head`).click();
+  }
+  await expect(page.locator('.app-header__save')).toHaveAttribute('data-save', 'saved');
+  await expect(page.locator('#section-bankRows-0-ifsc')).toHaveValue('HDFC0001234');
+  await page.locator('#section-bankRows-0-accountType').selectOption('SB');
+  await page.locator('[data-field="revised"]').getByRole('radio', { name: 'No', exact: true }).click();
+  await page.locator('#section-fatherName').fill('Suresh Sharma');
+  await expect(page.locator('#section-fatherName')).toHaveValue('Suresh Sharma');
+  await page.locator('#section-capacity').selectOption('S');
+  await page.locator('#section-place').fill('Pune');
+  await expect(page.locator('#section-capacity')).toHaveValue('S');
+  await expect(page.locator('#section-place')).toHaveValue('Pune');
+  await expect(page.locator('#section-fatherName')).toHaveValue('Suresh Sharma');
+  await expect(page.locator('.app-header__save')).toHaveAttribute('data-save', 'saved');
+  expect(ifscRequests).toBe(0);
+
+  await page.locator('.section__next').click();
+
+  await expect.poll(() => ifscRequests).toBe(1);
+  await expect(page.getByText('HDFC Bank · Koramangala, Bangalore')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /personal details/i })).toBeVisible();
+  await page.locator('.section__next').click();
+  await expect(page.locator('.about-overview__next')).toBeVisible();
+});
+
 test('bank accounts validate, collapse into a row and remove with confirmation', async ({ page }) => {
+  await mockIfsc(page);
   await page.goto('/app');
   await page.getByRole('button', { name: /fill step by step/i }).click();
   await answerFacts(page);
@@ -235,9 +290,10 @@ test('bank accounts validate, collapse into a row and remove with confirmation',
   await page.locator('#section-bankRows-0-bankName').fill('HDFC Bank');
   await page.locator('#section-bankRows-0-accountNumber').fill('1234567890');
   await page.locator('#section-bankRows-0-ifsc').fill('HDFC0001234');
+  await page.locator('#section-bankRows-0-ifsc').press('Tab');
   await page.locator('#section-bankRows-0-accountType').selectOption('SB');
   await expect(page.locator('.section__bank-card .section__need')).toHaveCount(4);
-  await expect(page.getByText('IFSC format valid')).toBeVisible();
+  await expect(page.getByText('HDFC Bank · Koramangala, Bangalore')).toBeVisible();
   await page.locator('#section-bankRows-0-confirmAccountNumber').fill('1234567890');
   await expect(page.locator('.section__bank-card')).toHaveAttribute('data-open', 'no');
   await expect(page.locator('.section__bank-summary')).toContainText('••••7890');

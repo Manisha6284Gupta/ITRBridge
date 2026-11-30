@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import {
   fixClassification,
@@ -13,7 +13,22 @@ import {
   withoutPausedSections,
 } from '../../../src/ui/session/journey';
 import { copy } from '../../../src/ui/session/copy';
+import { clearIfscCache, lookupIfsc } from '../../../src/ui/session/ifsc';
 import { emptySession, type SessionState } from '../../../src/ui/session/store';
+
+afterEach(() => {
+  clearIfscCache();
+  vi.unstubAllGlobals();
+});
+
+async function rememberFoundIfsc(): Promise<void> {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ BANK: 'HDFC Bank', BRANCH: 'Koramangala', CITY: 'Bangalore' }),
+  } as Response));
+  await lookupIfsc('HDFC0001234');
+}
 
 const base = (patch: Partial<SessionState> = {}): SessionState => {
   const empty = emptySession();
@@ -206,6 +221,23 @@ describe('section plan and states', () => {
     expect(sectionStates(state).find((section) => section.id === 'details')?.state).not.toBe('done');
   });
 
+  it('keeps Details open until the prefilled IFSC is found', async () => {
+    const state = base({
+      facts: facts({ professional: true }),
+      confirmed: { ...emptySession().confirmed, savedSections: ['details'] },
+      answers: { ...DETAILS },
+    });
+    expect(sectionStates(state).find((section) => section.id === 'details')?.state).toBe('open');
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 } as Response));
+    await lookupIfsc('HDFC0001234');
+    expect(sectionStates(state).find((section) => section.id === 'details')?.state).toBe('open');
+
+    clearIfscCache();
+    await rememberFoundIfsc();
+    expect(sectionStates(state).find((section) => section.id === 'details')?.state).toBe('done');
+  });
+
   it('marks a section needsLook from a real source alert path', () => {
     const result = {
       alerts: [
@@ -269,7 +301,8 @@ describe('journey plan', () => {
     }
   });
 
-  it('marks About done only after factsAnswered and the details section is done', () => {
+  it('marks About done only after factsAnswered and the details section is done', async () => {
+    await rememberFoundIfsc();
     const notYet = journeyPlan(base({ facts: facts() }), 'facts', null);
     expect(notYet.points.find((point) => point.id === 'about')?.state).not.toBe('done');
 

@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppHeader } from '../components/AppHeader';
 import { ContextRail } from '../components/ContextRail';
 import { Icon } from '../components/Icon';
@@ -25,6 +25,7 @@ import { addedDocuments, nextDocument, readDocument, withoutSeededPapers } from 
 import { commitSlot } from '../session/docWorkspace';
 import type { DocumentRead } from '../session/documents';
 import { likelyForm } from '../session/form';
+import { ifscRevision, subscribeIfsc } from '../session/ifsc';
 import {
   seedFrom26as,
   seedFromAis,
@@ -287,6 +288,14 @@ function firstScreen(session: SessionState): SceneId {
   return 'section';
 }
 
+function sessionDetailsComplete(session: SessionState): boolean {
+  return detailsAreComplete(
+    { ...(session.answers as ManualAnswers), bankRows: bankRowsFromFlat(session.answers as ManualAnswers) },
+    likelyForm(session.facts, session.documents),
+    true,
+  );
+}
+
 /**
  * The screen to actually open, once the person has chosen to continue. A screen that needs a result
  * falls back to the sections when the record holds none: showing an empty ledger would be a claim
@@ -344,6 +353,7 @@ export function openOn(session: SessionState): SceneId {
 
 export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const session = useSession();
+  useSyncExternalStore(subscribeIfsc, ifscRevision, ifscRevision);
   const { reduced } = useMotionPrefs();
   const [scene, setScene] = useState<SceneId>('start');
   const [aboutView, setAboutView] = useState<AboutView>('overview');
@@ -552,7 +562,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   async function advanceAboutYou(): Promise<void> {
     const now = getSession();
-    if (!questionsComplete || !detailsComplete) return;
+    if (!questionsComplete || !sessionDetailsComplete(now)) return;
     const house = (now.facts ?? { house: 0 }).house;
     const answers = trimHouseRows(now.answers as ManualAnswers, house);
     await saveSession({

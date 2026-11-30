@@ -6,6 +6,7 @@ import { copy } from './copy';
 import type { CopyKey } from './copy.types';
 import { nextDocument } from './documents';
 import { factsStop } from './facts';
+import { ifscReady, validIfsc } from './ifsc';
 import { loadSection, SECTION_IDS, type SectionField, type SectionId } from './sections';
 import { sectionSummary } from './summaries';
 import type { SessionState } from './store';
@@ -319,8 +320,11 @@ function sectionComplete(session: SessionState, id: SectionId): boolean {
   if (spec.fields.length === 0) return true;
   if (session.confirmed.skipped.includes(id) && spec.canBeEmpty) return true;
   if (!session.confirmed.savedSections.includes(id)) return false;
-  if (id === 'details' && bankRowsFromFlat(session.answers as ManualAnswers).length === 0) return false;
-  return !spec.fields.some((field) => requiredMissing(field, session.answers));
+  const detailsReady = id !== 'details' || bankRowsFromFlat(session.answers as ManualAnswers).every((row) => {
+    const code = typeof row.ifsc === 'string' ? row.ifsc : '';
+    return row.accountConfirmed !== false && validIfsc(code) && ifscReady(code);
+  }) && bankRowsFromFlat(session.answers as ManualAnswers).length > 0;
+  return detailsReady && !spec.fields.some((field) => requiredMissing(field, session.answers));
 }
 
 export function sectionSource(session: SessionState, id: SectionId): 'papers' | undefined {

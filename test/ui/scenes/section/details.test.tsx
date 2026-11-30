@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
@@ -11,12 +11,23 @@ import {
   type ManualAnswers,
 } from '../../../../src/ui/session/answers';
 import { copy } from '../../../../src/ui/session/copy';
-import { loadSection } from '../../../../src/ui/session/sections';
+import { clearIfscCache, lookupIfsc } from '../../../../src/ui/session/ifsc';
+import { loadSection, type SectionSpec } from '../../../../src/ui/session/sections';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  clearIfscCache();
 });
+
+function reply(status: number, body?: unknown): Response {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  } as Response;
+}
 
 const COMPLETE: ManualAnswers = {
   pan: 'ABCPE1234F',
@@ -50,6 +61,18 @@ const BANK = {
   accountType: 'SB' as const,
   accountConfirmed: true,
 };
+
+const DIRECTORY = {
+  BANK: 'HDFC Bank',
+  BRANCH: 'Koramangala',
+  CITY: 'Bangalore',
+  STATE: 'Karnataka',
+};
+
+async function rememberFoundIfsc(): Promise<void> {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(200, DIRECTORY)));
+  await lookupIfsc(BANK.ifsc);
+}
 
 describe('the details identity cards', () => {
   it('groups the screen into six foldable cards, each with an icon and a note', () => {
@@ -521,7 +544,8 @@ describe('the details identity cards', () => {
     );
     expect(screen.getByRole('button', { name: /add another bank account/i })).toBeTruthy();
   });
-  it('collapses a completed bank account into a summary row', () => {
+  it('collapses a completed bank account into a summary row', async () => {
+    await rememberFoundIfsc();
     const { container } = render(
       <Section
         spec={loadSection('details')}
@@ -555,14 +579,13 @@ describe('the details identity cards', () => {
     expect(container.querySelector('[data-field="bankName"] input')?.getAttribute('maxlength')).toBe('125');
     expect(container.querySelector('[data-field="accountNumber"] input')?.getAttribute('maxlength')).toBe('20');
     expect(container.querySelector('[data-field="ifsc"] input')?.getAttribute('maxlength')).toBe('11');
-    expect(screen.getByText('IFSC format valid')).toBeTruthy();
-    expect(
-      container.querySelector('[data-field="ifsc"] .section__ifsc-badge .icon'),
-    ).toBeTruthy();
+    expect(screen.getByText(copy('section.details.ifscPrivacy'))).toBeTruthy();
+    expect(container.querySelector('.section__ifsc-status')).toBeNull();
     expect(screen.queryByText('IFSC Verified')).toBeNull();
   });
 
-  it('blocks duplicate, invalid and unconfirmed account numbers', () => {
+  it('blocks duplicate, invalid and unconfirmed account numbers', async () => {
+    await rememberFoundIfsc();
     const onNext = vi.fn();
     const { container, rerender } = render(
       <Section
@@ -600,7 +623,8 @@ describe('the details identity cards', () => {
     expect(onNext).not.toHaveBeenCalled();
   });
 
-  it('confirms a typed account number and then collapses the row', () => {
+  it('confirms a typed account number and then collapses the row', async () => {
+    await rememberFoundIfsc();
     const onChange = vi.fn();
     const values = { bankRows: [{ ...BANK, accountConfirmed: false }] };
     const { container, rerender } = render(
@@ -875,5 +899,604 @@ describe('the details section', () => {
     );
     fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
     expect(container.querySelector('.section__hint')?.textContent).toMatch(/Acknowledgement number of the original return/i);
+  });
+});
+
+describe('the IFSC branch check', () => {
+  function bankScreen(values: Record<string, unknown>, onChange = vi.fn(), onNext = vi.fn()) {
+    const rendered = render(
+      <Section
+        spec={loadSection('details')}
+        values={values}
+        onChange={onChange}
+        onNext={onNext}
+      />,
+    );
+    fireEvent.click(rendered.container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
+    return rendered;
+  }
+
+  function ifscInput(container: HTMLElement, index = 0): HTMLInputElement {
+    return container.querySelector(`#section-bankRows-${index}-ifsc`) as HTMLInputElement;
+  }
+
+  it('keeps a prefilled IFSC incomplete until a found result arrives', async () => {
+    const values = { ...COMPLETE, bankRows: [BANK] };
+    expect(detailsCardProgress(values, 'ITR-1', true)).toEqual({ done: 5, total: 6 });
+    expect(detailsAreComplete(values, 'ITR-1', true)).toBe(false);
+
+    await rememberFoundIfsc();
+
+    expect(detailsCardProgress(values, 'ITR-1', true)).toEqual({ done: 6, total: 6 });
+    expect(detailsAreComplete(values, 'ITR-1', true)).toBe(true);
+  });
+
+  it('treats an unavailable result as checked without caching it for another request', async () => {
+    const values = { ...COMPLETE, bankRows: [BANK] };
+    expect(detailsAreComplete(values, 'ITR-1', true)).toBe(false);
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    await lookupIfsc(BANK.ifsc);
+
+    expect(detailsCardProgress(values, 'ITR-1', true)).toEqual({ done: 6, total: 6 });
+    expect(detailsAreComplete(values, 'ITR-1', true)).toBe(true);
+  });
+
+  it('checks a prefilled valid IFSC on Continue and fills an empty bank name', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(200, DIRECTORY)));
+    const onChange = vi.fn();
+    const onNext = vi.fn();
+    bankScreen({ ...COMPLETE, bankRows: [{ ...BANK, bankName: '' }] }, onChange, onNext);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(onNext).not.toHaveBeenCalled();
+    await screen.findByText('HDFC Bank · Koramangala, Bangalore');
+    expect(onChange).toHaveBeenCalledWith(
+      'bankRows',
+      [expect.objectContaining({ bankName: 'HDFC Bank' })],
+      'bankRows.0.bankName',
+    );
+  });
+
+  it('checks a prefilled valid IFSC on Continue and passes after it is found', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply(200, DIRECTORY));
+    vi.stubGlobal('fetch', fetchMock);
+    const onNext = vi.fn();
+    bankScreen({ ...COMPLETE, bankRows: [BANK] }, vi.fn(), onNext);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onNext).not.toHaveBeenCalled();
+    await screen.findByText('HDFC Bank · Koramangala, Bangalore');
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks Continue while a prefilled IFSC lookup is pending', async () => {
+    let finish!: (value: Response) => void;
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => {
+      finish = resolve;
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const onNext = vi.fn();
+    const { container } = bankScreen({ ...COMPLETE, bankRows: [BANK] }, vi.fn(), onNext);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(container.querySelector('.section__ifsc-status')?.textContent).toContain('Checking IFSC');
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onNext).not.toHaveBeenCalled();
+    finish(reply(200, DIRECTORY));
+    await screen.findByText('HDFC Bank · Koramangala, Bangalore');
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks Continue when a prefilled IFSC is not found', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply(404));
+    vi.stubGlobal('fetch', fetchMock);
+    const onNext = vi.fn();
+    bankScreen({ ...COMPLETE, bankRows: [BANK] }, vi.fn(), onNext);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    await screen.findByText(copy('section.details.ifscNotFound'));
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('does not block Continue after a prefilled IFSC check is unavailable', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('offline'));
+    vi.stubGlobal('fetch', fetchMock);
+    const onNext = vi.fn();
+    bankScreen({ ...COMPLETE, bankRows: [BANK] }, vi.fn(), onNext);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    await screen.findByText(copy('section.details.ifscUnavailable'));
+    expect(onNext).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses a cached found result on Continue without another request', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply(200, DIRECTORY));
+    vi.stubGlobal('fetch', fetchMock);
+    await lookupIfsc(BANK.ifsc);
+    const onNext = vi.fn();
+    bankScreen({ ...COMPLETE, bankRows: [BANK] }, vi.fn(), onNext);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses a newer cached found result to fill a name after an unavailable check', async () => {
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError('offline'))
+      .mockResolvedValue(reply(200, DIRECTORY));
+    vi.stubGlobal('fetch', fetchMock);
+    const onChange = vi.fn();
+    const onNext = vi.fn();
+    const { container, rerender } = bankScreen({
+      ...COMPLETE,
+      bankRows: [{ ...BANK, bankName: '' }],
+    }, onChange, onNext);
+
+    fireEvent.blur(ifscInput(container));
+    await screen.findByText(copy('section.details.ifscUnavailable'));
+    await lookupIfsc(BANK.ifsc);
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(onChange).toHaveBeenCalledWith(
+      'bankRows',
+      [expect.objectContaining({ bankName: 'HDFC Bank' })],
+      'bankRows.0.bankName',
+    );
+    expect(screen.getByText('HDFC Bank · Koramangala, Bangalore')).toBeTruthy();
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ ...COMPLETE, bankRows: [BANK] }}
+        onChange={onChange}
+        onNext={onNext}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a lookup result that arrives after the IFSC was edited', async () => {
+    let finish!: (value: Response) => void;
+    const fetchMock = vi.fn(() => new Promise<Response>((resolve) => {
+      finish = resolve;
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const onChange = vi.fn();
+    const { container, rerender } = bankScreen({ bankRows: [{ ...BANK, bankName: '' }] }, onChange);
+
+    fireEvent.blur(ifscInput(container));
+    fireEvent.change(ifscInput(container), { target: { value: 'ICIC0001234' } });
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [{ ...BANK, bankName: '', ifsc: 'ICIC0001234' }] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    await act(async () => {
+      finish(reply(200, DIRECTORY));
+      await Promise.resolve();
+    });
+
+    expect(container.querySelector('.section__ifsc-status')).toBeNull();
+    expect(onChange.mock.calls.filter(([, , path]) => path === 'bankRows.0.bankName')).toHaveLength(0);
+    expect(screen.queryByText('HDFC Bank · Koramangala, Bangalore')).toBeNull();
+  });
+
+  it('ignores a lookup result that arrives after its bank row is removed', async () => {
+    let finish!: (value: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
+      finish = resolve;
+    })));
+    const onChange = vi.fn();
+    const { container, rerender } = bankScreen({
+      bankRows: [
+        { ...BANK, bankName: '' },
+        { bankName: 'ICICI Bank', accountNumber: '0987654321', ifsc: 'ICIC0001234', accountType: 'SB' },
+      ],
+    }, onChange);
+
+    fireEvent.blur(ifscInput(container));
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [{ bankName: 'ICICI Bank', accountNumber: '0987654321', ifsc: 'ICIC0001234', accountType: 'SB' }] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    await act(async () => {
+      finish(reply(200, DIRECTORY));
+      await Promise.resolve();
+    });
+
+    expect(container.querySelectorAll('.section__bank-card')).toHaveLength(1);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByText('HDFC Bank · Koramangala, Bangalore')).toBeNull();
+  });
+
+  it('does not let an old screen write bank rows after it closes', async () => {
+    let finish!: (value: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
+      finish = resolve;
+    })));
+    const onChange = vi.fn();
+    const first = bankScreen({ bankRows: [{ ...BANK, bankName: '' }] }, onChange);
+    fireEvent.blur(ifscInput(first.container));
+    first.unmount();
+
+    const second = bankScreen({
+      bankRows: [{ ...BANK, bankName: '', accountNumber: '0987654321' }],
+    }, onChange);
+    finish(reply(200, DIRECTORY));
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(ifscInput(second.container).value).toBe('HDFC0001234');
+  });
+
+  it('reopens a bank row when Continue finds it still checking', async () => {
+    let finish!: (value: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
+      finish = resolve;
+    })));
+    const { container } = bankScreen({ ...COMPLETE, bankRows: [BANK] });
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    fireEvent.click(container.querySelector('.section__bank-head') as HTMLElement);
+    expect(container.querySelector('.section__bank-card')?.getAttribute('data-open')).toBe('no');
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(container.querySelector('.section__bank-card')?.getAttribute('data-open')).toBe('yes');
+    expect(container.querySelector('.section__ifsc-status')?.textContent).toContain('Checking IFSC');
+    finish(reply(200, DIRECTORY));
+    await screen.findByText('HDFC Bank · Koramangala, Bangalore');
+  });
+
+  it('checks an IFSC inside a collapsed ordinary row and opens that row', async () => {
+    let finish!: (value: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
+      finish = resolve;
+    })));
+    const spec: SectionSpec = {
+      id: 'savings',
+      titleKey: 'section.savings.title',
+      appliesTo: ['ITR-1'],
+      canBeEmpty: true,
+      fields: [{
+        id: 'bankRows',
+        labelKey: 'section.details.bankAccounts',
+        kind: 'rows',
+        rowTitleKey: 'section.details.anotherAccount',
+        rowRequired: ['bankName'],
+        fields: [{ id: 'bankName', labelKey: 'q.bankIfsc', kind: 'text', format: 'ifsc', required: true }],
+      }],
+    };
+    const onNext = vi.fn();
+    const { container } = render(
+      <Section
+        spec={spec}
+        values={{ bankRows: [{ bankName: 'HDFC0001234' }] }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    expect(container.querySelector('.collapsible-card')?.getAttribute('data-open')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+
+    expect(container.querySelector('.collapsible-card')?.getAttribute('data-open')).toBe('true');
+    expect(container.querySelector('.section__ifsc-status')?.textContent).toContain('Checking IFSC');
+    finish(reply(200, DIRECTORY));
+    await screen.findByText('HDFC Bank · Koramangala, Bangalore');
+    fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks every bank row on Continue and one pending row blocks', async () => {
+    const finishes = new Map<string, (value: Response) => void>();
+    const fetchMock = vi.fn((url: string) => new Promise<Response>((resolve) => {
+      finishes.set(url.slice(url.lastIndexOf('/') + 1), resolve);
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const onNext = vi.fn();
+    const { container } = bankScreen({
+      ...COMPLETE,
+      bankRows: [
+        BANK,
+        { bankName: 'ICICI Bank', accountNumber: '0987654321', ifsc: 'ICIC0001234', accountType: 'SB', accountConfirmed: true },
+      ],
+    }, vi.fn(), onNext);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    finishes.get('HDFC0001234')!(reply(200, DIRECTORY));
+    await screen.findByText('HDFC Bank · Koramangala, Bangalore');
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    finishes.get('ICIC0001234')!(reply(200, {
+      BANK: 'ICICI Bank', BRANCH: 'Indiranagar', CITY: 'Bangalore',
+    }));
+    await screen.findByText('ICICI Bank · Indiranagar, Bangalore');
+    expect(container.querySelector('.section__hint')?.textContent ?? '').not.toContain(
+      copy('section.details.ifscChecking'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares one Continue request between bank rows with the same IFSC', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply(200, DIRECTORY));
+    vi.stubGlobal('fetch', fetchMock);
+    const onNext = vi.fn();
+    bankScreen({
+      ...COMPLETE,
+      bankRows: [BANK, { ...BANK, accountNumber: '0987654321' }],
+    }, vi.fn(), onNext);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await screen.findAllByText('HDFC Bank · Koramangala, Bangalore')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps both bank names when one shared lookup fills two empty rows', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(200, DIRECTORY)));
+    const onChange = vi.fn();
+    bankScreen({
+      ...COMPLETE,
+      bankRows: [
+        { ...BANK, bankName: '' },
+        { ...BANK, bankName: '', accountNumber: '0987654321' },
+      ],
+    }, onChange);
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(2));
+    expect(onChange).toHaveBeenLastCalledWith(
+      'bankRows',
+      [
+        expect.objectContaining({ bankName: 'HDFC Bank' }),
+        expect.objectContaining({ bankName: 'HDFC Bank' }),
+      ],
+      'bankRows.1.bankName',
+    );
+  });
+
+  it('shows the bank and branch for a valid IFSC after blur', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply(200, DIRECTORY));
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = bankScreen({ bankRows: [BANK] });
+
+    fireEvent.blur(ifscInput(container));
+
+    const status = await screen.findByRole('status');
+    expect(status.textContent).toContain('HDFC Bank · Koramangala, Bangalore');
+    expect(screen.getByLabelText(copy('q.bankIfsc'), { exact: true })).toBe(ifscInput(container));
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://ifsc.razorpay.com/HDFC0001234',
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+  });
+
+  it('shows a not-found message and blocks Continue', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(404)));
+    const onNext = vi.fn();
+    const { container } = bankScreen({ ...COMPLETE, bankRows: [BANK] }, vi.fn(), onNext);
+
+    fireEvent.blur(ifscInput(container));
+    await waitFor(() =>
+      expect(screen.getAllByText(copy('section.details.ifscNotFound')).length).toBeGreaterThan(0),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getAllByText(copy('section.details.ifscNotFound')).length).toBeGreaterThan(1);
+  });
+
+  it('shows the unavailable line for a network error and lets Continue pass', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    const onNext = vi.fn();
+    const { container } = bankScreen({ ...COMPLETE, bankRows: [BANK] }, vi.fn(), onNext);
+
+    fireEvent.blur(ifscInput(container));
+    await waitFor(() =>
+      expect(screen.getByText(copy('section.details.ifscUnavailable'))).toBeTruthy(),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call the directory for an invalid IFSC', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = bankScreen({
+      bankRows: [{ ...BANK, ifsc: 'HDFC000123' }],
+    });
+
+    fireEvent.blur(ifscInput(container));
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText(copy('section.badIfsc'))).toBeTruthy();
+  });
+
+  it('checks the same IFSC once for two blurs', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply(200, DIRECTORY));
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = bankScreen({ bankRows: [BANK] });
+
+    fireEvent.blur(ifscInput(container));
+    await screen.findByText(/HDFC Bank · Koramangala, Bangalore/);
+    fireEvent.blur(ifscInput(container));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  });
+
+  it('blocks Continue while the IFSC check is still running', async () => {
+    let finish!: (value: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
+      finish = resolve;
+    })));
+    const onNext = vi.fn();
+    const { container } = bankScreen({ ...COMPLETE, bankRows: [BANK] }, vi.fn(), onNext);
+
+    fireEvent.blur(ifscInput(container));
+    expect(container.querySelector('.section__ifsc-status')?.textContent).toContain('Checking IFSC');
+
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+
+    expect(onNext).not.toHaveBeenCalled();
+    expect(container.querySelector('.section__hint')?.textContent).toContain(
+      copy('section.details.ifscChecking'),
+    );
+
+    finish(reply(200, DIRECTORY));
+    await waitFor(() =>
+      expect(container.querySelector('.section__ifsc-status')?.textContent).toContain(
+        'HDFC Bank · Koramangala, Bangalore',
+      ),
+    );
+  });
+
+  it('checks an edited IFSC again instead of reusing the old answer', async () => {
+    const fetchMock = vi.fn((url: string) => Promise.resolve(
+      url.includes('ICIC')
+        ? reply(200, { BANK: 'ICICI Bank', BRANCH: 'Indiranagar', CITY: 'Bangalore' })
+        : reply(404),
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+    const { container, rerender } = bankScreen({ bankRows: [BANK] });
+
+    fireEvent.blur(ifscInput(container));
+    await waitFor(() =>
+      expect(screen.getAllByText(copy('section.details.ifscNotFound')).length).toBeGreaterThan(0),
+    );
+
+    fireEvent.change(ifscInput(container), { target: { value: 'ICIC0001234' } });
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{ bankRows: [{ ...BANK, ifsc: 'ICIC0001234' }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(copy('section.details.ifscNotFound'))).toBeNull();
+    fireEvent.blur(ifscInput(container));
+
+    await waitFor(() =>
+      expect(screen.getByText('ICICI Bank · Indiranagar, Bangalore')).toBeTruthy(),
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the bank card incomplete and the overview blocked after a 404', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(404)));
+    await lookupIfsc('HDFC0001234');
+    const values = { ...COMPLETE, bankRows: [BANK] };
+
+    expect(detailsCardProgress(values, 'ITR-1', true)).toEqual({ done: 5, total: 6 });
+    expect(detailsAreComplete(values, 'ITR-1', true)).toBe(false);
+  });
+
+  it('keeps the right result when removing a bank account shifts a row', async () => {
+    const fetchMock = vi.fn((url: string) => Promise.resolve(
+      url.includes('ICIC')
+        ? reply(200, { BANK: 'ICICI Bank', BRANCH: 'Indiranagar', CITY: 'Bangalore' })
+        : reply(404),
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+    const onNext = vi.fn();
+    const { container, rerender } = bankScreen({
+      ...COMPLETE,
+      bankRows: [
+        { bankName: 'HDFC Bank', accountNumber: '1234567890', ifsc: 'HDFC0001234', accountType: 'SB' },
+        { bankName: 'ICICI Bank', accountNumber: '0987654321', ifsc: 'ICIC0001234', accountType: 'SB' },
+      ],
+    }, vi.fn(), onNext);
+
+    fireEvent.blur(ifscInput(container, 0));
+    fireEvent.blur(ifscInput(container, 1));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.getAllByText(copy('section.details.ifscNotFound')).length).toBeGreaterThan(0),
+    );
+    await waitFor(() =>
+      expect(screen.getByText('ICICI Bank · Indiranagar, Bangalore')).toBeTruthy(),
+    );
+
+    rerender(
+      <Section
+        spec={loadSection('details')}
+        values={{
+          ...COMPLETE,
+          bankRows: [
+            { bankName: 'ICICI Bank', accountNumber: '0987654321', ifsc: 'ICIC0001234', accountType: 'SB' },
+          ],
+        }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+
+    expect(screen.getByText('ICICI Bank · Indiranagar, Bangalore')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('fills an empty bank name and never overwrites a typed one', async () => {
+    const fetchMock = vi.fn((url: string) => Promise.resolve(
+      url.includes('ICIC')
+        ? reply(200, { BANK: 'ICICI Bank', BRANCH: 'Indiranagar', CITY: 'Bangalore' })
+        : reply(200, DIRECTORY),
+    ));
+    vi.stubGlobal('fetch', fetchMock);
+    const onChange = vi.fn();
+    const { container } = bankScreen({
+      bankRows: [
+        { bankName: 'My Bank', accountNumber: '1234567890', ifsc: 'HDFC0001234', accountType: 'SB' },
+        { bankName: '', accountNumber: '0987654321', ifsc: 'ICIC0001234', accountType: 'SB' },
+      ],
+    }, onChange);
+
+    fireEvent.blur(ifscInput(container, 0));
+    fireEvent.blur(ifscInput(container, 1));
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    expect(onChange).toHaveBeenCalledWith(
+      'bankRows',
+      [
+        expect.objectContaining({ bankName: 'My Bank' }),
+        expect.objectContaining({ bankName: 'ICICI Bank' }),
+      ],
+      'bankRows.1.bankName',
+    );
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import type { PipelineResult } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
@@ -10,6 +10,7 @@ import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
 import { markSkipped } from '../../../src/ui/session/record';
 import { buildManualInputs } from '../../../src/ui/session/answers';
+import { clearIfscCache, lookupIfsc } from '../../../src/ui/session/ifsc';
 import type { FilingOutcome } from '../../../src/ui/session/runFiling';
 import { clearSession, emptySession, getSession, saveSession } from '../../../src/ui/session/store';
 
@@ -20,6 +21,7 @@ afterEach(async () => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  clearIfscCache();
   document.documentElement.removeAttribute('data-theme');
   document.documentElement.removeAttribute('data-motion');
   window.localStorage.clear();
@@ -52,6 +54,15 @@ beforeAll(async () => {
 });
 
 const committed = (): FilingOutcome => ({ status: 'committed', result: real, warnings: [] });
+
+beforeEach(async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ BANK: 'HDFC Bank', BRANCH: 'Koramangala', CITY: 'Bangalore' }),
+  } as Response));
+  await lookupIfsc('HDFC0001234');
+});
 
 /**
  * Answer the four facts on the combined About you page. Business tests choose Business;
@@ -328,6 +339,35 @@ describe('runner — the chrome', () => {
     expect(rail?.textContent).toContain(formatRupees(real.forms.old.totals.total));
     expect(rail?.textContent).toContain('AY 2026-27');
     expect(rail?.textContent).toContain('Old regime');
+  });
+
+  it('refreshes details progress when a prefilled IFSC is found', async () => {
+    clearIfscCache();
+    let finish!: (value: Response) => void;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => {
+      finish = resolve;
+    })));
+    await saveSession({
+      door: 'empty',
+      screen: 'facts',
+      facts: { business: false, professional: true, house: 0, shares: false, carriedLoss: false, stops: [] },
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+      answers: { ...COMPLETE },
+    });
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+
+    await waitFor(() => expect(screen.getByText('5 of 6 required cards complete')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /open details/i }));
+    fireEvent.click(container.querySelector('.about-details .section__next') as HTMLButtonElement);
+    finish({
+      ok: true,
+      status: 200,
+      json: async () => ({ BANK: 'HDFC Bank', BRANCH: 'Koramangala', CITY: 'Bangalore' }),
+    } as Response);
+
+    await waitFor(() => expect(screen.getByText('6 of 6 required cards complete')).toBeTruthy());
+    await waitFor(() => expect(getSession().confirmed.savedSections).toContain('details'));
   });
 
   it('mounts the theme toggle on every view', async () => {

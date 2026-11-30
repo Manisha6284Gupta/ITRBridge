@@ -1145,7 +1145,11 @@ export type CopyKey =
   | "section.details.group.contact"
   | "section.details.group.declaration"
   | "section.details.group.you"
-  | "section.details.ifscVerified"
+  | "section.details.ifscChecking"
+  | "section.details.ifscFound"
+  | "section.details.ifscNotFound"
+  | "section.details.ifscPrivacy"
+  | "section.details.ifscUnavailable"
   | "section.details.middleNamePlaceholder"
   | "section.details.nameHint"
   | "section.details.nameRow"
@@ -2512,7 +2516,11 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.details.group.contact",
   "section.details.group.declaration",
   "section.details.group.you",
-  "section.details.ifscVerified",
+  "section.details.ifscChecking",
+  "section.details.ifscFound",
+  "section.details.ifscNotFound",
+  "section.details.ifscPrivacy",
+  "section.details.ifscUnavailable",
   "section.details.middleNamePlaceholder",
   "section.details.nameHint",
   "section.details.nameRow",
