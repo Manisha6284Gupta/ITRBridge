@@ -16,6 +16,8 @@ export interface CollapsibleCardProps {
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onRemove?: () => void;
+  removeLabel?: string;
   children: ReactNode;
 }
 
@@ -29,6 +31,8 @@ export function CollapsibleCard({
   defaultOpen = true,
   open,
   onOpenChange,
+  onRemove,
+  removeLabel,
   children,
 }: CollapsibleCardProps) {
   const generatedId = useId();
@@ -59,14 +63,15 @@ export function CollapsibleCard({
       layout={reduced ? false : true}
       transition={transition}
     >
-      <button
-        type="button"
-        className="collapsible-card__header"
-        aria-expanded={isOpen}
-        aria-controls={bodyId}
-        aria-label={isOpen ? copy('collapsible.collapse', { title }) : copy('collapsible.expand', { title })}
-        onClick={toggle}
-      >
+      <div className="collapsible-card__header">
+        <button
+          type="button"
+          className="collapsible-card__toggle"
+          aria-expanded={isOpen}
+          aria-controls={bodyId}
+          aria-label={isOpen ? copy('collapsible.collapse', { title }) : copy('collapsible.expand', { title })}
+          onClick={toggle}
+        >
         <span className="collapsible-card__titles">
           <span className="collapsible-card__title-row">
             <span className="collapsible-card__title" id={titleId}>
@@ -107,7 +112,19 @@ export function CollapsibleCard({
         >
           <Icon name="chevron" />
         </motion.span>
-      </button>
+        </button>
+        {onRemove === undefined ? null : (
+          <button
+            type="button"
+            className="collapsible-card__remove"
+            aria-label={removeLabel ?? copy('section.removeRow')}
+            title={removeLabel ?? copy('section.removeRow')}
+            onClick={onRemove}
+          >
+            <Icon name="trash" />
+          </button>
+        )}
+      </div>
       {isOpen ? (
         <motion.div
           id={bodyId}

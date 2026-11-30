@@ -94,7 +94,7 @@ describe('the salary section', () => {
         onNext={vi.fn()}
       />,
     );
-    fireEvent.click(container.querySelector('[data-field="salaryRows"] .collapsible-card__header') as HTMLElement);
+    fireEvent.click(container.querySelector('[data-field="salaryRows"] .collapsible-card__toggle') as HTMLElement);
     const select = container.querySelector(
       '[data-field="natureOfEmployment"] select',
     ) as HTMLSelectElement;
@@ -123,5 +123,21 @@ describe('the salary section', () => {
     expect(container.querySelector('.section__actions .section__back')).toBeTruthy();
     expect(next.textContent).toContain(copy('action.continue'));
     expect(next.lastElementChild?.tagName.toLowerCase()).toBe('svg');
+  });
+
+  it('puts the delete icon in each employer header, not at the card foot', () => {
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={{ salaryRows: [{ employerName: 'A' }, { employerName: 'B' }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    expect(
+      container.querySelectorAll('[data-field="salaryRows"] .collapsible-card__remove'),
+    ).toHaveLength(2);
+    expect(container.querySelector('[data-field="salaryRows"] .section__remove')).toBeNull();
   });
 });

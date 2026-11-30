@@ -24,7 +24,7 @@ const letOut: HouseAnswer = {
 
 const openCard = (container: HTMLElement, field: string, index = 0): void => {
   const header = container.querySelectorAll(
-    `[data-field="${field}"] .collapsible-card__header`,
+    `[data-field="${field}"] .collapsible-card__toggle`,
   )[index] as HTMLElement;
   if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header);
 };

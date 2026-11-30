@@ -9,7 +9,7 @@ afterEach(cleanup);
 
 const openRow = (container: HTMLElement, fieldId: string, index = 0): void => {
   const header = container.querySelectorAll(
-    `[data-field="${fieldId}"] .collapsible-card__header`,
+    `[data-field="${fieldId}"] .collapsible-card__toggle`,
   )[index] as HTMLElement;
   if (header.getAttribute('aria-expanded') === 'false') fireEvent.click(header);
 };

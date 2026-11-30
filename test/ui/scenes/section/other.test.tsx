@@ -22,7 +22,7 @@ describe('the other-income section', () => {
         onNext={() => undefined}
       />,
     );
-    fireEvent.click(document.querySelector('[data-field="otherRows"] .collapsible-card__header') as HTMLElement);
+    fireEvent.click(document.querySelector('[data-field="otherRows"] .collapsible-card__toggle') as HTMLElement);
     const kind = document.querySelector('[data-field="kind"] select') as HTMLSelectElement;
     const labels = [...kind.options].map((option) => option.textContent).filter(Boolean);
 

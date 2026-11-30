@@ -1315,7 +1315,7 @@ describe('runner — the stop and paused rules', () => {
     render(<Runner run={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: /resume filing/i })); // saved-work screen
     fireEvent.click(
-      document.querySelector('[data-field="salaryRows"] .collapsible-card__header') as HTMLElement,
+      document.querySelector('[data-field="salaryRows"] .collapsible-card__toggle') as HTMLElement,
     );
     const gross = await screen.findByLabelText(/gross salary/i);
     fireEvent.change(gross, { target: { value: '1200001' } });

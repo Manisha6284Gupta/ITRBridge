@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CollapsibleCard } from '../../../src/ui/components/CollapsibleCard';
 
 afterEach(() => cleanup());
@@ -55,5 +55,24 @@ describe('CollapsibleCard', () => {
 
     expect(screen.getByText('2 items')).toBeTruthy();
     expect(container.querySelector('.collapsible-card__subtotal')).toBeNull();
+  });
+
+  it('puts an optional delete icon in the header without toggling the card', () => {
+    const onRemove = vi.fn();
+    const { container } = render(
+      <CollapsibleCard title="Another income" onRemove={onRemove}>
+        <p>Income details</p>
+      </CollapsibleCard>,
+    );
+    const remove = screen.getByRole('button', { name: /remove this one/i });
+
+    expect(container.querySelector('.collapsible-card__header .collapsible-card__remove')).toBe(
+      remove,
+    );
+    fireEvent.click(remove);
+
+    expect(onRemove).toHaveBeenCalled();
+    expect(screen.getByText('Income details')).toBeTruthy();
+    expect(container.querySelector('.collapsible-card')?.getAttribute('data-open')).toBe('true');
   });
 });

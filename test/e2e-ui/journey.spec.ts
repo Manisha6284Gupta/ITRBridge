@@ -85,7 +85,7 @@ test('the empty-handed journey reaches a downloaded file', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /what you earned/i })).toBeVisible();
   await page.locator('.section-menu__next').click();
   await expect(page.getByRole('heading', { name: /your salary/i })).toBeVisible();
-  const salaryHeader = page.locator('[data-field="salaryRows"] .collapsible-card__header').first();
+  const salaryHeader = page.locator('[data-field="salaryRows"] .collapsible-card__toggle').first();
   if ((await salaryHeader.getAttribute('aria-expanded')) === 'false') await salaryHeader.click();
   await page.locator('#section-salaryRows-0-employerName').fill('Acme Systems Pvt Ltd');
   await page.locator('#section-salaryRows-0-grossSalary').fill('1200000');
@@ -272,7 +272,7 @@ test('the house page asks only relevant fields and validates before moving on', 
   await expect(page.locator('.section__group').filter({ hasText: 'Properties' })).toHaveCount(0);
   await expect(page.locator('[data-field="houseCoOwners"] .section__row')).toHaveCount(0);
   await expect(page.locator('[data-field="houseLoans"] .section__row')).toHaveCount(0);
-  const propertyHeader = page.locator('[data-field="house"] .collapsible-card__header').first();
+  const propertyHeader = page.locator('[data-field="house"] .collapsible-card__toggle').first();
   if ((await propertyHeader.getAttribute('aria-expanded')) === 'false') await propertyHeader.click();
   await page.locator('[data-field="type"]').getByRole('radio', { name: /let out/i }).click();
   await page.locator('#section-house-0-rent').fill('24000');

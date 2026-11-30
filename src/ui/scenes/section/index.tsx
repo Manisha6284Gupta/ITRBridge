@@ -1064,6 +1064,11 @@ export function Section({
                       })
                     : undefined}
                   defaultOpen={defaultOpen}
+                  onRemove={
+                    starter || field.id === 'house'
+                      ? undefined
+                      : () => set(rows.filter((_, at) => at !== index))
+                  }
                 >
                   <div className="section__row-grid">
                     {(field.fields ?? [])
@@ -1292,15 +1297,6 @@ export function Section({
                       {copy('section.house.yourShareHint', { share: suggestedShare })}
                     </p>
                   ) : null}
-                  {starter || field.id === 'house' ? null : (
-                    <button
-                      type="button"
-                      className="section__remove"
-                      onClick={() => set(rows.filter((_, at) => at !== index))}
-                    >
-                      {copy('section.removeRow')}
-                    </button>
-                  )}
                 </CollapsibleCard>
               </div>
             );
