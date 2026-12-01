@@ -76,6 +76,13 @@ describe('the app seal tint', () => {
     ledger.match(/:root\[data-theme='dark'\]\s*\{([\s\S]*?)\}/)?.[1],
   ];
 
+  it('never paints app text with the raw seal colour', () => {
+    const app = css('app.css');
+    const sealAsText = [...app.matchAll(/^\s*color:\s*var\(--ledger-seal\)/gm)];
+
+    expect(sealAsText).toHaveLength(0);
+  });
+
   it('keeps both dark selectors at AA on the dark canvas', () => {
     for (const block of darkBlocks) {
       const tint = block?.match(/--ledger-seal-text:\s*(#[0-9a-f]{3,8})/i)?.[1];

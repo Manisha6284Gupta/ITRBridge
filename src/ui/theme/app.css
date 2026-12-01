@@ -533,7 +533,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--ledger-seal);
+  background: var(--ledger-seal-text);
 }
 
 .ledger-panel__section-lock .icon {
@@ -1059,7 +1059,7 @@ html[data-motion='reduced'] .ledger-panel__fold .icon {
 .facts__change:hover,
 .facts__change:focus-visible {
   border-color: var(--ledger-seal);
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
   background: color-mix(in srgb, var(--ledger-seal) 7%, var(--ledger-card));
 }
 
@@ -1723,7 +1723,7 @@ html[data-motion='reduced'] .ledger-panel__fold .icon {
   height: 36px;
   border-radius: 50%;
   background: var(--app-mint);
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
 }
 
 .details-card__icon .icon {
@@ -2218,7 +2218,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 
 .section__link:hover,
 .section__link:focus-visible {
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
 }
 
 .section__back {
@@ -3062,7 +3062,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 
 .about-questions .facts__card[data-status='yes'] .facts__card-icon {
   background: var(--ledger-seal-tint);
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
 }
 
 .about-questions .facts__card[data-status='no'] .facts__card-icon {
@@ -3347,7 +3347,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 
 .about-details .details-card[data-state='complete'] .details-card__icon {
   background: var(--ledger-seal-tint);
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
 }
 
 .about-details .details-card[data-state='missing'] .details-card__icon {
@@ -3406,7 +3406,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 .about-details .details-card__toggle:hover,
 .about-details .details-card__toggle:focus-visible {
   border-color: var(--ledger-seal);
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
   background: var(--ledger-seal-tint);
 }
 
@@ -3635,7 +3635,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
   margin-top: 12px;
   border: 0;
   background: none;
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -3927,7 +3927,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
   align-items: center;
   gap: 8px;
   margin: 0.6rem 0 0;
-  color: var(--app-accent);
+  color: var(--ledger-seal-text);
   font-size: var(--ledger-text-sm);
 }
 
