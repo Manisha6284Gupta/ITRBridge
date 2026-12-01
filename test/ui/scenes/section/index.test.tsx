@@ -52,7 +52,7 @@ describe('the one section screen', () => {
     const { container, rerender } = render(
       <Section
         spec={loadSection('salary')}
-        values={{ salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
+        values={{ pan: 'ABCPE1234F', salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
         onChange={vi.fn()}
         onNext={onNext}
         form="ITR-1"
@@ -66,7 +66,7 @@ describe('the one section screen', () => {
     rerender(
       <Section
         spec={loadSection('salary')}
-        values={{ salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
+        values={{ pan: 'ABCPE1234F', salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
         onChange={vi.fn()}
         onNext={onNext}
         form="ITR-2"
@@ -358,8 +358,7 @@ describe('required answers cannot be skipped', () => {
     clickContinue();
 
     expect(onNext).not.toHaveBeenCalled();
-    const message = screen.getByText(/choose whether this is the home you live in/i).textContent ?? '';
-    expect(message).toContain('Property 1');
+    expect(screen.getByText(/please fill in/i)).toBeTruthy();
   });
 
   it('asks the Form 10-IEA question where a business return is being filled', () => {

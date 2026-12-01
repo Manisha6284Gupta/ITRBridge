@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Section } from '../../../../src/ui/scenes/section';
+import { sectionIssues } from '../../../../src/ui/session/checks';
+import { loadSection } from '../../../../src/ui/session/sections';
+import type { ManualAnswers } from '../../../../src/ui/session/answers';
+
+afterEach(cleanup);
+
+const salary: ManualAnswers = {
+  pan: 'ABCPE1234F',
+  salaryRows: [{
+    employerName: 'Employer 1',
+    grossSalary: 1_200_000_00,
+    tds: 0,
+    exemptions: 0,
+    retirementExemptions: 5_000_000_00,
+    employerNps: 100_00,
+  }],
+  basicPlusDa: undefined,
+};
+
+describe('section Continue checks', () => {
+  it('shows every salary issue at 390, blocks Continue and focuses the first field', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 390 });
+    const onNext = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={salary}
+        form="ITR-1"
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('salary', salary)}
+      />,
+    );
+    const next = container.querySelector('.section__next') as HTMLButtonElement;
+
+    fireEvent.click(next);
+
+    const expected = sectionIssues('salary', salary);
+    expect(expected.length).toBeGreaterThan(1);
+    for (const issue of expected) {
+      expect(screen.getByText(issue.message)).toBeTruthy();
+    }
+    expect(onNext).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement?.id).toBe(
+      `section-${expected[0].fieldId?.split('.').join('-')}`,
+    ));
+  });
+
+  it('checks a seeded TDS amount that has no visible row', () => {
+    const onNext = vi.fn();
+    const values: ManualAnswers = { otherTds: 100_00 };
+    const { container } = render(
+      <Section
+        spec={loadSection('paid')}
+        values={values}
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('paid', values)}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+
+    expect(screen.getByText(sectionIssues('paid', values)[0].message)).toBeTruthy();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('lets Continue pass once the rules are fixed', () => {
+    const onNext = vi.fn();
+    const fixed: ManualAnswers = {
+      ...salary,
+      basicPlusDa: 6_000_000_00,
+      salaryRows: [{ ...salary.salaryRows![0], exemptions: 5_000_000_00 }],
+    };
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={fixed}
+        form="ITR-1"
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('salary', fixed)}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,0 +1,304 @@
+import { describe, expect, it } from 'vitest';
+import { buildManualInputs, type ManualAnswers } from '../../../src/ui/session/answers';
+import { sectionIssues } from '../../../src/ui/session/checks';
+import type { SectionId } from '../../../src/ui/session/sections';
+
+const base = (over: Partial<ManualAnswers> = {}): ManualAnswers => ({
+  pan: 'ABCPE1234F',
+  firstName: 'Ravi',
+  lastName: 'Sharma',
+  employerName: 'Acme Systems',
+  grossSalary: 1_200_000_00,
+  ...over,
+});
+
+function bad(id: SectionId, answers: ManualAnswers, fieldId: string | null, message?: string): void {
+  const issues = sectionIssues(id, answers);
+  expect(issues.length).toBeGreaterThan(0);
+  expect(issues[0].fieldId).toBe(fieldId);
+  if (message !== undefined) expect(issues[0].message).toBe(message);
+}
+
+function good(id: SectionId, answers: ManualAnswers): void {
+  expect(sectionIssues(id, answers)).toEqual([]);
+}
+
+const bank = (over: Record<string, unknown> = {}) => ({
+  bankName: 'HDFC Bank',
+  accountNumber: '12345678901',
+  ifsc: 'HDFC0000001',
+  accountType: 'SB' as const,
+  accountConfirmed: true,
+  ...over,
+});
+
+describe('details checks', () => {
+  it('asks for a 15-digit acknowledgement and a filed date on a revised return', () => {
+    bad('details', base({ revised: 'yes' }), 'originalAckNumber',
+      'A revised return needs the 15-digit acknowledgement number of the original return.');
+    bad('details', base({ revised: 'yes', originalAckNumber: '12345' }), 'originalAckNumber');
+    bad('details', base({ revised: 'yes', originalAckNumber: '123456789012345' }), 'originalFiledDate',
+      'A revised return needs the date the original return was filed.');
+    good('details', base({
+      revised: 'yes',
+      originalAckNumber: '123456789012345',
+      originalFiledDate: '2026-07-01',
+    }));
+  });
+
+  it('checks every bank row', () => {
+    bad('details', base({
+      bankRows: [bank(), bank({ accountNumber: '12345678901' })],
+    }), 'bankRows.1.accountNumber');
+    bad('details', base({ bankRows: [bank({ bankName: undefined })] }), 'bankRows.0.bankName');
+    bad('details', base({ bankRows: [bank({ ifsc: undefined })] }), 'bankRows.0.ifsc');
+    bad('details', base({ bankRows: [bank({ accountType: undefined })] }), 'bankRows.0.accountType');
+    bad('details', base({ bankRows: [bank({ accountConfirmed: false })] }), 'bankRows.0.confirmAccountNumber');
+    bad('details', base({ bankRows: [bank({ accountNumber: '00000000000' })] }), 'bankRows.0.accountNumber');
+    bad('details', base({ bankRows: [bank({ bankName: 'x'.repeat(126) })] }), 'bankRows.0.bankName');
+    bad('details', base({ bankRows: [bank({ accountNumber: 'x'.repeat(21) })] }), 'bankRows.0.accountNumber');
+    good('details', base({ bankRows: [bank()] }));
+  });
+});
+
+describe('salary checks', () => {
+  const row = (over: Record<string, unknown> = {}) => ({
+    employerName: 'Employer 1', grossSalary: 1_200_000_00, tds: 0, ...over,
+  });
+
+  it('needs the PAN from Your details when a salary row exists', () => {
+    bad('salary', base({ pan: undefined, salaryRows: [row()] }), 'pan',
+      'A salary certificate needs the PAN from Your details.');
+    good('salary', base({ salaryRows: [row()] }));
+  });
+
+  it('leaves an untouched salary section alone', () => {
+    good('salary', base({ pan: undefined, employerName: undefined, grossSalary: undefined }));
+  });
+
+  it('needs a TAN when tax was deducted and a name and gross salary on each row', () => {
+    bad('salary', base({ salaryRows: [row({ tds: 100 })] }), 'salaryRows.0.employerTan');
+    bad('salary', base({ salaryRows: [row({ employerName: undefined })] }), 'salaryRows.0.employerName');
+    bad('salary', base({ salaryRows: [row({ grossSalary: undefined })] }), 'salaryRows.0.grossSalary');
+  });
+
+  it('names the employer and both amounts when retirement exemptions pass the section-10 total', () => {
+    const answers = base({ salaryRows: [row({ exemptions: 0, retirementExemptions: 5_000_000_00 })] });
+    bad('salary', answers, 'salaryRows.0.retirementExemptions',
+      'Employer 1: retirement exemptions (₹50,00,000) are more than the section-10 total (₹0). '
+      + 'Raise the section-10 total to at least ₹50,00,000.');
+    good('salary', base({ salaryRows: [row({ exemptions: 5_000_000_00, retirementExemptions: 5_000_000_00 })] }));
+    const named = base({
+      salaryRows: [row({ employerName: 'Acme Systems Pvt Ltd', exemptions: 0, retirementExemptions: 5_000_000_00 })],
+    });
+    bad('salary', named, 'salaryRows.0.retirementExemptions',
+      'Acme Systems Pvt Ltd: retirement exemptions (₹50,00,000) are more than the section-10 total (₹0). '
+      + 'Raise the section-10 total to at least ₹50,00,000.');
+  });
+
+  it('needs basic plus DA for employer NPS and for a personal NPS answer', () => {
+    bad('salary', base({ salaryRows: [row({ employerNps: 100_00 })], basicPlusDa: undefined }), 'basicPlusDa');
+    bad('salary', base({ nps: 100_00, basicPlusDa: undefined }), 'basicPlusDa');
+    good('salary', base({ salaryRows: [row({ employerNps: 100_00 })], nps: 100_00, basicPlusDa: 6_000_000_00 }));
+  });
+});
+
+describe('house property checks', () => {
+  const house = (over: Record<string, unknown> = {}) => ({
+    type: 'self_occupied' as const, addrDetail: '12 Main Road', city: 'Pune', state: 'Maharashtra', share: 100, ...over,
+  });
+
+  it('points a co-owner or loan row at a real property', () => {
+    bad('house', base({ house: [house()], houseCoOwners: [{ property: 2 }] }), 'houseCoOwners.0.property');
+    bad('house', base({ house: [house()], houseLoans: [{ property: 2 }] }), 'houseLoans.0.property');
+  });
+
+  it('checks co-owner name, share and PAN', () => {
+    bad('house', base({ house: [house({ share: 60 })], houseCoOwners: [{ property: 1, share: 40 }] }),
+      'houseCoOwners.0.name');
+    bad('house', base({ house: [house({ share: 60 })], houseCoOwners: [{ property: 1, name: 'A', share: 100 }] }),
+      'houseCoOwners.0.share');
+    bad('house', base({ house: [house({ share: 60 })], houseCoOwners: [{ property: 1, name: 'A', share: 0 }] }),
+      'houseCoOwners.0.share');
+    bad('house', base({ house: [house()], houseCoOwners: [{ property: 0 }] }), 'houseCoOwners.0.property');
+    bad('house', base({ house: [house({ share: 60 })], houseCoOwners: [{ property: 1, name: 'A', share: 40, pan: 'BAD' }] }),
+      'houseCoOwners.0.pan');
+  });
+
+  it('checks the own share and the 100% total', () => {
+    bad('house', base({ house: [house({ share: undefined })], houseCoOwners: [{ property: 1, name: 'A', share: 40 }] }),
+      'house.0.share');
+    bad('house', base({ house: [house({ share: 0 })] }), 'house.0.share');
+    bad('house', base({ house: [house({ share: 60 })] }), 'house.0.share');
+    bad('house', base({ house: [house({ share: 50 })], houseCoOwners: [{ property: 1, name: 'A', share: 30 }] }),
+      'house.0.share');
+    good('house', base({ house: [house({ share: 60 })], houseCoOwners: [{ property: 1, name: 'A', share: 40 }] }));
+  });
+
+  it('checks loan fields, amounts and the interest total', () => {
+    bad('house', base({ house: [house()], houseLoans: [{ property: 1 }] }), 'houseLoans.0.lenderType');
+    bad('house', base({ house: [house()], houseLoans: [{
+      property: 1, lenderType: 'B', lenderName: 'Bank', accountNo: 'A1', date: '2020-01-01',
+    }] }), 'houseLoans.0', 'Property 1, home loan 1: enter the total loan, outstanding amount and interest.');
+    bad('house', base({ house: [house({ interestPaid: 100 })], houseLoans: [{
+      property: 1, lenderType: 'B', lenderName: 'Bank', accountNo: 'A1', date: '2020-01-01',
+      totalLoan: 1_000_000_00, outstanding: 500_000_00, interest: 200_00, qualifiesFor2L: 'yes',
+    }] }), 'house.0.interestPaid');
+  });
+
+  it('keeps the message houseProblem already refuses', () => {
+    bad('house', base({ house: [{ addrDetail: '12 Main Road', city: 'Pune', state: 'Maharashtra', share: 100 }] }),
+      'house.0.type', 'Property 1: choose whether this is the home you live in or a let-out property.');
+  });
+
+  it('keeps the stricter houseProblem message for a three-decimal share', () => {
+    const issues = sectionIssues('house', base({
+      house: [house({ share: 33.333 })],
+      houseCoOwners: [{ property: 1, name: 'A', share: 66.667 }],
+    }));
+    expect(issues).toHaveLength(1);
+    expect(issues[0].fieldId).toBe('house.0.share');
+    expect(issues[0].message).toMatch(/two decimals/);
+  });
+
+  it('shows one message when a loan amount is missing', () => {
+    const issues = sectionIssues('house', base({
+      house: [house()],
+      houseLoans: [{ property: 1, lenderType: 'B', lenderName: 'Bank', accountNo: 'A1', date: '2020-01-01' }],
+    }));
+    expect(issues).toHaveLength(1);
+    expect(issues[0].fieldId).toBe('houseLoans.0');
+    expect(issues[0].message).toMatch(/total loan/);
+  });
+});
+
+describe('other source checks', () => {
+  it('needs a kind before an amount', () => {
+    bad('other', base({ otherRows: [{ amount: 100_00 }] }), 'otherRows.0.kind',
+      'Other income needs a kind before it can be written.');
+    good('other', base({ otherRows: [{ kind: 'savings', amount: 100_00 }] }));
+  });
+
+  it('needs basic plus DA for personal NPS', () => {
+    bad('other', base({ nps: 100_00, basicPlusDa: undefined }), 'basicPlusDa');
+    good('other', base({ nps: 100_00, basicPlusDa: 6_000_000_00 }));
+  });
+
+  it('needs the name and a known ISIN on a share sale', () => {
+    bad('shares', base({ shareSales: [{ sellValue: 100_00 }] }), 'shareSales.0.name');
+    bad('shares', base({ shareSales: [{ name: 'Unknown Company', sellValue: 100_00 }] }), 'shareSales.0.name');
+    good('shares', base({ shareSales: [{ name: 'Infosys Limited', sellValue: 100_00 }] }));
+  });
+});
+
+describe('savings checks', () => {
+  it('needs who was treated and which disease for 80DDB', () => {
+    bad('savings', base({ savings80DdbAmount: 100_00 }), 'savings80DdbUserType');
+    bad('savings', base({ savings80DdbAmount: 100_00, savings80DdbUserType: '1' }), 'savings80DdbDisease');
+    good('savings', base({
+      savings80DdbAmount: 100_00, savings80DdbUserType: '1', savings80DdbDisease: 'a',
+    }));
+  });
+
+  it('needs the donee fields and a six-digit PIN on a donation', () => {
+    bad('savings', base({ donations: [{ cash: 100_00 }] }), 'donations.0.doneeName');
+    bad('savings', base({ donations: [{
+      doneeName: 'Trust', doneePan: 'ABCDE1234F', addrDetail: '1 Road', city: 'Pune',
+      state: 'Maharashtra', category: '100', cash: 100_00,
+    }] }), 'donations.0.pinCode');
+    good('savings', base({ donations: [{
+      doneeName: 'Trust', doneePan: 'ABCDE1234F', addrDetail: '1 Road', city: 'Pune',
+      state: 'Maharashtra', pinCode: '411038', category: '100', cash: 100_00,
+    }] }));
+  });
+});
+
+describe('business checks', () => {
+  const business = {
+    businessKind: '44AD' as const,
+    businessName: 'Shop',
+    businessNature: '02003',
+    businessTurnover: 10_000_000_00,
+    businessProfit: 900_000_00,
+  };
+
+  it('refuses books and both-zero facts', () => {
+    bad('business', base({ ...business, businessKind: 'books' }), 'businessKind');
+    bad('business', base({ businessKind: '44AD' }), 'businessTurnover');
+    bad('business', base({ businessKind: '44AD', businessTurnover: 0, businessProfit: 0 }), 'businessTurnover');
+    bad('business', base({ ...business, businessTurnover: 0, businessProfit: 0 }), 'businessTurnover');
+  });
+
+  it('keeps cash within turnover and names both amounts', () => {
+    const answers = base({ ...business, businessCash: 11_000_000_00 });
+    bad('business', answers, 'businessCash',
+      'Cash receipts (₹1,10,00,000) cannot be more than the money received in total (₹1,00,00,000).');
+    good('business', base({ ...business, businessCash: 100_00 }));
+  });
+
+  it('checks the name, nature, profit floor and turnover cap', () => {
+    bad('business', base({ ...business, businessName: '' }), 'businessName');
+    bad('business', base({ ...business, businessNature: undefined }), 'businessNature');
+    bad('business', base({ ...business, businessNature: 'MANUFACTURING' }), 'businessNature');
+    bad('business', base({ ...business, businessProfit: 100_00 }), 'businessProfit');
+    bad('business', base({ ...business, businessTurnover: 500_000_000_00, businessProfit: 40_000_000_00 }),
+      'businessTurnover');
+  });
+});
+
+describe('loss checks', () => {
+  it('needs every row field and a positive amount', () => {
+    bad('losses', base({ losses: [{}] }), 'losses.0.head');
+    bad('losses', base({ losses: [{ head: 'HP', fromAy: '2024-25', amount: 0, filedOn: '2025-07-01' }] }),
+      'losses.0.amount');
+  });
+
+  it('needs a business for a carried-forward business loss', () => {
+    bad('losses', base({ losses: [{
+      head: 'BusProfExclSpecProf', fromAy: '2024-25', amount: 100_00, filedOn: '2025-07-01',
+    }] }), 'businessKind');
+    good('losses', base({ businessKind: '44AD', losses: [{
+      head: 'BusProfExclSpecProf', fromAy: '2024-25', amount: 100_00, filedOn: '2025-07-01',
+    }] }));
+  });
+});
+
+describe('TDS and TCS checks', () => {
+  it('needs the TDS row fields and refuses a bare other-TDS amount', () => {
+    bad('paid', base({ tdsRows: [{ deductorName: 'Bank' }] }), 'tdsRows.0.deductorTan');
+    bad('paid', base({ otherTds: 100_00 }), 'otherTds');
+    good('paid', base({ tdsRows: [{
+      deductorName: 'Bank', deductorTan: 'MUMA12345B', section: '94A',
+      grossAmount: 100_00, tdsAmount: 10_00, year: '2025-26',
+    }] }));
+  });
+
+  it('needs the TCS row fields and refuses a bare TCS amount', () => {
+    bad('paid', base({ tcsRows: [{ collectorName: 'Bank' }] }), 'tcsRows.0.collectorTan');
+    bad('paid', base({ tcs: 100_00 }), 'tcs');
+  });
+});
+
+describe('one rule, two places', () => {
+  function thrown(answers: ManualAnswers): string {
+    try {
+      buildManualInputs(answers, '2026-07-01');
+    } catch (error) {
+      return (error as Error).message;
+    }
+    throw new Error('buildManualInputs did not refuse the bad answer set');
+  }
+
+  it('throws the same first message as the salary retirement check', () => {
+    const answers = base({ salaryRows: [{
+      employerName: 'Employer 1', grossSalary: 1_200_000_00, tds: 0,
+      exemptions: 0, retirementExemptions: 5_000_000_00,
+    }] });
+    expect(thrown(answers)).toBe(sectionIssues('salary', answers)[0].message);
+  });
+
+  it('throws the same first message as the business check', () => {
+    const answers = base({ businessKind: 'books' });
+    expect(thrown(answers)).toBe(sectionIssues('business', answers)[0].message);
+  });
+});

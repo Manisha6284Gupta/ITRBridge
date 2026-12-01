@@ -597,19 +597,19 @@ describe('the details identity cards', () => {
     const { container, rerender } = render(
       <Section
         spec={loadSection('details')}
-        values={{ bankRows: [BANK, { ...BANK, accountNumber: '1234567890' }] }}
+        values={{ ...COMPLETE, bankRows: [BANK, { ...BANK, accountNumber: '1234567890' }] }}
         onChange={vi.fn()}
         onNext={onNext}
       />,
     );
     fireEvent.click(container.querySelector('[data-card="bank"] .details-card__toggle') as HTMLElement);
     fireEvent.click(screen.getByRole('button', { name: /save details|continue/i }));
-    expect(screen.getByText(/each bank account number must be different/i)).toBeTruthy();
+    expect(screen.getByText(/bank account numbers must be different/i)).toBeTruthy();
 
     rerender(
       <Section
         spec={loadSection('details')}
-        values={{ bankRows: [{ ...BANK, accountNumber: '0000', accountConfirmed: false }] }}
+        values={{ ...COMPLETE, bankRows: [{ ...BANK, accountNumber: '0000', accountConfirmed: true }] }}
         onChange={vi.fn()}
         onNext={onNext}
       />,

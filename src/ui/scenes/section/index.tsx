@@ -14,9 +14,9 @@ import {
   type HouseLoanAnswer,
   type ManualAnswers,
 } from '../../session/answers';
+import { sectionIssues, type SectionIssue } from '../../session/checks';
 import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
-import { houseProblem } from '../../session/houseValidation';
 import { cachedIfsc, ifscReady, lookupIfsc, validIfsc, type IfscState } from '../../session/ifsc';
 import {
   businessInsight,
@@ -643,6 +643,7 @@ export function Section({
   onDismissProposal,
   focusField,
   intro,
+  checkIssues,
   continueDisabled = false,
   continueHint,
   titleKey,
@@ -655,6 +656,8 @@ export function Section({
   const [error, setError] = useState<string | null>(null);
   const [formatError, setFormatError] = useState<{ field: string; message: string } | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
+  const [issues, setIssues] = useState<SectionIssue[]>([]);
+  const [flagged, setFlagged] = useState<string[]>([]);
   const [freshRow, setFreshRow] = useState<string | null>(null);
   const [closedCards, setClosedCards] = useState<string[]>(DETAILS_CARDS.map((card) => card.id));
   const [saved, setSaved] = useState(false);
@@ -675,6 +678,14 @@ export function Section({
       mounted.current = false;
     };
   }, []);
+
+  // Clear the messages when an answer really changes, not when the parent merely re-renders with a
+  // fresh copy of the same answers after a save.
+  const valuesKey = JSON.stringify(values);
+  useEffect(() => {
+    setIssues([]);
+    setFlagged([]);
+  }, [valuesKey]);
 
   useEffect(() => {
     const id = pendingFocus.current;
@@ -1498,7 +1509,7 @@ export function Section({
           ? copy('section.requiredInline')
           : null;
     const describedBy = message === null ? undefined : `${id}-format`;
-    const invalid = message !== null;
+    const invalid = message !== null || flagged.includes(id);
 
     /** Re-check a typed value without shouting before the first blur. */
     const checkFormat = (text: string, force = false): void => {
@@ -1570,6 +1581,7 @@ export function Section({
               ? undefined
               : () => onDismissProposal(path)}
             error={message ?? undefined}
+            invalid={flagged.includes(id)}
             required={needed}
             onBlur={() => {
               if (needed && (value === undefined || value === null)) {
@@ -1602,6 +1614,7 @@ export function Section({
           key={field.id}
           data-field={field.id}
           data-kind="choice"
+          aria-invalid={flagged.includes(id) ? true : undefined}
         >
           {compact ? null : (
             <span className="section__field-head">
@@ -1658,7 +1671,14 @@ export function Section({
     }
 
     return (
-      <label className="section__field" key={field.id} htmlFor={id} data-field={field.id} data-kind={field.kind}>
+      <label
+        className="section__field"
+        key={field.id}
+        htmlFor={id}
+        data-field={field.id}
+        data-kind={field.kind}
+        aria-invalid={flagged.includes(id) ? true : undefined}
+      >
         {compact ? null : (
           <span className="section__field-head">
             <span className="section__label">
@@ -1853,6 +1873,49 @@ export function Section({
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus);
     else focus();
+  }
+
+  /** Open the card holding the first wrong box, then put the cursor in it. */
+  function revealIssueField(fieldId: string): void {
+    const id = `section-${fieldId.split('.').join('-')}`;
+    const bank = /^section-bankRows-(\d+)-/.exec(id);
+    if (bank !== null) {
+      const card = document.querySelector<HTMLDetailsElement>(
+        `.section__bank-card[data-index="${bank[1]}"]`,
+      );
+      if (card !== null && !card.open) card.querySelector<HTMLElement>('.section__bank-head')?.click();
+    }
+    if (spec.id === 'details') {
+      revealDetailsField(id);
+      return;
+    }
+    const parts = fieldId.split('.');
+    let rowField = parts[0];
+    let rowIndex = Number(parts[1]);
+    if ((rowField === 'houseCoOwners' || rowField === 'houseLoans') && Number.isInteger(rowIndex)) {
+      const entry = (rowField === 'houseCoOwners' ? values.houseCoOwners : values.houseLoans)?.[rowIndex];
+      rowField = 'house';
+      rowIndex = Number(entry?.property ?? 1) - 1;
+    }
+    if (parts.length > 1 && Number.isInteger(rowIndex)) {
+      const row = document.querySelector<HTMLElement>(
+        `.section__rows[data-field="${rowField}"] .section__row[data-row-index="${rowIndex}"]`,
+      );
+      const card = row?.querySelector<HTMLElement>('.collapsible-card');
+      if (card?.getAttribute('data-open') === 'false') {
+        card.querySelector<HTMLButtonElement>('.collapsible-card__toggle')?.click();
+      }
+    }
+    const focus = (): void => {
+      const input = document.getElementById(id)
+        ?? document.querySelector<HTMLElement>(
+          `[data-field="${fieldId}"] button, [data-field="${fieldId}"] select, [data-field="${fieldId}"] input`,
+        );
+      input?.focus();
+      input?.scrollIntoView?.({ block: 'center' });
+    };
+    focus();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus);
   }
 
   function renderDetailsCard(card: DetailsCard): ReactNode {
@@ -2064,41 +2127,24 @@ export function Section({
         return;
       }
     }
+    // The whole answer set, not only the visible fields: a seeded otherTds or nps still counts.
+    const found = checkIssues === undefined
+      ? sectionIssues(spec.id, values as ManualAnswers)
+      : checkIssues();
     // An untouched section that may be empty means "nothing to add". Once anything is answered,
     // every required answer must be there before the screen lets go (D57).
     const started = spec.fields.some(
       (field) => applies(field, form) && !blank(values[field.id]),
     );
-    if (spec.canBeEmpty && !started) {
+    if (spec.canBeEmpty && !started && found.length === 0) {
       setError(null);
       onNext();
       return;
     }
-    if (spec.id === 'house') {
-      const problem = houseProblem(values);
-      if (problem !== null) {
-        setError(problem.message);
-        const parts = problem.field?.split('.');
-        if (parts !== undefined && parts.length >= 2) {
-          const [group, row] = parts;
-          const index = Number(row);
-          if (Number.isInteger(index)) {
-            setHouseOpenRows((all) => ({
-              ...all,
-              [group]: [...new Set([...(all[group] ?? []), index])],
-            }));
-          }
-        }
-        return;
-      }
-    }
-    if (spec.id === 'details') {
-      const bankProblem = bankRowsProblem(values, bankRequired);
-      if (bankProblem !== null) {
-        setError(bankProblem);
-        setClosedCards((ids) => ids.filter((id) => id !== 'bank'));
-        return;
-      }
+    if (spec.id === 'details' && bankRequired && bankRows(values).length === 0) {
+      setError(copy('section.details.bankRequired'));
+      setClosedCards((ids) => ids.filter((id) => id !== 'bank'));
+      return;
     }
     const bad = formatProblem(spec, values, form);
     if (bad !== null) {
@@ -2176,6 +2222,19 @@ export function Section({
       revealIfscField(checkingBranch);
       return;
     }
+    if (found.length > 0) {
+      setIssues(found);
+      setFlagged(found
+        .map((issue) => issue.fieldId === null ? null : `section-${issue.fieldId.split('.').join('-')}`)
+        .filter((id): id is string => id !== null));
+      setMissing([]);
+      setError(null);
+      const first = found.find((issue) => issue.fieldId !== null);
+      if (first?.fieldId !== null && first?.fieldId !== undefined) revealIssueField(first.fieldId);
+      return;
+    }
+    setIssues([]);
+    setFlagged([]);
     setMissing([]);
     setError(null);
     setSaved(true);
@@ -2292,7 +2351,13 @@ export function Section({
 
           {renderInsights()}
 
-          {error === null ? null : (
+          {issues.length > 0 ? (
+            <div role="alert">
+              {issues.map((issue, index) => (
+                <p className="section__hint" key={index}>{issue.message}</p>
+              ))}
+            </div>
+          ) : error === null ? null : (
             <p className="section__hint" role="alert">
               {error}
             </p>

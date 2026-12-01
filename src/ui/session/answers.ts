@@ -7,14 +7,10 @@ import type {
   Form16Summary,
   HousePropertyFrag,
 } from '../../modules/types';
-import {
-  CASH_SHARE_MAX_BP,
-  PRESUMPTIVE_CAPS,
-  PRESUMPTIVE_MIN_BP,
-} from '../../modules/engine/constants';
 import { eligible80G } from '../../core/deductions';
 import { normalizeHra } from '../../core/hra';
-import { houseProblem } from './houseValidation';
+import { sectionIssues } from './checks';
+import type { SectionId } from './sections';
 import { indiaToday } from '../../core/today';
 import { BUSINESS_NATURES } from './businessNatures';
 import type { DocumentSlots } from './record';
@@ -641,94 +637,56 @@ function positive(value: number | undefined): number | undefined {
   return value === undefined ? undefined : value;
 }
 
-function groupByProperty<T extends { property?: number }>(
-  rows: T[],
-  count: number,
-  what: string,
-): Map<number, T[]> {
-  const grouped = new Map<number, T[]>();
-  rows.forEach((row, index) => {
-    const property = row.property;
-    if (property === undefined || !Number.isInteger(property) || property < 1 || property > count) {
-      throw new Error(`${what} ${index + 1}: choose a property number between 1 and ${count}.`);
-    }
-    grouped.set(property, [...(grouped.get(property) ?? []), row]);
-  });
-  return grouped;
+/** The compile-time guard: the same list the section screen shows, so the two cannot drift. */
+function firstIssue(id: SectionId, answers: ManualAnswers): void {
+  const issue = sectionIssues(id, answers)[0];
+  if (issue !== undefined) throw new Error(issue.message);
 }
 
 function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
-  const problem = houseProblem(answers);
-  if (problem !== null) throw new Error(problem.message);
+  firstIssue('house', answers);
   const house = answers.house ?? [];
-  const coByProperty = groupByProperty(answers.houseCoOwners ?? [], house.length, 'Co-owner row');
-  const loansByProperty = groupByProperty(answers.houseLoans ?? [], house.length, 'Loan row');
+  const coByProperty = new Map<number, HouseCoOwnerAnswer[]>();
+  (answers.houseCoOwners ?? []).forEach((row) => {
+    coByProperty.set(row.property as number, [...(coByProperty.get(row.property as number) ?? []), row]);
+  });
+  const loansByProperty = new Map<number, HouseLoanAnswer[]>();
+  (answers.houseLoans ?? []).forEach((row) => {
+    loansByProperty.set(row.property as number, [...(loansByProperty.get(row.property as number) ?? []), row]);
+  });
 
   return {
     properties: house.map((row, index) => {
       const number = index + 1;
       const coRows = coByProperty.get(number) ?? [];
-      const coOwners = coRows.map((co, coIndex) => {
-        const label = `Property ${number}, co-owner ${coIndex + 1}`;
-        const name = co.name?.trim();
-        if (!name) throw new Error(`${label}: enter the name.`);
-        if (co.share === undefined || !Number.isFinite(co.share) || co.share <= 0 || co.share >= 100) {
-          throw new Error(`${label}: the share must be more than 0 and less than 100.`);
-        }
+      const coOwners = coRows.map((co) => {
+        const name = co.name!.trim();
         const pan = co.pan?.trim().toUpperCase();
-        if (pan !== undefined && pan !== '' && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)) {
-          throw new Error(`${label}: "${co.pan}" is not a PAN.`);
-        }
         return {
           name,
           ...(pan === undefined || pan === '' ? {} : { pan }),
-          sharePercent: co.share,
+          sharePercent: co.share as number,
         };
       });
 
-      if (coOwners.length > 0 && row.share === undefined) {
-        throw new Error(`Property ${number}: enter your own share as well as the co-owners' shares.`);
-      }
       const sharePercent = row.share ?? 100;
-      if (!Number.isFinite(sharePercent) || sharePercent <= 0 || sharePercent > 100) {
-        throw new Error(`Property ${number}: your share must be more than 0 and at most 100.`);
-      }
-      if (sharePercent < 100 && coOwners.length === 0) {
-        throw new Error(`Property ${number}: your share is ${sharePercent}%, so add the other co-owner rows.`);
-      }
-      const coTotal = coOwners.reduce((sum, co) => sum + co.sharePercent, 0);
-      if (Math.abs(sharePercent + coTotal - 100) > 0.001) {
-        throw new Error(
-          `Property ${number}: your share ${sharePercent}% plus the co-owners' ${coTotal}% must add to 100%.`,
-        );
-      }
 
       const loanRows = loansByProperty.get(number) ?? [];
-      const loans = loanRows.map((loan, loanIndex) => {
-        const label = `Property ${number}, loan ${loanIndex + 1}`;
-        if (!loan.lenderType || !loan.lenderName?.trim() || !loan.accountNo?.trim() || !loan.date) {
-          throw new Error(`${label}: enter the lender type, name, account number and loan date.`);
-        }
-        if (loan.totalLoan === undefined || loan.outstanding === undefined || loan.interest === undefined) {
-          throw new Error(`${label}: enter the total loan, the outstanding amount and the interest.`);
-        }
+      const loans = loanRows.map((loan) => {
         return {
-          lenderType: loan.lenderType,
-          lenderName: loan.lenderName.trim(),
-          accountNo: loan.accountNo.trim(),
-          date: loan.date,
-          totalLoan: loan.totalLoan,
-          outstanding: loan.outstanding,
-          interest: loan.interest,
+          lenderType: loan.lenderType as 'B' | 'I',
+          lenderName: loan.lenderName!.trim(),
+          accountNo: loan.accountNo!.trim(),
+          date: loan.date!,
+          totalLoan: loan.totalLoan as number,
+          outstanding: loan.outstanding as number,
+          interest: loan.interest as number,
           ...(loan.qualifiesFor2L === undefined
             ? {}
             : { qualifiesFor2L: loan.qualifiesFor2L === 'yes' }),
         };
       });
       const loanInterest = loans.reduce((sum, loan) => sum + loan.interest, 0);
-      if (loans.length > 0 && row.interestPaid !== undefined && row.interestPaid !== loanInterest) {
-        throw new Error(`Property ${number}: the total interest and the loan rows disagree - correct one of them.`);
-      }
 
       return {
         type: row.type as 'self_occupied' | 'let_out',
@@ -772,6 +730,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
   if (documents?.prefill !== undefined) inputs.prefill = documents.prefill.raw as object;
 
+  firstIssue('details', answers);
   const identity: NonNullable<PipelineInputs['manualIdentity']> = {};
   if (answers.pan !== undefined) identity.pan = answers.pan;
   if (answers.dob !== undefined) identity.dob = answers.dob;
@@ -798,48 +757,20 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
   const bankRows = bankRowsFromFlat(answers);
   if (bankRows.length > 0) {
-    if (bankRowsHaveDuplicates(bankRows)) {
-      throw new Error('Bank account numbers must be different.');
-    }
-    identity.banks = bankRows.map((row, index) => {
-      if (
-        row.bankName === undefined
-        || row.accountNumber === undefined
-        || row.ifsc === undefined
-        || row.accountType === undefined
-      ) {
-        throw new Error(`Bank account ${index + 1} needs the name, number, IFSC and type.`);
-      }
-      if (row.accountConfirmed === false) {
-        throw new Error(`Confirm the account number for bank account ${index + 1}.`);
-      }
-      if (!validBankAccountNumber(row.accountNumber)) {
-        throw new Error(`Bank account ${index + 1} has an invalid account number.`);
-      }
-      if (row.bankName.length > 125 || row.accountNumber.length > 20) {
-        throw new Error(`Bank account ${index + 1} exceeds the CBDT field length.`);
-      }
-      return {
-        bankName: row.bankName,
-        accountNumber: row.accountNumber,
-        ifsc: row.ifsc,
-        accountType: row.accountType,
-        useForRefund: index === 0,
-      };
-    });
+    identity.banks = bankRows.map((row, index) => ({
+      bankName: row.bankName!,
+      accountNumber: row.accountNumber!,
+      ifsc: row.ifsc!,
+      accountType: row.accountType!,
+      useForRefund: index === 0,
+    }));
   }
   if (Object.keys(identity).length > 0) inputs.manualIdentity = identity;
 
   if (answers.revised === 'yes') {
-    if (answers.originalAckNumber === undefined || !/^\d{15}$/.test(answers.originalAckNumber)) {
-      throw new Error('A revised return needs the 15-digit acknowledgement number of the original return.');
-    }
-    if (answers.originalFiledDate === undefined) {
-      throw new Error('A revised return needs the date the original return was filed.');
-    }
     inputs.revisedReturn = {
-      originalAckNumber: answers.originalAckNumber,
-      originalFiledOn: answers.originalFiledDate,
+      originalAckNumber: answers.originalAckNumber!,
+      originalFiledOn: answers.originalFiledDate!,
     };
   }
 
@@ -858,10 +789,8 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
 
   const salaryRows = salaryRowsFromFlat(answers);
   if (salaryRows.length > 0) {
-    const pan = answers.pan;
-    if (pan === undefined) {
-      throw new Error('A salary certificate needs the PAN from Your details.');
-    }
+    firstIssue('salary', answers);
+    const pan = answers.pan!;
     const hra = answers.hraReceived === 'yes'
       ? {
           placeOfwork: answers.hraPlace ?? '2',
@@ -874,18 +803,9 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       : undefined;
     const hraExempt = hra === undefined ? 0 : normalizeHra(hra).exempt;
     const certificates = salaryRows.map((row, index) => {
-      if (row.tds !== undefined && row.tds > 0 && row.employerTan === undefined) {
-        throw new Error('Employer TAN is needed when tax was deducted.');
-      }
-      if (row.employerName === undefined || row.grossSalary === undefined) {
-        throw new Error(`Employer ${index + 1} needs a name and gross salary.`);
-      }
       const hraPart = index === 0 ? hraExempt : 0;
       const exemptTotal = (row.exemptions ?? 0) + hraPart;
       const exemptRetirement = row.retirementExemptions ?? 0;
-      if (exemptRetirement > exemptTotal) {
-        throw new Error('Retirement exemptions cannot exceed the section-10 total.');
-      }
       const seeded = row.section10Items
         ?? (index === 0 ? answers.section10Items ?? [] : []);
       const section10Items = [
@@ -893,10 +813,10 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
         ...(hraPart > 0 ? [{ code: '10(13A)', amount: hraPart }] : []),
       ];
       return {
-        employerName: row.employerName,
+        employerName: row.employerName!,
         pan,
         fy: FILING_FY,
-        grossSalary: row.grossSalary,
+        grossSalary: row.grossSalary!,
         ...(row.employerTan === undefined ? {} : { employerTan: row.employerTan }),
         ...(row.tds === undefined ? {} : { tds: row.tds }),
         ...(row.salary17_1 === undefined ? {} : { salary17_1: row.salary17_1 }),
@@ -939,6 +859,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
 
   const manual: NonNullable<PipelineInputs['manual']> = {};
+  firstIssue('other', answers);
   const otherRows = otherRowsFromFlat(answers);
   const natureOf: Record<
     NonNullable<OtherIncomeRowAnswer['kind']>,
@@ -957,11 +878,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   const sourceRows: NonNullable<PipelineInputs['otherSources']>['rows'] = [];
   for (const row of otherRows) {
     const amount = positive(row.amount);
-    if (row.kind === undefined) {
-      if (amount !== undefined) throw new Error('Other income needs a kind before it can be written.');
-      continue;
-    }
-    if (amount === undefined) continue;
+    if (row.kind === undefined || amount === undefined) continue;
     if (row.kind === 'dividend') dividend += amount;
     else if (row.kind === 'familyPension') familyPension += amount;
     else otherIncome += amount;
@@ -976,21 +893,13 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   if (sourceRows.length > 0) inputs.otherSources = { rows: sourceRows };
 
   if (answers.shareSales !== undefined && answers.shareSales.length > 0) {
-    const manualRows = answers.shareSales.map((row, index) => {
-      const name = row.name?.trim();
-      if (name === undefined || name === '') {
-        throw new Error(`Share sale ${index + 1} needs the share or fund name.`);
-      }
+    const manualRows = answers.shareSales.map((row) => {
+      const name = row.name!.trim();
       const security = lookupSecurity(row.isin ?? name) ?? lookupSecurity(name);
       const symbol = security?.symbol ?? name;
-      const isin = security?.isin ?? row.isin;
-      if (isin === undefined) {
-        // The schedule needs a code, the app may not ask for one, and a guess would be worse
-        // than a refusal: name the row and stop.
-        throw new Error(
-          `Share sale ${index + 1}: "${name}" is not in the securities list, so its ISIN cannot be looked up. Correct the name or remove the row.`,
-        );
-      }
+      // The schedule needs a code, the app may not ask for one; the section check refuses a name
+      // that cannot be looked up, so a guess never reaches the writer.
+      const isin = security?.isin ?? row.isin!;
       const rupees = (paise: number): string => (paise / 100).toFixed(2);
       const buy = row.buyValue ?? 0;
       const sell = row.sellValue ?? 0;
@@ -1017,16 +926,9 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   const nps = positive(answers.nps);
   const basicPlusDa = positive(answers.basicPlusDa);
   const deductionsOld: Record<string, number> = {};
-  if (nps !== undefined && basicPlusDa === undefined) {
-    // The engine caps 80CCD(1) at a share of basic+DA; without the base it refuses loudly.
-    throw new Error('NPS answered without basicPlusDa: the engine needs the base to cap it.');
-  }
   if (basicPlusDa !== undefined) manual.basicPlusDa = basicPlusDa;
   const npsRows = salaryRows.filter((row) => (row.employerNps ?? 0) > 0);
   if (npsRows.length > 0) {
-    if (basicPlusDa === undefined) {
-      throw new Error('Basic plus DA is needed when employer NPS is claimed.');
-    }
     const government = npsRows.every(
       (row) => row.natureOfEmployment === 'CGOV' || row.natureOfEmployment === 'SGOV',
     );
@@ -1051,6 +953,7 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   const savingsInterest = positive(answers.savingsInterest);
   if (savingsInterest !== undefined) deductionsOld['80tta_ttb'] = savingsInterest;
 
+  firstIssue('savings', answers);
   const detail: DeductionsFrag = {};
 
   const d80 = positive(answers.savings80D) ?? 0;
@@ -1071,16 +974,10 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
 
   if (answers.savings80DdbAmount !== undefined) {
-    if (
-      answers.savings80DdbUserType === undefined
-      || answers.savings80DdbDisease === undefined
-    ) {
-      throw new Error('80DDB needs who was treated and which specified disease, not just an amount.');
-    }
     deductionsOld['80ddb'] = answers.savings80DdbAmount;
     detail.section80DDB = {
-      usrType: answers.savings80DdbUserType,
-      disease: answers.savings80DdbDisease,
+      usrType: answers.savings80DdbUserType!,
+      disease: answers.savings80DdbDisease!,
       amount: answers.savings80DdbAmount,
     };
   }
@@ -1141,102 +1038,34 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       (row) => (row.cash ?? 0) + (row.other ?? 0) > 0,
     );
     if (gifts.length > 0) {
-      detail.section80G = gifts.map((row, index) => {
-        if (
-          row.doneeName === undefined
-          || row.doneePan === undefined
-          || row.addrDetail === undefined
-          || row.city === undefined
-          || row.state === undefined
-          || row.pinCode === undefined
-          || row.category === undefined
-        ) {
-          throw new Error(
-            `Donation ${index + 1} needs the donee name, PAN, address, city, state, PIN and category.`,
-          );
-        }
-        if (!/^\d{6}$/.test(row.pinCode)) {
-          throw new Error(`Donation ${index + 1}: the PIN "${row.pinCode}" is not six digits.`);
-        }
-        return {
-          doneeName: row.doneeName,
-          doneePan: row.doneePan,
-          address: {
-            addrDetail: row.addrDetail,
-            cityOrTownOrDistrict: row.city,
-            stateCode: stateCode(row.state),
-            pinCode: Number(row.pinCode),
-          },
-          category: row.category,
-          donationCash: row.cash ?? 0,
-          donationOther: row.other ?? 0,
-        };
-      });
+      detail.section80G = gifts.map((row) => ({
+        doneeName: row.doneeName!,
+        doneePan: row.doneePan!,
+        address: {
+          addrDetail: row.addrDetail!,
+          cityOrTownOrDistrict: row.city!,
+          stateCode: stateCode(row.state!),
+          pinCode: Number(row.pinCode),
+        },
+        category: row.category!,
+        donationCash: row.cash ?? 0,
+        donationOther: row.other ?? 0,
+      }));
       // The tax math and the schedule use one number: the eligible donation after the cash cap.
       deductionsOld['80g'] = eligible80G(detail.section80G).total;
     }
   }
 
   if (answers.businessKind !== undefined) {
-    if (answers.businessKind === 'books') {
-      throw new Error(
-        'This version cannot build a return for a business that keeps account books. Nothing was built.',
-      );
-    }
-    if (answers.businessTurnover === undefined || answers.businessProfit === undefined) {
-      throw new Error(
-        'The presumptive business needs the money received and the profit you are declaring.',
-      );
-    }
+    firstIssue('business', answers);
     const cash = answers.businessCash ?? 0;
-    if (cash > answers.businessTurnover) {
-      throw new Error('Cash receipts cannot be more than the money received in total.');
-    }
-    if (answers.businessTurnover === 0 && answers.businessProfit === 0) {
-      throw new Error(
-        'The facts say there is business income, but the receipts and profit are both zero. Enter the figures or change that fact.',
-      );
-    }
-    const name = answers.businessName?.trim();
-    if (name === undefined || name === '') {
-      throw new Error('The presumptive business needs its name.');
-    }
-    const nature = BUSINESS_NATURES.find((row) => row.code === answers.businessNature);
-    if (nature === undefined) {
-      throw new Error('Choose what the business does from the list.');
-    }
-    const isAd = answers.businessKind === '44AD';
-    if (isAd ? !nature.ad : !nature.ada) {
-      throw new Error(
-        `That work is not allowed under ${answers.businessKind}. Choose another description or use the full business return.`,
-      );
-    }
-    // The engine would refuse E8's case with a statutory-floor sentence. The screen says the same
-    // thing in plain words first, using the engine's own rates so the two cannot drift apart.
-    const cashOk = cash * 10_000 <= answers.businessTurnover * CASH_SHARE_MAX_BP;
-    const floorOk = isAd
-      ? answers.businessProfit * 10_000
-        >= cash * PRESUMPTIVE_MIN_BP.ad44Cash
-        + (answers.businessTurnover - cash) * PRESUMPTIVE_MIN_BP.ad44Digital
-      : answers.businessProfit * 10_000 >= answers.businessTurnover * PRESUMPTIVE_MIN_BP.ada44;
-    if (!floorOk) {
-      throw new Error(
-        'The profit you declared is below the 44AD/44ADA minimum. That case needs the full business return, and this version does not build it yet. Nothing was built.',
-      );
-    }
-    const cap = isAd
-      ? (cashOk ? PRESUMPTIVE_CAPS.ad3cr : PRESUMPTIVE_CAPS.ad2cr)
-      : (cashOk ? PRESUMPTIVE_CAPS.ada75l : PRESUMPTIVE_CAPS.ada50l);
-    if (answers.businessTurnover > cap) {
-      throw new Error(
-        'The receipts you entered are above the 44AD/44ADA presumptive limit. That case needs the full business return, and this version does not build it yet. Nothing was built.',
-      );
-    }
+    const name = answers.businessName!.trim();
+    const nature = BUSINESS_NATURES.find((row) => row.code === answers.businessNature)!;
     manual.presumptive = {
       applicable: true,
-      section: answers.businessKind,
-      turnover: answers.businessTurnover,
-      profit: answers.businessProfit,
+      section: answers.businessKind as '44AD' | '44ADA',
+      turnover: answers.businessTurnover!,
+      profit: answers.businessProfit!,
       cashShare: cash,
       businessName: name,
       businessNatureCode: nature.code,
@@ -1249,30 +1078,13 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   if (Object.keys(manual).length > 0) inputs.manual = manual;
 
   if (answers.losses !== undefined && answers.losses.length > 0) {
-    const rows = answers.losses.map((row, index) => {
-      if (
-        row.head === undefined
-        || row.fromAy === undefined
-        || row.amount === undefined
-        || row.filedOn === undefined
-      ) {
-        throw new Error(
-          `Loss ${index + 1} needs its head, the year it was made, the amount and the date that year's return was filed.`,
-        );
-      }
-      if (row.amount <= 0) {
-        throw new Error(`Loss ${index + 1}: the amount must be more than zero.`);
-      }
-      if (row.head === 'BusProfExclSpecProf' && answers.businessKind === undefined) {
-        throw new Error(
-          `Loss ${index + 1}: a business loss carried forward needs a business entered on the business screen.`,
-        );
-      }
+    firstIssue('losses', answers);
+    const rows = answers.losses.map((row) => {
       return {
-        head: row.head,
-        fromAY: row.fromAy,
-        amount: row.amount,
-        dateOfFiling: row.filedOn,
+        head: row.head!,
+        fromAY: row.fromAy!,
+        amount: row.amount!,
+        dateOfFiling: row.filedOn!,
       };
     });
     inputs.loss = { cylaBuckets: [], bfla: [], cfl: rows };
@@ -1306,80 +1118,37 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   payment('selfAssessment', challanRowsFromFlat(answers, 'selfAssessment'));
   if (payments.length > 0) inputs.taxPayments = { rows: payments };
 
+  firstIssue('paid', answers);
   const credits: NonNullable<NonNullable<PipelineInputs>['tdsTcs']>['rows'] = [];
-  if (answers.tdsRows !== undefined && answers.tdsRows.length > 0) {
-    answers.tdsRows.forEach((row, index) => {
-      const { deductorName, deductorTan, head, section, grossAmount, tdsAmount, year } = row;
-      if (
-        !deductorName
-        || !deductorTan
-        || !section
-        || grossAmount === undefined
-        || tdsAmount === undefined
-        || !year
-      ) {
-        const missing: string[] = [];
-        if (!deductorName) missing.push('deductor name');
-        if (!deductorTan) missing.push('TAN');
-        if (!section) missing.push('section');
-        if (grossAmount === undefined) missing.push('gross amount');
-        if (tdsAmount === undefined) missing.push('tax deducted');
-        if (!year) missing.push('year');
-        throw new Error(`TDS entry ${index + 1} needs the ${missing.join(', ')}.`);
-      }
-      credits.push({
-        kind: 'tds',
-        // An employer's credit is salary TDS and belongs on ScheduleTDS1. Writing it as `other` put
-        // the same tax on ScheduleTDS2 as well, so the two schedules contradicted the certificates.
-        head: head === 'salary' ? 'salary' : 'other',
-        deductorTan,
-        deductorName,
-        grossAmount,
-        amount: tdsAmount,
-        tdsSection: section,
-        deductedYear: year.slice(0, 4),
-        source: 'manual',
-      });
+  (answers.tdsRows ?? []).forEach((row) => {
+    const { deductorName, deductorTan, head, section, grossAmount, tdsAmount, year } = row;
+    credits.push({
+      kind: 'tds',
+      // An employer's credit is salary TDS and belongs on ScheduleTDS1. Writing it as `other` put
+      // the same tax on ScheduleTDS2 as well, so the two schedules contradicted the certificates.
+      head: head === 'salary' ? 'salary' : 'other',
+      deductorTan: deductorTan!,
+      deductorName: deductorName!,
+      grossAmount: grossAmount!,
+      amount: tdsAmount!,
+      tdsSection: section!,
+      deductedYear: year!.slice(0, 4),
+      source: 'manual',
     });
-  } else if (answers.otherTds !== undefined && answers.otherTds > 0) {
-    throw new Error(
-      'TDS from other sources needs the deductor’s name, TAN, section, gross amount and year. The amount alone cannot be recorded.',
-    );
-  }
-  if (answers.tcsRows !== undefined && answers.tcsRows.length > 0) {
-    answers.tcsRows.forEach((row, index) => {
-      const { collectorName, collectorTan, grossAmount, tcsAmount, year } = row;
-      if (
-        !collectorName
-        || !collectorTan
-        || grossAmount === undefined
-        || tcsAmount === undefined
-        || !year
-      ) {
-        const missing: string[] = [];
-        if (!collectorName) missing.push('collector name');
-        if (!collectorTan) missing.push('TAN');
-        if (grossAmount === undefined) missing.push('gross amount');
-        if (tcsAmount === undefined) missing.push('tax collected');
-        if (!year) missing.push('year');
-        throw new Error(`TCS entry ${index + 1} needs the ${missing.join(', ')}.`);
-      }
-      credits.push({
-        kind: 'tcs',
-        head: 'other',
-        deductorTan: collectorTan,
-        deductorName: collectorName,
-        grossAmount,
-        amount: tcsAmount,
-        collectedYear: year.slice(0, 4),
-        source: 'manual',
-      });
+  });
+  (answers.tcsRows ?? []).forEach((row) => {
+    const { collectorName, collectorTan, grossAmount, tcsAmount, year } = row;
+    credits.push({
+      kind: 'tcs',
+      head: 'other',
+      deductorTan: collectorTan!,
+      deductorName: collectorName!,
+      grossAmount: grossAmount!,
+      amount: tcsAmount!,
+      collectedYear: year!.slice(0, 4),
+      source: 'manual',
     });
-  } else if (answers.tcs !== undefined && answers.tcs > 0) {
-    throw new Error(
-      'TCS needs the collector’s name, TAN, gross amount and year. The amount alone cannot be recorded.',
-    );
-  }
+  });
   if (credits.length > 0) inputs.tdsTcs = { rows: credits };
 
   if (answers.house !== undefined && answers.house.length > 0) {

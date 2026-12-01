@@ -13,6 +13,8 @@ export interface MoneyFieldProps {
   onUseProposal?: (value: number) => void;
   onDismissProposal?: () => void;
   error?: string;
+  /** A rule on another box pointed at this one, without an inline message of its own. */
+  invalid?: boolean;
   required?: boolean;
   onBlur?: () => void;
 }
@@ -27,6 +29,7 @@ export function MoneyField({
   onUseProposal,
   onDismissProposal,
   error,
+  invalid: markedInvalid = false,
   required,
   onBlur,
 }: MoneyFieldProps) {
@@ -38,7 +41,7 @@ export function MoneyField({
   const shown = draft ?? (value === null ? '' : groupInput(rupeesText(value)));
   const invalidDraft = draft !== null && draft !== '' && parseRupeesToPaise(draft) === undefined;
   const errorMessage = error ?? (invalidDraft ? copy('section.badAmount') : undefined);
-  const invalid = errorMessage !== undefined;
+  const invalid = errorMessage !== undefined || markedInvalid;
   const sourceLabel =
     source === 'edited'
       ? copy('moneyField.edited')

@@ -18,6 +18,7 @@ import {
   type ManualAnswers,
   type SalaryRowAnswer,
 } from '../session/answers';
+import { sectionIssues } from '../session/checks';
 import { copy } from '../session/copy';
 import type { CopyKey } from '../session/copy.types';
 import { toReviewLedger, toReviewSummary } from '../session/ledger';
@@ -940,6 +941,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       backLabel="about.back"
       continueLabel="about.details.save"
       values={detailsValues}
+      checkIssues={() => sectionIssues('details', session.answers as ManualAnswers)}
       status={
         <p className="about-details__status" data-complete={detailsProgress.done === detailsProgress.total ? 'yes' : 'no'}>
           {copy('about.details.progress', { done: detailsProgress.done, total: detailsProgress.total })}
@@ -1210,6 +1212,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               return (
                 <Section
                   spec={loadSection(sectionId)}
+                  checkIssues={() => sectionIssues(sectionId, session.answers as ManualAnswers)}
                   focusField={fixField ?? undefined}
                   icon={journeySection?.icon}
                   whyKey={journeySection?.whyKey}

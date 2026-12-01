@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { FormKey } from '../_contract';
 import type { ManualAnswers } from '../../session/answers';
+import type { SectionIssue } from '../../session/checks';
 import type { CopyKey } from '../../session/copy.types';
 import type { JourneySectionState } from '../../session/journey';
 import type { SectionField, SectionId, SectionSpec } from '../../session/sections';
@@ -49,6 +50,8 @@ export interface SectionProps {
   focusField?: string;
   /** Content that belongs to the same page, shown between the heading and the fields. */
   intro?: ReactNode;
+  /** The cross-field rules of this section, reading the whole answer set. */
+  checkIssues?: () => SectionIssue[];
   /** Blocks the single Continue action while another part of the page is incomplete. */
   continueDisabled?: boolean;
   continueHint?: CopyKey;
