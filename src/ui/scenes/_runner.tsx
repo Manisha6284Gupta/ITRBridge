@@ -941,7 +941,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       backLabel="about.back"
       continueLabel="about.details.save"
       values={detailsValues}
-      checkIssues={() => sectionIssues('details', session.answers as ManualAnswers)}
+      checkIssues={() => sectionIssues('details', session.answers as ManualAnswers, session.facts ?? undefined)}
       status={
         <p className="about-details__status" data-complete={detailsProgress.done === detailsProgress.total ? 'yes' : 'no'}>
           {copy('about.details.progress', { done: detailsProgress.done, total: detailsProgress.total })}
@@ -1212,7 +1212,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
               return (
                 <Section
                   spec={loadSection(sectionId)}
-                  checkIssues={() => sectionIssues(sectionId, session.answers as ManualAnswers)}
+                  checkIssues={() => sectionIssues(sectionId, session.answers as ManualAnswers, session.facts ?? undefined)}
                   focusField={fixField ?? undefined}
                   icon={journeySection?.icon}
                   whyKey={journeySection?.whyKey}

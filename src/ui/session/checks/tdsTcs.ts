@@ -1,4 +1,4 @@
-import type { ManualAnswers } from '../answers';
+import { challanRowsFromFlat, type ChallanAnswer, type ManualAnswers } from '../answers';
 import type { SectionIssue } from '../checks';
 
 export function checkTdsTcs(answers: ManualAnswers): SectionIssue[] {
@@ -70,5 +70,33 @@ export function checkTdsTcs(answers: ManualAnswers): SectionIssue[] {
       message: 'TCS needs the collector’s name, TAN, gross amount and year. The amount alone cannot be recorded.',
     });
   }
+
+  const challan = (kind: 'advance' | 'selfAssessment', rows: ChallanAnswer[]): void => {
+    const label = kind === 'advance' ? 'Advance tax' : 'Self-assessment tax';
+    const prefix = kind === 'advance' ? 'advanceRows' : 'selfAssessmentRows';
+    rows.forEach((row, index) => {
+      if (
+        row.amount !== undefined
+        && row.bsrCode !== undefined
+        && row.serial !== undefined
+        && row.date !== undefined
+      ) {
+        return;
+      }
+      const field = row.amount === undefined
+        ? 'amount'
+        : row.bsrCode === undefined
+          ? 'bsrCode'
+          : row.serial === undefined
+            ? 'serial'
+            : 'date';
+      issues.push({
+        fieldId: `${prefix}.${index}.${field}`,
+        message: `${label} payment ${index + 1} needs its amount, BSR code, challan serial and payment date.`,
+      });
+    });
+  };
+  challan('advance', challanRowsFromFlat(answers, 'advance'));
+  challan('selfAssessment', challanRowsFromFlat(answers, 'selfAssessment'));
   return issues;
 }

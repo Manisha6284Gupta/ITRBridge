@@ -929,21 +929,9 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   if (basicPlusDa !== undefined) manual.basicPlusDa = basicPlusDa;
   const npsRows = salaryRows.filter((row) => (row.employerNps ?? 0) > 0);
   if (npsRows.length > 0) {
-    const government = npsRows.every(
+    manual.employerNpsGovernment = npsRows.every(
       (row) => row.natureOfEmployment === 'CGOV' || row.natureOfEmployment === 'SGOV',
     );
-    const privateSector = npsRows.every(
-      (row) =>
-        row.natureOfEmployment !== undefined
-        && row.natureOfEmployment !== 'CGOV'
-        && row.natureOfEmployment !== 'SGOV',
-    );
-    if (!government && !privateSector) {
-      throw new Error(
-        'This version cannot mix government and private employer NPS in one return; use the papers path or one employer.',
-      );
-    }
-    manual.employerNpsGovernment = government;
   }
   if (nps !== undefined) deductionsOld['80ccd_1'] = nps;
   const savings80C = positive(answers.savings80C);
@@ -1090,26 +1078,16 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
     inputs.loss = { cylaBuckets: [], bfla: [], cfl: rows };
   }
 
+  firstIssue('paid', answers);
   const payments: NonNullable<NonNullable<PipelineInputs>['taxPayments']>['rows'] = [];
-  /** A typed payment is a challan: without its identifiers it cannot be written. */
   const payment = (kind: 'advance' | 'selfAssessment', rows: ChallanAnswer[]): void => {
-    rows.forEach((row, index) => {
-      if (
-        row.amount === undefined
-        || row.bsrCode === undefined
-        || row.serial === undefined
-        || row.date === undefined
-      ) {
-        throw new Error(
-          `${kind === 'advance' ? 'Advance tax' : 'Self-assessment tax'} payment ${index + 1} needs its amount, BSR code, challan serial and payment date.`,
-        );
-      }
+    rows.forEach((row) => {
       payments.push({
         kind,
-        date: row.date,
-        amount: row.amount,
-        bsrCode: row.bsrCode,
-        serial: row.serial,
+        date: row.date!,
+        amount: row.amount!,
+        bsrCode: row.bsrCode!,
+        serial: row.serial!,
         source: 'manual',
       });
     });
@@ -1118,7 +1096,6 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   payment('selfAssessment', challanRowsFromFlat(answers, 'selfAssessment'));
   if (payments.length > 0) inputs.taxPayments = { rows: payments };
 
-  firstIssue('paid', answers);
   const credits: NonNullable<NonNullable<PipelineInputs>['tdsTcs']>['rows'] = [];
   (answers.tdsRows ?? []).forEach((row) => {
     const { deductorName, deductorTan, head, section, grossAmount, tdsAmount, year } = row;

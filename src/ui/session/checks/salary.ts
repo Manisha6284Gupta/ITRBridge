@@ -49,6 +49,24 @@ export function checkSalary(answers: ManualAnswers): SectionIssue[] {
     }
   });
 
+  const npsRows = salaryRows.filter((row) => (row.employerNps ?? 0) > 0);
+  if (npsRows.length > 0) {
+    const government = npsRows.every(
+      (row) => row.natureOfEmployment === 'CGOV' || row.natureOfEmployment === 'SGOV',
+    );
+    const privateSector = npsRows.every(
+      (row) => row.natureOfEmployment !== undefined
+        && row.natureOfEmployment !== 'CGOV'
+        && row.natureOfEmployment !== 'SGOV',
+    );
+    if (!government && !privateSector) {
+      const first = salaryRows.findIndex((row) => (row.employerNps ?? 0) > 0);
+      issues.push({
+        fieldId: `salaryRows.${first}.natureOfEmployment`,
+        message: 'This version cannot mix government and private employer NPS in one return; use the papers path or one employer.',
+      });
+    }
+  }
   if (salaryRows.length > 0 && answers.pan === undefined) {
     issues.push({
       fieldId: 'pan',

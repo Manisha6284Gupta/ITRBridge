@@ -17,6 +17,7 @@ const salary: ManualAnswers = {
     exemptions: 0,
     retirementExemptions: 5_000_000_00,
     employerNps: 100_00,
+    natureOfEmployment: 'PE',
   }],
   basicPlusDa: undefined,
 };
@@ -66,6 +67,29 @@ describe('section Continue checks', () => {
     fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
 
     expect(screen.getByText(sectionIssues('paid', values)[0].message)).toBeTruthy();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('blocks an empty business section when the facts say there is business income', async () => {
+    const onNext = vi.fn();
+    const values: ManualAnswers = {};
+    const facts = { business: true, carriedLoss: false };
+    const { container } = render(
+      <Section
+        spec={loadSection('business')}
+        values={values}
+        form="ITR-4"
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('business', values, facts)}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+
+    const alerts = screen.getAllByRole('alert').map((node) => node.textContent ?? '').join(' ');
+    expect(alerts).toContain('Please fill in these before you continue');
+    expect(alerts).toContain('How do you declare your business income?');
     expect(onNext).not.toHaveBeenCalled();
   });
 

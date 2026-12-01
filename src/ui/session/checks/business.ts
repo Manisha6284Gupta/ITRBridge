@@ -7,9 +7,20 @@ import { formatRupees } from '../../components/MoneyFig/format';
 import { BUSINESS_NATURES } from '../businessNatures';
 import type { ManualAnswers } from '../answers';
 import type { SectionIssue } from '../checks';
+import type { FilingFacts } from '../record';
 
-export function checkBusiness(answers: ManualAnswers): SectionIssue[] {
-  if (answers.businessKind === undefined) return [];
+export function checkBusiness(
+  answers: ManualAnswers,
+  facts?: Pick<FilingFacts, 'business' | 'carriedLoss'>,
+): SectionIssue[] {
+  if (answers.businessKind === undefined) {
+    return facts?.business === true
+      ? [{
+        fieldId: 'businessKind',
+        message: 'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
+      }]
+      : [];
+  }
   const issues: SectionIssue[] = [];
 
   if (answers.businessKind === 'books') {

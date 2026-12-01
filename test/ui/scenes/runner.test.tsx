@@ -1239,17 +1239,14 @@ describe('runner — the sections are the manual journey', () => {
     });
     await finishDetails();
 
-    // Business now sits before Savings in the grouped order. Leave it empty, finish the
-    // deductions, and the compile still refuses rather than silently dropping the income.
+    // Business now sits before Savings in the grouped order. Leave it empty: the section
+    // refuses on its own screen, before the return is built.
     await walkTo(/^business$/i);
     await clickContinue();
-    await walkTo(/tax already paid/i);
-    await clickContinue();
 
-    await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
-    );
-    expect(screen.getByText(/business screen has no answer/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^business$/i })).toBeTruthy();
+    expect(screen.getAllByRole('alert').map((node) => node.textContent).join(' '))
+      .toMatch(/Please fill in these before you continue/);
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -1269,9 +1266,7 @@ describe('runner — the sections are the manual journey', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: /^losses$/i })).toBeTruthy());
     await clickContinue();
 
-    await waitFor(() =>
-      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
-    );
+    expect(screen.getByRole('heading', { name: /^losses$/i })).toBeTruthy();
     expect(screen.getByText(/losses screen has no row/i)).toBeTruthy();
     expect(run).not.toHaveBeenCalled();
   });

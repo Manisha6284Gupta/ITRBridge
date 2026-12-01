@@ -99,7 +99,31 @@ describe('salary checks', () => {
   it('needs basic plus DA for employer NPS and for a personal NPS answer', () => {
     bad('salary', base({ salaryRows: [row({ employerNps: 100_00 })], basicPlusDa: undefined }), 'basicPlusDa');
     bad('salary', base({ nps: 100_00, basicPlusDa: undefined }), 'basicPlusDa');
-    good('salary', base({ salaryRows: [row({ employerNps: 100_00 })], nps: 100_00, basicPlusDa: 6_000_000_00 }));
+    good('salary', base({
+      salaryRows: [row({ employerNps: 100_00, natureOfEmployment: 'PE' })],
+      nps: 100_00,
+      basicPlusDa: 6_000_000_00,
+    }));
+  });
+
+  it('refuses government and private employer NPS in one return', () => {
+    const mixed = base({
+      basicPlusDa: 12_000_000_00,
+      salaryRows: [
+        row({ employerName: 'Gov', employerNps: 100_00, natureOfEmployment: 'CGOV' }),
+        row({ employerName: 'Pvt', employerNps: 100_00, natureOfEmployment: 'PE' }),
+      ],
+    });
+    expect(sectionIssues('salary', mixed).map((issue) => issue.message)).toContain(
+      'This version cannot mix government and private employer NPS in one return; use the papers path or one employer.',
+    );
+    good('salary', base({
+      basicPlusDa: 12_000_000_00,
+      salaryRows: [
+        row({ employerName: 'Gov', employerNps: 100_00, natureOfEmployment: 'CGOV' }),
+        row({ employerName: 'Gov 2', employerNps: 100_00, natureOfEmployment: 'SGOV' }),
+      ],
+    }));
   });
 });
 
@@ -277,6 +301,16 @@ describe('TDS and TCS checks', () => {
     bad('paid', base({ tcsRows: [{ collectorName: 'Bank' }] }), 'tcsRows.0.collectorTan');
     bad('paid', base({ tcs: 100_00 }), 'tcs');
   });
+
+  it('needs the advance and self-assessment challan fields', () => {
+    bad('paid', base({ advanceRows: [{ amount: 10_000_00 }] }), 'advanceRows.0.bsrCode');
+    bad('paid', base({ selfAssessmentRows: [{ amount: 10_000_00, bsrCode: '1234567' }] }),
+      'selfAssessmentRows.0.serial');
+    good('paid', base({
+      advanceRows: [{ amount: 10_000_00, bsrCode: '1234567', serial: '1', date: '2026-01-15' }],
+      selfAssessmentRows: [{ amount: 5_000_00, bsrCode: '7654321', serial: '2', date: '2026-03-01' }],
+    }));
+  });
 });
 
 describe('one rule, two places', () => {
@@ -300,5 +334,27 @@ describe('one rule, two places', () => {
   it('throws the same first message as the business check', () => {
     const answers = base({ businessKind: 'books' });
     expect(thrown(answers)).toBe(sectionIssues('business', answers)[0].message);
+  });
+});
+
+describe('facts that require a section', () => {
+  it('refuses an empty business section when the facts say there is business income', () => {
+    const issues = sectionIssues('business', base(), { business: true, carriedLoss: false });
+    expect(issues).toHaveLength(1);
+    expect(issues[0].fieldId).toBe('businessKind');
+    expect(issues[0].message).toBe(
+      'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
+    );
+    expect(sectionIssues('business', base(), { business: false, carriedLoss: false })).toEqual([]);
+  });
+
+  it('refuses an empty losses section when the facts say a loss was carried forward', () => {
+    const issues = sectionIssues('losses', base(), { business: false, carriedLoss: true });
+    expect(issues).toHaveLength(1);
+    expect(issues[0].fieldId).toBe('losses');
+    expect(issues[0].message).toBe(
+      'You said you have a loss carried forward, but the losses screen has no row. Add it, or go back and change that fact.',
+    );
+    expect(sectionIssues('losses', base(), { business: false, carriedLoss: false })).toEqual([]);
   });
 });
