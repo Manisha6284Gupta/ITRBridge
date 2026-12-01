@@ -176,7 +176,7 @@ describe('the Ledger surface tokens and app primitives', () => {
     const open = css.match(/\.ledger-panel__section\[data-state='open'\]\s*\{([^}]*)\}/)?.[1] ?? '';
     const locked = css.match(/\.ledger-panel__section\[data-state='locked'\]\s*\{([^}]*)\}/)?.[1] ?? '';
 
-    expect(open).toContain('color: var(--ledger-seal)');
+    expect(open).toContain('color: var(--ledger-seal-text)');
     expect(open).toContain('font-weight: 600');
     expect(css).toContain(".ledger-panel__section[data-state='open']::before");
     expect(locked).toContain('opacity: 0.65');

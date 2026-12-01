@@ -1245,6 +1245,7 @@ export type CopyKey =
   | "section.paid.tdsHelp"
   | "section.paid.title"
   | "section.removeRow"
+  | "section.removeRowConfirm"
   | "section.required"
   | "section.requiredInline"
   | "section.requiredMissing"
@@ -1305,6 +1306,7 @@ export type CopyKey =
   | "seed.source.prefill"
   | "seed.use"
   | "shell.breadcrumb"
+  | "shell.chapters"
   | "shell.estimate.hidden"
   | "shell.locked"
   | "shell.position"
@@ -1362,6 +1364,8 @@ export type CopyKey =
   | "stuck.back"
   | "stuck.body"
   | "stuck.export"
+  | "stuck.loadFailed"
+  | "stuck.reload"
   | "stuck.restart"
   | "stuck.title"
   | "verdict.line"
@@ -2623,6 +2627,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.paid.tdsHelp",
   "section.paid.title",
   "section.removeRow",
+  "section.removeRowConfirm",
   "section.required",
   "section.requiredInline",
   "section.requiredMissing",
@@ -2683,6 +2688,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "seed.source.prefill",
   "seed.use",
   "shell.breadcrumb",
+  "shell.chapters",
   "shell.estimate.hidden",
   "shell.locked",
   "shell.position",
@@ -2740,6 +2746,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "stuck.back",
   "stuck.body",
   "stuck.export",
+  "stuck.loadFailed",
+  "stuck.reload",
   "stuck.restart",
   "stuck.title",
   "verdict.line",

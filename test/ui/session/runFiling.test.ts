@@ -198,6 +198,16 @@ describe('runFiling', () => {
     expect(outcome).toMatchObject({ status: 'error', code: 'unreadable_file' });
   });
 
+  it('marks a rejected transport as runner_failed, with the raw reason kept', async () => {
+    const compile = vi.fn(async () => {
+      throw new Error('Failed to fetch dynamically imported module: http://localhost:4321/x.js');
+    });
+    const outcome = await runFiling([prefill()], {}, { compile });
+
+    expect(outcome).toMatchObject({ status: 'error', code: 'runner_failed' });
+    expect(outcome.status === 'error' ? outcome.reasons[0] : '').toMatch(/Failed to fetch/);
+  });
+
   it('surfaces a typed refusal from the compile step', async () => {
     const compile = async (request: FilingRequest): Promise<FilingReply> => ({
       seq: request.seq,

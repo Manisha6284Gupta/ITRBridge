@@ -301,6 +301,12 @@ describe('journey plan', () => {
     }
   });
 
+  it('never claims manual review is the Fix these point', () => {
+    const plan = journeyPlan(base(), 'manualReview', null);
+    expect(plan.current).toBe('tax');
+    expect(plan.current).not.toBe('fix');
+  });
+
   it('marks About done only after factsAnswered and the details section is done', async () => {
     await rememberFoundIfsc();
     const notYet = journeyPlan(base({ facts: facts() }), 'facts', null);

@@ -75,6 +75,13 @@ async function rememberFoundIfsc(): Promise<void> {
 }
 
 describe('the details identity cards', () => {
+  it('renders the lists with stable keys and no console warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />);
+
+    expect(error.mock.calls.flat().map(String).join('\n')).not.toMatch(/unique "key"/);
+  });
+
   it('groups the screen into six foldable cards, each with an icon and a note', () => {
     const { container } = render(
       <Section spec={loadSection('details')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,

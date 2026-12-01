@@ -457,7 +457,7 @@ function activePoint(
     review: 'tax',
     regimeCompare: 'regime',
     fixThese: 'fix',
-    manualReview: 'fix',
+    manualReview: 'tax',
     downloadGuide: 'file',
   };
   return byScene[scene] ?? null;

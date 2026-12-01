@@ -22,6 +22,7 @@ afterEach(async () => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   clearIfscCache();
   document.documentElement.removeAttribute('data-theme');
   document.documentElement.removeAttribute('data-motion');
@@ -371,7 +372,7 @@ describe('runner — the chrome', () => {
     const { container } = render(<Runner run={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
 
-    await waitFor(() => expect(screen.getByText('5 of 6 required cards complete')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('5 of 6 required details filled')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: /open details/i }));
     fireEvent.click(container.querySelector('.about-details .section__next') as HTMLButtonElement);
     finish({
@@ -380,7 +381,7 @@ describe('runner — the chrome', () => {
       json: async () => ({ BANK: 'HDFC Bank', BRANCH: 'Koramangala', CITY: 'Bangalore' }),
     } as Response);
 
-    await waitFor(() => expect(screen.getByText('6 of 6 required cards complete')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('6 of 6 required details filled')).toBeTruthy());
     await waitFor(() => expect(getSession().confirmed.savedSections).toContain('details'));
   });
 
@@ -708,7 +709,7 @@ describe('runner — the doors', () => {
 
     await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
     expect(screen.getByText('4 of 4 questions answered')).toBeTruthy();
-    expect(screen.getByText('6 of 6 required cards complete')).toBeTruthy();
+    expect(screen.getByText('6 of 6 required details filled')).toBeTruthy();
     expect(container.querySelector('.about-overview__next')?.hasAttribute('disabled')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
     await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(4));
@@ -1112,6 +1113,61 @@ describe('runner — the sections are the manual journey', () => {
       expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
     );
     expect(screen.getByText('Form 16: the assessment year is not 2025-26.')).toBeTruthy();
+  });
+
+  it('shows a plain sentence and Reload for a worker failure, never the raw URL', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const raw =
+      'Failed to fetch dynamically imported module: http://localhost:4321/src/ui/session/runFiling.ts';
+    const run = vi.fn().mockResolvedValue({
+      status: 'error',
+      code: 'runner_failed',
+      reasons: [raw],
+      warnings: [],
+    } satisfies FilingOutcome);
+    const { container } = render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await finishDetails();
+    await walkTo(/tax already paid/i);
+    await clickContinue();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
+    expect(screen.queryByText(/localhost/)).toBeNull();
+    expect(screen.getByText(/this part of the app failed to load/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /reload/i })).toBeTruthy();
+    expect(error.mock.calls.flat().map(String).join(' ')).toContain(raw);
+  });
+
+  it('shows the same calm screen when the runner import itself throws', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const runtime = vi.fn().mockRejectedValue(
+      new Error('Failed to fetch dynamically imported module: http://localhost:4321/xlsx.js'),
+    );
+    const { container } = render(<Runner run={runtime} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await finishDetails();
+    await walkTo(/tax already paid/i);
+    await clickContinue();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
+    expect(screen.queryByText(/localhost/)).toBeNull();
+    expect(screen.getByText(/this part of the app failed to load/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /reload/i })).toBeTruthy();
+    expect(error).toHaveBeenCalled();
   });
 
   it('walks back to the screen before it, and to the facts at the start', async () => {

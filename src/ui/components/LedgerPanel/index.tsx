@@ -112,7 +112,7 @@ export function LedgerPanel({
           </div>
         </div>
         <p className="ledger-panel__step">
-          {copy('shell.steps', { step: chapterIndex + 1, total: chapters.length })}
+          {copy('shell.chapters', { chapter: chapterIndex + 1, total: chapters.length })}
         </p>
       </div>
 

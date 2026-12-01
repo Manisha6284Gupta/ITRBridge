@@ -831,7 +831,7 @@ export function Section({
     if (spec.id === 'details' && field.kind === 'rows' && field.id === 'bankRows') {
       const bankRows = (Array.isArray(value) ? value : []) as Array<Record<string, unknown>>;
       return (
-        <div className="section__bank-cards" data-field="bankRows">
+        <div className="section__bank-cards" data-field="bankRows" key={field.id}>
           {bankRows.map((row, index) => {
             const accountNumber = asText(row.accountNumber);
             const confirmation = bankConfirmations[index] ?? '';
@@ -1007,6 +1007,8 @@ export function Section({
       const houseLoanField = spec.fields.find((entry) => String(entry.id) === 'houseLoans');
       const rowHasText = (row: Record<string, unknown>, keys: string[]): boolean =>
         keys.some((key) => String(row[key] ?? '').trim() !== '');
+      const rowHasValue = (row: Record<string, unknown>): boolean =>
+        Object.values(row).some((entry) => !blank(entry));
       const ownerEntriesFor = (propertyIndex: number): Array<{ row: HouseCoOwnerAnswer; at: number }> =>
         houseOwners
           .map((row, at) => ({ row, at }))
@@ -1201,7 +1203,16 @@ export function Section({
                   onRemove={
                     starter || field.id === 'house'
                       ? undefined
-                      : () => set(rows.filter((_, at) => at !== index))
+                      : () => {
+                          if (
+                            rowHasValue(row) &&
+                            typeof window !== 'undefined' &&
+                            !window.confirm(copy('section.removeRowConfirm'))
+                          ) {
+                            return;
+                          }
+                          set(rows.filter((_, at) => at !== index));
+                        }
                   }
                 >
                   <div className="section__row-grid">

@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
 import { Section } from '../../../../src/ui/scenes/section';
 import { buildManualInputs } from '../../../../src/ui/session/answers';
+import { copy } from '../../../../src/ui/session/copy';
 import { loadSection } from '../../../../src/ui/session/sections';
 import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const TODAY = '2026-07-01';
 
@@ -35,6 +39,43 @@ describe('the other-income section', () => {
       'Other income',
     ]);
     expect(labels.join(' ')).not.toMatch(/winnings|lottery/i);
+  });
+
+  it('asks before removing a row that holds a value, and never for a blank row', () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <Section
+        spec={loadSection('other')}
+        values={{ otherRows: [{ kind: 'savings', amount: 500_000 }] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    const remove = () =>
+      document.querySelector('[data-field="otherRows"] .collapsible-card__remove') as HTMLButtonElement;
+
+    fireEvent.click(remove());
+    expect(confirm).toHaveBeenCalledWith(copy('section.removeRowConfirm'));
+    expect(onChange).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    fireEvent.click(remove());
+    expect(onChange).toHaveBeenCalledWith('otherRows', [], 'otherRows');
+
+    onChange.mockClear();
+    confirm.mockClear();
+    rerender(
+      <Section
+        spec={loadSection('other')}
+        values={{ otherRows: [{}] }}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(remove());
+    expect(confirm).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledWith('otherRows', [], 'otherRows');
   });
 
   it('writes the two amounts the person typed into the file, once each', async () => {

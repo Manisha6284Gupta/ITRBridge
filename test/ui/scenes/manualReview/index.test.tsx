@@ -52,6 +52,24 @@ describe('manualReview — never a dead end', () => {
     expect(onRestart).toHaveBeenCalledTimes(1);
   });
 
+  it('offers Reload only when it is given', async () => {
+    const onReload = vi.fn();
+    const { rerender } = render(
+      <ManualReview
+        reasons={['This part of the app failed to load.']}
+        onBack={vi.fn()}
+        onRestart={vi.fn()}
+        onReload={onReload}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /reload/i }));
+    expect(onReload).toHaveBeenCalledTimes(1);
+
+    rerender(<ManualReview reasons={['Something needs your eyes.']} onBack={vi.fn()} onRestart={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /reload/i })).toBeNull();
+  });
+
   it('can hand the user a copy of their answers and warnings', async () => {
     await saveSession({ door: 'papers', answers: { pan: 'ABCPE1234F' }, warnings: ['check 80G'] });
     const { container } = render(

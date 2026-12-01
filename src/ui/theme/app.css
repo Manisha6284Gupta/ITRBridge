@@ -443,7 +443,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 .ledger-panel__point[data-state='active'] .ledger-panel__row,
 .ledger-panel__point[aria-current='step'] .ledger-panel__row {
   background: var(--ledger-seal-tint);
-  box-shadow: inset 3px 0 0 var(--ledger-seal);
+  box-shadow: inset 3px 0 0 var(--ledger-seal-text);
 }
 
 /* A step marker is a circle, so the rail reads as a trail rather than a list. Each state carries a
@@ -570,7 +570,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 
 .ledger-panel__point[aria-current='step'] .ledger-panel__button,
 .ledger-panel__point[aria-current='step'] .ledger-panel__label {
-  color: var(--app-accent);
+  color: var(--ledger-seal-text);
   font-weight: 600;
 }
 
@@ -616,7 +616,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 .ledger-panel__fold:hover,
 .ledger-panel__fold:focus-visible {
   background: var(--ledger-surface-muted);
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
 }
 
 .ledger-panel__fold .icon {
@@ -650,7 +650,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
 }
 
 .ledger-panel__section[data-state='open'] {
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
   font-weight: 600;
 }
 
@@ -662,7 +662,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   left: -23px;
   width: 3px;
   border-radius: 99px;
-  background: var(--ledger-seal);
+  background: var(--ledger-seal-text);
 }
 
 .ledger-panel__section[data-state='locked'] {
@@ -683,7 +683,7 @@ html[data-motion='reduced'] .ledger-panel__ring-arc {
   left: -23px;
   width: 3px;
   border-radius: 99px;
-  background: var(--ledger-seal);
+  background: var(--ledger-seal-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -916,7 +916,7 @@ html[data-motion='reduced'] .ledger-panel__fold .icon {
 .start__answer[data-door='papers'] .start__answer-action {
   border-color: var(--app-accent);
   background: var(--app-accent);
-  color: var(--ledger-card);
+  color: var(--ledger-seal-ink);
 }
 
 .start__answer[data-door='papers']:hover .start__answer-action,
@@ -3764,7 +3764,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 }
 
 .resume__row[data-state='done'] {
-  color: var(--ledger-seal);
+  color: var(--ledger-seal-text);
   font-weight: 600;
 }
 
@@ -3910,7 +3910,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
   align-items: center;
   gap: 8px;
   background: var(--app-accent);
-  color: var(--ledger-card);
+  color: var(--ledger-seal-ink);
   border: 0;
   border-radius: var(--ledger-radius);
   padding: 0.7rem 1.2rem;
@@ -6382,7 +6382,7 @@ button.section-steps__label {
 
 .start__need-drawer > summary {
   padding: 12px 16px;
-  color: var(--app-accent);
+  color: var(--ledger-ink);
   cursor: pointer;
   list-style: none;
 }
@@ -7582,3 +7582,81 @@ html[data-motion='reduced'] .cap-progress__fill {
   }
 }
 
+
+/* Phone-only hit areas and layouts. Desktop keeps its pointer-sized controls. */
+@media (max-width: 48rem) {
+  .app-header__brand {
+    position: relative;
+  }
+
+  .app-header__brand::after {
+    content: '';
+    position: absolute;
+    inset: -9px -4px;
+  }
+
+  .facts__choice,
+  .review__answer-change,
+  .section__back,
+  .section__next,
+  .section__add,
+  .facts__change,
+  .review__head-confirm,
+  .fix-list__fix,
+  .pill-select__option,
+  .start__need-button,
+  button.section-steps__label,
+  .collapsible-card__remove {
+    min-height: 44px;
+  }
+
+  .collapsible-card__remove,
+  .date-field__pick,
+  .spine__steps-point button {
+    min-width: 44px;
+  }
+
+  .date-field__pick {
+    min-height: 44px;
+  }
+
+  .verdict__why,
+  .guide__delete,
+  .stuck__export {
+    position: relative;
+  }
+
+  .verdict__why::after,
+  .guide__delete::after,
+  .stuck__export::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+  }
+
+  .verdict__why::after {
+    inset-block: -9px;
+  }
+
+  .guide__delete::after {
+    inset-block: -10px;
+  }
+
+  .stuck__export::after {
+    inset-block: -11px;
+  }
+
+  .fix-list__item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .fix-list__fix {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  .guide__import {
+    grid-template-columns: 1fr;
+  }
+}

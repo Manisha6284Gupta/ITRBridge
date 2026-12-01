@@ -364,6 +364,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const [fixField, setFixField] = useState<string | null>(null);
   const [lost, setLost] = useState(false);
   const [reasons, setReasons] = useState<string[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [railNote, setRailNote] = useState<{ id: JourneyPointId; key: CopyKey } | null>(null);
   const [taxChange, setTaxChange] = useState<number | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -733,13 +734,23 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       return;
     }
     if (outcome.status === 'error') {
-      await saveSession({ warnings: outcome.warnings });
-      setReasons(outcome.reasons);
+      if (outcome.code === 'runner_failed') {
+        console.error(outcome.reasons.join('\n'));
+        setTaxChange(null);
+        await saveSession({ result: null, warnings: outcome.warnings });
+        setReasons([copy('stuck.loadFailed')]);
+        setLoadFailed(true);
+      } else {
+        await saveSession({ warnings: outcome.warnings });
+        setReasons(outcome.reasons);
+        setLoadFailed(false);
+      }
       go('manualReview');
     }
   }
 
   async function compileAnswers() {
+    setLoadFailed(false);
     try {
       const live = getSession();
       // The stop is a refusal at the end of the flow, after the person has seen and filled the
@@ -764,9 +775,22 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           'You said you have a loss carried forward, but the losses screen has no row. Add it, or go back and change that fact.',
         );
       }
-      await apply(
-        await run([], buildManualInputs(answers, undefined, withoutSeededPapers(live.documents))),
-      );
+      const manualInputs = buildManualInputs(answers, undefined, withoutSeededPapers(live.documents));
+      let outcome: FilingOutcome;
+      try {
+        outcome = await run([], manualInputs);
+      } catch (error) {
+        // A module that failed to load is not a reason the person can act on. Keep the raw text
+        // in the console and offer Reload, which is the only thing that can fetch it again.
+        console.error(error);
+        setTaxChange(null);
+        await saveSession({ result: null });
+        setReasons([copy('stuck.loadFailed')]);
+        setLoadFailed(true);
+        go('manualReview');
+        return;
+      }
+      await apply(outcome);
     } catch (error) {
       // `buildManualInputs` refuses a row it cannot map — a share name the list does not have, a
       // donation with no address, a presumptive profit outside 44AD/44ADA. That is a reason the
@@ -820,6 +844,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     setScene('start');
     setLost(false);
     setReasons([]);
+    setLoadFailed(false);
     await clearSession();
   }
 
@@ -1331,6 +1356,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                 )
               }
               onRestart={() => void restart()}
+              onReload={loadFailed ? () => window.location.reload() : undefined}
             />
           ) : null}
         </motion.div>

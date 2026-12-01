@@ -82,7 +82,7 @@ describe('About you groups', () => {
 
     expect(screen.getByText('3 of 5 questions answered')).toBeTruthy();
     expect(screen.getByText('1 to confirm')).toBeTruthy();
-    expect(screen.getByText('2 of 5 required cards complete')).toBeTruthy();
+    expect(screen.getByText('2 of 5 required details filled')).toBeTruthy();
   });
 
   it('enables Continue only when both groups are complete', () => {

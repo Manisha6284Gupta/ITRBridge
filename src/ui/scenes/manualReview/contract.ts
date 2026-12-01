@@ -23,4 +23,6 @@ export interface ManualReviewProps {
   onBack: () => void;
   /** Wipe and start over. */
   onRestart: () => void;
+  /** Reload the page after a load or worker failure; absent when a reload would not help. */
+  onReload?: () => void;
 }

@@ -237,7 +237,9 @@ describe('facts — what is asked', () => {
       <Facts facts={{ ...empty, business: true }} onChange={onChange} onNext={vi.fn()} />,
     );
     expect(screen.getByText('You earn from business.')).toBeTruthy();
-    expect(screen.getByText(/business opens and salary locks/i)).toBeTruthy();
+    expect(
+      screen.getByText(/we will ask about business; salary questions stay closed/i),
+    ).toBeTruthy();
 
     const card = container.querySelector('[data-fact="income"]') as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: /change/i }));
@@ -284,12 +286,29 @@ describe('facts — what is asked', () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ house: 5 }), ['house']);
   });
 
+  it('moves focus to the answered card Change button after an answer', () => {
+    function Harness() {
+      const [facts, setFacts] = useState<FilingFacts | null>(null);
+      return <Facts facts={facts} onChange={(next) => setFacts(next)} onNext={vi.fn()} />;
+    }
+    const { container } = render(<Harness />);
+    const shares = container.querySelector('[data-fact="shares"]') as HTMLElement;
+    const no = within(shares).getByRole('button', { name: /^no$/i });
+    no.focus();
+    fireEvent.click(no);
+
+    const answered = container.querySelector('[data-fact="shares"]') as HTMLElement;
+    expect(document.activeElement).toBe(
+      within(answered).getByRole('button', { name: /change/i }),
+    );
+  });
+
   it('holds Continue until all four are answered', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     expect((screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled).toBe(
       true,
     );
-    expect(screen.getByText(/answer all four questions to see the form/i)).toBeTruthy();
+    expect(screen.getByText(/your ITR form will appear here after the four questions/i)).toBeTruthy();
   });
 
   it('offers Continue once all four are answered', () => {

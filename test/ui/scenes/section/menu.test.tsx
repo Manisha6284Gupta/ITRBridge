@@ -66,6 +66,6 @@ describe('SectionMenu', () => {
         onNext={vi.fn()}
       />,
     );
-    expect(screen.getByText('1 of 2 ready')).toBeTruthy();
+    expect(screen.getByText('1 of 2 done')).toBeTruthy();
   });
 });

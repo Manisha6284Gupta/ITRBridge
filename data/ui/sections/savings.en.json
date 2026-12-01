@@ -74,6 +74,7 @@
       "kind": "money",
       "groupKey": "section.savings.group.investments",
       "visibleWhen": { "field": "savingsHasInvestments", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHasInvestments", "equals": "yes" },
       "helpKey": "section.savings.cHelp"
     },
     {
@@ -89,6 +90,7 @@
       "kind": "money",
       "groupKey": "section.savings.group.interest",
       "visibleWhen": { "field": "savingsHasInterest", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHasInterest", "equals": "yes" },
       "helpKey": "section.savings.interestHelp"
     },
     {
@@ -103,7 +105,8 @@
       "labelKey": "q.savings80D",
       "kind": "money",
       "groupKey": "section.savings.group.health",
-      "visibleWhen": { "field": "savingsHas80D", "equals": "yes" }
+      "visibleWhen": { "field": "savingsHas80D", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHas80D", "equals": "yes" }
     },
     {
       "id": "savings80DSenior",
@@ -178,7 +181,8 @@
       "labelKey": "q.savings80DD",
       "kind": "money",
       "groupKey": "section.savings.group.disability",
-      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" }
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHasDisability", "equals": "yes" }
     },
     {
       "id": "savings80DDSeverity",
@@ -232,7 +236,8 @@
       "id": "savings80U",
       "labelKey": "q.savings80U",
       "kind": "money",
-      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" }
+      "visibleWhen": { "field": "savingsHasDisability", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHasDisability", "equals": "yes" }
     },
     {
       "id": "savings80USeverity",
@@ -265,7 +270,8 @@
       "labelKey": "q.savings80E",
       "kind": "money",
       "groupKey": "section.savings.group.education",
-      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" }
+      "visibleWhen": { "field": "savingsHas80E", "equals": "yes" },
+      "requiredWhen": { "field": "savingsHas80E", "equals": "yes" }
     },
     {
       "id": "savings80EType",

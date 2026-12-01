@@ -278,6 +278,7 @@ export function Facts({
     return initial;
   });
   const [editing, setEditing] = useState<Set<string>>(new Set());
+  const pendingFocus = useRef<string | null>(null);
   const selected = STOP_IDS.filter((id) => current.stops.includes(id));
   const selectedLabels = STOPS.filter((stop) => current.stops.includes(stop.id)).map((stop) =>
     copy(stop.labelKey),
@@ -299,6 +300,16 @@ export function Facts({
     onProgressChange?.({ answered: answeredCount, total: QUESTIONS.length, unsure });
   }, [answeredCount, unsure]);
 
+  // The answered card's control is removed with the choices, so focus lands there on the next render.
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (id === null) return;
+    const button = document.querySelector<HTMLButtonElement>(`[data-fact="${id}"] .facts__change`);
+    if (button === null) return;
+    pendingFocus.current = null;
+    button.focus();
+  }, [answered]);
+
   const motionPrefs = useMotionPrefs();
   const stop = factsStop(current);
   const form = complete ? likelyForm(current, {}) : null;
@@ -309,6 +320,7 @@ export function Facts({
     latest.current = next;
     const question = QUESTIONS.find((entry) => entry.field === field);
     if (question !== undefined) {
+      pendingFocus.current = question.kind === 'income' ? 'income' : question.field;
       const nextAnswered = new Set(answered);
       nextAnswered.add(field);
       if (question.kind === 'income') nextAnswered.add('professional');
