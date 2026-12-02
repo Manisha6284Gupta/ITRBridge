@@ -72,10 +72,10 @@ export type CopyKey =
   | "facts.answer.house.none"
   | "facts.answer.house.one"
   | "facts.answer.house.two"
-  | "facts.answer.income.both"
   | "facts.answer.income.business"
-  | "facts.answer.income.none"
   | "facts.answer.income.professional"
+  | "facts.answer.income.retired"
+  | "facts.answer.income.salary"
   | "facts.answer.income.unsure"
   | "facts.answer.shares.no"
   | "facts.answer.shares.unsure"
@@ -98,10 +98,12 @@ export type CopyKey =
   | "facts.house.two"
   | "facts.huf"
   | "facts.income"
-  | "facts.income.both"
   | "facts.income.business"
-  | "facts.income.none"
+  | "facts.income.example.business"
+  | "facts.income.example.professional"
   | "facts.income.professional"
+  | "facts.income.retired"
+  | "facts.income.salary"
   | "facts.keep"
   | "facts.limit.houses"
   | "facts.loss"
@@ -146,8 +148,8 @@ export type CopyKey =
   | "facts.unlock.businessYes"
   | "facts.unlock.houseNone"
   | "facts.unlock.houseSome"
-  | "facts.unlock.incomeBoth"
-  | "facts.unlock.incomeNone"
+  | "facts.unlock.incomeRetired"
+  | "facts.unlock.incomeSalary"
   | "facts.unlock.lossNo"
   | "facts.unlock.lossYes"
   | "facts.unlock.professionalYes"
@@ -1454,10 +1456,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.answer.house.none",
   "facts.answer.house.one",
   "facts.answer.house.two",
-  "facts.answer.income.both",
   "facts.answer.income.business",
-  "facts.answer.income.none",
   "facts.answer.income.professional",
+  "facts.answer.income.retired",
+  "facts.answer.income.salary",
   "facts.answer.income.unsure",
   "facts.answer.shares.no",
   "facts.answer.shares.unsure",
@@ -1480,10 +1482,12 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.house.two",
   "facts.huf",
   "facts.income",
-  "facts.income.both",
   "facts.income.business",
-  "facts.income.none",
+  "facts.income.example.business",
+  "facts.income.example.professional",
   "facts.income.professional",
+  "facts.income.retired",
+  "facts.income.salary",
   "facts.keep",
   "facts.limit.houses",
   "facts.loss",
@@ -1528,8 +1532,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.unlock.businessYes",
   "facts.unlock.houseNone",
   "facts.unlock.houseSome",
-  "facts.unlock.incomeBoth",
-  "facts.unlock.incomeNone",
+  "facts.unlock.incomeRetired",
+  "facts.unlock.incomeSalary",
   "facts.unlock.lossNo",
   "facts.unlock.lossYes",
   "facts.unlock.professionalYes",

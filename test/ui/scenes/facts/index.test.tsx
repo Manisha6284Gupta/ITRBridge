@@ -12,7 +12,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const empty: FilingFacts = { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] };
+const empty: FilingFacts = { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] };
 
 describe('facts — the horizontal fact cards', () => {
   it('shows the About-you icon beside the title', () => {
@@ -171,7 +171,7 @@ describe('facts — what is asked', () => {
     }
   });
 
-  it('marks the chosen income option and writes both facts', () => {
+  it('marks the chosen income option and writes the income facts', () => {
     const onChange = vi.fn();
     const { container } = render(<Facts facts={empty} onChange={onChange} onNext={vi.fn()} />);
     const card = container.querySelector('[data-fact="income"]') as HTMLElement;
@@ -211,7 +211,7 @@ describe('facts — what is asked', () => {
     ).toEqual(['income', 'house', 'shares', 'carriedLoss']);
     const income = container.querySelector('[data-fact="income"]') as HTMLElement;
     expect(screen.getByRole('group', { name: /what do you earn from/i })).toBeTruthy();
-    for (const name of [/^business$/i, /^professional$/i, /^both$/i, /no source of income/i]) {
+    for (const name of [/^professional$/i, /^business$/i, /^salary$/i, /retired or no source of income/i]) {
       expect(within(income).getByRole('radio', { name })).toBeTruthy();
     }
     expect(screen.getByRole('group', { name: /rent out|home loan/i })).toBeTruthy();
@@ -315,6 +315,7 @@ describe('facts — what is asked', () => {
     const answered: FilingFacts = {
       ...empty,
       business: false,
+      salary: false,
       house: 0,
       shares: false,
       carriedLoss: false,
@@ -367,6 +368,67 @@ describe('facts — what is asked', () => {
     rerender(<Facts facts={ticked} onChange={onChange} onNext={vi.fn()} />);
     fireEvent.click(screen.getByLabelText(/crypto or virtual assets/i));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ stops: [] }));
+  });
+});
+
+describe('facts — the four income choices', () => {
+  const incomeCard = (container: HTMLElement) =>
+    container.querySelector('[data-fact="income"]') as HTMLElement;
+
+  it('offers four choices with the professional and business examples', () => {
+    const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    const income = incomeCard(container);
+    expect(within(income).getAllByRole('radio')).toHaveLength(4);
+    for (const name of [/^professional$/i, /^business$/i, /^salary$/i, /retired or no source of income/i]) {
+      expect(within(income).getByRole('radio', { name })).toBeTruthy();
+    }
+    expect(within(income).queryByRole('radio', { name: /^both$/i })).toBeNull();
+    expect(within(income).getByText(/consultant, architect/i)).toBeTruthy();
+    expect(within(income).getByText(/shop, trading/i)).toBeTruthy();
+  });
+
+  const CHOICES: Array<[RegExp, Partial<FilingFacts>]> = [
+    [/^professional$/i, { business: false, professional: true, salary: false }],
+    [/^business$/i, { business: true, professional: false, salary: false }],
+    [/^salary$/i, { business: false, professional: false, salary: true }],
+    [/retired or no source of income/i, { business: false, professional: false, salary: false }],
+  ];
+
+  for (const [name, patch] of CHOICES) {
+    it(`writes ${String(name)} with the salary fact`, () => {
+      const onChange = vi.fn();
+      const { container } = render(<Facts facts={null} onChange={onChange} onNext={vi.fn()} />);
+      fireEvent.click(within(incomeCard(container)).getByRole('radio', { name }));
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining(patch),
+        expect.arrayContaining(['business', 'professional']),
+      );
+    });
+  }
+
+  it('shows no choice selected before one is made', () => {
+    const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    for (const radio of within(incomeCard(container)).getAllByRole('radio')) {
+      expect(radio).toHaveProperty('checked', false);
+    }
+  });
+
+  it('clears the previous choice when another one is picked', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Facts
+        facts={{ ...empty, salary: true }}
+        answeredFacts={['business', 'professional', 'house', 'shares', 'carriedLoss']}
+        onChange={onChange}
+        onNext={vi.fn()}
+      />,
+    );
+    fireEvent.click(within(incomeCard(container)).getByRole('button', { name: /change/i }));
+    fireEvent.click(within(incomeCard(container)).getByRole('radio', { name: /^retired/i }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ business: false, professional: false, salary: false }),
+      expect.arrayContaining(['business', 'professional']),
+    );
   });
 });
 
@@ -535,7 +597,7 @@ describe('facts — the journey preview', () => {
   it('shows a settled answer and never adds a second Continue', () => {
     render(
       <Facts
-        facts={{ business: false, professional: false, house: 1, shares: false, carriedLoss: false, stops: [] }}
+        facts={{ business: false, professional: false, salary: false, house: 1, shares: false, carriedLoss: false, stops: [] }}
         onChange={vi.fn()}
         onNext={vi.fn()}
         sections={[]}
@@ -561,7 +623,7 @@ describe('facts — the journey preview', () => {
     ] as never;
     render(
       <Facts
-        facts={{ business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] }}
+        facts={{ business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] }}
         onChange={vi.fn()}
         onNext={vi.fn()}
         sections={paused}

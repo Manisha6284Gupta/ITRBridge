@@ -194,6 +194,10 @@ export async function loadSession(): Promise<SessionState> {
         field !== 'business' && field !== 'professional' && Object.hasOwn(merged.facts as object, field),
     );
   }
+  // A record saved before the salary choice must not open Salary by accident.
+  if (merged.facts !== null && !Object.hasOwn(merged.facts, 'salary')) {
+    merged.facts = { ...merged.facts, salary: false };
+  }
   if (merged.sectionId === null || !SECTION_IDS.includes(merged.sectionId)) {
     merged.sectionId = null;
   }

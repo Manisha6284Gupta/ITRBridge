@@ -18,7 +18,7 @@ export interface FactQuestion {
 }
 
 export interface IncomeChoice {
-  value: 'business' | 'professional' | 'both' | 'none';
+  value: 'professional' | 'business' | 'salary' | 'retired';
   labelKey: CopyKey;
 }
 
@@ -52,13 +52,13 @@ const FACTS = factsJson as FactsData;
 export const QUESTIONS: readonly FactQuestion[] = FACTS.questions;
 const INCOME: readonly IncomeChoice[] = FACTS.incomeChoices;
 
-/** The one choice the combined question shows; `null` means an older Not sure record. */
+/** The one choice the question shows; `null` means an older Not sure record. */
 function incomeState(facts: FilingFacts): IncomeChoice['value'] | null {
   if (facts.business === 'unsure' || facts.professional === 'unsure') return null;
-  if (facts.business && facts.professional) return 'both';
-  if (facts.business) return 'business';
-  if (facts.professional) return 'professional';
-  return 'none';
+  if (facts.professional === true) return 'professional';
+  if (facts.business === true) return 'business';
+  if (facts.salary === true) return 'salary';
+  return 'retired';
 }
 
 function questionAnswered(question: FactQuestion, answered: Set<string>): boolean {
@@ -103,7 +103,7 @@ export const STOPS: readonly FactStop[] = FACTS.stops;
 function answerStatus(question: FactQuestion, facts: FilingFacts): 'yes' | 'no' | 'unsure' {
   if (question.kind === 'income') {
     const state = incomeState(facts);
-    return state === null ? 'unsure' : state === 'none' ? 'no' : 'yes';
+    return state === null ? 'unsure' : state === 'retired' ? 'no' : 'yes';
   }
   const value = facts[question.field];
   if (value === 'unsure') return 'unsure';
@@ -115,7 +115,7 @@ function settledStatus(question: FactQuestion, facts: FilingFacts): string {
   if (question.kind === 'income') {
     const state = incomeState(facts);
     if (state === null) return copy('facts.unsure');
-    return copy(state === 'none' ? 'facts.row.status.no' : (`facts.income.${state}` as CopyKey));
+    return copy(state === 'retired' ? 'facts.row.status.no' : (`facts.income.${state}` as CopyKey));
   }
   const status = answerStatus(question, facts);
   return copy(status === 'unsure' ? 'facts.unsure' : status === 'yes' ? 'facts.row.status.yes' : 'facts.row.status.no');
@@ -147,6 +147,7 @@ for (const row of STOP_CHOICES) copy(row.labelKey);
 const BASE: FilingFacts = {
   business: false,
   professional: false,
+  salary: false,
   house: 0,
   shares: false,
   carriedLoss: false,
@@ -162,6 +163,12 @@ const HELPER_KEYS: Record<FactsData['stops'][number]['id'], CopyKey> = {
   huf: 'facts.stops.helper.huf',
   foreign: 'facts.stops.helper.foreign',
   debtFund: 'facts.stops.helper.debtFund',
+};
+
+/** The two income choices whose meaning is not obvious from one word. */
+const INCOME_EXAMPLES: Partial<Record<IncomeChoice['value'], CopyKey>> = {
+  professional: 'facts.income.example.professional',
+  business: 'facts.income.example.business',
 };
 
 function truth(value: string): boolean | 'unsure' {
@@ -183,10 +190,10 @@ const QUESTION_ICONS: Record<FactQuestion['field'], string> = {
 };
 
 const INCOME_ICONS: Record<IncomeChoice['value'], string> = {
-  business: 'ledger',
   professional: 'payslip',
-  both: 'flag',
-  none: 'shield',
+  business: 'ledger',
+  salary: 'person',
+  retired: 'shield',
 };
 
 const STOP_ICONS: Record<string, string> = {
@@ -218,18 +225,21 @@ function unlockTextKey(question: FactQuestion, facts: FilingFacts): CopyKey {
   if (question.kind === 'income') {
     const state = incomeState(facts);
     if (state === null) return 'facts.unlock.unsure';
-    if (state === 'none') return 'facts.unlock.incomeNone';
-    if (state === 'both') return 'facts.unlock.incomeBoth';
+    if (state === 'retired') return 'facts.unlock.incomeRetired';
+    if (state === 'salary') return 'facts.unlock.incomeSalary';
     return state === 'professional' ? 'facts.unlock.professionalYes' : 'facts.unlock.businessYes';
   }
   return unlockKey(question.field, facts);
 }
 
-/** The pair of facts one income choice writes. */
-function incomePatch(value: IncomeChoice['value']): Pick<FilingFacts, 'business' | 'professional'> {
+/** The three facts one income choice writes. */
+function incomePatch(
+  value: IncomeChoice['value'],
+): Pick<FilingFacts, 'business' | 'professional' | 'salary'> {
   return {
-    business: value === 'business' || value === 'both',
-    professional: value === 'professional' || value === 'both',
+    business: value === 'business',
+    professional: value === 'professional',
+    salary: value === 'salary',
   };
 }
 
@@ -418,9 +428,11 @@ export function Facts({
               <ul className="facts__checklist facts__income-list" aria-label={copy('facts.income')}>
                 {INCOME.map((choice) => {
                   const checked = selectedIncome === choice.value;
+                  const example = INCOME_EXAMPLES[choice.value];
+                  const exampleId = `facts-income-${choice.value}-example`;
                   return (
                     <li
-                      className={`facts__checklist-row${choice.value === 'none' ? ' facts__checklist-row--none' : ''}`}
+                      className={`facts__checklist-row${choice.value === 'retired' ? ' facts__checklist-row--none' : ''}`}
                       data-checked={checked ? 'true' : 'false'}
                       key={choice.value}
                     >
@@ -432,10 +444,17 @@ export function Facts({
                           type="radio"
                           className="facts__checklist-box"
                           name={`facts-income-${question.field}`}
+                          aria-label={copy(choice.labelKey)}
+                          aria-describedby={example === undefined ? undefined : exampleId}
                           checked={checked}
                           onChange={() => set(incomePatch(choice.value), question.field)}
                         />
                         <span className="facts__checklist-text">{copy(choice.labelKey)}</span>
+                        {example === undefined ? null : (
+                          <p className="facts__checklist-helper" id={exampleId}>
+                            {copy(example)}
+                          </p>
+                        )}
                       </label>
                     </li>
                   );

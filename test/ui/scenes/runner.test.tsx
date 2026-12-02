@@ -81,7 +81,7 @@ beforeEach(async () => {
 
 /**
  * Answer the four facts on the combined About you page. Business tests choose Business;
- * everything else chooses Professional so Salary stays open. Nothing is a display default.
+ * everything else chooses Salary so the Salary screen is open. Nothing is a display default.
  */
 const pastFacts = async (
   answers: { business?: 'yes' | 'no'; carriedLoss?: 'yes' | 'no' } = {},
@@ -98,7 +98,7 @@ const pastFacts = async (
   };
   fireEvent.click(
     within(document.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
-      name: answers.business === 'yes' ? /^business$/i : /^professional$/i,
+      name: answers.business === 'yes' ? /^business$/i : /^salary$/i,
     }),
   );
   answer('house', /^none$/i);
@@ -277,7 +277,7 @@ describe('runner — the spine', () => {
   it('opens the document loop when the papers facts are already answered', async () => {
     await saveSession({
       door: 'papers',
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
     });
     const { container } = render(<Runner run={vi.fn()} />);
 
@@ -291,7 +291,7 @@ describe('runner — the spine', () => {
     await saveSession({
       door: 'papers',
       screen: 'dropHero',
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
     });
     const { container } = render(<Runner run={vi.fn()} />);
 
@@ -365,7 +365,7 @@ describe('runner — the chrome', () => {
     await saveSession({
       door: 'empty',
       screen: 'facts',
-      facts: { business: false, professional: true, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: true, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
       answers: { ...COMPLETE },
     });
@@ -700,7 +700,7 @@ describe('runner — the doors', () => {
       door: 'empty',
       screen: 'facts',
       sectionId: null,
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
       answers: { ...COMPLETE },
     });
@@ -721,7 +721,7 @@ describe('runner — the doors', () => {
       door: 'empty',
       screen: 'section',
       sectionId: 'details',
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: { ...emptySession().confirmed, factsAnswered: true },
       answers: { ...COMPLETE, place: undefined },
     });
@@ -747,7 +747,7 @@ describe('runner — the doors', () => {
       door: 'empty',
       screen: 'section',
       sectionId: 'salary',
-      facts: { business: false, professional: true, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: true, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
       answers: { ...COMPLETE },
     });
@@ -780,7 +780,7 @@ describe('runner — the doors', () => {
     await saveSession({
       door: 'empty',
       screen: 'start',
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       factAnswers: ['business', 'professional', 'house', 'shares', 'carriedLoss'],
       confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
       answers: { ...COMPLETE },
@@ -802,7 +802,7 @@ describe('runner — the doors', () => {
       door: 'empty',
       screen: 'section',
       sectionId: 'details',
-      facts: { business: 'unsure', professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: 'unsure', professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
       answers: { ...COMPLETE },
     });
@@ -915,7 +915,7 @@ describe('runner — the sections are the manual journey', () => {
     expect(
       sectionPlan({
         ...emptySession(),
-        facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+        facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       }),
     ).toEqual(['details', 'salary', 'other', 'savings', 'paid']);
 
@@ -924,7 +924,7 @@ describe('runner — the sections are the manual journey', () => {
     expect(
       sectionPlan({
         ...emptySession(),
-        facts: { business: false, professional: false, house: 1, shares: true, carriedLoss: false, stops: [] },
+        facts: { business: false, professional: false, salary: false, house: 1, shares: true, carriedLoss: false, stops: [] },
       }),
     ).toEqual(['details', 'salary', 'house', 'other', 'shares', 'savings', 'paid']);
 
@@ -932,7 +932,7 @@ describe('runner — the sections are the manual journey', () => {
     expect(
       sectionPlan({
         ...emptySession(),
-        facts: { business: true, professional: false, house: 0, shares: false, carriedLoss: true, stops: [] },
+        facts: { business: true, professional: false, salary: false, house: 0, shares: false, carriedLoss: true, stops: [] },
       }),
     ).toEqual(['details', 'salary', 'other', 'business', 'savings', 'paid', 'losses']);
   });
@@ -944,7 +944,7 @@ describe('runner — the sections are the manual journey', () => {
       screen: 'section',
       sectionId: 'savings',
       sectionIndex: 0,
-      facts: { business: false, professional: true, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: true, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: {
         skipped: [],
         documentsSkipped: [],
@@ -983,7 +983,7 @@ describe('runner — the sections are the manual journey', () => {
       screen: 'section',
       sectionId: 'details',
       sectionIndex: 0,
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: {
         skipped: [],
         documentsSkipped: [],
@@ -1016,7 +1016,7 @@ describe('runner — the sections are the manual journey', () => {
       door: 'empty',
       screen: 'section',
       sectionId: 'details',
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
       answers: { ...COMPLETE },
     });
@@ -1038,7 +1038,7 @@ describe('runner — the sections are the manual journey', () => {
       screen: 'section',
       sectionId: 'details',
       sectionIndex: 0,
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       confirmed: {
         skipped: [],
         documentsSkipped: [],
@@ -1283,7 +1283,7 @@ describe('runner — the injected story', () => {
     };
     await saveSession({
       door: 'papers',
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
     });
     const { container } = render(<Runner run={vi.fn()} story={story} />);
 
@@ -1432,7 +1432,7 @@ describe('runner — the stop and paused rules', () => {
   });
 
   it('sends a saved download screen back to facts when a stop is ticked', () => {
-    const emptyFacts = { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] };
+    const emptyFacts = { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] };
     const session = {
       ...emptySession(),
       facts: { ...emptyFacts, stops: ['crypto'] },
@@ -1465,7 +1465,7 @@ describe('runner — the stop and paused rules', () => {
 
   it('removes a paused section answers on Remove and clears its flags', async () => {
     await saveSession({
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       answers: {
         house: [{ type: 'let_out' as const, rent: 1_000_000 }],
         houseProperties: 1,

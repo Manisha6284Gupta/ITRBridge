@@ -187,6 +187,7 @@ const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'fixThese',
 const EMPTY_FACTS: FilingFacts = {
   business: false,
   professional: false,
+  salary: false,
   house: 0,
   shares: false,
   carriedLoss: false,

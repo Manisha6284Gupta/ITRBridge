@@ -88,7 +88,25 @@ describe('the ledger panel', () => {
   });
 
   it('uses one status marker per main step and distinct subsection markers', () => {
-    const sectionPoints = points.map((point) =>
+    // Professional opens Business and locks Salary, so the income card naturally has one section
+    // of each marker once the first three are set here.
+    const professional = journeyPlan(
+      {
+        ...emptySession(),
+        facts: {
+          business: false,
+          professional: true,
+          salary: false,
+          house: 1,
+          shares: true,
+          carriedLoss: true,
+          stops: [],
+        },
+      },
+      'start',
+      null,
+    );
+    const sectionPoints = professional.points.map((point) =>
       point.id === 'income'
         ? {
             ...point,

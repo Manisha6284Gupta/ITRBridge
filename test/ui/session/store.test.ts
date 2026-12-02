@@ -10,6 +10,7 @@ import {
   saveSession,
   saveStatus,
 } from '../../../src/ui/session/store';
+import { sectionStates } from '../../../src/ui/session/journey';
 
 afterEach(async () => {
   await clearSession();
@@ -77,9 +78,22 @@ describe('session flags', () => {
     expect(reloaded.factAnswers).toEqual(['house', 'shares', 'carriedLoss']);
   });
 
+  it('loads an old record without salary with Salary locked', async () => {
+    await saveSession({
+      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] } as never,
+      confirmed: { ...emptySession().confirmed, factsAnswered: true },
+    });
+
+    const reloaded = await loadSession();
+    expect(reloaded.facts?.salary).toBe(false);
+    const states = sectionStates(reloaded);
+    expect(states.find((section) => section.id === 'salary')?.state).toBe('locked');
+    expect(states.find((section) => section.id === 'business')?.state).toBe('locked');
+  });
+
   it('persists exactly which fact cards were answered', async () => {
     await saveSession({
-      facts: { business: false, professional: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       factAnswers: ['business'],
     });
 

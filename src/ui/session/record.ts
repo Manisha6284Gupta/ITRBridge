@@ -103,6 +103,8 @@ export interface Form12bbSlot {
 export interface FilingFacts {
   business: boolean | 'unsure';
   professional: boolean | 'unsure';
+  /** The salary choice. Only the facts display and the Salary lock read it. */
+  salary: boolean;
   /** How many homes. A count, not a yes: the form rule reads more than two. */
   house: number;
   shares: boolean | 'unsure';

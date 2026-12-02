@@ -227,7 +227,7 @@ export function sectionPlan(session: SessionState): SectionId[] {
       if (section.id === 'shares') return facts.shares !== false;
       if (section.id === 'losses') return facts.carriedLoss !== false;
       if (section.id === 'business') {
-        return facts.business !== false;
+        return facts.business !== false || facts.professional === true;
       }
       return true;
     })
@@ -357,17 +357,11 @@ export function removeSectionAnswers(answers: ManualAnswers, id: SectionId): Man
 
 function lockedByFacts(session: SessionState, id: SectionId): boolean {
   const facts = session.facts;
-  if (facts === null) return false;
-  if (id === 'salary') {
-    if (facts.professional === true) return false;
-    if (facts.business === true) return true;
-    return facts.business === false && facts.professional === false;
-  }
+  if (id === 'salary') return facts === null || facts.salary !== true;
   if (id === 'business') {
-    if (facts.business === true || facts.business === 'unsure') return false;
-    if (facts.professional === 'unsure') return false;
-    return true;
+    return facts === null || !(facts.business === true || facts.professional === true);
   }
+  if (facts === null) return false;
   if (id === 'house') return facts.house === 0;
   if (id === 'shares') return facts.shares === false;
   if (id === 'losses') return facts.carriedLoss === false;

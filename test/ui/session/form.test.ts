@@ -5,6 +5,7 @@ import type { DocumentSlots, FilingFacts } from '../../../src/ui/session/record'
 const facts = (over: Partial<FilingFacts> = {}): FilingFacts => ({
   business: false,
   professional: false,
+  salary: false,
   house: 0,
   shares: false,
   carriedLoss: false,

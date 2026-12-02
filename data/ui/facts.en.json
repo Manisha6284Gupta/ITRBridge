@@ -6,10 +6,10 @@
     { "field": "carriedLoss", "kind": "yesNo", "labelKey": "facts.loss" }
   ],
   "incomeChoices": [
-    { "value": "business", "labelKey": "facts.income.business" },
     { "value": "professional", "labelKey": "facts.income.professional" },
-    { "value": "both", "labelKey": "facts.income.both" },
-    { "value": "none", "labelKey": "facts.income.none" }
+    { "value": "business", "labelKey": "facts.income.business" },
+    { "value": "salary", "labelKey": "facts.income.salary" },
+    { "value": "retired", "labelKey": "facts.income.retired" }
   ],
   "houseChoices": [
     { "value": "0", "count": 0, "labelKey": "facts.house.none" },
