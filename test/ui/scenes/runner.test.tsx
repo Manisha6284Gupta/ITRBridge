@@ -1280,7 +1280,9 @@ describe('runner — the sections are the manual journey', () => {
 
     expect(screen.getByRole('heading', { name: /^business$/i })).toBeTruthy();
     expect(screen.getAllByRole('alert').map((node) => node.textContent).join(' '))
-      .toMatch(/Please fill in these before you continue/);
+      .toContain(
+        'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
+      );
     expect(run).not.toHaveBeenCalled();
   });
 

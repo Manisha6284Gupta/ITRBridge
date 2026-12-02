@@ -2186,7 +2186,9 @@ export function Section({
       setError(null);
       return;
     }
-    const absent = missingRequired(spec, values, form);
+    const absent = spec.id === 'business' && !started && found.length > 0
+      ? []
+      : missingRequired(spec, values, form);
     if (absent.length > 0) {
       setMissing(absent.map((entry) => entry.id));
       setError(

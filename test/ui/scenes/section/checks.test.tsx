@@ -79,7 +79,7 @@ describe('section Continue checks', () => {
     expect(onNext).not.toHaveBeenCalled();
   });
 
-  it('blocks an empty business section when the facts say there is business income', async () => {
+  it('blocks an empty business section with the approved business sentence', () => {
     const onNext = vi.fn();
     const values: ManualAnswers = {};
     const facts = { ...FACTS, business: true };
@@ -97,12 +97,14 @@ describe('section Continue checks', () => {
     fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
 
     const alerts = screen.getAllByRole('alert').map((node) => node.textContent ?? '').join(' ');
-    expect(alerts).toContain('Please fill in these before you continue');
-    expect(alerts).toContain('How do you declare your business income?');
+    expect(alerts).toContain(
+      'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
+    );
+    expect(alerts).not.toContain('Please fill in these before you continue');
     expect(onNext).not.toHaveBeenCalled();
   });
 
-  it('blocks an empty business section for a professional', () => {
+  it('blocks an empty business section for a professional with the same sentence', () => {
     const onNext = vi.fn();
     const values: ManualAnswers = {};
     const facts = { ...FACTS, professional: true };
@@ -120,8 +122,35 @@ describe('section Continue checks', () => {
     fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
 
     const alerts = screen.getAllByRole('alert').map((node) => node.textContent ?? '').join(' ');
+    expect(alerts).toContain(
+      'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
+    );
+    expect(alerts).not.toContain('Please fill in these before you continue');
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('keeps the required-field prompt for a started business section', () => {
+    const onNext = vi.fn();
+    const values: ManualAnswers = { businessKind: '44AD' };
+    const facts = { ...FACTS, business: true };
+    const { container } = render(
+      <Section
+        spec={loadSection('business')}
+        values={values}
+        form="ITR-4"
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('business', values, facts)}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+
+    const alerts = screen.getAllByRole('alert').map((node) => node.textContent ?? '').join(' ');
     expect(alerts).toContain('Please fill in these before you continue');
-    expect(alerts).toContain('How do you declare your business income?');
+    expect(alerts).not.toContain(
+      'You said you have business or professional income, but the business screen has no answer.',
+    );
     expect(onNext).not.toHaveBeenCalled();
   });
 
