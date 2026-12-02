@@ -113,6 +113,22 @@ const DETAILS = {
   place: 'Pune',
 };
 
+/** About you finished: every question answered, the details saved and the bank IFSC found. */
+async function aboutDone(over: Partial<SessionState> = {}): Promise<SessionState> {
+  await rememberFoundIfsc();
+  return base({
+    facts: facts(),
+    answers: { ...DETAILS },
+    ...over,
+    confirmed: {
+      ...emptySession().confirmed,
+      factsAnswered: true,
+      savedSections: ['details'],
+      ...(over.confirmed ?? {}),
+    },
+  });
+}
+
 describe('journey data', () => {
   it('has 8 points under 4 chapters and maps every section once', () => {
     expect(journeyData.points).toHaveLength(8);
@@ -177,37 +193,78 @@ describe('section plan and states', () => {
     expect(sectionPlan(base({ facts: facts({ salary: true }) }))).not.toContain('business');
   });
 
-  it('locks business, salary, house, shares and losses from the facts', () => {
-    const states = sectionStates(base({ facts: facts() }));
+  it('locks business, salary, house, shares and losses from the facts', async () => {
+    const states = sectionStates(await aboutDone({ facts: facts() }));
     for (const id of ['business', 'salary', 'house', 'shares', 'losses']) {
       expect(states.find((section) => section.id === id)?.state, id).toBe('locked');
     }
+    for (const id of ['other', 'savings', 'paid']) {
+      expect(states.find((section) => section.id === id)?.state, id).toBe('open');
+    }
   });
 
-  it('opens Business for Business and Professional', () => {
-    const business = base({ facts: facts({ business: true }) });
-    expect(sectionStates(business).find((section) => section.id === 'business')?.state).toBe('open');
-    const professional = base({ facts: facts({ professional: true }) });
-    expect(sectionStates(professional).find((section) => section.id === 'business')?.state).toBe('open');
+  it('locks every section but Details until About you is complete', async () => {
+    await rememberFoundIfsc();
+    const empty = emptySession();
+    const variants: SessionState[] = [
+      base(),
+      base({ facts: facts(), confirmed: { ...empty.confirmed, factsAnswered: true } }),
+      base({
+        facts: facts(),
+        confirmed: { ...empty.confirmed, savedSections: ['details'] },
+        answers: { ...DETAILS },
+      }),
+    ];
+    for (const session of variants) {
+      for (const section of sectionStates(session)) {
+        if (section.id === 'details') continue;
+        expect(section.state, section.id).toBe('locked');
+      }
+    }
   });
 
-  it('opens Salary only for the Salary choice', () => {
-    const business = base({ facts: facts({ business: true }) });
-    expect(sectionStates(business).find((section) => section.id === 'salary')?.state).toBe('locked');
-    const salary = base({ facts: facts({ salary: true }) });
-    expect(sectionStates(salary).find((section) => section.id === 'salary')?.state).toBe('open');
-    const professional = base({ facts: facts({ professional: true }) });
-    expect(sectionStates(professional).find((section) => section.id === 'salary')?.state).toBe('locked');
-    const both = base({ facts: facts({ business: true, professional: true }) });
-    expect(sectionStates(both).find((section) => section.id === 'salary')?.state).toBe('locked');
-    const unsure = base({ facts: facts({ business: 'unsure' }) });
-    expect(sectionStates(unsure).find((section) => section.id === 'salary')?.state).toBe('locked');
+  const openedWith = async (over: Parameters<typeof facts>[0], id: string) =>
+    sectionStates(await aboutDone({ facts: facts(over) })).find((section) => section.id === id)?.state;
+
+  it('opens Salary only for the Salary choice', async () => {
+    expect(await openedWith({}, 'salary')).toBe('locked');
+    expect(await openedWith({ salary: true }, 'salary')).toBe('open');
+    expect(await openedWith({ business: true }, 'salary')).toBe('locked');
+    expect(await openedWith({ professional: true }, 'salary')).toBe('locked');
+    expect(await openedWith({ business: false, professional: false, salary: false }, 'salary')).toBe('locked');
   });
 
-  it('pauses a section with answers when its fact becomes no', () => {
-    const state = base({
+  it('opens Business for both Business and Professional, and locks it otherwise', async () => {
+    expect(await openedWith({}, 'business')).toBe('locked');
+    expect(await openedWith({ business: true }, 'business')).toBe('open');
+    expect(await openedWith({ professional: true }, 'business')).toBe('open');
+    expect(await openedWith({ salary: true }, 'business')).toBe('locked');
+    expect(await openedWith({ business: false, professional: false, salary: false }, 'business')).toBe('locked');
+  });
+
+  it('opens the home, shares and losses sections the facts call for', async () => {
+    expect(await openedWith({ house: 1 }, 'house')).toBe('open');
+    expect(await openedWith({ shares: true }, 'shares')).toBe('open');
+    expect(await openedWith({ carriedLoss: true }, 'losses')).toBe('open');
+  });
+
+  it('does not open Salary or Business on an unsure income answer', async () => {
+    const unsure = await aboutDone({ facts: facts({ business: 'unsure', professional: 'unsure' }) });
+    const states = sectionStates(unsure);
+    expect(states.find((section) => section.id === 'salary')?.state).toBe('locked');
+    expect(states.find((section) => section.id === 'business')?.state).toBe('locked');
+  });
+
+  it('locks Salary and Business before any choice is made', () => {
+    const states = sectionStates(base());
+    expect(states.find((section) => section.id === 'salary')?.state).toBe('locked');
+    expect(states.find((section) => section.id === 'business')?.state).toBe('locked');
+  });
+
+  it('pauses a section with answers when its fact becomes no', async () => {
+    const state = await aboutDone({
       facts: facts(),
-      answers: { house: [{ type: 'let_out', rent: 1_000_000 }] },
+      answers: { ...DETAILS, house: [{ type: 'let_out', rent: 1_000_000 }] },
     });
     expect(sectionHasAnswers(state, 'house')).toBe(true);
     expect(sectionStates(state).find((section) => section.id === 'house')?.state).toBe('paused');
@@ -248,7 +305,7 @@ describe('section plan and states', () => {
     expect(sectionStates(state).find((section) => section.id === 'details')?.state).toBe('done');
   });
 
-  it('marks a section needsLook from a real source alert path', () => {
+  it('marks a section needsLook from a real source alert path', async () => {
     const result = {
       alerts: [
         {
@@ -258,14 +315,16 @@ describe('section plan and states', () => {
         },
       ],
     } as unknown as PipelineResult;
-    const states = sectionStates(base({ result, facts: facts({ salary: true, house: 1 }) }));
+    const states = sectionStates(
+      await aboutDone({ result, facts: facts({ salary: true, house: 1 }) }),
+    );
     expect(states.find((section) => section.id === 'house')?.state).toBe('needsLook');
     expect(states.find((section) => section.id === 'salary')?.state).toBe('open');
   });
 
-  it('keeps the sections open when a stop applies', () => {
+  it('keeps the sections open when a stop applies', async () => {
     const states = sectionStates(
-      base({ facts: facts({ salary: true, house: 1, shares: true, stops: ['crypto'] }) }),
+      await aboutDone({ facts: facts({ salary: true, house: 1, shares: true, stops: ['crypto'] }) }),
     );
     expect(states.some((section) => section.state === 'stopped')).toBe(false);
     expect(states.find((section) => section.id === 'salary')?.state).toBe('open');
@@ -304,6 +363,31 @@ describe('section plan and states', () => {
 });
 
 describe('journey plan', () => {
+  it('opens only Start and About until About you is complete', () => {
+    const plan = journeyPlan(base(), 'start', null);
+    expect(plan.points.find((point) => point.id === 'start')?.state).not.toBe('locked');
+    expect(plan.points.find((point) => point.id === 'about')?.state).not.toBe('locked');
+    for (const id of ['income', 'deductions', 'tax', 'regime', 'fix', 'file']) {
+      expect(plan.points.find((point) => point.id === id)?.state, id).toBe('locked');
+    }
+    expect(plan.points.find((point) => point.id === 'income')?.reasonKey).toBe('journey.locked.about');
+    expect(plan.points.find((point) => point.id === 'deductions')?.reasonKey).toBe('journey.locked.about');
+    // The About screen itself is still the active point; the early lock covers Income and Deductions.
+    expect(
+      journeyPlan(base(), 'facts', null).points.find((point) => point.id === 'about')?.state,
+    ).toBe('active');
+  });
+
+  it('keeps Income locked even when a Salary screen is restored', () => {
+    const session = base({
+      facts: facts({ salary: true }),
+      confirmed: { ...emptySession().confirmed, factsAnswered: true },
+    });
+    const plan = journeyPlan(session, 'section', 'salary');
+    expect(plan.points.find((point) => point.id === 'income')?.state).toBe('locked');
+    expect(plan.points.find((point) => point.id === 'income')?.reasonKey).toBe('journey.locked.about');
+  });
+
   it('locks the summary points until a result exists', () => {
     const plan = journeyPlan(base(), 'start', null);
     for (const id of ['tax', 'regime', 'fix', 'file']) {
@@ -334,19 +418,27 @@ describe('journey plan', () => {
     expect(done.points.find((point) => point.id === 'about')?.state).toBe('done');
   });
 
-  it('marks exactly one point active for a shared section scene', () => {
-    const plan = journeyPlan(base(), 'section', 'salary');
+  it('marks exactly one point active for a shared section scene', async () => {
+    const plan = journeyPlan(
+      await aboutDone({ facts: facts({ salary: true }) }),
+      'section',
+      'salary',
+    );
     expect(plan.points.filter((point) => point.state === 'active').map((point) => point.id)).toEqual([
       'income',
     ]);
-    const menu = journeyPlan(base({ sectionPoint: 'deductions' }), 'section', null);
+    const menu = journeyPlan(await aboutDone({ sectionPoint: 'deductions' }), 'section', null);
     expect(menu.points.filter((point) => point.state === 'active').map((point) => point.id)).toEqual([
       'deductions',
     ]);
   });
 
-  it('carries the stop without locking the working steps', () => {
-    const plan = journeyPlan(base({ facts: facts({ stops: ['crypto'] }) }), 'facts', null);
+  it('carries the stop without locking the working steps', async () => {
+    const plan = journeyPlan(
+      await aboutDone({ facts: facts({ stops: ['crypto'] }) }),
+      'facts',
+      null,
+    );
     expect(plan.stopped?.id).toBe('crypto');
     for (const id of ['income', 'deductions']) {
       expect(plan.points.find((point) => point.id === id)?.state, id).not.toBe('locked');

@@ -218,9 +218,21 @@ describe('facts — what is asked', () => {
     expect(screen.getByText(/a home you live in with no loan is not counted/i)).toBeTruthy();
     expect(screen.getByRole('group', { name: /sell any shares or mutual funds/i })).toBeTruthy();
     expect(screen.getByRole('group', { name: /loss carried forward/i })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /not sure/i })).toHaveLength(2);
+    expect(screen.queryAllByRole('button', { name: /not sure/i })).toHaveLength(0);
     expect(income.getAttribute('data-active')).toBe('yes');
     expect(container.querySelector('[data-fact="house"]')?.getAttribute('data-active')).toBe('no');
+  });
+
+  it('offers Yes and No only on Shares and Carried loss', () => {
+    const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    for (const field of ['shares', 'carriedLoss']) {
+      const card = container.querySelector(`[data-fact="${field}"]`) as HTMLElement;
+      expect(within(card).getAllByRole('button').map((button) => button.textContent)).toEqual([
+        'Yes',
+        'No',
+      ]);
+    }
+    expect(screen.queryByRole('button', { name: /not sure/i })).toBeNull();
   });
 
   it('shows the refusals under the checklist', () => {

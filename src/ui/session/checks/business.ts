@@ -11,10 +11,10 @@ import type { FilingFacts } from '../record';
 
 export function checkBusiness(
   answers: ManualAnswers,
-  facts?: Pick<FilingFacts, 'business' | 'carriedLoss'>,
+  facts?: Pick<FilingFacts, 'business' | 'professional' | 'carriedLoss'>,
 ): SectionIssue[] {
   if (answers.businessKind === undefined) {
-    return facts?.business === true
+    return facts?.business === true || facts?.professional === true
       ? [{
         fieldId: 'businessKind',
         message: 'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',

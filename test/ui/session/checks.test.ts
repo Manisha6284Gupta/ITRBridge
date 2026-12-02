@@ -337,24 +337,73 @@ describe('one rule, two places', () => {
   });
 });
 
+const FACTS = {
+  business: false,
+  professional: false,
+  salary: false,
+  house: 0,
+  shares: false,
+  carriedLoss: false,
+} as const;
+
 describe('facts that require a section', () => {
   it('refuses an empty business section when the facts say there is business income', () => {
-    const issues = sectionIssues('business', base(), { business: true, carriedLoss: false });
+    const issues = sectionIssues('business', base(), { ...FACTS, business: true });
     expect(issues).toHaveLength(1);
     expect(issues[0].fieldId).toBe('businessKind');
     expect(issues[0].message).toBe(
       'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
     );
-    expect(sectionIssues('business', base(), { business: false, carriedLoss: false })).toEqual([]);
+    expect(sectionIssues('business', base(), FACTS)).toEqual([]);
+  });
+
+  it('refuses an empty business section for a professional too', () => {
+    const issues = sectionIssues('business', base(), { ...FACTS, professional: true });
+    expect(issues).toHaveLength(1);
+    expect(issues[0].fieldId).toBe('businessKind');
+    expect(issues[0].message).toBe(
+      'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
+    );
+    expect(sectionIssues('business', base(), { ...FACTS, business: 'unsure' })).toEqual([]);
+  });
+
+  it('refuses an empty salary screen when the facts say there is a salary', () => {
+    const empty: ManualAnswers = { pan: 'ABCPE1234F' };
+    const issues = sectionIssues('salary', empty, { ...FACTS, salary: true });
+    expect(issues).toHaveLength(1);
+    expect(issues[0].fieldId).toBe('salaryRows');
+    expect(issues[0].message).toBe(
+      'You said you have a salary or a pension, but the salary screen has no employer. Add one, or go back and change that fact.',
+    );
+    expect(sectionIssues('salary', empty, FACTS)).toEqual([]);
+  });
+
+  it('refuses an empty house screen when About you says how many homes', () => {
+    const issues = sectionIssues('house', {}, { ...FACTS, house: 2 });
+    expect(issues).toHaveLength(1);
+    expect(issues[0].fieldId).toBe('houseProperties');
+    expect(issues[0].message).toBe('Fill all 2 property cards, or change the number in About you.');
+    expect(sectionIssues('house', {}, FACTS)).toEqual([]);
+  });
+
+  it('refuses an empty shares screen when the facts say shares were sold', () => {
+    const issues = sectionIssues('shares', {}, { ...FACTS, shares: true });
+    expect(issues).toHaveLength(1);
+    expect(issues[0].fieldId).toBe('shareSales');
+    expect(issues[0].message).toBe(
+      'You said you sold shares or mutual funds, but the shares screen has no sale. Add it, or go back and change that fact.',
+    );
+    expect(sectionIssues('shares', {}, FACTS)).toEqual([]);
+    expect(sectionIssues('other', {}, { ...FACTS, shares: true })).toEqual([]);
   });
 
   it('refuses an empty losses section when the facts say a loss was carried forward', () => {
-    const issues = sectionIssues('losses', base(), { business: false, carriedLoss: true });
+    const issues = sectionIssues('losses', base(), { ...FACTS, carriedLoss: true });
     expect(issues).toHaveLength(1);
     expect(issues[0].fieldId).toBe('losses');
     expect(issues[0].message).toBe(
       'You said you have a loss carried forward, but the losses screen has no row. Add it, or go back and change that fact.',
     );
-    expect(sectionIssues('losses', base(), { business: false, carriedLoss: false })).toEqual([]);
+    expect(sectionIssues('losses', base(), FACTS)).toEqual([]);
   });
 });

@@ -225,6 +225,7 @@ export type CopyKey =
   | "journey.chapter.income"
   | "journey.chapter.summary"
   | "journey.chapter.you"
+  | "journey.locked.about"
   | "journey.locked.facts"
   | "journey.locked.fix"
   | "journey.locked.regime"
@@ -1609,6 +1610,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "journey.chapter.income",
   "journey.chapter.summary",
   "journey.chapter.you",
+  "journey.locked.about",
   "journey.locked.facts",
   "journey.locked.fix",
   "journey.locked.regime",

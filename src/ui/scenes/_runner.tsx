@@ -184,6 +184,9 @@ export interface RunnerProps {
 /** Screens that mean nothing without a compiled return behind them. */
 const NEEDS_RESULT: readonly SceneId[] = ['review', 'regimeCompare', 'fixThese', 'downloadGuide'];
 
+/** The data-entry sections an About-you answer opens: each must be filled before the build. */
+const BUILD_SECTIONS: readonly SectionId[] = ['salary', 'house', 'business', 'shares', 'losses'];
+
 const EMPTY_FACTS: FilingFacts = {
   business: false,
   professional: false,
@@ -765,17 +768,19 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         .filter((section) => section.state === 'paused')
         .map((section) => section.id);
       const answers = withoutPausedSections(live.answers as ManualAnswers, paused);
-      // A "yes" on the facts screen is an answer, not a hint. If the section that asks for its
-      // figures was left empty, compiling anyway would silently drop the business or the loss.
-      if (live.facts?.business === true && answers.businessKind === undefined) {
-        throw new Error(
-          'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
-        );
-      }
-      if (live.facts?.carriedLoss === true && (answers.losses ?? []).length === 0) {
-        throw new Error(
-          'You said you have a loss carried forward, but the losses screen has no row. Add it, or go back and change that fact.',
-        );
+      // A "yes" in About you is an answer, not a hint. A section it opened that was left empty is
+      // refused here with the same words its own Continue shows. A skipped one can count as done.
+      for (const section of sectionStates(live)) {
+        if (!BUILD_SECTIONS.includes(section.id) || section.planIndex < 0) continue;
+        if (
+          section.state === 'locked'
+          || section.state === 'paused'
+          || section.state === 'stopped'
+        ) {
+          continue;
+        }
+        const issue = sectionIssues(section.id, answers, live.facts ?? undefined)[0];
+        if (issue !== undefined) throw new Error(issue.message);
       }
       const manualInputs = buildManualInputs(answers, undefined, withoutSeededPapers(live.documents));
       let outcome: FilingOutcome;

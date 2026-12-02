@@ -9,7 +9,7 @@ import { formatRupees } from '../../../src/ui/components/MoneyFig/format';
 import { Runner, nextAfterRestore, openOn, sectionPlan } from '../../../src/ui/scenes/_runner';
 import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
-import { markSkipped } from '../../../src/ui/session/record';
+import { markSkipped, type FilingFacts } from '../../../src/ui/session/record';
 import { buildManualInputs } from '../../../src/ui/session/answers';
 import { clearIfscCache, lookupIfsc } from '../../../src/ui/session/ifsc';
 import type { FilingOutcome } from '../../../src/ui/session/runFiling';
@@ -648,24 +648,17 @@ describe('runner — the doors', () => {
     await waitFor(() => expect(container.querySelectorAll('[data-fact]')).toHaveLength(4));
   });
 
-  it('locks Salary in the sidebar as soon as business income is chosen', async () => {
+  it('locks Salary in the sidebar after About you is complete when Business is chosen', async () => {
+    await aboutDone({ business: true }, { salaryRows: [] });
     const { container } = render(<Runner run={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
-    await waitFor(() =>
-      expect(document.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section'),
-    );
-    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
-    await waitFor(() => expect(container.querySelector('[data-fact="income"]')).toBeTruthy());
-    fireEvent.click(
-      within(container.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
-        name: /^business$/i,
-      }),
-    );
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
 
     await waitFor(() =>
       expect(container.querySelector('[data-ledger-section="salary"]')?.getAttribute('data-state')).toBe('locked'),
     );
     expect(container.querySelector('[data-ledger-section="salary"] button')).toBeNull();
+    // Business is the answer that opened it, so its button is there.
+    expect(container.querySelector('[data-ledger-section="business"] button')).toBeTruthy();
   });
 
   it('keeps untouched questions open after leaving and reopening Questions', async () => {
@@ -883,6 +876,47 @@ describe('runner — the doors', () => {
 
 async function clickContinue(): Promise<void> {
   fireEvent.click(screen.getByRole('button', { name: /^continue$/i }));
+}
+
+const EMPTY_FACTS: FilingFacts = {
+  business: false,
+  professional: false,
+  salary: false,
+  house: 0,
+  shares: false,
+  carriedLoss: false,
+  stops: [],
+};
+
+/** About you finished in the record: questions answered, details saved, bank IFSC found. */
+async function aboutDone(
+  factsPatch: Partial<FilingFacts> = {},
+  answers: Record<string, unknown> = {},
+): Promise<void> {
+  await saveSession({
+    door: 'empty',
+    screen: 'facts',
+    sectionId: null,
+    facts: { ...EMPTY_FACTS, ...factsPatch },
+    confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+    answers: { ...COMPLETE, ...answers },
+  });
+}
+
+/**
+ * Opens Tax already paid from the side rail and presses Continue. Your tax stays locked until a
+ * result exists, so this is the Continue that reaches the build guard.
+ */
+async function continueFromTaxPaid(container: HTMLElement): Promise<void> {
+  fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+  await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+  fireEvent.click(
+    container.querySelector(
+      '[data-point="deductions"] [data-ledger-section="paid"] button',
+    ) as HTMLButtonElement,
+  );
+  await waitFor(() => expect(screen.getByRole('heading', { name: /tax already paid/i })).toBeTruthy());
+  await clickContinue();
 }
 
 async function finishDetails(): Promise<void> {
@@ -1270,6 +1304,105 @@ describe('runner — the sections are the manual journey', () => {
     expect(screen.getByText(/losses screen has no row/i)).toBeTruthy();
     expect(run).not.toHaveBeenCalled();
   });
+
+  it('keeps the side rail shut until About you is complete', async () => {
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await pastFacts();
+
+    for (const id of ['salary', 'house', 'other', 'shares', 'business', 'savings', 'paid', 'losses']) {
+      expect(container.querySelector(`[data-ledger-section="${id}"]`)?.getAttribute('data-state'), id)
+        .toBe('locked');
+      expect(container.querySelector(`[data-ledger-section="${id}"] button`), id).toBeNull();
+    }
+
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await finishDetails();
+
+    for (const id of ['other', 'savings', 'paid']) {
+      expect(container.querySelector(`[data-ledger-section="${id}"] button`), id).toBeTruthy();
+    }
+  });
+
+  it('refuses the build with no salary row, in the screen’s own words', async () => {
+    const run = vi.fn();
+    await aboutDone({ salary: true }, { salaryRows: [] });
+    const { container } = render(<Runner run={run} />);
+
+    await continueFromTaxPaid(container);
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          'You said you have a salary or a pension, but the salary screen has no employer. Add one, or go back and change that fact.',
+        ),
+      ).toBeTruthy(),
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses the build with no business answer for a professional, in the screen’s own words', async () => {
+    const run = vi.fn();
+    await aboutDone({ professional: true });
+    const { container } = render(<Runner run={run} />);
+
+    await continueFromTaxPaid(container);
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          'You said you have business or professional income, but the business screen has no answer. Fill it in, or go back and change that fact.',
+        ),
+      ).toBeTruthy(),
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses the build with a missing property card, in the screen’s own words', async () => {
+    const run = vi.fn();
+    await aboutDone({ house: 1 });
+    const { container } = render(<Runner run={run} />);
+
+    await continueFromTaxPaid(container);
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Fill all 1 property cards, or change the number in About you.'),
+      ).toBeTruthy(),
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('refuses the build with no share sale, in the screen’s own words', async () => {
+    const run = vi.fn();
+    await aboutDone({ shares: true });
+    const { container } = render(<Runner run={run} />);
+
+    await continueFromTaxPaid(container);
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          'You said you sold shares or mutual funds, but the shares screen has no sale. Add it, or go back and change that fact.',
+        ),
+      ).toBeTruthy(),
+    );
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('builds for Retired with no salary or business message', async () => {
+    const run = vi.fn().mockResolvedValue(committed());
+    await aboutDone();
+    const { container } = render(<Runner run={run} />);
+
+    await continueFromTaxPaid(container);
+
+    await waitFor(() => expect(run).toHaveBeenCalled());
+    expect(screen.queryByText(/salary screen has no employer/i)).toBeNull();
+    expect(screen.queryByText(/business screen has no answer/i)).toBeNull();
+  });
 });
 
 describe('runner — the injected story', () => {
@@ -1467,10 +1600,12 @@ describe('runner — the stop and paused rules', () => {
     await saveSession({
       facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
       answers: {
+        ...COMPLETE,
+        salaryRows: [],
         house: [{ type: 'let_out' as const, rent: 1_000_000 }],
         houseProperties: 1,
       },
-      confirmed: { ...emptySession().confirmed, savedSections: ['house'] },
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details', 'house'] },
       screen: 'facts',
     });
     render(<Runner run={vi.fn()} />);

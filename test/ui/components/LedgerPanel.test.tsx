@@ -112,7 +112,7 @@ describe('the ledger panel', () => {
             ...point,
             sections: point.sections.map((section, index) => ({
               ...section,
-              state: (['done', 'open', 'locked'] as const)[index] ?? section.state,
+              state: (['done', 'open', 'locked'] as const)[index] ?? ('open' as const),
             })),
           }
         : point,
@@ -131,9 +131,10 @@ describe('the ledger panel', () => {
     expect(container.querySelectorAll('.ledger-panel__status')).toHaveLength(8);
     expect(container.querySelectorAll('.ledger-panel__icon')).toHaveLength(0);
     expect(container.querySelectorAll('.ledger-panel__section-icon')).toHaveLength(0);
-    expect(container.querySelectorAll('.ledger-panel__section-tick')).toHaveLength(1);
-    expect(container.querySelectorAll('.ledger-panel__section-open').length).toBeGreaterThan(0);
-    expect(container.querySelectorAll('.ledger-panel__section-lock')).toHaveLength(1);
+    const incomeCard = container.querySelector('[data-point="income"]') as HTMLElement;
+    expect(incomeCard.querySelectorAll('.ledger-panel__section-tick')).toHaveLength(1);
+    expect(incomeCard.querySelectorAll('.ledger-panel__section-open').length).toBeGreaterThan(0);
+    expect(incomeCard.querySelectorAll('.ledger-panel__section-lock')).toHaveLength(1);
   });
 
   it('keeps unlocked subsections available behind the section arrow', () => {
@@ -170,7 +171,7 @@ describe('the ledger panel', () => {
     expect(sections.hasAttribute('hidden')).toBe(false);
     fireEvent.click(salary.querySelector('button') as HTMLButtonElement);
     expect(onSelectSection).toHaveBeenCalledWith('salary');
-    expect(income.querySelector('[data-state="locked"] button')).toBeNull();
+    expect(income.querySelector('.ledger-panel__section[data-state="locked"] button')).toBeNull();
     expect(container.querySelector('[data-point="deductions"] .ledger-panel__sections')).toBeTruthy();
   });
 
@@ -201,7 +202,7 @@ describe('the ledger panel', () => {
         points={points}
         chapters={journeyData.chapters}
         readiness={plan.readiness}
-        current="income"
+        current="about"
         onSelect={vi.fn()}
         onLocked={vi.fn()}
       />,

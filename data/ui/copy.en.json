@@ -232,6 +232,7 @@
   "journey.chapter.income": "Income",
   "journey.chapter.summary": "Summary",
   "journey.chapter.you": "You",
+  "journey.locked.about": "Finish About you first.",
   "journey.locked.facts": "The facts in About you decide which cards open.",
   "journey.locked.fix": "Finish Fix these before opening your file.",
   "journey.locked.regime": "Choose a regime first.",

@@ -327,6 +327,13 @@ function sectionComplete(session: SessionState, id: SectionId): boolean {
   return detailsReady && !spec.fields.some((field) => requiredMissing(field, session.answers));
 }
 
+/** About you counts as done only with the questions answered and the details finished. */
+function aboutComplete(session: SessionState): boolean {
+  return session.facts !== null
+    && session.confirmed.factsAnswered
+    && sectionComplete(session, 'details');
+}
+
 export function sectionSource(session: SessionState, id: SectionId): 'papers' | undefined {
   if (id === 'salary' && (session.documents.form16?.length ?? 0) > 0) return 'papers';
   if (id === 'other' && session.documents.prefill !== undefined) return 'papers';
@@ -377,7 +384,9 @@ export function sectionStates(session: SessionState): JourneySection[] {
         section.sourcePrefixes.some((prefix) => alert.path.startsWith(prefix)),
       ) ?? false;
     let state: JourneySectionState;
-    if (lockedByFacts(session, section.id)) state = hasAnswers ? 'paused' : 'locked';
+    // Nothing after About you opens before About you is finished, even if an answer already exists.
+    if (!aboutComplete(session) && section.id !== 'details') state = 'locked';
+    else if (lockedByFacts(session, section.id)) state = hasAnswers ? 'paused' : 'locked';
     else if (alerted) state = 'needsLook';
     else if (sectionComplete(session, section.id)) state = 'done';
     else state = 'open';
@@ -466,7 +475,7 @@ export function journeyPlan(
   const sections = sectionStates(session);
   const stopped = session.facts === null ? null : factsStop(session.facts);
   const active = activePoint(currentScene, currentSectionId, currentPoint ?? session.sectionPoint);
-  const details = sections.find((section) => section.id === 'details');
+  const aboutBlocked = !aboutComplete(session);
   const result = session.result;
   const regime = session.chosenRegime;
   const fix = result !== null && regime !== null ? fixClassification(result, regime) : null;
@@ -491,11 +500,13 @@ export function journeyPlan(
         session.door !== null && (session.door === 'empty' || nextDocument(session) === null);
       state = finished ? 'done' : 'todo';
     } else if (data.id === 'about') {
-      state =
-        session.confirmed.factsAnswered && details?.state === 'done' ? 'done' : 'todo';
+      state = aboutComplete(session) ? 'done' : 'todo';
     } else if (data.id === 'income' || data.id === 'deductions') {
       state = visible.length > 0 && visible.every((section) => section.state === 'done') ? 'done' : 'todo';
-      if (allLocked) {
+      if (aboutBlocked) {
+        state = 'locked';
+        reasonKey = 'journey.locked.about';
+      } else if (allLocked) {
         state = 'locked';
         reasonKey = 'journey.locked.facts';
       }
@@ -526,8 +537,10 @@ export function journeyPlan(
     }
 
     // A finished point stays done in the rail; the current marker must not take its readiness away.
-    // Active still wins over locked and todo, which is the case the table's note describes.
-    if (data.id === active && state !== 'done') state = 'active';
+    // Active still wins over locked and todo, but never over the early About-you lock, which only
+    // covers Income and Deductions.
+    const earlyLocked = data.id === 'income' || data.id === 'deductions';
+    if (data.id === active && state !== 'done' && !(aboutBlocked && earlyLocked)) state = 'active';
 
     return {
       id: data.id,

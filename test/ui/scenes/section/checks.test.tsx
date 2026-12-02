@@ -22,6 +22,15 @@ const salary: ManualAnswers = {
   basicPlusDa: undefined,
 };
 
+const FACTS = {
+  business: false,
+  professional: false,
+  salary: false,
+  house: 0,
+  shares: false,
+  carriedLoss: false,
+} as const;
+
 describe('section Continue checks', () => {
   it('shows every salary issue at 390, blocks Continue and focuses the first field', async () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 390 });
@@ -73,7 +82,7 @@ describe('section Continue checks', () => {
   it('blocks an empty business section when the facts say there is business income', async () => {
     const onNext = vi.fn();
     const values: ManualAnswers = {};
-    const facts = { business: true, carriedLoss: false };
+    const facts = { ...FACTS, business: true };
     const { container } = render(
       <Section
         spec={loadSection('business')}
@@ -90,6 +99,54 @@ describe('section Continue checks', () => {
     const alerts = screen.getAllByRole('alert').map((node) => node.textContent ?? '').join(' ');
     expect(alerts).toContain('Please fill in these before you continue');
     expect(alerts).toContain('How do you declare your business income?');
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('blocks an empty business section for a professional', () => {
+    const onNext = vi.fn();
+    const values: ManualAnswers = {};
+    const facts = { ...FACTS, professional: true };
+    const { container } = render(
+      <Section
+        spec={loadSection('business')}
+        values={values}
+        form="ITR-4"
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('business', values, facts)}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+
+    const alerts = screen.getAllByRole('alert').map((node) => node.textContent ?? '').join(' ');
+    expect(alerts).toContain('Please fill in these before you continue');
+    expect(alerts).toContain('How do you declare your business income?');
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it('blocks an empty salary section when the facts say there is a salary', () => {
+    const onNext = vi.fn();
+    const values: ManualAnswers = {};
+    const facts = { ...FACTS, salary: true };
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={values}
+        form="ITR-1"
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('salary', values, facts)}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+
+    expect(
+      screen.getByText(
+        'You said you have a salary or a pension, but the salary screen has no employer. Add one, or go back and change that fact.',
+      ),
+    ).toBeTruthy();
     expect(onNext).not.toHaveBeenCalled();
   });
 

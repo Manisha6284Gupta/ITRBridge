@@ -176,10 +176,9 @@ function truth(value: string): boolean | 'unsure' {
   return value === 'yes';
 }
 
-const TRUTH: ReadonlyArray<['yes' | 'no' | 'unsure', CopyKey]> = [
+const TRUTH: ReadonlyArray<['yes' | 'no', CopyKey]> = [
   ['yes', 'facts.yes'],
   ['no', 'facts.no'],
-  ['unsure', 'facts.unsure'],
 ];
 
 const QUESTION_ICONS: Record<FactQuestion['field'], string> = {
