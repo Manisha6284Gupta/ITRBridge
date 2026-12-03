@@ -1,0 +1,12 @@
+const ROOT = require('path').resolve(__dirname, '../../..');
+const d1 = require(ROOT + '/data/cbdt/ITR-1_2026_Main_V1.1.json').definitions;
+const d2 = require(ROOT + '/data/cbdt/ITR-2_2026_Main_V1.2.json').definitions;
+console.log('ITR-1 PersonalInfo.Status', JSON.stringify(d1.PersonalInfo.properties.Status));
+console.log('ITR-2 PersonalInfo.Status', JSON.stringify(d2.PersonalInfo.properties.Status));
+console.log('ITR-1 ResidentialStatus', JSON.stringify(d1.FilingStatus.properties.ResidentialStatus));
+console.log('ITR-2 ResidentialStatus', JSON.stringify(d2.FilingStatus.properties.ResidentialStatus));
+console.log('ITR-1 AsseseeRepFlg', JSON.stringify(d1.FilingStatus.properties.AsseseeRepFlg));
+console.log('ITR-1 AssesseeRep.required', JSON.stringify(d1.AssesseeRep.required));
+console.log('ITR-1 AssesseeRep.props', JSON.stringify(Object.keys(d1.AssesseeRep.properties)));
+console.log('ITR-1 Form_ITR1', JSON.stringify(d1.Form_ITR1));
+console.log('ITR-1 CreationInfo', JSON.stringify(d1.CreationInfo));

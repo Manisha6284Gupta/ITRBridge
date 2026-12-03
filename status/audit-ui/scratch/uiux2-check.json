@@ -1,0 +1,132 @@
+{
+ "f6_1440": {
+  "cards": 2,
+  "ready": 2,
+  "brokerSlots": 2,
+  "brokerNames": [
+   "angel_pnl.xlsx",
+   "groww_pnl.xlsx"
+  ],
+  "shareSales": 21,
+  "shareNames": [
+   "Infosys Limited",
+   "Tata Motors Limited",
+   "Reliance Industries Limited",
+   "ITC Limited",
+   "HDFC Bank Limited",
+   "State Bank of India",
+   "Zomato Limited",
+   "Bajaj Finance Limited",
+   "One 97 Communications Limited",
+   "Indian Railway Catering And Tourism Corporation Limited",
+   "Wipro Limited",
+   "Avenue Supermarts Limited",
+   "Bajaj Finance Limited",
+   "Indian Railway Catering And Tourism Corporation Limited",
+   "Hindustan Unilever Limited",
+   "NIFTY26APR24200PE",
+   "Adani Ports and Special Economic Zone Limited",
+   "Titan Company Limited",
+   "Sun Pharmaceutical Industries Limited",
+   "One 97 Communications Limited",
+   "DLF Limited"
+  ],
+  "removeOnReady": 0,
+  "selectOnReady": 0
+ },
+ "f6_390": {
+  "cards": 2,
+  "ready": 2,
+  "brokerSlots": 2,
+  "brokerNames": [
+   "angel_pnl.xlsx",
+   "groww_pnl.xlsx"
+  ],
+  "shareSales": 21,
+  "shareNames": [
+   "Infosys Limited",
+   "Tata Motors Limited",
+   "Reliance Industries Limited",
+   "ITC Limited",
+   "HDFC Bank Limited",
+   "State Bank of India",
+   "Zomato Limited",
+   "Bajaj Finance Limited",
+   "One 97 Communications Limited",
+   "Indian Railway Catering And Tourism Corporation Limited",
+   "Wipro Limited",
+   "Avenue Supermarts Limited",
+   "Bajaj Finance Limited",
+   "Indian Railway Catering And Tourism Corporation Limited",
+   "Hindustan Unilever Limited",
+   "NIFTY26APR24200PE",
+   "Adani Ports and Special Economic Zone Limited",
+   "Titan Company Limited",
+   "Sun Pharmaceutical Industries Limited",
+   "One 97 Communications Limited",
+   "DLF Limited"
+  ],
+  "removeOnReady": 0,
+  "selectOnReady": 0
+ },
+ "unknown_1440": {
+  "select": 1,
+  "remove": 1,
+  "options": 9,
+  "summary": "Could not be placed"
+ },
+ "refused_1440": {
+  "status": "refused",
+  "text": "package.jsonForm 16package.json: this file could not be placed. Say what it is, or remove it.package.json: We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures.What is this?Choose a paper kindForm 16Portal downloadBroker fileAISForm 26AS80C and 80D proofsBankForm 12BBRemoveCould not be read",
+  "documents": "{}",
+  "unchanged": true
+ },
+ "removed_1440": {
+  "cards": 0,
+  "unchanged": true
+ },
+ "ready_1440": {
+  "status": "ready",
+  "text": "uiux2-80c.pdf80C and 80D proofsReady",
+  "deductionSlots": 1,
+  "proofs": [
+   {
+    "section": "80C",
+    "amount": 2500000
+   }
+  ],
+  "removeOnReady": 0,
+  "selectOnReady": 0,
+  "continue": 1
+ },
+ "unknown_390": {
+  "select": 1,
+  "remove": 1,
+  "options": 9,
+  "summary": "Could not be placed"
+ },
+ "refused_390": {
+  "status": "refused",
+  "text": "package.jsonForm 16package.json: this file could not be placed. Say what it is, or remove it.package.json: We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures.What is this?Choose a paper kindForm 16Portal downloadBroker fileAISForm 26AS80C and 80D proofsBankForm 12BBRemoveCould not be read",
+  "documents": "{}",
+  "unchanged": true
+ },
+ "removed_390": {
+  "cards": 0,
+  "unchanged": true
+ },
+ "ready_390": {
+  "status": "ready",
+  "text": "uiux2-80c.pdf80C and 80D proofsReady",
+  "deductionSlots": 1,
+  "proofs": [
+   {
+    "section": "80C",
+    "amount": 2500000
+   }
+  ],
+  "removeOnReady": 0,
+  "selectOnReady": 0,
+  "continue": 1
+ }
+}

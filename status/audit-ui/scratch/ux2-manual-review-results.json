@@ -1,0 +1,145 @@
+[
+ {
+  "name": "questions-stop-checked",
+  "view": "section",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 22,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 8,
+    "fields": 8
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  }
+ },
+ {
+  "name": "manual-review",
+  "view": "manualReview",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "A",
+     "name": "Download my answers",
+     "w": 182,
+     "h": 22
+    }
+   ],
+   "goodCount": 11,
+   "badCount": 3
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "manual-review-links",
+  "links": [
+   {
+    "text": "ITRBridge",
+    "href": "/app"
+   },
+   {
+    "text": "Download my answers",
+    "href": "data:application/json;charset=utf-8,%7B%0A%20%20%22door%22%3A%20%22empty%22%2C%0"
+   },
+   {
+    "text": "View all",
+    "href": "https://astro.build/integrations/"
+   },
+   {
+    "text": "Report a Bug",
+    "href": "https://github.com/withastro/astro/issues/new/choose"
+   },
+   {
+    "text": "Feedback",
+    "href": "https://github.com/withastro/roadmap/discussions/new/choose"
+   },
+   {
+    "text": "Documentation",
+    "href": "https://docs.astro.build"
+   },
+   {
+    "text": "Community",
+    "href": "https://astro.build/chat"
+   },
+   {
+    "text": "Learn more",
+    "href": "https://docs.astro.build/en/reference/cli-reference/#astro-preferences"
+   }
+  ]
+ }
+]

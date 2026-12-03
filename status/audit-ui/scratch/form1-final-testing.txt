@@ -1,0 +1,12 @@
+One more task, the final testing round. Do not commit; report when done.
+
+1. Run `npx tsc --noEmit`.
+2. Run the full suite with `npx vitest run --maxWorkers=2`. The plain run is known to time out on unrelated tests under load, so do not use it.
+3. Run the manual browser pass for the remaining sections: details, house property, business, losses, and TDS/TCS. Save the `form1-*` shots and write the results into `status/tasks/FORM-1-status.md`. Also recheck salary if the pass is cheap.
+4. Own any fix the pass turns up, including the duplicate-bank leftover. Check whether `bankRowsHaveDuplicates` in `bankRowsProblem` (`src/ui/scenes/section/index.tsx`, around line 215) is still on the Continue path; if it is, remove it so `checkDetails` owns the rule, and prove it with a test.
+
+My own scratch pass is at `status/audit-ui/scratch/form1-orch.mjs` (shots and `form1-orch.json` are already on disk). It currently passes all six steps, but treat it as a preview, not proof: run your own pass and report what you see. Two things that script needed, in case you reuse it:
+- Details: the bank IFSC check runs on the first save and returns; the second save writes the directory's bank name back and returns; the third reaches the acknowledgement rule. Open the "PAN and return type" card before filling the acknowledgement.
+- Business: the section needs `tenIea` ('Y'/'N'/'NA') or Continue stops at the old required-fields message before the new check.
+
+Report the commands, the counts, each section's message and pass result, the shot names, and the duplicate-bank finding. If a turn fails with a free-usage 429, stop and report that instead of retrying.

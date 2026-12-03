@@ -1,0 +1,21 @@
+import { chromium } from 'playwright';
+const base = 'http://localhost:4321';
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await context.newPage();
+page.on('console', (m) => console.log('console', m.type(), m.text().slice(0, 300)));
+page.on('pageerror', (e) => console.log('pageerror', e.message));
+const failed = [];
+page.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); });
+page.on('requestfailed', (r) => failed.push(`FAILED ${r.url()} ${r.failure()?.errorText}`));
+await page.goto(`${base}/app`, { waitUntil: 'networkidle' });
+const outcome = await page.evaluate(() => new Promise((resolve) => {
+  const w = new Worker('/src/ui/session/pipeline.worker.ts', { type: 'module' });
+  const timer = setTimeout(() => { w.terminate(); resolve({ status: 'timeout' }); }, 15000);
+  w.onmessage = (event) => { clearTimeout(timer); w.terminate(); resolve({ status: 'reply', keys: Object.keys(event.data ?? {}), seq: event.data?.seq, reply: event.data?.status, reason: event.data?.error?.reasons }); };
+  w.onerror = (event) => { clearTimeout(timer); w.terminate(); resolve({ status: 'error', message: event.message, filename: event.filename, lineno: event.lineno, colno: event.colno }); };
+  w.postMessage({ seq: 1, inputs: {} });
+}));
+console.log('worker outcome', JSON.stringify(outcome));
+console.log('failed requests', failed);
+await browser.close();

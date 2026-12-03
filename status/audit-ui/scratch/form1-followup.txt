@@ -1,0 +1,15 @@
+FORM-1 follow-up: one defect round. Do only these fixes, then re-run tsc and the tests, update status/tasks/FORM-1-status.md, and report again. Do not commit.
+
+1. Salary retirement message must name the employer. checkSalary builds its label as `Employer ${index + 1}`, so the browser check with employer "Acme Systems Pvt Ltd" shows "Employer 1". Use the row's employer name when it is present, and fall back to "Employer N" only when it is blank. Keep both amounts and the "raise the total" sentence. Update the browser check and its status line to show the real name.
+
+2. The house screen still stops at the old houseProblem(values) block in next() before checkIssues. Remove that block and let checkIssues be the only house rule path; keep the count check. Today the new house check can never run because its rules are a subset of houseProblem.
+
+3. The details screen still stops at bankRowsProblem's duplicate-account branch before checkIssues. Remove that branch (keep the bank-required check) so checkDetails owns the duplicate rule and its row number. Otherwise the new details rule never runs.
+
+4. checkHouseProperty loses houseProblem's stricter message when a custom issue has the same field (the issues.some guard). A share with more than two decimals can therefore pass the form check and the mapper's firstIssue('house'), because houseProblem is suppressed. Make houseProblem's message win for its field, and stop a second message for the same problem (houseLoans.0 vs houseLoans.0.totalLoan). Add a test for a three-decimal share and for a missing loan amount (one message, not two).
+
+5. The personal NPS rule is copied in checks/salary.ts and checks/otherSources.ts. Use one helper or one source, with one message. The brief says one rule source.
+
+6. next() returns early for canBeEmpty && !started, and started only looks at spec.fields. A seeded otherTds (or tcs, nps) with no visible row is never checked at Continue. Make the check run before the skip, or count those answers as started, so the whole answer set is honored. Add a component test for Paid with otherTds only.
+
+Run npx tsc --noEmit and the full npx vitest run. If the plain run times out under load, run it again and say so. Update the status file with what changed and the reviewer id.

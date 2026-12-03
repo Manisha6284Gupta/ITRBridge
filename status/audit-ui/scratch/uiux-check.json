@@ -1,0 +1,207 @@
+{
+ "ux12InitialRow": 0,
+ "ux12YesRow": 1,
+ "ux12NoRow": 0,
+ "m3_390": {
+  "count": 4,
+  "groupWidth": 278,
+  "innerWidth": 390,
+  "options": [
+   {
+    "text": "100% allowed",
+    "left": 61,
+    "right": 188,
+    "top": 366,
+    "width": 127,
+    "inside": true,
+    "hit": true
+   },
+   {
+    "text": "50% allowed",
+    "left": 190,
+    "right": 310,
+    "top": 366,
+    "width": 119,
+    "inside": true,
+    "hit": true
+   },
+   {
+    "text": "100% with approval",
+    "left": 61,
+    "right": 223,
+    "top": 404,
+    "width": 162,
+    "inside": true,
+    "hit": true
+   },
+   {
+    "text": "50% with approval",
+    "left": 61,
+    "right": 215,
+    "top": 442,
+    "width": 154,
+    "inside": true,
+    "hit": true
+   }
+  ]
+ },
+ "m3_390_selected": "true",
+ "m3_320": {
+  "count": 4,
+  "groupWidth": 208,
+  "innerWidth": 320,
+  "options": [
+   {
+    "text": "100% allowed",
+    "left": 61,
+    "right": 188,
+    "top": 245,
+    "width": 127,
+    "inside": true,
+    "hit": true
+   },
+   {
+    "text": "50% allowed",
+    "left": 61,
+    "right": 180,
+    "top": 283,
+    "width": 119,
+    "inside": true,
+    "hit": true
+   },
+   {
+    "text": "100% with approval",
+    "left": 61,
+    "right": 223,
+    "top": 321,
+    "width": 162,
+    "inside": true,
+    "hit": true
+   },
+   {
+    "text": "50% with approval",
+    "left": 61,
+    "right": 215,
+    "top": 359,
+    "width": 154,
+    "inside": true,
+    "hit": true
+   }
+  ]
+ },
+ "m3_320_selected": "true",
+ "m1_390": {
+  "innerWidth": 390,
+  "scrollWidth": 390,
+  "sideways": false,
+  "tiles": [
+   {
+    "text": "Gross income₹12,00,000",
+    "right": 190,
+    "width": 170,
+    "inside": true
+   },
+   {
+    "text": "Deductions₹0",
+    "right": 370,
+    "width": 170,
+    "inside": true
+   },
+   {
+    "text": "Taxable income₹11,25,000",
+    "right": 190,
+    "width": 170,
+    "inside": true
+   },
+   {
+    "text": "Estimated Total Tax₹5,000",
+    "right": 370,
+    "width": 170,
+    "inside": true
+   },
+   {
+    "text": "Taxes paid₹0",
+    "right": 190,
+    "width": 170,
+    "inside": true
+   }
+  ],
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  }
+ },
+ "m1_320": {
+  "innerWidth": 320,
+  "scrollWidth": 320,
+  "sideways": false,
+  "tiles": [
+   {
+    "text": "Gross income₹12,00,000",
+    "right": 155,
+    "width": 135,
+    "inside": true
+   },
+   {
+    "text": "Deductions₹0",
+    "right": 300,
+    "width": 135,
+    "inside": true
+   },
+   {
+    "text": "Taxable income₹11,25,000",
+    "right": 155,
+    "width": 135,
+    "inside": true
+   },
+   {
+    "text": "Estimated Total Tax₹5,000",
+    "right": 300,
+    "width": 135,
+    "inside": true
+   },
+   {
+    "text": "Taxes paid₹0",
+    "right": 155,
+    "width": 135,
+    "inside": true
+   }
+  ],
+  "overflow": {
+   "innerWidth": 320,
+   "scrollWidth": 320,
+   "bodyScrollWidth": 320,
+   "overflow": false,
+   "offenders": []
+  }
+ },
+ "ux11_1440_reached": true,
+ "ux11_1440_dialog": true,
+ "ux11_1440_dialogButtons": [
+  "Cancel",
+  "Delete everything"
+ ],
+ "ux11_1440_dialogAfterCancel": 0,
+ "ux11_1440_sessionAfterCancel": true,
+ "ux11_1440_guideAfterCancel": 1,
+ "ux11_1440_viewAfterConfirm": "start",
+ "ux11_1440_sessionAfterConfirm": false,
+ "ux11_1440_viewAfterReload": "start",
+ "ux11_1440_sessionAfterReload": false,
+ "ux11_390_reached": true,
+ "ux11_390_dialog": true,
+ "ux11_390_dialogButtons": [
+  "Cancel",
+  "Delete everything"
+ ],
+ "ux11_390_dialogAfterCancel": 0,
+ "ux11_390_sessionAfterCancel": true,
+ "ux11_390_guideAfterCancel": 1,
+ "ux11_390_viewAfterConfirm": "start",
+ "ux11_390_sessionAfterConfirm": false,
+ "ux11_390_viewAfterReload": "start",
+ "ux11_390_sessionAfterReload": false
+}

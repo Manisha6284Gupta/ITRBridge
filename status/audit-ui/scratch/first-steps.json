@@ -1,0 +1,2820 @@
+{
+ "start_1440_light": {
+  "text": "ITRBridge\nYou\n/\nStart\nSaved automatically\n0%\n0 of 4 ready\n\nSTEP 1 OF 4\n\nYOU\nStart\nAbout you\nINCOME\nWhat you earned\n0/5\nDEDUCTIONS\nWhat you can save\n0/3\nSUMMARY\nYour tax\nOld or new\nFix these\nYour file\n\nAY 2026-27\n\nWhat do you have for this year?\n\nBring what you already have, or type the figures yourself.\n\n0 bytes uploaded\n\nRECOMMENDED\nUpload your tax papers\nForm 16, portal prefill, broker statement, AIS, 26AS, bank interest, 80C/80D proofs or Form 12BB. Any mix, several at once.\nChoose files\nFill step by step\nNo problem — enter figures manually or download them later\nStart answering\n→\nThree steps\nDrop the files you already have. Each one is read on its own, and the figures it holds are filled in for you.\nFields the app can read are filled for you. In our checked example, a ₹12,50,000 salary gives a ₹75,000 standard deduction.\nCheck the result and download the file for the portal.\nWhat you need\n\nNo portal password. Nothing is uploaded to any server. Your data stays locally in this browser.",
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16",
+     "w": 109,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Portal download",
+     "w": 179,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Broker file",
+     "w": 129,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 26AS",
+     "w": 133,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "AIS",
+     "w": 71,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "80C and 80D proofs",
+     "w": 210,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Bank interest certificate",
+     "w": 247,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 12BB",
+     "w": 131,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Home loan interest certificate",
+     "w": 292,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Rent receipts & landlord PAN",
+     "w": 279,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16A / 16B / 16C",
+     "w": 206,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Donation receipts (80G)",
+     "w": 242,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Foreign asset / ESOP statement",
+     "w": 304,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Education loan interest certificate (80E)",
+     "w": 377,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Capital gains statement (MF / CAMS / KFintech)",
+     "w": 432,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Other document",
+     "w": 181,
+     "h": 42
+    }
+   ],
+   "goodCount": 3,
+   "badCount": 28
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 18,
+    "values": [
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ "about_1440_light": {
+  "text": "About you\n\nChoose a group to review or complete your answers.\n\nQuestions\nAnswer four quick questions and tell us about any special situations.\n0 of 4 questions answered\nOpen questions\n→\nPersonal details\nYour PAN, contact, address, bank and declaration details.\n0 of 6 required cards complete\nOpen details\n→\nBack\nContinue\n\nComplete both groups to continue.",
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Questions",
+     "w": 73,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Personal details",
+     "w": 115,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    }
+   ],
+   "goodCount": 4,
+   "badCount": 14
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 2,
+    "values": [
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  },
+  "cards": [
+   {
+    "text": "Questions Answer four quick questions and tell us about any special situations. 0 of 4 questions answered Open questions →",
+    "complete": "no",
+    "width": 441,
+    "height": 233
+   },
+   {
+    "text": "Personal details Your PAN, contact, address, bank and declaration details. 0 of 6 required cards complete Open details →",
+    "complete": "no",
+    "width": 441,
+    "height": 233
+   }
+  ],
+  "continueDisabled": true,
+  "hint": "Complete both groups to continue."
+ },
+ "questions_1440_light": {
+  "text": "Questions\n\n0 of 4 questions answered\n\nWhat do you earn from?\nBusiness\nProfessional\nBoth\nNo source of income\nHow many houses or flats do you rent out, or pay a home loan on? A home you live in with no loan is not counted.\nNone\nOne\nTwo\nMore than two\nDid you sell any shares or mutual funds this year?\nYes\nNo\nNot sure\nDo you have a loss carried forward from an earlier year?\nYes\nNo\nNot sure\nDo any of these special situations apply to you?\n0 selected\n\nSelect all that apply so we pick the right ITR form and tax rules. Most salaried individuals can skip this.\n\nI was not a resident of India for this year\n\nNRI or RNOR status based on days spent in India\n\nI have income from crypto or virtual assets\n\nBitcoin, NFTs, or other Virtual Digital Assets (VDAs)\n\nI won money in a lottery or game show\n\nOnline gaming, betting, horse races, or crossword puzzles\n\nI have farm income above ₹5,000\n\nAgricultural income exceeding ₹5,000 in the financial year\n\nI file as a Hindu Undivided Family (HUF), not as an individual\n\nFiling under a separate HUF PAN\n\nI hold foreign shares, or had foreign income\n\nESOPs/RSUs of foreign companies, overseas bank accounts, or foreign dividends\n\nI sold a debt fund or anything else taxed at my slab rate\n\nDebt mutual funds, market-linked debentures, or unlisted bonds\n\nNone of the above\n\nNo special tax situations selected — standard individual rules apply.\n\nYou can change these selections anytime before filing.\n\nAnswer all four questions to see the form.\n\nAnswer all four questions to continue.\n\nBack to About you\nSave questions",
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Questions",
+     "w": 73,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Personal details",
+     "w": 115,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    }
+   ],
+   "goodCount": 23,
+   "badCount": 16
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 2,
+    "values": [
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 12,
+    "fields": 12
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  },
+  "saveDisabled": true,
+  "cards": [
+   {
+    "fact": "income",
+    "text": "What do you earn from? Business Professional Both No source of income",
+    "height": 248
+   },
+   {
+    "fact": "house",
+    "text": "How many houses or flats do you rent out, or pay a home loan on? A home you live in with no loan is not counted. None One Two More than two",
+    "height": 99
+   },
+   {
+    "fact": "shares",
+    "text": "Did you sell any shares or mutual funds this year? Yes No Not sure",
+    "height": 91
+   },
+   {
+    "fact": "carriedLoss",
+    "text": "Do you have a loss carried forward from an earlier year? Yes No Not sure",
+    "height": 91
+   }
+  ]
+ },
+ "keyboard_1440_light": {
+  "before": {
+   "tag": "BUTTON",
+   "text": "No"
+  },
+  "after": {
+   "activeTag": "BODY",
+   "activeText": "ITRBridge You / About you / Questions Saved just now 25% 1 of 4 ready STEP 1 OF ",
+   "activeId": null
+  },
+  "sharesText": "You did not sell any shares or mutual funds this year. No Shares — No. Capital gains stays locked. Change"
+ },
+ "questions_answered_1440_light": {
+  "text": "Questions\n\n4 of 4 questions answered\n\nYou earn from professional work.\nProfessional\nProfessional — Yes. Salary opens and Business locks.\nChange\nYou have no property with rent or a home loan.\nNo\nHouse — None. House stays locked.\nChange\nYou did not sell any shares or mutual funds this year.\nNo\nShares — No. Capital gains stays locked.\nChange\nYou have no loss carried forward from an earlier year.\nNo\nLosses — No. Losses stays locked.\nChange\nDo any of these special situations apply to you?\n0 selected\n\nSelect all that apply so we pick the right ITR form and tax rules. Most salaried individuals can skip this.\n\nI was not a resident of India for this year\n\nNRI or RNOR status based on days spent in India\n\nI have income from crypto or virtual assets\n\nBitcoin, NFTs, or other Virtual Digital Assets (VDAs)\n\nI won money in a lottery or game show\n\nOnline gaming, betting, horse races, or crossword puzzles\n\nI have farm income above ₹5,000\n\nAgricultural income exceeding ₹5,000 in the financial year\n\nI file as a Hindu Undivided Family (HUF), not as an individual\n\nFiling under a separate HUF PAN\n\nI hold foreign shares, or had foreign income\n\nESOPs/RSUs of foreign companies, overseas bank accounts, or foreign dividends\n\nI sold a debt fund or anything else taxed at my slab rate\n\nDebt mutual funds, market-linked debentures, or unlisted bonds\n\nNone of the above\n\nNo special tax situations selected — standard individual rules apply.\n\nYou can change these selections anytime before filing.\n\nBased on your answers, we will prepare ITR-3.\n\nBack to About you\nSave questions",
+  "saveDisabled": false,
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Questions",
+     "w": 73,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Personal details",
+     "w": 115,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    }
+   ],
+   "goodCount": 15,
+   "badCount": 14
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 2,
+    "values": [
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 8,
+    "fields": 8
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  }
+ },
+ "about_after_1440_light": {
+  "cards": [
+   {
+    "text": "Questions Answer four quick questions and tell us about any special situations. 4 of 4 questions answered Open questions →",
+    "complete": "yes"
+   },
+   {
+    "text": "Personal details Your PAN, contact, address, bank and declaration details. 0 of 6 required cards complete Open details →",
+    "complete": "no"
+   }
+  ],
+  "continueDisabled": true,
+  "hint": "Complete both groups to continue.",
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Questions",
+     "w": 73,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Personal details",
+     "w": 115,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    }
+   ],
+   "goodCount": 4,
+   "badCount": 14
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 2,
+    "values": [
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ "console_1440_light": [],
+ "start_390_light": {
+  "text": "ITRBridge\nStart\nSaved automatically\nStep 1 of 8\n\nAY 2026-27\n\nWhat do you have for this year?\n\nBring what you already have, or type the figures yourself.\n\n0 bytes uploaded\n\nRECOMMENDED\nUpload your tax papers\nForm 16, portal prefill, broker statement, AIS, 26AS, bank interest, 80C/80D proofs or Form 12BB. Any mix, several at once.\nChoose files\nFill step by step\nNo problem — enter figures manually or download them later\nStart answering\n→\nThree steps\nDrop the files you already have. Each one is read on its own, and the figures it holds are filled in for you.\nFields the app can read are filled for you. In our checked example, a ₹12,50,000 salary gives a ₹75,000 standard deduction.\nCheck the result and download the file for the portal.\nWhat you need\n\nNo portal password. Nothing is uploaded to any server. Your data stays locally in this browser.",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16",
+     "w": 76,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Portal download",
+     "w": 121,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Broker file",
+     "w": 89,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 26AS",
+     "w": 92,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "AIS",
+     "w": 52,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "80C and 80D proofs",
+     "w": 141,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Bank interest certificate",
+     "w": 165,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 12BB",
+     "w": 90,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Home loan interest certificate",
+     "w": 193,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Rent receipts & landlord PAN",
+     "w": 185,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16A / 16B / 16C",
+     "w": 139,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Donation receipts (80G)",
+     "w": 162,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Foreign asset / ESOP statement",
+     "w": 201,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Education loan interest certificate (80E)",
+     "w": 248,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Capital gains statement (MF / CAMS / KFintech)",
+     "w": 283,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Other document",
+     "w": 123,
+     "h": 25
+    }
+   ],
+   "goodCount": 8,
+   "badCount": 19
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 16,
+    "values": [
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false"
+    ],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ "about_390_light": {
+  "text": "About you\n\nChoose a group to review or complete your answers.\n\nQuestions\nAnswer four quick questions and tell us about any special situations.\n0 of 4 questions answered\nOpen questions\n→\nPersonal details\nYour PAN, contact, address, bank and declaration details.\n0 of 6 required cards complete\nOpen details\n→\nBack\nContinue\n\nComplete both groups to continue.",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 11,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  },
+  "cards": [
+   {
+    "text": "Questions Answer four quick questions and tell us about any special situations. 0 of 4 questions answered Open questions →",
+    "complete": "no",
+    "width": 350,
+    "height": 223
+   },
+   {
+    "text": "Personal details Your PAN, contact, address, bank and declaration details. 0 of 6 required cards complete Open details →",
+    "complete": "no",
+    "width": 350,
+    "height": 223
+   }
+  ],
+  "continueDisabled": true,
+  "hint": "Complete both groups to continue."
+ },
+ "questions_390_light": {
+  "text": "Questions\n\n0 of 4 questions answered\n\nWhat do you earn from?\nBusiness\nProfessional\nBoth\nNo source of income\nHow many houses or flats do you rent out, or pay a home loan on? A home you live in with no loan is not counted.\nNone\nOne\nTwo\nMore than two\nDid you sell any shares or mutual funds this year?\nYes\nNo\nNot sure\nDo you have a loss carried forward from an earlier year?\nYes\nNo\nNot sure\nDo any of these special situations apply to you?\n0 selected\n\nAnswer all four questions to see the form.\n\nAnswer all four questions to continue.\n\nBack to About you\nSave questions",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    }
+   ],
+   "goodCount": 22,
+   "badCount": 4
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 4,
+    "fields": 4
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  },
+  "saveDisabled": true,
+  "cards": [
+   {
+    "fact": "income",
+    "text": "What do you earn from? Business Professional Both No source of income",
+    "height": 313
+   },
+   {
+    "fact": "house",
+    "text": "How many houses or flats do you rent out, or pay a home loan on? A home you live in with no loan is not counted. None One Two More than two",
+    "height": 118
+   },
+   {
+    "fact": "shares",
+    "text": "Did you sell any shares or mutual funds this year? Yes No Not sure",
+    "height": 99
+   },
+   {
+    "fact": "carriedLoss",
+    "text": "Do you have a loss carried forward from an earlier year? Yes No Not sure",
+    "height": 99
+   }
+  ]
+ },
+ "keyboard_390_light": {
+  "before": {
+   "tag": "BUTTON",
+   "text": "No"
+  },
+  "after": {
+   "activeTag": "BODY",
+   "activeText": "ITRBridge Questions Saved just now Step 2 of 8 Questions 1 of 4 questions answer",
+   "activeId": null
+  },
+  "sharesText": "You did not sell any shares or mutual funds this year. No Shares — No. Capital gains stays locked. Change"
+ },
+ "questions_answered_390_light": {
+  "text": "Questions\n\n4 of 4 questions answered\n\nYou earn from professional work.\nProfessional\nProfessional — Yes. Salary opens and Business locks.\nChange\nYou have no property with rent or a home loan.\nNo\nHouse — None. House stays locked.\nChange\nYou did not sell any shares or mutual funds this year.\nNo\nShares — No. Capital gains stays locked.\nChange\nYou have no loss carried forward from an earlier year.\nNo\nLosses — No. Losses stays locked.\nChange\nDo any of these special situations apply to you?\n0 selected\n\nBased on your answers, we will prepare ITR-3.\n\nBack to About you\nSave questions",
+  "saveDisabled": false,
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 14,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  }
+ },
+ "about_after_390_light": {
+  "cards": [
+   {
+    "text": "Questions Answer four quick questions and tell us about any special situations. 4 of 4 questions answered Open questions →",
+    "complete": "yes"
+   },
+   {
+    "text": "Personal details Your PAN, contact, address, bank and declaration details. 0 of 6 required cards complete Open details →",
+    "complete": "no"
+   }
+  ],
+  "continueDisabled": true,
+  "hint": "Complete both groups to continue.",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 11,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ "console_390_light": [],
+ "start_1440_dark": {
+  "text": "ITRBridge\nYou\n/\nStart\nSaved automatically\n0%\n0 of 4 ready\n\nSTEP 1 OF 4\n\nYOU\nStart\nAbout you\nINCOME\nWhat you earned\n0/5\nDEDUCTIONS\nWhat you can save\n0/3\nSUMMARY\nYour tax\nOld or new\nFix these\nYour file\n\nAY 2026-27\n\nWhat do you have for this year?\n\nBring what you already have, or type the figures yourself.\n\n0 bytes uploaded\n\nRECOMMENDED\nUpload your tax papers\nForm 16, portal prefill, broker statement, AIS, 26AS, bank interest, 80C/80D proofs or Form 12BB. Any mix, several at once.\nChoose files\nFill step by step\nNo problem — enter figures manually or download them later\nStart answering\n→\nThree steps\nDrop the files you already have. Each one is read on its own, and the figures it holds are filled in for you.\nFields the app can read are filled for you. In our checked example, a ₹12,50,000 salary gives a ₹75,000 standard deduction.\nCheck the result and download the file for the portal.\nWhat you need\n\nNo portal password. Nothing is uploaded to any server. Your data stays locally in this browser.",
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16",
+     "w": 109,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Portal download",
+     "w": 179,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Broker file",
+     "w": 129,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 26AS",
+     "w": 133,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "AIS",
+     "w": 71,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "80C and 80D proofs",
+     "w": 210,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Bank interest certificate",
+     "w": 247,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 12BB",
+     "w": 131,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Home loan interest certificate",
+     "w": 292,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Rent receipts & landlord PAN",
+     "w": 279,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16A / 16B / 16C",
+     "w": 206,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Donation receipts (80G)",
+     "w": 242,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Foreign asset / ESOP statement",
+     "w": 304,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Education loan interest certificate (80E)",
+     "w": 377,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Capital gains statement (MF / CAMS / KFintech)",
+     "w": 432,
+     "h": 42
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Other document",
+     "w": 181,
+     "h": 42
+    }
+   ],
+   "goodCount": 3,
+   "badCount": 28
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 18,
+    "values": [
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "button.ledger-panel__button \"Start\"",
+     "ratio": 2.17,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(20,49,38)"
+    },
+    {
+     "el": "span \"Choose files\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(26, 23, 18)",
+     "bg": "rgb(71,102,63)"
+    },
+    {
+     "el": "summary.start__strip-title \"What you need\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 17,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    }
+   ],
+   "badCount": 3,
+   "skippedCount": 0
+  }
+ },
+ "about_1440_dark": {
+  "text": "About you\n\nChoose a group to review or complete your answers.\n\nQuestions\nAnswer four quick questions and tell us about any special situations.\n0 of 4 questions answered\nOpen questions\n→\nPersonal details\nYour PAN, contact, address, bank and declaration details.\n0 of 6 required cards complete\nOpen details\n→\nBack\nContinue\n\nComplete both groups to continue.",
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Questions",
+     "w": 73,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Personal details",
+     "w": 115,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    }
+   ],
+   "goodCount": 4,
+   "badCount": 14
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 2,
+    "values": [
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "button.ledger-panel__button \"About you\"",
+     "ratio": 2.17,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(20,49,38)"
+    },
+    {
+     "el": "button.ledger-panel__button \"Questions\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    },
+    {
+     "el": "button.ledger-panel__button \"Personal details\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    }
+   ],
+   "badCount": 3,
+   "skippedCount": 0
+  },
+  "cards": [
+   {
+    "text": "Questions Answer four quick questions and tell us about any special situations. 0 of 4 questions answered Open questions →",
+    "complete": "no",
+    "width": 441,
+    "height": 233
+   },
+   {
+    "text": "Personal details Your PAN, contact, address, bank and declaration details. 0 of 6 required cards complete Open details →",
+    "complete": "no",
+    "width": 441,
+    "height": 233
+   }
+  ],
+  "continueDisabled": true,
+  "hint": "Complete both groups to continue."
+ },
+ "questions_1440_dark": {
+  "text": "Questions\n\n0 of 4 questions answered\n\nWhat do you earn from?\nBusiness\nProfessional\nBoth\nNo source of income\nHow many houses or flats do you rent out, or pay a home loan on? A home you live in with no loan is not counted.\nNone\nOne\nTwo\nMore than two\nDid you sell any shares or mutual funds this year?\nYes\nNo\nNot sure\nDo you have a loss carried forward from an earlier year?\nYes\nNo\nNot sure\nDo any of these special situations apply to you?\n0 selected\n\nSelect all that apply so we pick the right ITR form and tax rules. Most salaried individuals can skip this.\n\nI was not a resident of India for this year\n\nNRI or RNOR status based on days spent in India\n\nI have income from crypto or virtual assets\n\nBitcoin, NFTs, or other Virtual Digital Assets (VDAs)\n\nI won money in a lottery or game show\n\nOnline gaming, betting, horse races, or crossword puzzles\n\nI have farm income above ₹5,000\n\nAgricultural income exceeding ₹5,000 in the financial year\n\nI file as a Hindu Undivided Family (HUF), not as an individual\n\nFiling under a separate HUF PAN\n\nI hold foreign shares, or had foreign income\n\nESOPs/RSUs of foreign companies, overseas bank accounts, or foreign dividends\n\nI sold a debt fund or anything else taxed at my slab rate\n\nDebt mutual funds, market-linked debentures, or unlisted bonds\n\nNone of the above\n\nNo special tax situations selected — standard individual rules apply.\n\nYou can change these selections anytime before filing.\n\nAnswer all four questions to see the form.\n\nAnswer all four questions to continue.\n\nBack to About you\nSave questions",
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Questions",
+     "w": 73,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Personal details",
+     "w": 115,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    }
+   ],
+   "goodCount": 23,
+   "badCount": 16
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 2,
+    "values": [
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 12,
+    "fields": 12
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "button.ledger-panel__button \"About you\"",
+     "ratio": 2.17,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(20,49,38)"
+    },
+    {
+     "el": "button.ledger-panel__button \"Personal details\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    }
+   ],
+   "badCount": 2,
+   "skippedCount": 2
+  },
+  "saveDisabled": true,
+  "cards": [
+   {
+    "fact": "income",
+    "text": "What do you earn from? Business Professional Both No source of income",
+    "height": 248
+   },
+   {
+    "fact": "house",
+    "text": "How many houses or flats do you rent out, or pay a home loan on? A home you live in with no loan is not counted. None One Two More than two",
+    "height": 99
+   },
+   {
+    "fact": "shares",
+    "text": "Did you sell any shares or mutual funds this year? Yes No Not sure",
+    "height": 91
+   },
+   {
+    "fact": "carriedLoss",
+    "text": "Do you have a loss carried forward from an earlier year? Yes No Not sure",
+    "height": 91
+   }
+  ]
+ },
+ "keyboard_1440_dark": {
+  "before": {
+   "tag": "BUTTON",
+   "text": "No"
+  },
+  "after": {
+   "activeTag": "BODY",
+   "activeText": "ITRBridge You / About you / Questions Saved just now 25% 1 of 4 ready STEP 1 OF ",
+   "activeId": null
+  },
+  "sharesText": "You did not sell any shares or mutual funds this year. No Shares — No. Capital gains stays locked. Change"
+ },
+ "questions_answered_1440_dark": {
+  "text": "Questions\n\n4 of 4 questions answered\n\nYou earn from professional work.\nProfessional\nProfessional — Yes. Salary opens and Business locks.\nChange\nYou have no property with rent or a home loan.\nNo\nHouse — None. House stays locked.\nChange\nYou did not sell any shares or mutual funds this year.\nNo\nShares — No. Capital gains stays locked.\nChange\nYou have no loss carried forward from an earlier year.\nNo\nLosses — No. Losses stays locked.\nChange\nDo any of these special situations apply to you?\n0 selected\n\nSelect all that apply so we pick the right ITR form and tax rules. Most salaried individuals can skip this.\n\nI was not a resident of India for this year\n\nNRI or RNOR status based on days spent in India\n\nI have income from crypto or virtual assets\n\nBitcoin, NFTs, or other Virtual Digital Assets (VDAs)\n\nI won money in a lottery or game show\n\nOnline gaming, betting, horse races, or crossword puzzles\n\nI have farm income above ₹5,000\n\nAgricultural income exceeding ₹5,000 in the financial year\n\nI file as a Hindu Undivided Family (HUF), not as an individual\n\nFiling under a separate HUF PAN\n\nI hold foreign shares, or had foreign income\n\nESOPs/RSUs of foreign companies, overseas bank accounts, or foreign dividends\n\nI sold a debt fund or anything else taxed at my slab rate\n\nDebt mutual funds, market-linked debentures, or unlisted bonds\n\nNone of the above\n\nNo special tax situations selected — standard individual rules apply.\n\nYou can change these selections anytime before filing.\n\nBased on your answers, we will prepare ITR-3.\n\nBack to About you\nSave questions",
+  "saveDisabled": false,
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Questions",
+     "w": 73,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Personal details",
+     "w": 115,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    }
+   ],
+   "goodCount": 15,
+   "badCount": 14
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 2,
+    "values": [
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 8,
+    "fields": 8
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "button.ledger-panel__button \"About you\"",
+     "ratio": 2.17,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(20,49,38)"
+    },
+    {
+     "el": "button.ledger-panel__button \"Personal details\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    }
+   ],
+   "badCount": 2,
+   "skippedCount": 2
+  }
+ },
+ "about_after_1440_dark": {
+  "cards": [
+   {
+    "text": "Questions Answer four quick questions and tell us about any special situations. 4 of 4 questions answered Open questions →",
+    "complete": "yes"
+   },
+   {
+    "text": "Personal details Your PAN, contact, address, bank and declaration details. 0 of 6 required cards complete Open details →",
+    "complete": "no"
+   }
+  ],
+  "continueDisabled": true,
+  "hint": "Complete both groups to continue.",
+  "overflow": {
+   "innerWidth": 1440,
+   "scrollWidth": 1440,
+   "bodyScrollWidth": 1440,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 37,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "About you",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Questions",
+     "w": 73,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Personal details",
+     "w": 115,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you earned",
+     "w": 124,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you earned",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "What you can save",
+     "w": 136,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Show sections for What you can save",
+     "w": 24,
+     "h": 24
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your tax",
+     "w": 60,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Old or new",
+     "w": 76,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix these",
+     "w": 66,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your file",
+     "w": 58,
+     "h": 23
+    }
+   ],
+   "goodCount": 4,
+   "badCount": 14
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 2,
+    "values": [
+     "false",
+     "false"
+    ],
+    "withControls": 2
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "button.ledger-panel__button \"About you\"",
+     "ratio": 2.17,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(20,49,38)"
+    },
+    {
+     "el": "button.ledger-panel__button \"Questions\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    },
+    {
+     "el": "button.ledger-panel__button \"Personal details\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    }
+   ],
+   "badCount": 3,
+   "skippedCount": 0
+  }
+ },
+ "console_1440_dark": [],
+ "start_390_dark": {
+  "text": "ITRBridge\nStart\nSaved automatically\nStep 1 of 8\n\nAY 2026-27\n\nWhat do you have for this year?\n\nBring what you already have, or type the figures yourself.\n\n0 bytes uploaded\n\nRECOMMENDED\nUpload your tax papers\nForm 16, portal prefill, broker statement, AIS, 26AS, bank interest, 80C/80D proofs or Form 12BB. Any mix, several at once.\nChoose files\nFill step by step\nNo problem — enter figures manually or download them later\nStart answering\n→\nThree steps\nDrop the files you already have. Each one is read on its own, and the figures it holds are filled in for you.\nFields the app can read are filled for you. In our checked example, a ₹12,50,000 salary gives a ₹75,000 standard deduction.\nCheck the result and download the file for the portal.\nWhat you need\n\nNo portal password. Nothing is uploaded to any server. Your data stays locally in this browser.",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16",
+     "w": 76,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Portal download",
+     "w": 121,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Broker file",
+     "w": 89,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 26AS",
+     "w": 92,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "AIS",
+     "w": 52,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "80C and 80D proofs",
+     "w": 141,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Bank interest certificate",
+     "w": 165,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 12BB",
+     "w": 90,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Home loan interest certificate",
+     "w": 193,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Rent receipts & landlord PAN",
+     "w": 185,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16A / 16B / 16C",
+     "w": 139,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Donation receipts (80G)",
+     "w": 162,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Foreign asset / ESOP statement",
+     "w": 201,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Education loan interest certificate (80E)",
+     "w": 248,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Capital gains statement (MF / CAMS / KFintech)",
+     "w": 283,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Other document",
+     "w": 123,
+     "h": 25
+    }
+   ],
+   "goodCount": 8,
+   "badCount": 19
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 16,
+    "values": [
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false"
+    ],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "span \"Choose files\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(26, 23, 18)",
+     "bg": "rgb(71,102,63)"
+    },
+    {
+     "el": "summary.start__strip-title \"What you need\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 17,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    }
+   ],
+   "badCount": 2,
+   "skippedCount": 0
+  }
+ },
+ "about_390_dark": {
+  "text": "About you\n\nChoose a group to review or complete your answers.\n\nQuestions\nAnswer four quick questions and tell us about any special situations.\n0 of 4 questions answered\nOpen questions\n→\nPersonal details\nYour PAN, contact, address, bank and declaration details.\n0 of 6 required cards complete\nOpen details\n→\nBack\nContinue\n\nComplete both groups to continue.",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 11,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  },
+  "cards": [
+   {
+    "text": "Questions Answer four quick questions and tell us about any special situations. 0 of 4 questions answered Open questions →",
+    "complete": "no",
+    "width": 350,
+    "height": 223
+   },
+   {
+    "text": "Personal details Your PAN, contact, address, bank and declaration details. 0 of 6 required cards complete Open details →",
+    "complete": "no",
+    "width": 350,
+    "height": 223
+   }
+  ],
+  "continueDisabled": true,
+  "hint": "Complete both groups to continue."
+ },
+ "questions_390_dark": {
+  "text": "Questions\n\n0 of 4 questions answered\n\nWhat do you earn from?\nBusiness\nProfessional\nBoth\nNo source of income\nHow many houses or flats do you rent out, or pay a home loan on? A home you live in with no loan is not counted.\nNone\nOne\nTwo\nMore than two\nDid you sell any shares or mutual funds this year?\nYes\nNo\nNot sure\nDo you have a loss carried forward from an earlier year?\nYes\nNo\nNot sure\nDo any of these special situations apply to you?\n0 selected\n\nAnswer all four questions to see the form.\n\nAnswer all four questions to continue.\n\nBack to About you\nSave questions",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    }
+   ],
+   "goodCount": 22,
+   "badCount": 4
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 4,
+    "fields": 4
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  },
+  "saveDisabled": true,
+  "cards": [
+   {
+    "fact": "income",
+    "text": "What do you earn from? Business Professional Both No source of income",
+    "height": 313
+   },
+   {
+    "fact": "house",
+    "text": "How many houses or flats do you rent out, or pay a home loan on? A home you live in with no loan is not counted. None One Two More than two",
+    "height": 118
+   },
+   {
+    "fact": "shares",
+    "text": "Did you sell any shares or mutual funds this year? Yes No Not sure",
+    "height": 99
+   },
+   {
+    "fact": "carriedLoss",
+    "text": "Do you have a loss carried forward from an earlier year? Yes No Not sure",
+    "height": 99
+   }
+  ]
+ },
+ "keyboard_390_dark": {
+  "before": {
+   "tag": "BUTTON",
+   "text": "No"
+  },
+  "after": {
+   "activeTag": "BODY",
+   "activeText": "ITRBridge Questions Saved just now Step 2 of 8 Questions 1 of 4 questions answer",
+   "activeId": null
+  },
+  "sharesText": "You did not sell any shares or mutual funds this year. No Shares — No. Capital gains stays locked. Change"
+ },
+ "questions_answered_390_dark": {
+  "text": "Questions\n\n4 of 4 questions answered\n\nYou earn from professional work.\nProfessional\nProfessional — Yes. Salary opens and Business locks.\nChange\nYou have no property with rent or a home loan.\nNo\nHouse — None. House stays locked.\nChange\nYou did not sell any shares or mutual funds this year.\nNo\nShares — No. Capital gains stays locked.\nChange\nYou have no loss carried forward from an earlier year.\nNo\nLosses — No. Losses stays locked.\nChange\nDo any of these special situations apply to you?\n0 selected\n\nBased on your answers, we will prepare ITR-3.\n\nBack to About you\nSave questions",
+  "saveDisabled": false,
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 14,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  }
+ },
+ "about_after_390_dark": {
+  "cards": [
+   {
+    "text": "Questions Answer four quick questions and tell us about any special situations. 4 of 4 questions answered Open questions →",
+    "complete": "yes"
+   },
+   {
+    "text": "Personal details Your PAN, contact, address, bank and declaration details. 0 of 6 required cards complete Open details →",
+    "complete": "no"
+   }
+  ],
+  "continueDisabled": true,
+  "hint": "Complete both groups to continue.",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "touch": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 11,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ "console_390_dark": []
+}

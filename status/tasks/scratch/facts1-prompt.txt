@@ -1,0 +1,7 @@
+Read AGENTS.md and status/tasks/FACTS-1.md. You are the only worker for FACTS-1. Do only that brief. Write the failing tests first, then the code. Run the tests, then one read-only reviewer over your whole diff. Do not commit or push. Write status/tasks/FACTS-1-status.md and report to the orchestrator through the API.
+
+Report target: session ses_dcfbbb7edffe16mgg80d4sf5lK. Send with:
+node status/audit-ui/scratch/uiux3-send.cjs ses_dcfbbb7edffe16mgg80d4sf5lK <text-file>
+That script sends valid JSON through the API. Do not use hc send.
+
+The founder wants to test the change first, so leave the change on disk. If you find something outside the brief, put it in status/tasks/FACTS-1-status.md as a follow-up for the founder, not in the diff.

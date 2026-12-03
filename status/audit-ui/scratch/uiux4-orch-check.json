@@ -1,0 +1,391 @@
+[
+ {
+  "name": "m3-390",
+  "value": {
+   "before": {
+    "group": {
+     "w": 278,
+     "x": 56
+    },
+    "rows": 3,
+    "options": [
+     {
+      "text": "100% allowed",
+      "checked": "true",
+      "x": 61,
+      "y": 1121,
+      "right": 188,
+      "w": 127,
+      "h": 44,
+      "centreHitsOption": false
+     },
+     {
+      "text": "50% allowed",
+      "checked": "false",
+      "x": 190,
+      "y": 1121,
+      "right": 310,
+      "w": 119,
+      "h": 44,
+      "centreHitsOption": false
+     },
+     {
+      "text": "100% with approval",
+      "checked": "false",
+      "x": 61,
+      "y": 1167,
+      "right": 223,
+      "w": 162,
+      "h": 44,
+      "centreHitsOption": false
+     },
+     {
+      "text": "50% with approval",
+      "checked": "false",
+      "x": 61,
+      "y": 1213,
+      "right": 215,
+      "w": 154,
+      "h": 44,
+      "centreHitsOption": false
+     }
+    ],
+    "scrollWidth": 390
+   },
+   "clickedFourth": "true",
+   "after": {
+    "group": {
+     "w": 278,
+     "x": 56
+    },
+    "rows": 3,
+    "options": [
+     {
+      "text": "100% allowed",
+      "checked": "false",
+      "x": 61,
+      "y": 308,
+      "right": 188,
+      "w": 127,
+      "h": 44,
+      "centreHitsOption": true
+     },
+     {
+      "text": "50% allowed",
+      "checked": "false",
+      "x": 190,
+      "y": 308,
+      "right": 310,
+      "w": 119,
+      "h": 44,
+      "centreHitsOption": true
+     },
+     {
+      "text": "100% with approval",
+      "checked": "false",
+      "x": 61,
+      "y": 354,
+      "right": 223,
+      "w": 162,
+      "h": 44,
+      "centreHitsOption": true
+     },
+     {
+      "text": "50% with approval",
+      "checked": "true",
+      "x": 61,
+      "y": 400,
+      "right": 215,
+      "w": 154,
+      "h": 44,
+      "centreHitsOption": true
+     }
+    ],
+    "scrollWidth": 390
+   },
+   "view": "section",
+   "overflow": false
+  }
+ },
+ {
+  "name": "m3-320",
+  "value": {
+   "before": {
+    "group": {
+     "w": 208,
+     "x": 56
+    },
+    "rows": 4,
+    "options": [
+     {
+      "text": "100% allowed",
+      "checked": "true",
+      "x": 61,
+      "y": 955,
+      "right": 188,
+      "w": 127,
+      "h": 44,
+      "centreHitsOption": false
+     },
+     {
+      "text": "50% allowed",
+      "checked": "false",
+      "x": 61,
+      "y": 1001,
+      "right": 180,
+      "w": 119,
+      "h": 44,
+      "centreHitsOption": false
+     },
+     {
+      "text": "100% with approval",
+      "checked": "false",
+      "x": 61,
+      "y": 1047,
+      "right": 223,
+      "w": 162,
+      "h": 44,
+      "centreHitsOption": false
+     },
+     {
+      "text": "50% with approval",
+      "checked": "false",
+      "x": 61,
+      "y": 1093,
+      "right": 215,
+      "w": 154,
+      "h": 44,
+      "centreHitsOption": false
+     }
+    ],
+    "scrollWidth": 320
+   },
+   "clickedFourth": "true",
+   "after": {
+    "group": {
+     "w": 208,
+     "x": 56
+    },
+    "rows": 4,
+    "options": [
+     {
+      "text": "100% allowed",
+      "checked": "false",
+      "x": 61,
+      "y": 160,
+      "right": 188,
+      "w": 127,
+      "h": 44,
+      "centreHitsOption": true
+     },
+     {
+      "text": "50% allowed",
+      "checked": "false",
+      "x": 61,
+      "y": 206,
+      "right": 180,
+      "w": 119,
+      "h": 44,
+      "centreHitsOption": true
+     },
+     {
+      "text": "100% with approval",
+      "checked": "false",
+      "x": 61,
+      "y": 252,
+      "right": 223,
+      "w": 162,
+      "h": 44,
+      "centreHitsOption": true
+     },
+     {
+      "text": "50% with approval",
+      "checked": "true",
+      "x": 61,
+      "y": 298,
+      "right": 215,
+      "w": 154,
+      "h": 44,
+      "centreHitsOption": true
+     }
+    ],
+    "scrollWidth": 320
+   },
+   "view": "section",
+   "overflow": false
+  }
+ },
+ {
+  "name": "m3-1440",
+  "value": {
+   "before": {
+    "group": {
+     "w": 378,
+     "x": 455
+    },
+    "rows": 1,
+    "options": [
+     {
+      "text": "100% allowed",
+      "checked": "true",
+      "x": 460,
+      "y": 1487,
+      "right": 544,
+      "w": 84,
+      "h": 69,
+      "centreHitsOption": false
+     },
+     {
+      "text": "50% allowed",
+      "checked": "false",
+      "x": 546,
+      "y": 1487,
+      "right": 630,
+      "w": 84,
+      "h": 69,
+      "centreHitsOption": false
+     },
+     {
+      "text": "100% with approval",
+      "checked": "false",
+      "x": 632,
+      "y": 1487,
+      "right": 731,
+      "w": 99,
+      "h": 69,
+      "centreHitsOption": false
+     },
+     {
+      "text": "50% with approval",
+      "checked": "false",
+      "x": 733,
+      "y": 1487,
+      "right": 829,
+      "w": 95,
+      "h": 69,
+      "centreHitsOption": false
+     }
+    ],
+    "scrollWidth": 1440
+   },
+   "clickedFourth": "true",
+   "after": {
+    "group": {
+     "w": 401,
+     "x": 455
+    },
+    "rows": 1,
+    "options": [
+     {
+      "text": "100% allowed",
+      "checked": "false",
+      "x": 459,
+      "y": 841,
+      "right": 548,
+      "w": 89,
+      "h": 51,
+      "centreHitsOption": true
+     },
+     {
+      "text": "50% allowed",
+      "checked": "false",
+      "x": 550,
+      "y": 841,
+      "right": 634,
+      "w": 84,
+      "h": 51,
+      "centreHitsOption": true
+     },
+     {
+      "text": "100% with approval",
+      "checked": "false",
+      "x": 636,
+      "y": 841,
+      "right": 745,
+      "w": 109,
+      "h": 51,
+      "centreHitsOption": true
+     },
+     {
+      "text": "50% with approval",
+      "checked": "true",
+      "x": 747,
+      "y": 841,
+      "right": 851,
+      "w": 104,
+      "h": 51,
+      "centreHitsOption": true
+     }
+    ],
+    "scrollWidth": 1440
+   },
+   "view": "section",
+   "overflow": false
+  }
+ },
+ {
+  "name": "review-390-light",
+  "value": {
+   "view": "review",
+   "scrollWidth": 390,
+   "overflow": false
+  }
+ },
+ {
+  "name": "file-390-light",
+  "value": {
+   "view": "downloadGuide",
+   "scrollWidth": 390,
+   "cards": 3,
+   "overflow": false
+  }
+ },
+ {
+  "name": "screen-1440-start",
+  "value": {
+   "view": "start",
+   "scrollWidth": 1440,
+   "overflow": false
+  }
+ },
+ {
+  "name": "screen-1440-about",
+  "value": {
+   "view": "section",
+   "scrollWidth": 1440,
+   "overflow": false
+  }
+ },
+ {
+  "name": "screen-1440-questions",
+  "value": {
+   "view": "facts",
+   "scrollWidth": 1440,
+   "overflow": false
+  }
+ },
+ {
+  "name": "screen-1440-review",
+  "value": {
+   "view": "review",
+   "scrollWidth": 1440,
+   "overflow": false
+  }
+ },
+ {
+  "name": "screen-1440-fix",
+  "value": {
+   "view": "fixThese",
+   "scrollWidth": 1440,
+   "overflow": false
+  }
+ },
+ {
+  "name": "screen-1440-file",
+  "value": {
+   "view": "downloadGuide",
+   "scrollWidth": 1440,
+   "overflow": false
+  }
+ }
+]

@@ -1,0 +1,17 @@
+import { launch, BASE, killToolbar } from './ux2-lib.mjs';
+const { browser, page } = await launch({ width: 390, height: 844 });
+await page.goto(BASE + '/app');
+await page.waitForTimeout(1000);
+await page.getByRole('button', { name: /fill step by step/i }).click();
+await page.waitForTimeout(600);
+await page.getByRole('button', { name: /open questions/i }).click();
+await page.waitForTimeout(500);
+await killToolbar(page);
+const no = page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true });
+await no.focus();
+await page.keyboard.press('Space');
+await page.waitForTimeout(500);
+console.log('active after space:', await page.evaluate(() => ({ tag: document.activeElement?.tagName, text: document.activeElement?.textContent?.trim().slice(0, 40) })));
+await page.keyboard.press('Tab');
+console.log('active after tab:', await page.evaluate(() => ({ tag: document.activeElement?.tagName, text: document.activeElement?.textContent?.trim().slice(0, 50) })));
+await browser.close();

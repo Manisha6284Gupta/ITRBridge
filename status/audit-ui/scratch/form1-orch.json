@@ -1,0 +1,225 @@
+[
+ {
+  "name": "salary-bad",
+  "value": {
+   "alertCount": 1,
+   "text": "Acme Systems Pvt Ltd: retirement exemptions (₹50,000) are more than the section-10 total (₹0). Raise the section-10 total to at least ₹50,000.",
+   "lines": [
+    "Acme Systems Pvt Ltd: retirement exemptions (₹50,000) are more than the section-10 total (₹0). Raise the section-10 total to at least ₹50,000."
+   ],
+   "focus": {
+    "id": "section-salaryRows-0-retirementExemptions",
+    "tag": "INPUT",
+    "text": ""
+   },
+   "view": "section",
+   "section": "salary",
+   "overflow": false
+  }
+ },
+ {
+  "name": "salary-good",
+  "value": {
+   "alertCount": 0,
+   "text": "",
+   "lines": [],
+   "focus": {
+    "id": "",
+    "tag": "BODY",
+    "text": "astro-island,astro-slot,astro-static-slot{display:"
+   },
+   "view": "section",
+   "section": null,
+   "overflow": false
+  }
+ },
+ {
+  "name": "salary-multiple",
+  "value": {
+   "alertCount": 1,
+   "text": "Acme Systems Pvt Ltd: retirement exemptions (₹50,000) are more than the section-10 total (₹0). Raise the section-10 total to at least ₹50,000.\n\nAcme Systems Pvt Ltd: basic plus DA is needed when employer NPS is claimed.",
+   "lines": [
+    "Acme Systems Pvt Ltd: retirement exemptions (₹50,000) are more than the section-10 total (₹0). Raise the section-10 total to at least ₹50,000.",
+    "Acme Systems Pvt Ltd: basic plus DA is needed when employer NPS is claimed."
+   ],
+   "focus": {
+    "id": "section-salaryRows-0-retirementExemptions",
+    "tag": "INPUT",
+    "text": ""
+   },
+   "view": "section",
+   "section": "salary",
+   "overflow": false
+  }
+ },
+ {
+  "name": "details-bad",
+  "value": {
+   "alertCount": 1,
+   "text": "A revised return needs the 15-digit acknowledgement number of the original return.",
+   "lines": [
+    "A revised return needs the 15-digit acknowledgement number of the original return."
+   ],
+   "focus": {
+    "id": "section-originalAckNumber",
+    "tag": "INPUT",
+    "text": ""
+   },
+   "view": "section",
+   "section": "details",
+   "overflow": false
+  }
+ },
+ {
+  "name": "details-good",
+  "value": {
+   "alertCount": 0,
+   "text": "",
+   "lines": [],
+   "focus": {
+    "id": "",
+    "tag": "BODY",
+    "text": "astro-island,astro-slot,astro-static-slot{display:"
+   },
+   "view": "section",
+   "section": null,
+   "overflow": false
+  }
+ },
+ {
+  "name": "house-bad",
+  "value": {
+   "alertCount": 1,
+   "text": "Property 1: your share plus the co-owners' shares must add to 100%.",
+   "lines": [
+    "Property 1: your share plus the co-owners' shares must add to 100%."
+   ],
+   "focus": {
+    "id": "section-house-0-share",
+    "tag": "INPUT",
+    "text": ""
+   },
+   "view": "section",
+   "section": "house",
+   "overflow": false
+  }
+ },
+ {
+  "name": "house-good",
+  "value": {
+   "alertCount": 0,
+   "text": "",
+   "lines": [],
+   "focus": {
+    "id": "",
+    "tag": "BODY",
+    "text": "astro-island,astro-slot,astro-static-slot{display:"
+   },
+   "view": "section",
+   "section": null,
+   "overflow": false
+  }
+ },
+ {
+  "name": "business-bad",
+  "value": {
+   "alertCount": 1,
+   "text": "Cash receipts (₹2,00,000) cannot be more than the money received in total (₹1,00,000).",
+   "lines": [
+    "Cash receipts (₹2,00,000) cannot be more than the money received in total (₹1,00,000)."
+   ],
+   "focus": {
+    "id": "section-businessCash",
+    "tag": "INPUT",
+    "text": ""
+   },
+   "view": "section",
+   "section": "business",
+   "overflow": false
+  }
+ },
+ {
+  "name": "business-good",
+  "value": {
+   "alertCount": 0,
+   "text": "",
+   "lines": [],
+   "focus": {
+    "id": "",
+    "tag": "BODY",
+    "text": "astro-island,astro-slot,astro-static-slot{display:"
+   },
+   "view": "section",
+   "section": null,
+   "overflow": false
+  }
+ },
+ {
+  "name": "losses-bad",
+  "value": {
+   "alertCount": 1,
+   "text": "Loss 1: the amount must be more than zero.",
+   "lines": [
+    "Loss 1: the amount must be more than zero."
+   ],
+   "focus": {
+    "id": "section-losses-0-amount",
+    "tag": "INPUT",
+    "text": ""
+   },
+   "view": "section",
+   "section": "losses",
+   "overflow": false
+  }
+ },
+ {
+  "name": "losses-good",
+  "value": {
+   "alertCount": 0,
+   "text": "",
+   "lines": [],
+   "focus": {
+    "id": "",
+    "tag": "BODY",
+    "text": "astro-island,astro-slot,astro-static-slot{display:"
+   },
+   "view": "review",
+   "section": null,
+   "overflow": false
+  }
+ },
+ {
+  "name": "tds-bad",
+  "value": {
+   "alertCount": 1,
+   "text": "TDS from other sources needs the deductor’s name, TAN, section, gross amount and year. The amount alone cannot be recorded.",
+   "lines": [
+    "TDS from other sources needs the deductor’s name, TAN, section, gross amount and year. The amount alone cannot be recorded."
+   ],
+   "focus": {
+    "id": "",
+    "tag": "BUTTON",
+    "text": "Continue"
+   },
+   "view": "section",
+   "section": "paid",
+   "overflow": false
+  }
+ },
+ {
+  "name": "tds-good",
+  "value": {
+   "alertCount": 0,
+   "text": "",
+   "lines": [],
+   "focus": {
+    "id": "",
+    "tag": "BODY",
+    "text": "astro-island,astro-slot,astro-static-slot{display:"
+   },
+   "view": "review",
+   "section": null,
+   "overflow": false
+  }
+ }
+]

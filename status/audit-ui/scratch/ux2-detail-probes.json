@@ -1,0 +1,143 @@
+{
+ "fixThese": [
+  {
+   "msg": null,
+   "fix": {
+    "x": 207,
+    "w": 113,
+    "h": 34
+   },
+   "overlapArea": 0,
+   "rowWidth": 276
+  },
+  {
+   "msg": null,
+   "fix": {
+    "x": 207,
+    "w": 113,
+    "h": 34
+   },
+   "overlapArea": 0,
+   "rowWidth": 276
+  },
+  {
+   "msg": null,
+   "fix": {
+    "x": 207,
+    "w": 113,
+    "h": 34
+   },
+   "overlapArea": 0,
+   "rowWidth": 276
+  },
+  {
+   "msg": null,
+   "fix": {
+    "x": 207,
+    "w": 113,
+    "h": 34
+   },
+   "overlapArea": 0,
+   "rowWidth": 276
+  },
+  {
+   "msg": null,
+   "fix": {
+    "x": 207,
+    "w": 113,
+    "h": 34
+   },
+   "overlapArea": 0,
+   "rowWidth": 276
+  },
+  {
+   "msg": null,
+   "fix": null,
+   "overlapArea": 0,
+   "rowWidth": 276
+  }
+ ],
+ "download": {
+  "innerWidth": 390,
+  "docWidth": 398,
+  "container": {
+   "cls": "guide",
+   "x": 20,
+   "w": 350
+  },
+  "els": [
+   {
+    "tag": "H3",
+    "cls": "",
+    "text": "Verify and submit",
+    "x": 278,
+    "right": 398,
+    "w": 120,
+    "overflow": "visible"
+   },
+   {
+    "tag": "P",
+    "cls": "",
+    "text": "Let the utility check every line, then submit and keep the a",
+    "x": 278,
+    "right": 398,
+    "w": 120,
+    "overflow": "visible"
+   }
+  ]
+ },
+ "savingsPill": {
+  "found": false
+ },
+ "zoomReview720": {
+  "innerWidth": 720,
+  "scrollWidth": 725,
+  "bodyScrollWidth": 725,
+  "overflow": true,
+  "offenders": [
+   {
+    "tag": "LI",
+    "cls": "",
+    "text": "Salary₹12,00,000",
+    "left": 609,
+    "right": 725
+   },
+   {
+    "tag": "SPAN",
+    "cls": "",
+    "text": "₹12,00,000",
+    "left": 656,
+    "right": 725
+   }
+  ]
+ },
+ "narrowReview320": {
+  "innerWidth": 320,
+  "scrollWidth": 343,
+  "bodyScrollWidth": 343,
+  "overflow": true,
+  "offenders": [
+   {
+    "tag": "LI",
+    "cls": "",
+    "text": "Salary₹12,00,000",
+    "left": 227,
+    "right": 343
+   },
+   {
+    "tag": "SPAN",
+    "cls": "",
+    "text": "₹12,00,000",
+    "left": 274,
+    "right": 343
+   }
+  ]
+ },
+ "narrowDetails320": {
+  "innerWidth": 320,
+  "scrollWidth": 320,
+  "bodyScrollWidth": 320,
+  "overflow": false,
+  "offenders": []
+ }
+}

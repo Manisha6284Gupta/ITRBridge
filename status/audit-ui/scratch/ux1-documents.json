@@ -1,0 +1,55 @@
+{
+  "browser": "156.0.8078.4",
+  "batchTwoBrokers": {
+    "cards": [
+      {
+        "status": "refused",
+        "text": "zerodha_pnl.xlsx Broker file zerodha_pnl.xlsx: We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures. Could not be read"
+      },
+      {
+        "status": "refused",
+        "text": "groww_pnl.xlsx Broker file groww_pnl.xlsx: We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures. Could not be read"
+      }
+    ],
+    "forward": "",
+    "storedBrokerCount": 0,
+    "storedBrokerNames": [],
+    "viewAfterContinue": "documents",
+    "afterContinueBrokerCount": 0,
+    "events": [
+      "error: Failed to load resource: the server responded with a status of 504 (Outdated Optimize Dep)",
+      "error: Failed to load resource: the server responded with a status of 504 (Outdated Optimize Dep)"
+    ]
+  },
+  "batchRealPdf": {
+    "cardStatus": "unknown",
+    "cardText": "cleartax_sample.pdf Could not be placed cleartax_sample.pdf: this file could not be placed. Say what it is, or remove it. Could not be placed",
+    "forwardCount": 0,
+    "events": []
+  },
+  "singleOldForm16": {
+    "document": "form16",
+    "title": "Form 16",
+    "receipt": "no",
+    "receiptText": "cleartax_sample.pdf: We could not read this file. It may be a scanned copy or password-protected. Try the original download, or type the figures.",
+    "events": [
+      "error: Failed to load resource: the server responded with a status of 504 (Outdated Optimize Dep)"
+    ]
+  },
+  "singlePrefill": {
+    "receipt": null,
+    "receiptText": "",
+    "warningCount": 0,
+    "warnings": [],
+    "events": []
+  },
+  "unsupported": {
+    "receipt": null,
+    "receiptText": "",
+    "events": []
+  },
+  "startPrefill": {
+    "error": "locator.click: Timeout 30000ms exceeded.",
+    "events": []
+  }
+}

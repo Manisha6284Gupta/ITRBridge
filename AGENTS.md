@@ -23,6 +23,13 @@ engineering slang: say "important" not "load-bearing", "show" not "surface",
 "merge" not "land", "check" not "gate", "connect" not "wire up". If a technical
 word is needed, explain it the first time. Read your reply again before sending it.
 
+## Response style
+
+- Explain concepts in plain, simple language before showing code.
+- Break answers into short bullet points or numbered steps.
+- Avoid heavy jargon; if you use a technical term, explain it in one short sentence.
+- Walk through changes step by step so the founder can follow how it works.
+
 ## Red-lines — never broken
 
 - The app reads papers and answers locally. No portal credentials, no submitting,
@@ -76,6 +83,66 @@ word is needed, explain it the first time. Read your reply again before sending 
 - Check a fact against the real source before putting it in a plan or document.
 - No reviewer or other agent without the founder's permission in that chat.
   Keep the plain-English rule above in every reply.
+
+### PM role
+
+- The orchestrator is the team lead. The PM sends the founder's approved
+  request to the team lead and gets status from the team lead. The PM does not
+  watch the orchestrator or workers, read their screens, poll their sessions,
+  or do their checks. The PM waits for the team lead's report and passes it to
+  the founder.
+- The PM does not take on extra duties. No unrequested checks, fixes,
+  research, or follow-up work. If a decision is needed, ask the founder;
+  otherwise wait.
+
+### Worker lifecycle
+
+One worker session = one task. When the orchestrator's review of a task passes,
+the orchestrator closes that worker's Herdr pane and session. Never reuse a
+worker for an unrelated task, because the old context wastes tokens and leaks
+wrong assumptions into the new task. The worker gets one follow-up only to fix
+defects in its own task. The next task gets a fresh worker that reads AGENTS.md
+plus its task brief.
+
+The orchestrator delegates the whole task and waits for the worker's report. It
+does not watch the worker's screen, poll its session, or repeat progress checks
+while the worker is running. It reviews the report, diff and checks once after
+the worker finishes. It steps in earlier only when the worker reports a blocker
+or the founder asks.
+
+Every new implementation worker must have an exhaustive review of its own diff
+by a delegated read-only subagent before it reports. The worker gives the
+subagent the task brief and the diff, fixes every finding, and records the
+subagent session id and the findings in its status file. The orchestrator
+checks that the pass happened before it accepts the task.
+
+Each worker gets one reviewer round, not a loop. The reviewer checks the task
+brief and the worker's diff for defects; it does not propose new features. The
+worker fixes those findings and reports. A finding outside the task goes in the
+status file as a follow-up for the founder, never into the diff.
+
+The task brief says what is out of scope as well as what is in. If a worker adds
+work the brief did not name, the orchestrator stops it, keeps only the named
+work, and does not review the extra code again. A task whose diff grows past
+the files and behaviour the brief names is stopped and trimmed before any
+commit.
+
+Launch a worker that can be steered and stopped. Never use a one-shot
+`opencode run` for multi-step implementation or review work.
+
+When a model keeps answering "overloaded" or a task stops moving, stop waiting:
+take over the remaining work or start one fresh, narrow task. Do not keep
+retrying or restart the same loop.
+
+Killing a worker's terminal does not stop its server session. Interrupt the
+session too, and check that no process still writes files before trimming or
+committing.
+
+Set the worker's model when launching it. Never send a TUI slash command such as
+`/model` through `hc send`; that creates a chat message, not a model change.
+Every worker uses only `deploy/glm-5.3-flash`. Never switch to another model
+yourself. If that model gives an error or is unavailable, do not start the
+worker. Tell the founder the exact error and wait.
 
 ## Keep it small
 

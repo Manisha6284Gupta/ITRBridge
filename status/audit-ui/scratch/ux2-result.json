@@ -1,0 +1,700 @@
+{
+ "inputs": {
+  "today": "2026-11-30",
+  "manualIdentity": {
+   "pan": "ABCPE1234F",
+   "dob": "1990-01-15",
+   "name": {
+    "first": "Ravi",
+    "last": "Sharma"
+   },
+   "email": "ravi.sharma@example.com",
+   "mobile": "9876543210",
+   "address": {
+    "residenceNo": "12A",
+    "localityOrArea": "Kothrud",
+    "cityOrTownOrDistrict": "Pune",
+    "stateCode": "19",
+    "pinCode": "411038",
+    "countryCode": "91"
+   },
+   "banks": [
+    {
+     "bankName": "HDFC BANK",
+     "accountNumber": "1234567890",
+     "ifsc": "HDFC0001234",
+     "accountType": "SB",
+     "useForRefund": true
+    }
+   ]
+  },
+  "verification": {
+   "fatherName": "Suresh Sharma",
+   "capacity": "S",
+   "place": "Pune"
+  },
+  "manualCertificate": {
+   "employerName": "Acme Systems Pvt Ltd",
+   "pan": "ABCPE1234F",
+   "fy": "2025-26",
+   "grossSalary": 120000000,
+   "tds": 0,
+   "employerAddress": {
+    "addrDetail": "Acme House",
+    "cityOrTownOrDistrict": "Pune",
+    "stateCode": "19"
+   },
+   "natureOfEmployment": "OTH",
+   "exemptTotal": 0,
+   "exemptRetirement": 0,
+   "exemptAllowances": 0,
+   "stdDedCalculated": 0,
+   "deductionsOld": {},
+   "salaryByQuarter": [],
+   "warnings": []
+  },
+  "hpCount": 0
+ },
+ "result": {
+  "forms": {
+   "old": {
+    "regime": "old",
+    "form": "ITR-1",
+    "json": {
+     "ITR": {
+      "ITR1": {
+       "CreationInfo": {
+        "SWVersionNo": "1.0",
+        "SWCreatedBy": "SW00000000",
+        "JSONCreatedBy": "SW00000000",
+        "JSONCreationDate": "2026-11-30",
+        "IntermediaryCity": "Delhi",
+        "Digest": "-"
+       },
+       "Form_ITR1": {
+        "FormName": "ITR-1",
+        "Description": "ITR-1",
+        "AssessmentYear": "2026",
+        "SchemaVer": "Ver1.0",
+        "FormVer": "Ver1.0"
+       },
+       "PersonalInfo": {
+        "AssesseeName": {
+         "FirstName": "Ravi",
+         "SurNameOrOrgName": "Sharma"
+        },
+        "PAN": "ABCPE1234F",
+        "Address": {
+         "ResidenceNo": "12A",
+         "LocalityOrArea": "Kothrud",
+         "CityOrTownOrDistrict": "Pune",
+         "StateCode": "19",
+         "CountryCode": "91",
+         "PinCode": 411038,
+         "CountryCodeMobile": 91,
+         "MobileNo": 9876543210,
+         "EmailAddress": "ravi.sharma@example.com"
+        },
+        "SecondaryAdd": "N",
+        "DOB": "1990-01-15",
+        "EmployerCategory": "OTH"
+       },
+       "FilingStatus": {
+        "ReturnFileSec": 11,
+        "OptOutNewTaxRegime": "Y",
+        "AsseseeRepFlg": "N",
+        "ItrFilingDueDate": "2026-07-31"
+       },
+       "ITR1_IncomeDeductions": {
+        "GrossSalary": 1200000,
+        "NetSalary": 1200000,
+        "DeductionUs16": 50000,
+        "DeductionUs16ia": 50000,
+        "IncomeFromSal": 1150000,
+        "IncomeOthSrc": 0,
+        "GrossTotIncome": 1150000,
+        "GrossTotIncomeIncLTCG112A": 1150000,
+        "UsrDeductUndChapVIA": {
+         "Section80C": 0,
+         "Section80CCC": 0,
+         "Section80CCDEmployeeOrSE": 0,
+         "Section80CCD1B": 0,
+         "Section80CCDEmployer": 0,
+         "Section80D": 0,
+         "Section80DD": 0,
+         "Section80DDB": 0,
+         "Section80E": 0,
+         "Section80EE": 0,
+         "Section80G": 0,
+         "Section80GG": 0,
+         "Section80GGA": 0,
+         "Section80GGC": 0,
+         "Section80U": 0,
+         "Section80TTA": 0,
+         "Section80TTB": 0,
+         "AnyOthSec80CCH": 0,
+         "TotalChapVIADeductions": 0
+        },
+        "DeductUndChapVIA": {
+         "Section80C": 0,
+         "Section80CCC": 0,
+         "Section80CCDEmployeeOrSE": 0,
+         "Section80CCD1B": 0,
+         "Section80CCDEmployer": 0,
+         "Section80D": 0,
+         "Section80DD": 0,
+         "Section80DDB": 0,
+         "Section80E": 0,
+         "Section80EE": 0,
+         "Section80EEA": 0,
+         "Section80EEB": 0,
+         "Section80G": 0,
+         "Section80GG": 0,
+         "Section80GGA": 0,
+         "Section80GGC": 0,
+         "Section80U": 0,
+         "Section80TTA": 0,
+         "Section80TTB": 0,
+         "AnyOthSec80CCH": 0,
+         "TotalChapVIADeductions": 0
+        },
+        "TotalIncome": 1150000
+       },
+       "ITR1_TaxComputation": {
+        "TotalTaxPayable": 157500,
+        "Rebate87A": 0,
+        "TaxPayableOnRebate": 157500,
+        "EducationCess": 6300,
+        "GrossTaxLiability": 163800,
+        "Section89": 0,
+        "NetTaxLiability": 163800,
+        "TotalIntrstPay": 32920,
+        "IntrstPay": {
+         "IntrstPayUs234A": 6550,
+         "IntrstPayUs234B": 13100,
+         "IntrstPayUs234C": 8270,
+         "LateFilingFee234F": 5000
+        },
+        "TotTaxPlusIntrstPay": 196720
+       },
+       "TaxPaid": {
+        "TaxesPaid": {
+         "AdvanceTax": 0,
+         "TDS": 0,
+         "TCS": 0,
+         "SelfAssessmentTax": 0,
+         "TotalTaxesPaid": 0
+        },
+        "BalTaxPayable": 196720
+       },
+       "Refund": {
+        "RefundDue": 0,
+        "BankAccountDtls": {
+         "AddtnlBankDetails": [
+          {
+           "IFSCCode": "HDFC0001234",
+           "BankName": "HDFC BANK",
+           "BankAccountNo": "1234567890",
+           "AccountType": "SB",
+           "UseForRefund": "true"
+          }
+         ]
+        }
+       },
+       "Verification": {
+        "Declaration": {
+         "AssesseeVerName": "Ravi Sharma",
+         "FatherName": "Suresh Sharma",
+         "AssesseeVerPAN": "ABCPE1234F"
+        },
+        "Capacity": "S",
+        "Place": "Pune"
+       }
+      }
+     }
+    },
+    "reasons": [
+     "noDisqualifiers"
+    ],
+    "totals": {
+     "taxableTotal": 115000000,
+     "slabTax": 15750000,
+     "specialTaxTotal": 0,
+     "rebate87a": 0,
+     "surcharge": 0,
+     "cess": 630000,
+     "total": 16380000,
+     "relief89": 0,
+     "special": {
+      "112": 0,
+      "111a": 0,
+      "112a": 0
+     },
+     "ccd1Allowed": 0,
+     "warnings": [
+      "Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only."
+     ]
+    },
+    "runs": {
+     "L1": {
+      "pass": true,
+      "errors": []
+     },
+     "L2": {
+      "pass": true,
+      "errors": []
+     },
+     "L3": {
+      "pass": true,
+      "errors": []
+     }
+    },
+    "warnings": [
+     "Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(2) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(3) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(2) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(3) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only.",
+     "TDS treated as reducing advance-tax liability (s.209).",
+     "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
+    ],
+    "explain": [
+     {
+      "ruleId": "totalIncome",
+      "inputs": [
+       {
+        "key": "taxableTotal",
+        "valuePaise": 115000000,
+        "source": "engine"
+       }
+      ]
+     },
+     {
+      "ruleId": "totalTax",
+      "inputs": [
+       {
+        "key": "slabTax",
+        "valuePaise": 15750000,
+        "source": "engine"
+       },
+       {
+        "key": "specialTaxTotal",
+        "valuePaise": 0,
+        "source": "engine"
+       },
+       {
+        "key": "surcharge",
+        "valuePaise": 0,
+        "source": "engine"
+       },
+       {
+        "key": "cess",
+        "valuePaise": 630000,
+        "source": "engine"
+       },
+       {
+        "key": "rebate87a",
+        "valuePaise": 0,
+        "source": "engine"
+       },
+       {
+        "key": "relief89",
+        "valuePaise": 0,
+        "source": "engine"
+       }
+      ]
+     },
+     {
+      "ruleId": "rebate87A",
+      "inputs": [
+       {
+        "key": "rebate87a",
+        "valuePaise": 0,
+        "source": "engine"
+       }
+      ]
+     },
+     {
+      "ruleId": "cess",
+      "inputs": [
+       {
+        "key": "cess",
+        "valuePaise": 630000,
+        "source": "engine"
+       }
+      ]
+     },
+     {
+      "ruleId": "tdsCredit",
+      "inputs": [
+       {
+        "key": "tds",
+        "valuePaise": 0,
+        "source": "manual"
+       }
+      ]
+     },
+     {
+      "ruleId": "refundOrPayable",
+      "inputs": [
+       {
+        "key": "totalPaid",
+        "valuePaise": 0,
+        "source": "summary"
+       },
+       {
+        "key": "taxAndInterest",
+        "valuePaise": 19672000,
+        "source": "summary"
+       }
+      ],
+      "flags": [
+       "fee234i_unaudited"
+      ]
+     }
+    ],
+    "paid": {
+     "totalPaid": 0,
+     "taxAndInterest": 19672000,
+     "refundOrPayable": -19672000,
+     "tds": 0,
+     "tcs": 0,
+     "advance": 0,
+     "selfAssessment": 0
+    }
+   },
+   "new": {
+    "regime": "new",
+    "form": "ITR-1",
+    "json": {
+     "ITR": {
+      "ITR1": {
+       "CreationInfo": {
+        "SWVersionNo": "1.0",
+        "SWCreatedBy": "SW00000000",
+        "JSONCreatedBy": "SW00000000",
+        "JSONCreationDate": "2026-11-30",
+        "IntermediaryCity": "Delhi",
+        "Digest": "-"
+       },
+       "Form_ITR1": {
+        "FormName": "ITR-1",
+        "Description": "ITR-1",
+        "AssessmentYear": "2026",
+        "SchemaVer": "Ver1.0",
+        "FormVer": "Ver1.0"
+       },
+       "PersonalInfo": {
+        "AssesseeName": {
+         "FirstName": "Ravi",
+         "SurNameOrOrgName": "Sharma"
+        },
+        "PAN": "ABCPE1234F",
+        "Address": {
+         "ResidenceNo": "12A",
+         "LocalityOrArea": "Kothrud",
+         "CityOrTownOrDistrict": "Pune",
+         "StateCode": "19",
+         "CountryCode": "91",
+         "PinCode": 411038,
+         "CountryCodeMobile": 91,
+         "MobileNo": 9876543210,
+         "EmailAddress": "ravi.sharma@example.com"
+        },
+        "SecondaryAdd": "N",
+        "DOB": "1990-01-15",
+        "EmployerCategory": "OTH"
+       },
+       "FilingStatus": {
+        "ReturnFileSec": 11,
+        "OptOutNewTaxRegime": "N",
+        "AsseseeRepFlg": "N",
+        "ItrFilingDueDate": "2026-07-31"
+       },
+       "ITR1_IncomeDeductions": {
+        "GrossSalary": 1200000,
+        "NetSalary": 1200000,
+        "DeductionUs16": 75000,
+        "DeductionUs16ia": 75000,
+        "IncomeFromSal": 1125000,
+        "IncomeOthSrc": 0,
+        "GrossTotIncome": 1125000,
+        "GrossTotIncomeIncLTCG112A": 1125000,
+        "UsrDeductUndChapVIA": {
+         "Section80C": 0,
+         "Section80CCC": 0,
+         "Section80CCDEmployeeOrSE": 0,
+         "Section80CCD1B": 0,
+         "Section80CCDEmployer": 0,
+         "Section80D": 0,
+         "Section80DD": 0,
+         "Section80DDB": 0,
+         "Section80E": 0,
+         "Section80EE": 0,
+         "Section80G": 0,
+         "Section80GG": 0,
+         "Section80GGA": 0,
+         "Section80GGC": 0,
+         "Section80U": 0,
+         "Section80TTA": 0,
+         "Section80TTB": 0,
+         "AnyOthSec80CCH": 0,
+         "TotalChapVIADeductions": 0
+        },
+        "DeductUndChapVIA": {
+         "Section80C": 0,
+         "Section80CCC": 0,
+         "Section80CCDEmployeeOrSE": 0,
+         "Section80CCD1B": 0,
+         "Section80CCDEmployer": 0,
+         "Section80D": 0,
+         "Section80DD": 0,
+         "Section80DDB": 0,
+         "Section80E": 0,
+         "Section80EE": 0,
+         "Section80EEA": 0,
+         "Section80EEB": 0,
+         "Section80G": 0,
+         "Section80GG": 0,
+         "Section80GGA": 0,
+         "Section80GGC": 0,
+         "Section80U": 0,
+         "Section80TTA": 0,
+         "Section80TTB": 0,
+         "AnyOthSec80CCH": 0,
+         "TotalChapVIADeductions": 0
+        },
+        "TotalIncome": 1125000
+       },
+       "ITR1_TaxComputation": {
+        "TotalTaxPayable": 52500,
+        "Rebate87A": 52500,
+        "TaxPayableOnRebate": 0,
+        "EducationCess": 0,
+        "GrossTaxLiability": 0,
+        "Section89": 0,
+        "NetTaxLiability": 0,
+        "TotalIntrstPay": 5000,
+        "IntrstPay": {
+         "IntrstPayUs234A": 0,
+         "IntrstPayUs234B": 0,
+         "IntrstPayUs234C": 0,
+         "LateFilingFee234F": 5000
+        },
+        "TotTaxPlusIntrstPay": 5000
+       },
+       "TaxPaid": {
+        "TaxesPaid": {
+         "AdvanceTax": 0,
+         "TDS": 0,
+         "TCS": 0,
+         "SelfAssessmentTax": 0,
+         "TotalTaxesPaid": 0
+        },
+        "BalTaxPayable": 5000
+       },
+       "Refund": {
+        "RefundDue": 0,
+        "BankAccountDtls": {
+         "AddtnlBankDetails": [
+          {
+           "IFSCCode": "HDFC0001234",
+           "BankName": "HDFC BANK",
+           "BankAccountNo": "1234567890",
+           "AccountType": "SB",
+           "UseForRefund": "true"
+          }
+         ]
+        }
+       },
+       "Verification": {
+        "Declaration": {
+         "AssesseeVerName": "Ravi Sharma",
+         "FatherName": "Suresh Sharma",
+         "AssesseeVerPAN": "ABCPE1234F"
+        },
+        "Capacity": "S",
+        "Place": "Pune"
+       }
+      }
+     }
+    },
+    "reasons": [
+     "noDisqualifiers"
+    ],
+    "totals": {
+     "taxableTotal": 112500000,
+     "slabTax": 5250000,
+     "specialTaxTotal": 0,
+     "rebate87a": 5250000,
+     "surcharge": 0,
+     "cess": 0,
+     "total": 0,
+     "relief89": 0,
+     "special": {
+      "112": 0,
+      "111a": 0,
+      "112a": 0
+     },
+     "ccd1Allowed": 0,
+     "warnings": []
+    },
+    "runs": {
+     "L1": {
+      "pass": true,
+      "errors": []
+     },
+     "L2": {
+      "pass": true,
+      "errors": []
+     },
+     "L3": {
+      "pass": true,
+      "errors": []
+     }
+    },
+    "warnings": [
+     "Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(2) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(3) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(2) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "Salary 17(3) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+     "TDS treated as reducing advance-tax liability (s.209).",
+     "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
+    ],
+    "explain": [
+     {
+      "ruleId": "totalIncome",
+      "inputs": [
+       {
+        "key": "taxableTotal",
+        "valuePaise": 112500000,
+        "source": "engine"
+       }
+      ]
+     },
+     {
+      "ruleId": "totalTax",
+      "inputs": [
+       {
+        "key": "slabTax",
+        "valuePaise": 5250000,
+        "source": "engine"
+       },
+       {
+        "key": "specialTaxTotal",
+        "valuePaise": 0,
+        "source": "engine"
+       },
+       {
+        "key": "surcharge",
+        "valuePaise": 0,
+        "source": "engine"
+       },
+       {
+        "key": "cess",
+        "valuePaise": 0,
+        "source": "engine"
+       },
+       {
+        "key": "rebate87a",
+        "valuePaise": 5250000,
+        "source": "engine"
+       },
+       {
+        "key": "relief89",
+        "valuePaise": 0,
+        "source": "engine"
+       }
+      ]
+     },
+     {
+      "ruleId": "rebate87A",
+      "inputs": [
+       {
+        "key": "rebate87a",
+        "valuePaise": 5250000,
+        "source": "engine"
+       }
+      ]
+     },
+     {
+      "ruleId": "cess",
+      "inputs": [
+       {
+        "key": "cess",
+        "valuePaise": 0,
+        "source": "engine"
+       }
+      ]
+     },
+     {
+      "ruleId": "tdsCredit",
+      "inputs": [
+       {
+        "key": "tds",
+        "valuePaise": 0,
+        "source": "manual"
+       }
+      ]
+     },
+     {
+      "ruleId": "refundOrPayable",
+      "inputs": [
+       {
+        "key": "totalPaid",
+        "valuePaise": 0,
+        "source": "summary"
+       },
+       {
+        "key": "taxAndInterest",
+        "valuePaise": 500000,
+        "source": "summary"
+       }
+      ],
+      "flags": [
+       "fee234i_unaudited"
+      ]
+     }
+    ],
+    "paid": {
+     "totalPaid": 0,
+     "taxAndInterest": 500000,
+     "refundOrPayable": -500000,
+     "tds": 0,
+     "tcs": 0,
+     "advance": 0,
+     "selfAssessment": 0
+    }
+   }
+  },
+  "checks": {
+   "ran": [
+    "L1",
+    "L2",
+    "L3"
+   ],
+   "leftOut": []
+  },
+  "recommended": {
+   "regime": "new",
+   "reasonCode": "belated_locked"
+  },
+  "warnings": [
+   "Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+   "Salary 17(2) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+   "Salary 17(3) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+   "Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only.",
+   "TDS treated as reducing advance-tax liability (s.209).",
+   "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
+  ],
+  "alerts": [],
+  "prefill": {
+   "unknownKeys": [],
+   "errors": []
+  }
+ }
+}

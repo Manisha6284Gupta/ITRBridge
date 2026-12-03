@@ -1,0 +1,166 @@
+{
+  "ITR": {
+    "ITR1": {
+      "CreationInfo": {
+        "SWVersionNo": "1.0",
+        "SWCreatedBy": "SW00000000",
+        "JSONCreatedBy": "SW00000000",
+        "JSONCreationDate": "2026-12-02",
+        "IntermediaryCity": "Delhi",
+        "Digest": "-"
+      },
+      "Form_ITR1": {
+        "FormName": "ITR-1",
+        "Description": "ITR-1",
+        "AssessmentYear": "2026",
+        "SchemaVer": "Ver1.0",
+        "FormVer": "Ver1.0"
+      },
+      "PersonalInfo": {
+        "AssesseeName": {
+          "FirstName": "Sunita",
+          "SurNameOrOrgName": "Verma"
+        },
+        "PAN": "BCDPV5678G",
+        "Address": {
+          "ResidenceNo": "44 Beach Road",
+          "LocalityOrArea": "Besant Nagar",
+          "CityOrTownOrDistrict": "Chennai",
+          "StateCode": "29",
+          "CountryCode": "91",
+          "PinCode": 600090,
+          "CountryCodeMobile": 91,
+          "MobileNo": 9876543211,
+          "EmailAddress": "sunita.verma@example.com"
+        },
+        "SecondaryAdd": "N",
+        "DOB": "1960-05-10",
+        "EmployerCategory": "PE"
+      },
+      "FilingStatus": {
+        "ReturnFileSec": 11,
+        "OptOutNewTaxRegime": "N",
+        "AsseseeRepFlg": "N",
+        "ItrFilingDueDate": "2026-07-31"
+      },
+      "ITR1_IncomeDeductions": {
+        "GrossSalary": 840000,
+        "Salary": 840000,
+        "NetSalary": 840000,
+        "DeductionUs16": 75000,
+        "DeductionUs16ia": 75000,
+        "IncomeFromSal": 765000,
+        "IncomeOthSrc": 85000,
+        "OthersInc": {
+          "OthersIncDtlsOthSrc": [
+            {
+              "OthSrcNatureDesc": "SAV",
+              "OthSrcOthAmount": 40000
+            },
+            {
+              "OthSrcNatureDesc": "IFD",
+              "OthSrcOthAmount": 45000
+            }
+          ]
+        },
+        "GrossTotIncome": 850000,
+        "GrossTotIncomeIncLTCG112A": 850000,
+        "UsrDeductUndChapVIA": {
+          "Section80C": 0,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 0,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80G": 0,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 0,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 0
+        },
+        "DeductUndChapVIA": {
+          "Section80C": 0,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 0,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80EEA": 0,
+          "Section80EEB": 0,
+          "Section80G": 0,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 0,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 0
+        },
+        "TotalIncome": 850000
+      },
+      "ITR1_TaxComputation": {
+        "TotalTaxPayable": 25000,
+        "Rebate87A": 25000,
+        "TaxPayableOnRebate": 0,
+        "EducationCess": 0,
+        "GrossTaxLiability": 0,
+        "Section89": 0,
+        "NetTaxLiability": 0,
+        "TotalIntrstPay": 5000,
+        "IntrstPay": {
+          "IntrstPayUs234A": 0,
+          "IntrstPayUs234B": 0,
+          "IntrstPayUs234C": 0,
+          "LateFilingFee234F": 5000
+        },
+        "TotTaxPlusIntrstPay": 5000
+      },
+      "TaxPaid": {
+        "TaxesPaid": {
+          "AdvanceTax": 0,
+          "TDS": 0,
+          "TCS": 0,
+          "SelfAssessmentTax": 0,
+          "TotalTaxesPaid": 0
+        },
+        "BalTaxPayable": 5000
+      },
+      "Refund": {
+        "RefundDue": 0,
+        "BankAccountDtls": {
+          "AddtnlBankDetails": [
+            {
+              "IFSCCode": "HDFC0000001",
+              "BankName": "HDFC BANK",
+              "BankAccountNo": "12345678901",
+              "AccountType": "SB",
+              "UseForRefund": "true"
+            }
+          ]
+        }
+      },
+      "Verification": {
+        "Declaration": {
+          "AssesseeVerName": "Sunita Verma",
+          "FatherName": "Ramesh Verma",
+          "AssesseeVerPAN": "BCDPV5678G"
+        },
+        "Capacity": "S",
+        "Place": "Chennai"
+      }
+    }
+  }
+}

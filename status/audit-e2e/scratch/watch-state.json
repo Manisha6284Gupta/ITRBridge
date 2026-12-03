@@ -1,0 +1,10 @@
+{
+ "P1.1": {
+  "notified": "report",
+  "verdict": "blocked"
+ },
+ "P1.2": {
+  "notified": "report",
+  "verdict": "refused"
+ }
+}

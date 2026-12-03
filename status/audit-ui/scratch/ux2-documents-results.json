@@ -1,0 +1,349 @@
+[
+ {
+  "name": "documents-single",
+  "view": "documents",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose several files",
+     "w": 1,
+     "h": 1
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose file",
+     "w": 1,
+     "h": 1
+    }
+   ],
+   "goodCount": 7,
+   "badCount": 5
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 2,
+    "fields": 2
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "documents-batch-empty",
+  "view": "documents",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose several files",
+     "w": 1,
+     "h": 1
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose file",
+     "w": 1,
+     "h": 1
+    }
+   ],
+   "goodCount": 7,
+   "badCount": 5
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 2,
+    "fields": 2
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "documents-prefill",
+  "view": "documents",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose several files",
+     "w": 1,
+     "h": 1
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose file",
+     "w": 1,
+     "h": 1
+    }
+   ],
+   "goodCount": 7,
+   "badCount": 5
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 2,
+    "fields": 2
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "documents-single-receipt",
+  "view": "documents",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose several files",
+     "w": 1,
+     "h": 1
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose file",
+     "w": 1,
+     "h": 1
+    }
+   ],
+   "goodCount": 7,
+   "badCount": 5
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 2,
+    "fields": 2
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "documents-batch-card",
+  "view": "documents",
+  "batchCard": {
+   "status": "ready",
+   "text": "sample_itr1.json | Portal download · PAN ABCDE1234F | The portal file has address lines this screen does not ask for: Lotus Apartments, MG Road. | The portal file combines interest into one Other income figure of ₹17,000. | The portal file has 1 fields this return does not use yet, such as unknownSection.mysteryKey. | Ready"
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose several files",
+     "w": 1,
+     "h": 1
+    },
+    {
+     "tag": "INPUT",
+     "type": "file",
+     "name": "Choose file",
+     "w": 1,
+     "h": 1
+    }
+   ],
+   "goodCount": 8,
+   "badCount": 5
+  }
+ },
+ {
+  "name": "documents-batch-unknown",
+  "view": "documents",
+  "unknownCard": {
+   "status": "unknown",
+   "text": "package.json\nCould not be placed\npackage.json: this file could not be placed. Say what it is, or remove it.\nCould not be placed"
+  }
+ }
+]

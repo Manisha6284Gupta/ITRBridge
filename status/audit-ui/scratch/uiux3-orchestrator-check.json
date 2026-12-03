@@ -1,0 +1,492 @@
+[
+ {
+  "name": "start-390-light",
+  "value": {
+   "view": "start",
+   "overflow": false,
+   "scrollWidth": 390,
+   "brand": {
+    "selector": ".app-header__brand",
+    "text": "ITRBridge",
+    "color": "rgb(22, 20, 15)",
+    "size": 17,
+    "weight": "600",
+    "ratio": 16.89,
+    "box": {
+     "w": 86,
+     "h": 26
+    }
+   },
+   "switch": {
+    "selector": ".theme-toggle",
+    "text": "",
+    "color": "rgb(0, 0, 0)",
+    "size": 13.3333,
+    "weight": "400",
+    "ratio": 19.27,
+    "box": {
+     "w": 63,
+     "h": 22
+    }
+   },
+   "brandHit": {
+    "at": 7,
+    "hit": true,
+    "tag": "A"
+   },
+   "switchHit": {
+    "at": 7,
+    "hit": true,
+    "tag": "BUTTON"
+   },
+   "chooseFiles": {
+    "selector": ".start__answer[data-door='papers'] .start__answer-action",
+    "text": "Choose files",
+    "color": "rgb(247, 245, 240)",
+    "size": 15,
+    "weight": "600",
+    "ratio": 5.94,
+    "box": {
+     "w": 142,
+     "h": 43
+    }
+   },
+   "needSummary": {
+    "selector": ".start__need-drawer > summary",
+    "text": "What you need",
+    "color": "rgb(22, 20, 15)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 18.24,
+    "box": {
+     "w": 348,
+     "h": 50
+    }
+   },
+   "targets": [
+    "86x26 A ITRBridge",
+    "63x22 BUTTON Switch to dark theme",
+    "42x44 BUTTON Start",
+    "76x25 BUTTON Form 16",
+    "121x25 BUTTON Portal download",
+    "89x25 BUTTON Broker file",
+    "92x25 BUTTON Form 26AS",
+    "52x25 BUTTON AIS",
+    "141x25 BUTTON 80C and 80D proofs",
+    "165x25 BUTTON Bank interest certificate",
+    "90x25 BUTTON Form 12BB",
+    "193x25 BUTTON Home loan interest certificate",
+    "185x25 BUTTON Rent receipts & landlord PAN",
+    "139x25 BUTTON Form 16A / 16B / 16C"
+   ]
+  }
+ },
+ {
+  "name": "start-390-dark",
+  "value": {
+   "theme": "dark",
+   "overflow": false,
+   "chooseFiles": {
+    "selector": ".start__answer[data-door='papers'] .start__answer-action",
+    "text": "Choose files",
+    "color": "rgb(247, 245, 240)",
+    "size": 15,
+    "weight": "600",
+    "ratio": 5.94,
+    "box": {
+     "w": 142,
+     "h": 43
+    }
+   },
+   "needSummary": {
+    "selector": ".start__need-drawer > summary",
+    "text": "What you need",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 16.4,
+    "box": {
+     "w": 348,
+     "h": 50
+    }
+   }
+  }
+ },
+ {
+  "name": "start-1440-dark",
+  "value": {
+   "brand": {
+    "selector": ".app-header__brand",
+    "text": "ITRBridge",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "600",
+    "ratio": 17.44,
+    "box": {
+     "w": 86,
+     "h": 26
+    }
+   },
+   "switch": {
+    "selector": ".theme-toggle",
+    "text": "",
+    "color": "rgb(255, 255, 255)",
+    "size": 13.3333,
+    "weight": "400",
+    "ratio": 19,
+    "box": {
+     "w": 63,
+     "h": 22
+    }
+   },
+   "chooseFiles": {
+    "selector": ".start__answer[data-door='papers'] .start__answer-action",
+    "text": "Choose files",
+    "color": "rgb(247, 245, 240)",
+    "size": 15,
+    "weight": "600",
+    "ratio": 5.94,
+    "box": {
+     "w": 142,
+     "h": 43
+    }
+   },
+   "needSummary": {
+    "selector": ".start__need-drawer > summary",
+    "text": "What you need",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 16.4,
+    "box": {
+     "w": 702,
+     "h": 50
+    }
+   }
+  }
+ },
+ {
+  "name": "questions-390",
+  "value": {
+   "view": "section",
+   "answerAllCount": 1,
+   "estimate": "Your ITR form will appear here after the four questions.",
+   "hintShown": 1,
+   "stepsSummary": "Step 2 of 8",
+   "businessSentence": "You earn from business.\nBusiness\nBusiness — Yes. We will ask about business; salary questions stay closed.\nChange",
+   "professionalSentence": "You earn from professional work.\nProfessional\nProfessional — Yes. We will ask about salary; business questions stay closed.\nChange",
+   "focusAfterAnswer": {
+    "tag": "BUTTON",
+    "cls": "facts__change",
+    "insideShares": true,
+    "text": "Change"
+   },
+   "overflow": false,
+   "consoleErrors": []
+  }
+ },
+ {
+  "name": "details-390",
+  "value": {
+   "view": "section",
+   "badge": {
+    "selector": ".section__badge[data-tone=\"refund\"]",
+    "text": "Refunding Account",
+    "color": "rgb(23, 78, 166)",
+    "size": 12,
+    "weight": "600",
+    "ratio": 6.85,
+    "box": {
+     "w": 132,
+     "h": 25
+    }
+   },
+   "datePick": {
+    "selector": ".date-field__pick",
+    "text": "",
+    "color": "rgb(87, 83, 74)",
+    "size": 13.3333,
+    "weight": "400",
+    "ratio": 7.59,
+    "box": {
+     "w": 44,
+     "h": 44
+    }
+   },
+   "keyWarning": [],
+   "consoleErrors": [],
+   "overflow": false
+  }
+ },
+ {
+  "name": "savings-yes-no-amount",
+  "value": {
+   "view": "section",
+   "alert": "This is required. Please fill in these before you continue: Tax-saving investments (80C)",
+   "named80C": true,
+   "advanced": false,
+   "stepPill": {
+    "selector": "button.section-steps__label",
+    "text": "Tax already paid",
+    "color": "rgb(87, 83, 74)",
+    "size": 15,
+    "weight": "400",
+    "ratio": 7.59,
+    "box": {
+     "w": 118,
+     "h": 44
+    }
+   },
+   "back": {
+    "selector": ".section__back",
+    "text": "Back",
+    "color": "rgb(87, 83, 74)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 7.03,
+    "box": {
+     "w": 78,
+     "h": 52
+    }
+   },
+   "next": {
+    "selector": ".section__next",
+    "text": "Continue",
+    "color": "rgb(255, 254, 250)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 6.42,
+    "box": {
+     "w": 150,
+     "h": 50
+    }
+   }
+  }
+ },
+ {
+  "name": "review-390-dark",
+  "value": {
+   "view": "review",
+   "continue": {
+    "selector": ".spine__continue",
+    "text": "Continue",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 5.94,
+    "box": {
+     "w": 145,
+     "h": 49
+    }
+   },
+   "crumbs": "Your tax",
+   "change": {
+    "selector": ".review__answer-change",
+    "text": "Change",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 16.4,
+    "box": {
+     "w": 85,
+     "h": 44
+    }
+   },
+   "confirmHead": {
+    "selector": ".review__head-confirm",
+    "text": "Confirm this head",
+    "color": "rgb(127, 201, 164)",
+    "size": 13,
+    "weight": "400",
+    "ratio": 7.21,
+    "box": {
+     "w": 133,
+     "h": 44
+    }
+   },
+   "why": {
+    "selector": ".verdict__why",
+    "text": "Why this form?",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 17.44,
+    "box": {
+     "w": 124,
+     "h": 26
+    }
+   },
+   "whyHit": {
+    "at": 210,
+    "hit": true,
+    "tag": "BUTTON"
+   },
+   "overflow": false
+  }
+ },
+ {
+  "name": "review-1440-dark",
+  "value": {
+   "chapterLine": "CHAPTER 4 OF 4",
+   "current": {
+    "missing": ".ledger-panel__point[aria-current='step'] .ledger-panel__label"
+   },
+   "done": {
+    "selector": ".ledger-panel__point[data-state=\"done\"] .ledger-panel__label",
+    "text": "Your house",
+    "color": "rgb(247, 245, 240)",
+    "size": 15,
+    "weight": "400",
+    "ratio": 16.4,
+    "box": {
+     "w": 0,
+     "h": 0
+    }
+   },
+   "openGroup": {
+    "selector": ".ledger-panel__section[data-state='open']",
+    "text": "Tax already paid",
+    "color": "rgb(127, 201, 164)",
+    "size": 15,
+    "weight": "600",
+    "ratio": 9.18,
+    "box": {
+     "w": 0,
+     "h": 0
+    }
+   },
+   "phoneStepsHidden": true
+  }
+ },
+ {
+  "name": "fix-390",
+  "value": {
+   "view": "fixThese",
+   "items": 6,
+   "overlap": {
+    "text": {
+     "x": 128,
+     "w": 192,
+     "h": 132
+    },
+    "btn": {
+     "x": 98,
+     "y": 519,
+     "w": 113,
+     "h": 44
+    },
+    "overlapArea": 0,
+    "fullText": "Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s)."
+   },
+   "fixButton": {
+    "selector": ".fix-list__fix",
+    "text": "Fix this now",
+    "color": "rgb(15, 81, 50)",
+    "size": 13,
+    "weight": "400",
+    "ratio": 8,
+    "box": {
+     "w": 113,
+     "h": 44
+    }
+   },
+   "overflow": false,
+   "scrollWidth": 390
+  }
+ },
+ {
+  "name": "file-390",
+  "value": {
+   "view": "downloadGuide",
+   "mustFix": 0,
+   "pleaseCheck": 6,
+   "guide": {
+    "cols": "350px",
+    "cards": [
+     {
+      "x": 20,
+      "right": 370,
+      "w": 350
+     },
+     {
+      "x": 20,
+      "right": 370,
+      "w": 350
+     },
+     {
+      "x": 20,
+      "right": 370,
+      "w": 350
+     }
+    ],
+    "text": "Open the offline utility\n\nDownload the utility for this form and year from the income-tax portal.\n\nImport the downloaded"
+   },
+   "deleteHit": {
+    "at": 3066,
+    "hit": null,
+    "tag": null
+   },
+   "deleteBox": {
+    "selector": ".guide__delete",
+    "text": "Delete my data",
+    "color": "rgb(87, 83, 74)",
+    "size": 15,
+    "weight": "400",
+    "ratio": 7.03,
+    "box": {
+     "w": 110,
+     "h": 24
+    }
+   },
+   "overflow": false,
+   "scrollWidth": 390
+  }
+ },
+ {
+  "name": "resume-390-dark",
+  "value": {
+   "view": "resume",
+   "doneRow": {
+    "selector": ".resume__row[data-state='done']",
+    "text": "Start ✓ Complete",
+    "color": "rgb(127, 201, 164)",
+    "size": 15,
+    "weight": "600",
+    "ratio": 9.54,
+    "box": {
+     "w": 252,
+     "h": 46
+    }
+   },
+   "overflow": false
+  }
+ },
+ {
+  "name": "manual-review-load-failure",
+  "value": {
+   "view": "manualReview",
+   "title": "This return needs your attention",
+   "reasons": "This part of the app failed to load. Reload the page; your answers are saved.",
+   "reload": 1,
+   "back": 1,
+   "restart": 1,
+   "rawShown": false,
+   "crumbs": "Your tax",
+   "rawInConsole": true,
+   "consoleErrors": [
+    "Failed to load resource: net::ERR_FAILED",
+    "TypeError: Failed to fetch dynamically imported module: http://localhost:4321/src/ui/session/runFiling.ts"
+   ]
+  }
+ },
+ {
+  "name": "row-confirm-390",
+  "value": {
+   "dialog": [
+    "Remove this row? The values typed here will be lost."
+   ],
+   "rowsAfterCancel": 1,
+   "overflow": false
+  }
+ }
+]

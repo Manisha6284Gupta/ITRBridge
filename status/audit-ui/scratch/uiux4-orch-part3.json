@@ -1,0 +1,56 @@
+[
+ {
+  "name": "dark-facts-change",
+  "value": {
+   "focused": {
+    "cls": "facts__change",
+    "focusVisible": true
+   },
+   "focus": {
+    "selector": ".facts__change:focus-visible",
+    "text": "Change",
+    "value": "rgb(127, 201, 164)",
+    "ratio": 8.92,
+    "focusVisible": true
+   },
+   "hover": {
+    "selector": ".facts__change:hover",
+    "text": "Change",
+    "value": "rgb(127, 201, 164)",
+    "ratio": 8.92,
+    "focusVisible": false
+   }
+  }
+ },
+ {
+  "name": "dark-section-link",
+  "value": {
+   "count": 1
+  }
+ },
+ {
+  "name": "dark-section-link-hover",
+  "value": {
+   "selector": ".section__link:hover",
+   "text": "Edit in About you",
+   "value": "rgb(127, 201, 164)",
+   "ratio": 9.77,
+   "focusVisible": false
+  }
+ },
+ {
+  "name": "manual-review-1440-light",
+  "value": {
+   "view": "manualReview",
+   "title": "This return needs your attention",
+   "reasons": "This part of the app failed to load. Reload the page; your answers are saved.",
+   "reload": 1,
+   "back": 1,
+   "restart": 1,
+   "rawShown": false,
+   "scrollWidth": 1440,
+   "overflow": false,
+   "rawInConsole": true
+  }
+ }
+]

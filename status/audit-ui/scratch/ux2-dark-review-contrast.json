@@ -1,0 +1,16 @@
+{
+ "bad": [
+  {
+   "el": "button.spine__continue \"Continue\"",
+   "ratio": 2.76,
+   "required": 4.5,
+   "size": 17,
+   "bold": false,
+   "disabled": false,
+   "color": "rgb(26, 23, 18)",
+   "bg": "rgb(71,102,63)"
+  }
+ ],
+ "badCount": 1,
+ "skippedCount": 0
+}

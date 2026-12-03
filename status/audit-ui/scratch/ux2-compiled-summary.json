@@ -1,0 +1,26 @@
+{
+ "form": "ITR-1",
+ "runs": {
+  "L1": {
+   "pass": true,
+   "errors": []
+  },
+  "L2": {
+   "pass": true,
+   "errors": []
+  },
+  "L3": {
+   "pass": true,
+   "errors": []
+  }
+ },
+ "warnings": [
+  "Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+  "Salary 17(2) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+  "Salary 17(3) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).",
+  "Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only.",
+  "TDS treated as reducing advance-tax liability (s.209).",
+  "Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately."
+ ],
+ "alerts": []
+}

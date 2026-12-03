@@ -1,0 +1,11 @@
+Read AGENTS.md and status/tasks/FACTS-2.md. You are the only worker for FACTS-2. Do only that brief.
+
+FACTS-1 (the four facts choices) is already uncommitted on disk. Do not redo it, and do not widen this brief. Tell the reviewer that the FACTS-1 edits are already on disk and are not part of this task; it should review only the FACTS-2 behaviour named in the brief.
+
+Write the failing tests first, then the checks, then the matching last guard. Run the targeted tests and the full suite. Then one read-only reviewer over your whole diff. Fix the reviewer's in-scope findings. Do not commit or push. Write status/tasks/FACTS-2-status.md with the two founder findings, the files, the tests, the manual results, the reviewer session id, and any follow-ups. If a finding is outside the brief, put it in the status file as a follow-up for the founder, never in the diff.
+
+Report to the orchestrator through the API, target session ses_dcfbbb7edffe16mgg80d4sf5lK. Send with:
+node status/audit-ui/scratch/uiux3-send.cjs ses_dcfbbb7edffe16mgg80d4sf5lK <text-file>
+That script sends valid JSON through the API. Do not use hc send.
+
+The founder tests first, so leave the change on disk.

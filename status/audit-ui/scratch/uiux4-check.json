@@ -1,0 +1,321 @@
+[
+ {
+  "name": "m3-390-light",
+  "value": {
+   "group": {
+    "x": 56,
+    "right": 334,
+    "w": 278,
+    "h": 146
+   },
+   "options": [
+    {
+     "text": "100% allowed",
+     "x": 61,
+     "right": 188,
+     "w": 127,
+     "h": 44,
+     "y": 605
+    },
+    {
+     "text": "50% allowed",
+     "x": 190,
+     "right": 310,
+     "w": 119,
+     "h": 44,
+     "y": 605
+    },
+    {
+     "text": "100% with approval",
+     "x": 61,
+     "right": 223,
+     "w": 162,
+     "h": 44,
+     "y": 651
+    },
+    {
+     "text": "50% with approval",
+     "x": 61,
+     "right": 215,
+     "w": 154,
+     "h": 44,
+     "y": 697
+    }
+   ],
+   "fourthCentreHit": true,
+   "fourthHitTag": "SPAN",
+   "innerWidth": 390,
+   "allInside": true,
+   "fourthChecked": "true",
+   "scrollWidth": 390,
+   "overflow": false,
+   "consoleErrors": []
+  }
+ },
+ {
+  "name": "m3-320-light",
+  "value": {
+   "options": [
+    {
+     "right": 188,
+     "x": 61
+    },
+    {
+     "right": 180,
+     "x": 61
+    },
+    {
+     "right": 223,
+     "x": 61
+    },
+    {
+     "right": 215,
+     "x": 61
+    }
+   ],
+   "allInside": true,
+   "scrollWidth": 320,
+   "overflow": {
+    "innerWidth": 320,
+    "scrollWidth": 320,
+    "bodyScrollWidth": 320,
+    "overflow": false,
+    "offenders": []
+   }
+  }
+ },
+ {
+  "name": "m3-1440-light",
+  "value": {
+   "group": {
+    "x": 455,
+    "w": 378,
+    "h": 79
+   },
+   "options": [
+    {
+     "x": 460,
+     "right": 544,
+     "y": 703
+    },
+    {
+     "x": 546,
+     "right": 630,
+     "y": 703
+    },
+    {
+     "x": 632,
+     "right": 731,
+     "y": 703
+    },
+    {
+     "x": 733,
+     "right": 829,
+     "y": 703
+    }
+   ],
+   "oneLine": true,
+   "scrollWidth": 1440
+  }
+ },
+ {
+  "name": "start-1440-light",
+  "value": {
+   "view": "start",
+   "scrollWidth": 1440
+  }
+ },
+ {
+  "name": "questions-1440-light",
+  "value": {
+   "view": "facts",
+   "cards": 4,
+   "scrollWidth": 1440
+  }
+ },
+ {
+  "name": "review-1440-light",
+  "value": {
+   "view": "review",
+   "kpis": 5,
+   "scrollWidth": 1440
+  }
+ },
+ {
+  "name": "fix-1440-light",
+  "value": {
+   "view": "fixThese",
+   "items": 6,
+   "scrollWidth": 1440
+  }
+ },
+ {
+  "name": "file-1440-light",
+  "value": {
+   "view": "downloadGuide",
+   "mustFix": 0,
+   "pleaseCheck": 6,
+   "cards": 3,
+   "scrollWidth": 1440
+  }
+ },
+ {
+  "name": "review-390-light",
+  "value": {
+   "view": "review",
+   "scrollWidth": 390,
+   "overflow": false,
+   "continueInk": {
+    "selector": ".spine__continue",
+    "text": "Continue",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 5.94,
+    "box": {
+     "w": 145,
+     "h": 49
+    }
+   }
+  }
+ },
+ {
+  "name": "file-390-light",
+  "value": {
+   "view": "downloadGuide",
+   "scrollWidth": 390,
+   "overflow": false,
+   "cards": 3
+  }
+ },
+ {
+  "name": "dark-change-focus",
+  "value": {
+   "focused": {
+    "cls": "facts__change",
+    "text": "Change",
+    "focusVisible": true
+   },
+   "ink": {
+    "selector": "[data-fact=\"shares\"] .facts__change",
+    "text": "Change",
+    "color": "rgb(127, 201, 164)",
+    "size": 11.84,
+    "weight": "400",
+    "ratio": 8.92,
+    "box": {
+     "w": 66,
+     "h": 44
+    }
+   }
+  }
+ },
+ {
+  "name": "dark-change-hover",
+  "value": {
+   "ink": {
+    "selector": "[data-fact=\"shares\"] .facts__change",
+    "text": "Change",
+    "color": "rgb(127, 201, 164)",
+    "size": 11.84,
+    "weight": "400",
+    "ratio": 8.92,
+    "box": {
+     "w": 66,
+     "h": 44
+    }
+   }
+  }
+ },
+ {
+  "name": "dark-section-link-hover",
+  "value": {
+   "ink": {
+    "selector": ".section__link",
+    "text": "Edit in About you",
+    "color": "rgb(127, 201, 164)",
+    "size": 15,
+    "weight": "400",
+    "ratio": 9.77,
+    "box": {
+     "w": 125,
+     "h": 23
+    }
+   }
+  }
+ },
+ {
+  "name": "dark-resume-new-here-hover",
+  "value": {
+   "ink": {
+    "selector": ".resume__new-here",
+    "text": "Start over",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 16.4,
+    "box": {
+     "w": 124,
+     "h": 52
+    }
+   }
+  }
+ },
+ {
+  "name": "dark-toast",
+  "value": {
+   "note": "the toast never painted: the section screen moves in the same commit, captured via the real class",
+   "ink": {
+    "color": "rgb(127, 201, 164)",
+    "ratio": 9.77,
+    "text": "Saved"
+   }
+  }
+ },
+ {
+  "name": "dark-rail-open-dot",
+  "value": {
+   "dot": {
+    "count": 1,
+    "bg": "rgb(127, 201, 164)"
+   },
+   "measured": {
+    "selector": ".ledger-panel__section-open::before",
+    "text": "",
+    "color": "rgb(127, 201, 164)",
+    "size": 11.2,
+    "weight": "600",
+    "ratio": 9.18,
+    "box": {
+     "w": 0,
+     "h": 0
+    }
+   },
+   "panel": {
+    "selector": ".ledger-panel",
+    "text": "57% 4 of 7 done CHAPTER 4 OF 4 YOU ✓ Start About you INCOME ✓ What you earned DEDUCTIONS W",
+    "color": "rgb(247, 245, 240)",
+    "size": 17,
+    "weight": "400",
+    "ratio": 16.4,
+    "box": {
+     "w": 272,
+     "h": 615
+    }
+   }
+  }
+ },
+ {
+  "name": "manual-review-1440-light",
+  "value": {
+   "view": "manualReview",
+   "title": "This return needs your attention",
+   "reload": 1,
+   "back": 1,
+   "restart": 1,
+   "rawShown": false,
+   "rawInConsole": true,
+   "scrollWidth": 1440
+  }
+ }
+]

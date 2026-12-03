@@ -1,0 +1,240 @@
+{
+  "browser": "156.0.8078.4",
+  "fails": [],
+  "dialogs": [
+    "confirm: Remove this bank account?"
+  ],
+  "events": [
+    {
+      "step": "about-questions",
+      "kind": "info",
+      "text": "save disabled=true status=0 of 4 questions answered"
+    },
+    {
+      "step": "details",
+      "kind": "console.error",
+      "text": "Warning: Each child in a list should have a unique \"key\" prop.%s%s See https://reactjs.org/link/warning-keys for more information.%s \n\nCheck the render method of `Section`.  \n    at div\n    at Section (http://localhost:4321/src/ui/scenes/section/index.tsx?t=1795950111389:462:3)\n    at section\n    at AboutYou (http://localhost:4321/src/ui/components/AboutYou/index.tsx?t=1795946959185:20:3)\n    at div\n    at MotionDOMComponent (http://localhost:4321/node_modules/.vite/deps/framer-motion.js?v=dbdcfcf3:11579:22)\n    at main\n    at div\n    at Runner (http://localhost:4321/src/ui/scenes/_runner.tsx:282:26)"
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "empty save error=Add at least one bank account before continuing."
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "bad ifsc=Enter an IFSC like HDFC0001234."
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "bank mismatch=The account numbers do not match."
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "bank remove after cancel count=1 lastDialog=confirm: Remove this bank account?"
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "bank values after cancel: name=HDFC BANK confirm=1234567891"
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "bad pan=Enter a PAN like ABCPE1234F."
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "bad email=Enter a valid email address."
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "bad mobile=Enter a mobile number with 10 digits."
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "bad pin=Enter a 6-digit PIN code."
+    },
+    {
+      "step": "details",
+      "kind": "info",
+      "text": "after save view=section hint=Both groups are complete."
+    },
+    {
+      "step": "salary",
+      "kind": "info",
+      "text": "salary required markers=5"
+    },
+    {
+      "step": "salary",
+      "kind": "info",
+      "text": "salary address visible=1 nature visible=1"
+    },
+    {
+      "step": "salary",
+      "kind": "info",
+      "text": "partial salary continue=Please fill in these before you continue: Employer address, Employer city, Employer state, Employer type"
+    },
+    {
+      "step": "other-rows",
+      "kind": "info",
+      "text": "other remove dialogs=0 rowsNow=1 err="
+    },
+    {
+      "step": "savings",
+      "kind": "info",
+      "text": "savings required markers=7"
+    },
+    {
+      "step": "savings",
+      "kind": "info",
+      "text": "80C visible empty=1 required=0"
+    },
+    {
+      "step": "savings",
+      "kind": "info",
+      "text": "savings yes-no-amount continue view=section heading=Tax already paid"
+    },
+    {
+      "step": "paid",
+      "kind": "info",
+      "text": "paid required markers=7"
+    },
+    {
+      "step": "paid",
+      "kind": "info",
+      "text": "after paid continue view=section"
+    },
+    {
+      "step": "review",
+      "kind": "info",
+      "text": "form=ITR-1 kpis=[\"Gross income\\n₹12,00,000\",\"Deductions\\n₹0\",\"Taxable income\\n₹11,25,000\",\"Estimated Total Tax\\n₹5,000\",\"Taxes paid\\n₹0\"]"
+    },
+    {
+      "step": "review",
+      "kind": "info",
+      "text": "review confirm buttons=1 seal-button=0"
+    },
+    {
+      "step": "review",
+      "kind": "info",
+      "text": "review issue-ish nodes=0"
+    },
+    {
+      "step": "review",
+      "kind": "info",
+      "text": "review has 'manual review'=false"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "salary confirm text before=Confirm this head"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "salary confirm text after=Confirmed"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "sealed rows=3"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "answer rows=[\"About you: Ravi Sharma · ABCPE1234F · 1 account\",\"Your salary: Acme Systems Pvt Ltd · ₹12,00,000\"]"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "after change click view=section heading=Your salary"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "after recompile view=section"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "salary confirm text after edit=Confirmed"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "sealed rows after edit=3"
+    },
+    {
+      "step": "review-seal-then-edit",
+      "kind": "info",
+      "text": "gross kpi after edit=Gross income\n₹12,00,001"
+    },
+    {
+      "step": "back-and-refresh",
+      "kind": "info",
+      "text": "after reload view=resume"
+    },
+    {
+      "step": "back-and-refresh",
+      "kind": "info",
+      "text": "resume text=Continue where you left off 20 questions are answered and saved on this device. 83% complete (5 of 6 ready) Resume filing Start over Saved Return Summary Start ✓ Complete About you ✓ Complete What you earned ✓ Complete What you can save ✓ Complete Last Saved: Just now (via Local Storage on this device)."
+    },
+    {
+      "step": "back-and-refresh",
+      "kind": "info",
+      "text": "after resume continue view=review"
+    },
+    {
+      "step": "regime-fix-download",
+      "kind": "info",
+      "text": "regime text=Which regime costs you less New regime saves ₹1,91,720 on tax liability. Section 115BAC(6): a return filed after the due date cannot choose the old regime. Old regime Estimated Total Tax ₹1,96,720 Taxable income ₹11,50,000 Choose this regime New regime Recommended Estimated Total Tax ₹5,000 Taxable income ₹11,25,000 The old regime is locked out because this return is being filed late. Choose this regime Use this regime Old and new, line by line Item Old regime New regime New − Old Gross Income ₹"
+    },
+    {
+      "step": "regime-fix-download",
+      "kind": "info",
+      "text": "fix heading=A few things to check items=6 must=0 please=6"
+    },
+    {
+      "step": "regime-fix-download",
+      "kind": "info",
+      "text": "fix messages=[\"Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).\",\"Salary 17(2) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).\",\"Salary 17(3) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s).\",\"TDS treated as reducing advance-tax liability (s.209).\",\"Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends or winnings; verify that interest separately.\",\"Belated return (s.139(4)): the old regime CANNOT be opted - s.115BAC(6) requires the choice in a return filed by the s.139(1) due date. Old-regime figures are informational only.\"]"
+    },
+    {
+      "step": "regime-fix-download",
+      "kind": "info",
+      "text": "download text=Your return file ESTIMATE This figure comes from an unaudited reading of the 234-I rule. Verify it before you file. Download — ITR-1-AY2026-27.json 4183 bytes. SHA-256: 3fc0948aee930132ef12be5d6efcbecdcbec44f9145ae70079a767bdea21c736 Never sent to any server. You acknowledged these: Salary 17(1) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s). Salary 17(2) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s). Salary 17(3) composition missing for Acme Systems Pvt Ltd - confirm the certificate(s). TDS treated as reducing advance-tax liability (s.209). Instalment interest (s.234C) does not model income-timing exceptions for capital gains, dividends"
+    },
+    {
+      "step": "regime-fix-download",
+      "kind": "info",
+      "text": "layers L1=pass L2=pass L3=pass"
+    },
+    {
+      "step": "regime-fix-download",
+      "kind": "info",
+      "text": "download name=ITR-1-AY2026-27.json"
+    },
+    {
+      "step": "delete-no-confirm",
+      "kind": "info",
+      "text": "delete dialogs=0 text=Everything the app stored has been deleted from this device."
+    },
+    {
+      "step": "delete-no-confirm",
+      "kind": "info",
+      "text": "record after delete=null"
+    },
+    {
+      "step": "delete-no-confirm",
+      "kind": "info",
+      "text": "after delete+reload view=start"
+    }
+  ],
+  "finalView": "start"
+}

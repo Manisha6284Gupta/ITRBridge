@@ -1,0 +1,1 @@
+﻿Read status/audit-e2e/prompts/P1.2.md and follow it.

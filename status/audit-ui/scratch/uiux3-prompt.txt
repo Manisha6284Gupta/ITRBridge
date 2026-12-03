@@ -1,0 +1,7 @@
+Two M5 fixes still open, phone only.
+1) Start's "What you need" document buttons (.start__need-button, for example Form 16 and Portal download) are 25px high at 390; give each a 44px hit area in the phone block.
+2) The mobile journey buttons (.spine__steps-point button, for example Start) are 42x44; give them a 44px hit area too.
+Desktop unchanged, no sideways scroll at 390 or 320.
+Run npx tsc --noEmit and the full npx vitest run.
+Update status/tasks/UIUX-3-status.md with the two fixes and the new measurements.
+No commit, no second reviewer, nothing else.

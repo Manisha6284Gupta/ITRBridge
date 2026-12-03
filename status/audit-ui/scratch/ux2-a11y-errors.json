@@ -1,0 +1,24 @@
+{
+ "detailsError": {
+  "alerts": [
+   "Add at least one bank account before continuing."
+  ],
+  "active": {
+   "tag": "BUTTON",
+   "id": "",
+   "ariaInvalid": null,
+   "ariaDescribedBy": null,
+   "ariaRequired": null
+  },
+  "invalidCount": 0,
+  "describedCount": 0
+ },
+ "moneyError": {
+  "inputInvalid": "true",
+  "describedBy": "section-salaryRows-0-grossSalary-error",
+  "alertId": "section-salaryRows-0-grossSalary-error",
+  "alertText": "This is required.",
+  "describedMatches": true
+ },
+ "required": []
+}

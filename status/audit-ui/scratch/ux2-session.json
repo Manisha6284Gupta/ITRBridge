@@ -1,0 +1,88 @@
+{
+ "door": "empty",
+ "answerSources": {},
+ "answerProposals": [],
+ "chosenRegime": null,
+ "screen": "section",
+ "facts": {
+  "business": false,
+  "professional": true,
+  "house": 0,
+  "shares": false,
+  "carriedLoss": false,
+  "stops": []
+ },
+ "factAnswers": [
+  "business",
+  "professional",
+  "house",
+  "shares",
+  "carriedLoss"
+ ],
+ "reaskIncome": false,
+ "sectionIndex": 4,
+ "sectionId": "paid",
+ "sectionPoint": "deductions",
+ "documents": {},
+ "confirmed": {
+  "skipped": [
+   "other",
+   "savings"
+  ],
+  "documentsSkipped": [],
+  "documentsDeferred": [],
+  "factsAnswered": true,
+  "savedSections": [
+   "details",
+   "salary"
+  ],
+  "reviewed": false,
+  "downloaded": false
+ },
+ "acknowledgedWarnings": [],
+ "saving": false,
+ "savedAt": null,
+ "sealedRows": [],
+ "answers": {
+  "houseProperties": 0,
+  "bankRows": [
+   {
+    "accountType": "SB",
+    "bankName": "HDFC BANK",
+    "accountNumber": "1234567890",
+    "accountConfirmed": true,
+    "ifsc": "HDFC0001234"
+   }
+  ],
+  "pan": "ABCPE1234F",
+  "firstName": "Ravi",
+  "lastName": "Sharma",
+  "dob": "1990-01-15",
+  "email": "ravi.sharma@example.com",
+  "mobile": "9876543210",
+  "residenceNo": "12A",
+  "localityOrArea": "Kothrud",
+  "cityOrTownOrDistrict": "Pune",
+  "pinCode": "411038",
+  "fatherName": "Suresh Sharma",
+  "place": "Pune",
+  "revised": "no",
+  "state": "Maharashtra",
+  "capacity": "S",
+  "salaryRows": [
+   {
+    "employerName": "Acme Systems Pvt Ltd",
+    "grossSalary": 120000000,
+    "tds": 0,
+    "employerAddress": "Acme House",
+    "employerCity": "Pune",
+    "employerState": "Maharashtra",
+    "natureOfEmployment": "OTH"
+   }
+  ]
+ },
+ "fragments": null,
+ "result": null,
+ "idb": "ok",
+ "warnings": []
+}

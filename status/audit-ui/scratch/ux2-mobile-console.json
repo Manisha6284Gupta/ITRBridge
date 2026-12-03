@@ -1,0 +1,3 @@
+[
+ "Warning: Each child in a list should have a unique \"key\" prop.%s%s See https://reactjs.org/link/warning-keys for more information.%s \n\nCheck the render method of `Section`.  \n    at div\n    at Section (http://localhost:4321/src/ui/scenes/section/index.tsx?t=1795950111389:462:3)\n    at section\n    at AboutYou (http://localhost:4321/src/ui/components/AboutYou/index.tsx?t=1795946959185:20:3)\n    at div\n    at MotionDOMComponent (http://localhost:4321/node_modules/.vite/deps/framer-motion.js?v=dbdcfcf3:11579:22)\n    at main\n    at div\n    at Runner (http://localhost:4321/src/ui/scenes/_runner.tsx:282:26)"
+]

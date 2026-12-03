@@ -1,0 +1,636 @@
+[
+ {
+  "name": "section-house",
+  "view": "section",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "LI",
+     "cls": "section-steps__item",
+     "text": "Your shares",
+     "left": 313,
+     "right": 423
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "section-steps__label",
+     "text": "Your shares",
+     "left": 326,
+     "right": 410
+    },
+    {
+     "tag": "LI",
+     "cls": "section-steps__item",
+     "text": "Business",
+     "left": 429,
+     "right": 520
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "section-steps__label",
+     "text": "Business",
+     "left": 442,
+     "right": 507
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your other income",
+     "w": 147,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your shares",
+     "w": 84,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Business",
+     "w": 65,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Edit in About you",
+     "w": 125,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes, I live in it",
+     "w": 125,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No, it is let out",
+     "w": 129,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    }
+   ],
+   "goodCount": 15,
+   "badCount": 12
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "true"
+    ],
+    "withControls": 1
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 5,
+    "fields": 5
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "span.pill-select__text \"No\"",
+     "ratio": 1.22,
+     "required": 4.5,
+     "size": 14,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgb(236,232,225)"
+    },
+    {
+     "el": "span.pill-select__text \"No\"",
+     "ratio": 1.22,
+     "required": 4.5,
+     "size": 14,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgb(236,232,225)"
+    }
+   ],
+   "badCount": 2,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "section-shares",
+  "view": "section",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "LI",
+     "cls": "section-steps__item",
+     "text": "Your shares",
+     "left": 313,
+     "right": 423
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section-steps__label",
+     "text": "Your shares",
+     "left": 326,
+     "right": 410
+    },
+    {
+     "tag": "LI",
+     "cls": "section-steps__item",
+     "text": "Business",
+     "left": 429,
+     "right": 520
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "section-steps__label",
+     "text": "Business",
+     "left": 442,
+     "right": 507
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your house",
+     "w": 80,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your other income",
+     "w": 147,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Business",
+     "w": 65,
+     "h": 23
+    }
+   ],
+   "goodCount": 17,
+   "badCount": 5
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "true"
+    ],
+    "withControls": 1
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 7,
+    "fields": 7
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "section-losses",
+  "view": "section",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "SPAN",
+     "cls": "section__field-head",
+     "text": "Which income is the loss from? *Required",
+     "left": 56,
+     "right": 437
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section__label",
+     "text": "Which income is the loss from? *Required",
+     "left": 56,
+     "right": 437
+    },
+    {
+     "tag": "DIV",
+     "cls": "pill-select",
+     "text": "House propertyShares or funds held for under a yearShares or funds hel",
+     "left": 56,
+     "right": 437
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "pill-select__option",
+     "text": "Business or profession",
+     "left": 348,
+     "right": 432
+    },
+    {
+     "tag": "SPAN",
+     "cls": "pill-select__text",
+     "text": "Business or profession",
+     "left": 357,
+     "right": 422
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your savings",
+     "w": 105,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Tax already paid",
+     "w": 118,
+     "h": 23
+    }
+   ],
+   "goodCount": 17,
+   "badCount": 4
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "true"
+    ],
+    "withControls": 1
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 3,
+    "fields": 3
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "section-business",
+  "view": "section",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "LI",
+     "cls": "section-steps__item",
+     "text": "Your shares",
+     "left": 313,
+     "right": 423
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "section-steps__label",
+     "text": "Your shares",
+     "left": 326,
+     "right": 410
+    },
+    {
+     "tag": "LI",
+     "cls": "section-steps__item",
+     "text": "Business",
+     "left": 429,
+     "right": 520
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section-steps__label",
+     "text": "Business",
+     "left": 442,
+     "right": 507
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your house",
+     "w": 80,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your other income",
+     "w": 147,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your shares",
+     "w": 84,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Not applicable",
+     "w": 129,
+     "h": 36
+    }
+   ],
+   "goodCount": 17,
+   "badCount": 8
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 5,
+    "fields": 5
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "span.pill-select__text \"Yes\"",
+     "ratio": 1.22,
+     "required": 4.5,
+     "size": 14,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgb(236,232,225)"
+    }
+   ],
+   "badCount": 1,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "section-paid",
+  "view": "section",
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "SPAN",
+     "cls": "section__field-head",
+     "text": "Year the tax was deducted *Required",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section__label",
+     "text": "Year the tax was deducted *Required",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "DIV",
+     "cls": "pill-select",
+     "text": "2025-262024-252023-242022-23",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "pill-select__option",
+     "text": "2022-23",
+     "left": 319,
+     "right": 403
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section__field-head",
+     "text": "Year the tax was collected *Required",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section__label",
+     "text": "Year the tax was collected *Required",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "DIV",
+     "cls": "pill-select",
+     "text": "2025-262024-252023-242022-23",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "pill-select__option",
+     "text": "2022-23",
+     "left": 319,
+     "right": 403
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your savings",
+     "w": 105,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Losses",
+     "w": 50,
+     "h": 23
+    }
+   ],
+   "goodCount": 38,
+   "badCount": 4
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 4,
+    "values": [
+     "true",
+     "true",
+     "true",
+     "true"
+    ],
+    "withControls": 4
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 17,
+    "fields": 17
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ }
+]

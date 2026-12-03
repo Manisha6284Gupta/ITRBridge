@@ -1,0 +1,2653 @@
+[
+ {
+  "name": "start",
+  "view": "start",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16",
+     "w": 76,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Portal download",
+     "w": 121,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Broker file",
+     "w": 89,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 26AS",
+     "w": 92,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "AIS",
+     "w": 52,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "80C and 80D proofs",
+     "w": 141,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Bank interest certificate",
+     "w": 165,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 12BB",
+     "w": 90,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Home loan interest certificate",
+     "w": 193,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Rent receipts & landlord PAN",
+     "w": 185,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16A / 16B / 16C",
+     "w": 139,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Donation receipts (80G)",
+     "w": 162,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Foreign asset / ESOP statement",
+     "w": 201,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Education loan interest certificate (80E)",
+     "w": 248,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Capital gains statement (MF / CAMS / KFintech)",
+     "w": 283,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Other document",
+     "w": 123,
+     "h": 25
+    }
+   ],
+   "goodCount": 8,
+   "badCount": 19
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 16,
+    "values": [
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false"
+    ],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "facts-overview",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 11,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "questions",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 43,
+     "h": 44
+    }
+   ],
+   "goodCount": 22,
+   "badCount": 4
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 4,
+    "fields": 4
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  }
+ },
+ {
+  "name": "questions-answered",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 14,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  }
+ },
+ {
+  "name": "details-overview",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 16,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 6,
+    "values": [
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false"
+    ],
+    "withControls": 6
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  }
+ },
+ {
+  "name": "details-open",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "First name",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "Middle name",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "Last name",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "Date of birth",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Choose date",
+     "w": 32,
+     "h": 32
+    },
+    {
+     "tag": "INPUT",
+     "type": "date",
+     "name": "Date of birth * Required",
+     "w": 5,
+     "h": 4
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "Father's name * Required",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "SELECT",
+     "name": "Andaman and Nicobar Islands Andhra Pradesh Arunachal Pradesh Assam Bih",
+     "w": 320,
+     "h": 43
+    },
+    {
+     "tag": "SELECT",
+     "name": "Self Representative Karta Authorised signatory Partner",
+     "w": 320,
+     "h": 43
+    }
+   ],
+   "goodCount": 26,
+   "badCount": 13
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 6,
+    "values": [
+     "true",
+     "true",
+     "true",
+     "true",
+     "true",
+     "true"
+    ],
+    "withControls": 6
+   },
+   "requiredMismatches": [
+    {
+     "id": "",
+     "marker": true,
+     "aria": null,
+     "native": false,
+     "type": "date"
+    }
+   ],
+   "labelCoverage": {
+    "labelled": 17,
+    "fields": 17
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 2
+  }
+ },
+ {
+  "name": "details-filled",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "First name",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "Middle name",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "Last name",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "Date of birth",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Choose date",
+     "w": 32,
+     "h": 32
+    },
+    {
+     "tag": "INPUT",
+     "type": "date",
+     "name": "Date of birth * Required",
+     "w": 5,
+     "h": 4
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "Father's name * Required",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "SELECT",
+     "name": "Andaman and Nicobar Islands Andhra Pradesh Arunachal Pradesh Assam Bih",
+     "w": 320,
+     "h": 43
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Remove bank account",
+     "w": 36,
+     "h": 36
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "INPUT",
+     "type": "text",
+     "name": "",
+     "w": 320,
+     "h": 44
+    },
+    {
+     "tag": "SELECT",
+     "name": "Savings accountCurrent accountCash creditOverdraftNRO accountOther",
+     "w": 320,
+     "h": 42
+    },
+    {
+     "tag": "SELECT",
+     "name": "Self Representative Karta Authorised signatory Partner",
+     "w": 320,
+     "h": 43
+    }
+   ],
+   "goodCount": 27,
+   "badCount": 18
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 6,
+    "values": [
+     "true",
+     "true",
+     "true",
+     "true",
+     "true",
+     "true"
+    ],
+    "withControls": 6
+   },
+   "requiredMismatches": [
+    {
+     "id": "",
+     "marker": true,
+     "aria": null,
+     "native": false,
+     "type": "date"
+    }
+   ],
+   "labelCoverage": {
+    "labelled": 21,
+    "fields": 21
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "span.pill-select__text \"No\"",
+     "ratio": 1.22,
+     "required": 4.5,
+     "size": 14,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(255, 255, 255)",
+     "bg": "rgb(236,232,225)"
+    },
+    {
+     "el": "span.section__badge \"Refunding Account\"",
+     "ratio": 3.93,
+     "required": 4.5,
+     "size": 12,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(26, 115, 232)",
+     "bg": "rgb(232,240,254)"
+    }
+   ],
+   "badCount": 2,
+   "skippedCount": 2
+  }
+ },
+ {
+  "name": "income-menu",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Upload paper",
+     "w": 244,
+     "h": 34
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Upload paper",
+     "w": 244,
+     "h": 34
+    }
+   ],
+   "goodCount": 15,
+   "badCount": 4
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "salary-empty",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your other income",
+     "w": 132,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Back",
+     "w": 69,
+     "h": 43
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Continue",
+     "w": 124,
+     "h": 41
+    }
+   ],
+   "goodCount": 28,
+   "badCount": 7
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "true"
+    ],
+    "withControls": 1
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 18,
+    "fields": 18
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "salary-filled",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your other income",
+     "w": 132,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Remove this one",
+     "w": 36,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Add another employer",
+     "w": 192,
+     "h": 41
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Back",
+     "w": 69,
+     "h": 43
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Continue",
+     "w": 124,
+     "h": 41
+    }
+   ],
+   "goodCount": 28,
+   "badCount": 9
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "true"
+    ],
+    "withControls": 1
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 18,
+    "fields": 18
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "other",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your salary",
+     "w": 94,
+     "h": 23
+    }
+   ],
+   "goodCount": 14,
+   "badCount": 3
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "true"
+    ],
+    "withControls": 1
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 2,
+    "fields": 2
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "deductions-menu",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Upload paper",
+     "w": 244,
+     "h": 34
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Upload paper",
+     "w": 244,
+     "h": 34
+    }
+   ],
+   "goodCount": 14,
+   "badCount": 4
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "savings",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "SPAN",
+     "cls": "section__field-head",
+     "text": "Kind of donation *Required",
+     "left": 56,
+     "right": 434
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section__label",
+     "text": "Kind of donation *Required",
+     "left": 56,
+     "right": 434
+    },
+    {
+     "tag": "DIV",
+     "cls": "pill-select",
+     "text": "100% allowed50% allowed100% with approval50% with approval",
+     "left": 56,
+     "right": 434
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "pill-select__option",
+     "text": "50% with approval",
+     "left": 334,
+     "right": 429
+    },
+    {
+     "tag": "SPAN",
+     "cls": "pill-select__text",
+     "text": "50% with approval",
+     "left": 354,
+     "right": 409
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Tax already paid",
+     "w": 118,
+     "h": 23
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Yes",
+     "w": 84,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "No",
+     "w": 84,
+     "h": 36
+    }
+   ],
+   "goodCount": 26,
+   "badCount": 17
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "true"
+    ],
+    "withControls": 1
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 8,
+    "fields": 8
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "paid",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "SPAN",
+     "cls": "section__field-head",
+     "text": "Year the tax was deducted *Required",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section__label",
+     "text": "Year the tax was deducted *Required",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "DIV",
+     "cls": "pill-select",
+     "text": "2025-262024-252023-242022-23",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "pill-select__option",
+     "text": "2022-23",
+     "left": 319,
+     "right": 403
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section__field-head",
+     "text": "Year the tax was collected *Required",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "SPAN",
+     "cls": "section__label",
+     "text": "Year the tax was collected *Required",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "DIV",
+     "cls": "pill-select",
+     "text": "2025-262024-252023-242022-23",
+     "left": 56,
+     "right": 408
+    },
+    {
+     "tag": "BUTTON",
+     "cls": "pill-select__option",
+     "text": "2022-23",
+     "left": 319,
+     "right": 403
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Your savings",
+     "w": 105,
+     "h": 23
+    }
+   ],
+   "goodCount": 41,
+   "badCount": 3
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 4,
+    "values": [
+     "true",
+     "true",
+     "true",
+     "true"
+    ],
+    "withControls": 4
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 17,
+    "fields": 17
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "resume",
+  "view": "resume",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 2,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "false"
+    ],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "review",
+  "view": "review",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 413
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 413,
+   "bodyScrollWidth": 413,
+   "overflow": true,
+   "offenders": [
+    {
+     "tag": "LI",
+     "cls": "",
+     "text": "Salary₹12,00,000",
+     "left": 297,
+     "right": 413
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "₹12,00,000",
+     "left": 344,
+     "right": 413
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Why this form?",
+     "w": 124,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Change",
+     "w": 85,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Change",
+     "w": 85,
+     "h": 36
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Confirm this head",
+     "w": 133,
+     "h": 34
+    }
+   ],
+   "goodCount": 13,
+   "badCount": 6
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "review-tax",
+  "view": "review",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 413
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 413,
+   "bodyScrollWidth": 413,
+   "overflow": true,
+   "offenders": [
+    {
+     "tag": "LI",
+     "cls": "",
+     "text": "Salary₹12,00,000",
+     "left": 297,
+     "right": 413
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "₹12,00,000",
+     "left": 344,
+     "right": 413
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Why this form?",
+     "w": 124,
+     "h": 26
+    }
+   ],
+   "goodCount": 14,
+   "badCount": 3
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "review-credits",
+  "view": "review",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 413
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 413,
+   "bodyScrollWidth": 413,
+   "overflow": true,
+   "offenders": [
+    {
+     "tag": "LI",
+     "cls": "",
+     "text": "Salary₹12,00,000",
+     "left": 297,
+     "right": 413
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "₹12,00,000",
+     "left": 344,
+     "right": 413
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Why this form?",
+     "w": 124,
+     "h": 26
+    }
+   ],
+   "goodCount": 13,
+   "badCount": 3
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "review-regime-tab",
+  "view": "review",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 413
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 413,
+   "bodyScrollWidth": 413,
+   "overflow": true,
+   "offenders": [
+    {
+     "tag": "LI",
+     "cls": "",
+     "text": "Salary₹12,00,000",
+     "left": 297,
+     "right": 413
+    },
+    {
+     "tag": "SPAN",
+     "cls": "",
+     "text": "₹12,00,000",
+     "left": 344,
+     "right": 413
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Why this form?",
+     "w": 124,
+     "h": 26
+    }
+   ],
+   "goodCount": 14,
+   "badCount": 3
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "regime-compare",
+  "view": "regimeCompare",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "TABLE",
+     "cls": "regime__table",
+     "text": "Old and new, line by lineItemOld regimeNew regimeNew − OldGross Income",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "CAPTION",
+     "cls": "regime__table-title",
+     "text": "Old and new, line by line",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "THEAD",
+     "cls": "",
+     "text": "ItemOld regimeNew regimeNew − Old",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "TR",
+     "cls": "",
+     "text": "ItemOld regimeNew regimeNew − Old",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "TH",
+     "cls": "regime__number",
+     "text": "Old regime",
+     "left": 270,
+     "right": 411
+    },
+    {
+     "tag": "TH",
+     "cls": "regime__number",
+     "text": "New regime",
+     "left": 411,
+     "right": 552
+    },
+    {
+     "tag": "TH",
+     "cls": "regime__number",
+     "text": "New − Old",
+     "left": 552,
+     "right": 693
+    },
+    {
+     "tag": "TBODY",
+     "cls": "",
+     "text": "Gross Income₹11,50,000₹11,25,000−₹25,000Salary Std Ded + HRA₹50,000₹75",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "TR",
+     "cls": "",
+     "text": "Gross Income₹11,50,000₹11,25,000−₹25,000",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "TD",
+     "cls": "regime__number",
+     "text": "₹11,50,000",
+     "left": 270,
+     "right": 411
+    },
+    {
+     "tag": "TD",
+     "cls": "regime__number",
+     "text": "₹11,25,000",
+     "left": 411,
+     "right": 552
+    },
+    {
+     "tag": "SPAN",
+     "cls": "ledger-figure",
+     "text": "₹11,25,000",
+     "left": 427,
+     "right": 527
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 12,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 2,
+    "fields": 2
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "regime-compare-selected",
+  "view": "regimeCompare",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": [
+    {
+     "tag": "TABLE",
+     "cls": "regime__table",
+     "text": "Old and new, line by lineItemOld regimeNew regimeNew − OldGross Income",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "CAPTION",
+     "cls": "regime__table-title",
+     "text": "Old and new, line by line",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "THEAD",
+     "cls": "",
+     "text": "ItemOld regimeNew regimeNew − Old",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "TR",
+     "cls": "",
+     "text": "ItemOld regimeNew regimeNew − Old",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "TH",
+     "cls": "regime__number",
+     "text": "Old regime",
+     "left": 270,
+     "right": 411
+    },
+    {
+     "tag": "TH",
+     "cls": "regime__number",
+     "text": "New regime",
+     "left": 411,
+     "right": 552
+    },
+    {
+     "tag": "TH",
+     "cls": "regime__number",
+     "text": "New − Old",
+     "left": 552,
+     "right": 693
+    },
+    {
+     "tag": "TBODY",
+     "cls": "",
+     "text": "Gross Income₹11,50,000₹11,25,000−₹25,000Salary Std Ded + HRA₹50,000₹75",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "TR",
+     "cls": "",
+     "text": "Gross Income₹11,50,000₹11,25,000−₹25,000",
+     "left": 21,
+     "right": 693
+    },
+    {
+     "tag": "TD",
+     "cls": "regime__number",
+     "text": "₹11,50,000",
+     "left": 270,
+     "right": 411
+    },
+    {
+     "tag": "TD",
+     "cls": "regime__number",
+     "text": "₹11,25,000",
+     "left": 411,
+     "right": 552
+    },
+    {
+     "tag": "SPAN",
+     "cls": "ledger-figure",
+     "text": "₹11,25,000",
+     "left": 427,
+     "right": 527
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 12,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 2,
+    "fields": 2
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "fix-these",
+  "view": "fixThese",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix this now",
+     "w": 113,
+     "h": 34
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix this now",
+     "w": 113,
+     "h": 34
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix this now",
+     "w": 113,
+     "h": 34
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix this now",
+     "w": 113,
+     "h": 34
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Fix this now",
+     "w": 113,
+     "h": 34
+    }
+   ],
+   "goodCount": 16,
+   "badCount": 7
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 6,
+    "fields": 6
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "download-guide",
+  "view": "downloadGuide",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 398
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 398,
+   "bodyScrollWidth": 398,
+   "overflow": true,
+   "offenders": [
+    {
+     "tag": "H3",
+     "cls": "",
+     "text": "Verify and submit",
+     "left": 278,
+     "right": 398
+    },
+    {
+     "tag": "P",
+     "cls": "",
+     "text": "Let the utility check every line, then submit and keep the acknowledge",
+     "left": 278,
+     "right": 398
+    }
+   ]
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to dark theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Delete my data",
+     "w": 110,
+     "h": 24
+    }
+   ],
+   "goodCount": 10,
+   "badCount": 3
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "resume-dark",
+  "view": "resume",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 2,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 1,
+    "values": [
+     "false"
+    ],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "span.resume__row-label \"Start\"",
+     "ratio": 1.98,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(15, 81, 50)",
+     "bg": "rgb(18,20,14)"
+    },
+    {
+     "el": "span.resume__row-label \"About you\"",
+     "ratio": 1.98,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(15, 81, 50)",
+     "bg": "rgb(18,20,14)"
+    },
+    {
+     "el": "span.resume__row-label \"What you earned\"",
+     "ratio": 1.98,
+     "required": 4.5,
+     "size": 15,
+     "bold": false,
+     "disabled": false,
+     "color": "rgb(15, 81, 50)",
+     "bg": "rgb(18,20,14)"
+    }
+   ],
+   "badCount": 3,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "start-dark",
+  "view": "start",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Start",
+     "w": 42,
+     "h": 44
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16",
+     "w": 76,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Portal download",
+     "w": 121,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Broker file",
+     "w": 89,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 26AS",
+     "w": 92,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "AIS",
+     "w": 52,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "80C and 80D proofs",
+     "w": 141,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Bank interest certificate",
+     "w": 165,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 12BB",
+     "w": 90,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Home loan interest certificate",
+     "w": 193,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Rent receipts & landlord PAN",
+     "w": 185,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Form 16A / 16B / 16C",
+     "w": 139,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Donation receipts (80G)",
+     "w": 162,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Foreign asset / ESOP statement",
+     "w": 201,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Education loan interest certificate (80E)",
+     "w": 248,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Capital gains statement (MF / CAMS / KFintech)",
+     "w": 283,
+     "h": 25
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Other document",
+     "w": 123,
+     "h": 25
+    }
+   ],
+   "goodCount": 8,
+   "badCount": 19
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 16,
+    "values": [
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false",
+     "false"
+    ],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [
+    {
+     "el": "summary.start__strip-title \"What you need\"",
+     "ratio": 2.76,
+     "required": 4.5,
+     "size": 17,
+     "bold": false,
+     "disabled": false,
+     "color": "color(srgb 0.279804 0.4 0.246863)",
+     "bg": "rgb(26,23,18)"
+    }
+   ],
+   "badCount": 1,
+   "skippedCount": 0
+  }
+ },
+ {
+  "name": "facts-overview-dark",
+  "view": "section",
+  "scrollWidth": {
+   "inner": 390,
+   "doc": 390
+  },
+  "overflow": {
+   "innerWidth": 390,
+   "scrollWidth": 390,
+   "bodyScrollWidth": 390,
+   "overflow": false,
+   "offenders": []
+  },
+  "targets": {
+   "bad": [
+    {
+     "tag": "A",
+     "name": "ITRBridge",
+     "w": 86,
+     "h": 26
+    },
+    {
+     "tag": "BUTTON",
+     "type": "button",
+     "name": "Switch to light theme",
+     "w": 63,
+     "h": 22
+    }
+   ],
+   "goodCount": 11,
+   "badCount": 2
+  },
+  "a11y": {
+   "unnamed": [],
+   "collapsibles": {
+    "count": 0,
+    "values": [],
+    "withControls": 0
+   },
+   "requiredMismatches": [],
+   "labelCoverage": {
+    "labelled": 0,
+    "fields": 0
+   },
+   "lang": "en",
+   "alerts": []
+  },
+  "contrast": {
+   "bad": [],
+   "badCount": 0,
+   "skippedCount": 0
+  }
+ }
+]

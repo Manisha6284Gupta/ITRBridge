@@ -1,0 +1,39 @@
+{
+ "zoom720Facts": {
+  "innerWidth": 720,
+  "scrollWidth": 720,
+  "bodyScrollWidth": 720,
+  "overflow": false,
+  "offenders": []
+ },
+ "largeTextFacts": {
+  "innerWidth": 390,
+  "scrollWidth": 391,
+  "bodyScrollWidth": 391,
+  "overflow": false,
+  "offenders": [
+   {
+    "tag": "DETAILS",
+    "cls": "facts__stops",
+    "text": "Do any of these special situations apply to you?No special tax situati",
+    "left": 40,
+    "right": 391
+   },
+   {
+    "tag": "SECTION",
+    "cls": "facts__estimate",
+    "text": "Answer all four questions to see the form.",
+    "left": 40,
+    "right": 391
+   },
+   {
+    "tag": "P",
+    "cls": "facts__hint",
+    "text": "Answer all four questions to continue.",
+    "left": 40,
+    "right": 391
+   }
+  ]
+ },
+ "largeTextFactsTargets": []
+}
