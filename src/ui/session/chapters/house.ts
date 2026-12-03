@@ -1,7 +1,7 @@
 // House property: one row per property, read from the schedule the form writes.
 import type { FormKey } from '../../scenes/_contract';
 import type { Chapter } from './context';
-import { amount, at, list, requiredAmount, row, text } from './read';
+import { amount, at, list, requiredAmount, requiredSignedAmount, row, text } from './read';
 import type { ReviewRow } from '../vm';
 
 const blockPath = (form: FormKey): string =>
@@ -50,13 +50,21 @@ function read(root: unknown, form: FormKey): ReviewRow[] {
         requiredAmount(property, 'Rentdetails.IntOnBorwCap'),
       ),
     );
+    // The CBDT schemas for these two fields allow a loss (minimum −₹9,99,99,99,99,999);
+    // every other house field keeps the non-negative reader.
     rows.push(
-      row(`house.${index}.net`, 'ledger.houseNet', requiredAmount(property, 'Rentdetails.IncomeOfHP')),
+      row(
+        `house.${index}.net`,
+        'ledger.houseNet',
+        requiredSignedAmount(property, 'Rentdetails.IncomeOfHP'),
+      ),
     );
   });
 
   if (properties.length > 1) {
-    rows.push(row('house.total', 'ledger.houseNet', requiredAmount(block, 'TotalIncomeChargeableUnHP')));
+    rows.push(
+      row('house.total', 'ledger.houseNet', requiredSignedAmount(block, 'TotalIncomeChargeableUnHP')),
+    );
   }
   return rows;
 }

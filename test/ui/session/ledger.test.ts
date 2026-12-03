@@ -6,6 +6,7 @@ import { copy } from '../../../src/ui/session/copy';
 import { headsFor } from '../../../src/ui/session/heads';
 import { toReviewLedger, toReviewSummary } from '../../../src/ui/session/ledger';
 import { buildManualInputs } from '../../../src/ui/session/answers';
+import { COMPLETE_ANSWERS } from '../../fixtures/answers';
 
 const TODAY = '2026-07-01';
 
@@ -101,5 +102,72 @@ describe('toReviewLedger', () => {
     const broken = { ...result, forms: { ...result.forms, new: { ...result.forms.new, json: {} } } };
 
     expect(() => toReviewLedger(broken, 'new')).toThrow(/no form root/);
+  });
+});
+
+// P1.3: the self-occupied case — Old home-loan interest of ₹2,00,000 with no rent.
+// The written Old loss must reach the ledger as a negative, unclamped.
+describe('toReviewLedger — the self-occupied loss (P1.3)', () => {
+  const TIMELY = '2026-07-15';
+
+  const p13 = async () =>
+    compilePipeline(
+      buildManualInputs(
+        {
+          ...COMPLETE_ANSWERS,
+          house: [{
+            type: 'self_occupied' as const,
+            addrDetail: '7 Hill View',
+            city: 'Mumbai',
+            state: 'Maharashtra',
+            share: 100,
+            loanPurpose: 'buy' as const,
+          }],
+          houseLoans: [{
+            property: 1,
+            lenderType: 'B' as const,
+            lenderName: 'HDFC Bank',
+            accountNo: 'HL123456',
+            date: '2020-06-01',
+            totalLoan: 40_000_000,
+            outstanding: 30_000_000,
+            interest: 20_000_000,
+            qualifiesFor2L: 'yes' as const,
+          }],
+        },
+        TIMELY,
+      ),
+      ALL_PLUGINS,
+    );
+
+  const propertyOf = (result: Awaited<ReturnType<typeof p13>>, regime: 'old' | 'new') => {
+    const side = result.forms[regime];
+    return ((side.json as any).ITR[side.form.replace('-', '')] as any).ITR1_IncomeDeductions
+      .PropertyDetails[0].Rentdetails;
+  };
+
+  it('writes the Old loss into the form and reads it back unclamped', async () => {
+    const result = await p13();
+    expect(result.forms.old.form).toBe('ITR-1');
+
+    expect(propertyOf(result, 'old').IncomeOfHP).toBe(-200_000);
+    expect(propertyOf(result, 'old').IntOnBorwCap).toBe(200_000);
+    expect(propertyOf(result, 'new').IncomeOfHP).toBe(0);
+
+    const house = toReviewLedger(result, 'old').find((chapter) => chapter.head === 'houseProperty');
+    expect(house?.rows.find((row) => row.id === 'house.0.net')?.paise).toBe(-20_000_000);
+    expect(house?.rows.find((row) => row.id === 'house.0.interest')?.paise).toBe(20_000_000);
+  });
+
+  it('reads the New side at zero for both regime ledgers', async () => {
+    const result = await p13();
+
+    for (const regime of ['old', 'new'] as const) {
+      const rows = toReviewLedger(result, regime)
+        .find((chapter) => chapter.head === 'houseProperty')?.rows ?? [];
+      expect(rows.find((row) => row.id === 'house.0.net')?.paise).toBe(
+        regime === 'old' ? -20_000_000 : 0,
+      );
+    }
   });
 });

@@ -48,6 +48,35 @@ export function requiredAmount(root: unknown, path: string): number {
   return value;
 }
 
+/** A written rupee amount that may carry a loss; same checks, minus the floor at zero. */
+export function signedAmount(root: unknown, path: string): number | undefined {
+  const value = at(root, path);
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new FormTotalsError(
+      'FORM_TOTALS_MISMATCH',
+      `Ledger: ${path} is not a rupee amount (${String(value)}).`,
+    );
+  }
+  const converted = Math.round(value * 100);
+  if (Math.abs(converted - value * 100) > 1e-6) {
+    throw new FormTotalsError(
+      'FORM_TOTALS_MISMATCH',
+      `Ledger: ${path} carries sub-paise rupees (${value}).`,
+    );
+  }
+  assertMoney(converted, path, true);
+  return converted;
+}
+
+export function requiredSignedAmount(root: unknown, path: string): number {
+  const value = signedAmount(root, path);
+  if (value === undefined) {
+    throw new FormTotalsError('FORM_TOTALS_MISSING', `Ledger: the form has no ${path}.`);
+  }
+  return value;
+}
+
 export function text(root: unknown, path: string): string | undefined {
   const value = at(root, path);
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;

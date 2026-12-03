@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PipelineResult, RegimeSide } from '../../../../src/core/orchestrator';
+import { compilePipeline, type PipelineResult, type RegimeSide } from '../../../../src/core/orchestrator';
+import { ALL_PLUGINS } from '../../../../src/forms/plugins';
+import { buildManualInputs } from '../../../../src/ui/session/answers';
 import { RegimeCompare } from '../../../../src/ui/scenes/regimeCompare';
 import { clearSession, getSession, saveSession } from '../../../../src/ui/session/store';
 import type { Regime } from '../../../../src/ui/session/vm';
+import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
 
 afterEach(async () => {
   cleanup();
@@ -347,5 +350,54 @@ describe('regimeCompare — the user confirms', () => {
     expect((screen.getByRole('button', { name: /use this regime/i }) as HTMLButtonElement).disabled).toBe(
       true,
     );
+  });
+});
+
+// P1.3: a real compiled self-occupied return (Old loss of ₹2,00,000) must render
+// the regime comparison instead of crashing with FormTotalsError.
+describe('regimeCompare — a compiled self-occupied loss (P1.3)', () => {
+  it('renders both regimes from a return with an Old house loss', async () => {
+    const compiled = await compilePipeline(
+      buildManualInputs(
+        {
+          ...COMPLETE_ANSWERS,
+          house: [{
+            type: 'self_occupied' as const,
+            addrDetail: '7 Hill View',
+            city: 'Mumbai',
+            state: 'Maharashtra',
+            share: 100,
+            loanPurpose: 'buy' as const,
+          }],
+          houseLoans: [{
+            property: 1,
+            lenderType: 'B' as const,
+            lenderName: 'HDFC Bank',
+            accountNo: 'HL123456',
+            date: '2020-06-01',
+            totalLoan: 40_000_000,
+            outstanding: 30_000_000,
+            interest: 20_000_000,
+            qualifiesFor2L: 'yes' as const,
+          }],
+        },
+        '2026-07-15',
+      ),
+      ALL_PLUGINS,
+    );
+
+    await saveSession({ result: compiled });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    // Both regime cards render and Old stays selectable on a timely date.
+    expect(container.querySelector('[data-regime="old"]')).not.toBeNull();
+    expect(container.querySelector('[data-regime="new"]')).not.toBeNull();
+    const oldRadio = screen.getByRole('radio', { name: /old regime/i }) as HTMLInputElement;
+    expect(oldRadio.disabled).toBe(false);
+    fireEvent.click(oldRadio);
+    expect(container.querySelector('[data-regime="old"]')?.getAttribute('data-selected')).toBe('true');
+
+    // A timely date writes no 234F fee on either side.
+    expect(container.textContent).not.toContain('Late filing fee');
   });
 });
