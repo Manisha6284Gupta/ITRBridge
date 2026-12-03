@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Section } from '../../../../src/ui/scenes/section';
 import { copy } from '../../../../src/ui/session/copy';
+import type { ManualAnswers } from '../../../../src/ui/session/answers';
 import { loadSection, parseSection } from '../../../../src/ui/session/sections';
 
 afterEach(cleanup);
@@ -49,10 +50,14 @@ describe('the one section screen', () => {
 
   it('does not block on a required row field the likely form hides', () => {
     const onNext = vi.fn();
+    const values: ManualAnswers = {
+      pan: 'ABCPE1234F',
+      salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0, natureOfEmployment: 'OTH' }],
+    };
     const { container, rerender } = render(
       <Section
         spec={loadSection('salary')}
-        values={{ pan: 'ABCPE1234F', salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
+        values={values}
         onChange={vi.fn()}
         onNext={onNext}
         form="ITR-1"
@@ -66,7 +71,7 @@ describe('the one section screen', () => {
     rerender(
       <Section
         spec={loadSection('salary')}
-        values={{ pan: 'ABCPE1234F', salaryRows: [{ employerName: 'Acme', grossSalary: 4_500_000, tds: 0 }] }}
+        values={values}
         onChange={vi.fn()}
         onNext={onNext}
         form="ITR-2"
@@ -182,7 +187,7 @@ describe('the one section screen', () => {
   });
 
   it('keeps another row visible but enables it only once the last one is complete', () => {
-    const complete = { employerName: 'Acme', grossSalary: 4_500_000, tds: 0 };
+    const complete = { employerName: 'Acme', grossSalary: 4_500_000, tds: 0, natureOfEmployment: 'OTH' as const };
     const { rerender } = render(
       <Section
         spec={loadSection('salary')}

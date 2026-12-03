@@ -99,12 +99,15 @@ export function RegimeCompare({ onNext, onBack }: RegimeCompareProps) {
     },
     { id: 'total', labelKey: 'regime.row.total', oldPaise: oldValues.total, newPaise: newValues.total },
   ];
+  const locked = vm.recommended.reasonCode === 'belated_locked';
   const savings = oldValues.total - newValues.total;
-  const savingsCopy = savings > 0
-    ? copy('regime.savings.new', { amount: formatRupees(savings) })
-    : savings < 0
-      ? copy('regime.savings.old', { amount: formatRupees(-savings) })
-      : copy('regime.savings.same');
+  const savingsCopy = locked
+    ? copy('regime.savings.locked')
+    : savings > 0
+      ? copy('regime.savings.new', { amount: formatRupees(savings) })
+      : savings < 0
+        ? copy('regime.savings.old', { amount: formatRupees(-savings) })
+        : copy('regime.savings.same');
   const barVm = {
     ...vm,
     cards: vm.cards.map((card) => ({
@@ -112,7 +115,6 @@ export function RegimeCompare({ onNext, onBack }: RegimeCompareProps) {
       taxPaise: card.regime === 'old' ? oldValues.total : newValues.total,
     })),
   };
-  const locked = vm.recommended.reasonCode === 'belated_locked';
   const selected = locked && picked === 'old' ? null : picked;
 
   async function confirm(regime: Regime): Promise<void> {
@@ -129,12 +131,6 @@ export function RegimeCompare({ onNext, onBack }: RegimeCompareProps) {
       >
         {savingsCopy}
       </p>
-
-      {locked ? (
-        <p className="regime__note" data-tone="lock">
-          {copy('regime.lock')}
-        </p>
-      ) : null}
 
       <div className="regime__cards">
         {vm.cards.map((card) => {
@@ -194,12 +190,18 @@ export function RegimeCompare({ onNext, onBack }: RegimeCompareProps) {
                   name="regime"
                   value={card.regime}
                   aria-label={copy('regime.pickLabel', { regime: name })}
+                  aria-describedby={cardLocked ? 'regime-old-lock' : undefined}
                   checked={selected === card.regime}
                   disabled={cardLocked}
                   onChange={() => setPicked(card.regime)}
                 />
                 {copy('regime.pick')}
               </label>
+              {cardLocked ? (
+                <p className="regime__card-lock" id="regime-old-lock">
+                  {copy('regime.lock')}
+                </p>
+              ) : null}
             </section>
           );
         })}

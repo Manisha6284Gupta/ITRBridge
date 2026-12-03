@@ -126,7 +126,7 @@ describe('salary checks', () => {
     }));
   });
 
-  it('allows employer NPS on ITR-1, which never asks the employer type', () => {
+  it('treats a missing employer nature on ITR-1 as unknown, not private (old saved rows)', () => {
     good('salary', base({
       salaryRows: [row({ employerNps: 100_00 })],
       nps: 100_00,
@@ -214,6 +214,14 @@ describe('other source checks', () => {
   it('needs basic plus DA for personal NPS', () => {
     bad('other', base({ nps: 100_00, basicPlusDa: undefined }), 'basicPlusDa');
     good('other', base({ nps: 100_00, basicPlusDa: 6_000_000_00 }));
+  });
+
+  it('refuses a zero or negative amount on an other-income row, and keeps a positive one', () => {
+    bad('other', base({ otherRows: [{ kind: 'savings', amount: 0 }] }), 'otherRows.0.amount',
+      'Other income row 1: the amount must be more than zero. Enter an amount or remove the row.');
+    bad('other', base({ otherRows: [{ kind: 'savings', amount: -5 }] }), 'otherRows.0.amount',
+      'Other income row 1: the amount must be more than zero. Enter an amount or remove the row.');
+    good('other', base({ otherRows: [{ kind: 'savings', amount: 100_00 }] }));
   });
 
   it('needs the name and a known ISIN on a share sale', () => {

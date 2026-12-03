@@ -13,6 +13,12 @@ export function checkOtherSources(answers: ManualAnswers): SectionIssue[] {
         message: 'Other income needs a kind before it can be written.',
       });
     }
+    if (row.kind !== undefined && row.amount !== undefined && row.amount <= 0) {
+      issues.push({
+        fieldId: `otherRows.${index}.amount`,
+        message: `Other income row ${index + 1}: the amount must be more than zero. Enter an amount or remove the row.`,
+      });
+    }
   });
 
   (answers.shareSales ?? []).forEach((row, index) => {

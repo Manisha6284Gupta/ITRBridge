@@ -4521,6 +4521,16 @@ html[data-motion='reduced'] .section__bank-head > .icon {
   color: var(--ledger-ink);
 }
 
+.regime__card-lock {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ledger-gold);
+  border-radius: var(--ledger-radius-sm);
+  background: var(--ledger-brass-tint);
+  color: var(--ledger-ink);
+  font-size: var(--ledger-text-sm);
+}
+
 .regime__cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

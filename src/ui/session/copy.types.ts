@@ -1039,6 +1039,7 @@ export type CopyKey =
   | "regime.row.taxable"
   | "regime.row.total"
   | "regime.row.via"
+  | "regime.savings.locked"
   | "regime.savings.new"
   | "regime.savings.old"
   | "regime.savings.same"
@@ -2427,6 +2428,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "regime.row.taxable",
   "regime.row.total",
   "regime.row.via",
+  "regime.savings.locked",
   "regime.savings.new",
   "regime.savings.old",
   "regime.savings.same",

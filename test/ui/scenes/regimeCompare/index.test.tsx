@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PipelineResult, RegimeSide } from '../../../../src/core/orchestrator';
 import { RegimeCompare } from '../../../../src/ui/scenes/regimeCompare';
@@ -235,6 +235,34 @@ describe('regimeCompare — the savings and comparison table', () => {
       true,
     );
     expect(container.querySelector('[data-regime="old"]')?.getAttribute('data-locked')).toBe('true');
+  });
+
+  it('puts the lock reason inside the Old card, described by the disabled radio', async () => {
+    await saveSession({ result: result(10_000_000, 4_000_000, 'belated_locked') });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    const oldCard = container.querySelector('[data-regime="old"]') as HTMLElement;
+    const note = oldCard.querySelector('.regime__card-lock');
+    expect(note?.textContent).toContain('115BAC(6)');
+    const radio = within(oldCard).getByRole('radio') as HTMLInputElement;
+    expect(radio.getAttribute('aria-describedby')).toBe(note?.id);
+  });
+
+  it('does not say both regimes cost the same when the old one is locked out', async () => {
+    await saveSession({ result: result(4_000_000, 4_000_000, 'belated_locked') });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    expect(container.textContent).not.toContain('Both regimes cost the same');
+    expect(container.querySelector('[data-saving]')?.textContent).toMatch(/old regime is locked|cannot choose/i);
+  });
+
+  it('keeps the equal-cost heading when nothing is locked', async () => {
+    await saveSession({ result: result(4_000_000, 4_000_000, 'tie_default_new') });
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    expect(container.querySelector('[data-saving]')?.textContent).toContain(
+      'Both regimes cost the same',
+    );
   });
 });
 

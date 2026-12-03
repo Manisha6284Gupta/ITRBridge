@@ -98,7 +98,7 @@ const pastFacts = async (
   };
   fireEvent.click(
     within(document.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
-      name: answers.business === 'yes' ? /^business$/i : /^salary$/i,
+      name: answers.business === 'yes' ? /^business$/i : /^salary or pension$/i,
     }),
   );
   answer('house', /^none$/i);

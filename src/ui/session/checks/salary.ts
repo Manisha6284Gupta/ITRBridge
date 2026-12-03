@@ -54,7 +54,7 @@ export function checkSalary(answers: ManualAnswers): SectionIssue[] {
     const government = npsRows.filter(
       (row) => row.natureOfEmployment === 'CGOV' || row.natureOfEmployment === 'SGOV',
     );
-    // ITR-1 hides the employer type, so a missing nature is unknown, not private; only a known
+    // Old saved or imported rows may have no nature; unknown is not private. Only a known
     // government and a known non-government mix is refused.
     const privateSector = npsRows.filter(
       (row) => row.natureOfEmployment !== undefined

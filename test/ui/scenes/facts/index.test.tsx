@@ -211,7 +211,7 @@ describe('facts — what is asked', () => {
     ).toEqual(['income', 'house', 'shares', 'carriedLoss']);
     const income = container.querySelector('[data-fact="income"]') as HTMLElement;
     expect(screen.getByRole('group', { name: /what do you earn from/i })).toBeTruthy();
-    for (const name of [/^professional$/i, /^business$/i, /^salary$/i, /retired or no source of income/i]) {
+    for (const name of [/^professional$/i, /^business$/i, /^salary or pension$/i, /retired or no source of income/i]) {
       expect(within(income).getByRole('radio', { name })).toBeTruthy();
     }
     expect(screen.getByRole('group', { name: /rent out|home loan/i })).toBeTruthy();
@@ -391,7 +391,7 @@ describe('facts — the four income choices', () => {
     const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     const income = incomeCard(container);
     expect(within(income).getAllByRole('radio')).toHaveLength(4);
-    for (const name of [/^professional$/i, /^business$/i, /^salary$/i, /retired or no source of income/i]) {
+    for (const name of [/^professional$/i, /^business$/i, /^salary or pension$/i, /retired or no source of income/i]) {
       expect(within(income).getByRole('radio', { name })).toBeTruthy();
     }
     expect(within(income).queryByRole('radio', { name: /^both$/i })).toBeNull();
@@ -399,10 +399,24 @@ describe('facts — the four income choices', () => {
     expect(within(income).getByText(/shop, trading/i)).toBeTruthy();
   });
 
+  it('says the Salary choice covers a pension, and the Retired one has none', () => {
+    const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
+    const income = incomeCard(container);
+
+    const salary = within(income).getByRole('radio', { name: /^salary or pension$/i });
+    expect(salary.getAttribute('aria-label')).toBe('Salary or pension');
+
+    const retired = within(income).getByRole('radio', { name: /retired or no source of income/i });
+    expect(retired.getAttribute('aria-describedby') === null).toBe(true);
+    expect(copy('facts.answer.income.retired')).toBe(
+      'You have no salary, pension, business or professional income.',
+    );
+  });
+
   const CHOICES: Array<[RegExp, Partial<FilingFacts>]> = [
     [/^professional$/i, { business: false, professional: true, salary: false }],
     [/^business$/i, { business: true, professional: false, salary: false }],
-    [/^salary$/i, { business: false, professional: false, salary: true }],
+    [/^salary or pension$/i, { business: false, professional: false, salary: true }],
     [/retired or no source of income/i, { business: false, professional: false, salary: false }],
   ];
 

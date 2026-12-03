@@ -5,6 +5,7 @@ import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
 import { Section } from '../../../../src/ui/scenes/section';
 import { buildManualInputs } from '../../../../src/ui/session/answers';
+import type { ManualAnswers } from '../../../../src/ui/session/answers';
 import { copy } from '../../../../src/ui/session/copy';
 import { loadSection } from '../../../../src/ui/session/sections';
 import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
@@ -12,6 +13,57 @@ import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
 afterEach(cleanup);
 
 const TODAY = '2026-07-01';
+
+describe('the pensioner employer type on ITR-1', () => {
+  it('asks and requires employer type on ITR-1, so a pensioner can name the payer', () => {
+    const row = loadSection('salary').fields.find((field) => field.id === 'salaryRows');
+    const nature = row?.fields?.find((field) => field.id === 'natureOfEmployment');
+    expect(nature?.appliesTo).toContain('ITR-1');
+    const values: ManualAnswers = {
+      pan: 'BCDPV5678G',
+      salaryRows: [{ employerName: 'Central Government Pension', grossSalary: 8_400_000_00, tds: 0 }],
+      basicPlusDa: undefined,
+    };
+    const onNext = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={values}
+        form="ITR-1"
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    fireEvent.click(container.querySelector('[data-field="salaryRows"] .collapsible-card__toggle') as HTMLElement);
+    expect(document.querySelector('[data-field="natureOfEmployment"] select')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.natureOfEmployment'));
+  });
+});
+
+describe('the pensioner return writes its employer category', () => {
+  it('compiles a central-government pensioner on ITR-1 with EmployerCategory PE', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(
+        {
+          ...COMPLETE_ANSWERS,
+          employerName: 'Central Government Pension',
+          employerCity: 'Chennai',
+          employerState: 'Tamil Nadu',
+          natureOfEmployment: 'PE',
+        },
+        TODAY,
+      ),
+      ALL_PLUGINS,
+    );
+
+    expect(result.forms.old.form).toBe('ITR-1');
+    const itr1 = (result.forms.old.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
+    expect(itr1.PersonalInfo.EmployerCategory).toBe('PE');
+  });
+});
 
 describe('the salary section', () => {
   it('compiles an ITR-2 salary with the employer detail the form needs', async () => {

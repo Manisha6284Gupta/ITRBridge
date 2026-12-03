@@ -105,6 +105,24 @@ describe('review — the tax change', () => {  it('writes the tax change line af
     );
     expect(screen.getByText(/tax changed by/i)).toBeTruthy();
   });
+
+  it('carries one rupee symbol on the tax-change and 80TTA notes', async () => {
+    await saveSession({ chosenRegime: null, answers: { savingsInterest: 4_000_000 } });
+    const { container } = render(
+      <Review form="ITR-1" chapters={[]} taxChangePaise={500_000} onEdit={vi.fn()} />,
+    );
+
+    for (const note of [
+      container.querySelector('[data-change="up"]'),
+      container.querySelector('[data-note="80tta"]'),
+    ]) {
+      const text = note?.textContent ?? '';
+      expect(text).not.toContain('₹₹');
+      expect([...text].filter((char) => char === '₹')).toHaveLength(1);
+    }
+    expect(container.querySelector('[data-change="up"]')?.textContent).toContain('₹5,000');
+    expect(container.querySelector('[data-note="80tta"]')?.textContent).toContain('₹40,000');
+  });
 });
 
 describe('review — paused sections', () => {

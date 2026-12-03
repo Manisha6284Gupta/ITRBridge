@@ -202,7 +202,7 @@ describe('section Continue checks', () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
-  it('lets Continue pass on ITR-1 when employer NPS has no employer type to ask for', () => {
+  it('lets Continue pass on ITR-1 once the employer type is answered', () => {
     const onNext = vi.fn();
     const values: ManualAnswers = {
       pan: 'ABCPE1234F',
@@ -213,6 +213,7 @@ describe('section Continue checks', () => {
         exemptions: 0,
         retirementExemptions: 0,
         employerNps: 100_00,
+        natureOfEmployment: 'OTH',
       }],
       basicPlusDa: 6_000_000_00,
     };
@@ -230,5 +231,27 @@ describe('section Continue checks', () => {
     fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
 
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks Continue on an other-income row with a zero amount and names the field', () => {
+    const onNext = vi.fn();
+    const values: ManualAnswers = { otherRows: [{ kind: 'savings', amount: 0 }] };
+    const { container } = render(
+      <Section
+        spec={loadSection('other')}
+        values={values}
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('other', values)}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+
+    const alerts = screen.getAllByRole('alert').map((node) => node.textContent ?? '').join(' ');
+    expect(alerts).toContain(
+      'Other income row 1: the amount must be more than zero. Enter an amount or remove the row.',
+    );
+    expect(onNext).not.toHaveBeenCalled();
   });
 });

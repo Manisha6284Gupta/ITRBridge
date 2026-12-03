@@ -68,7 +68,7 @@
           "labelKey": "q.natureOfEmployment",
           "kind": "choice",
           "required": true,
-          "appliesTo": ["ITR-2", "ITR-3", "ITR-4"],
+          "appliesTo": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
           "options": [
             { "value": "CGOV", "labelKey": "q.nature.cgov" },
             { "value": "SGOV", "labelKey": "q.nature.sgov" },
