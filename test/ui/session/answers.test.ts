@@ -162,6 +162,41 @@ describe('buildManualInputs', () => {
     expect(inputs.manual?.basicPlusDa).toBe(60000000);
   });
 
+  it('sets employer NPS government from the rows, or leaves it unknown when a nature is missing', () => {
+    const government = buildManualInputs(
+      answers({
+        basicPlusDa: 100,
+        salaryRows: [
+          { employerName: 'A', grossSalary: 100, tds: 0, employerNps: 100, natureOfEmployment: 'CGOV' },
+        ],
+      }),
+      TODAY,
+    );
+    expect(government.manual?.employerNpsGovernment).toBe(true);
+
+    const priv = buildManualInputs(
+      answers({
+        basicPlusDa: 100,
+        salaryRows: [
+          { employerName: 'A', grossSalary: 100, tds: 0, employerNps: 100, natureOfEmployment: 'PE' },
+        ],
+      }),
+      TODAY,
+    );
+    expect(priv.manual?.employerNpsGovernment).toBe(false);
+
+    const unknown = buildManualInputs(
+      answers({
+        basicPlusDa: 100,
+        salaryRows: [
+          { employerName: 'A', grossSalary: 100, tds: 0, employerNps: 100 },
+        ],
+      }),
+      TODAY,
+    );
+    expect(unknown.manual?.employerNpsGovernment).toBeUndefined();
+  });
+
   it('maps several challans and refuses a partial one', () => {
     const two = buildManualInputs(
       {

@@ -125,6 +125,14 @@ describe('salary checks', () => {
       ],
     }));
   });
+
+  it('allows employer NPS on ITR-1, which never asks the employer type', () => {
+    good('salary', base({
+      salaryRows: [row({ employerNps: 100_00 })],
+      nps: 100_00,
+      basicPlusDa: 6_000_000_00,
+    }));
+  });
 });
 
 describe('house property checks', () => {

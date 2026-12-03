@@ -929,9 +929,14 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   if (basicPlusDa !== undefined) manual.basicPlusDa = basicPlusDa;
   const npsRows = salaryRows.filter((row) => (row.employerNps ?? 0) > 0);
   if (npsRows.length > 0) {
-    manual.employerNpsGovernment = npsRows.every(
-      (row) => row.natureOfEmployment === 'CGOV' || row.natureOfEmployment === 'SGOV',
-    );
+    // Unknown must stay undefined: the old-regime engine then applies the 10% fallback with its
+    // loud "category unknown" warning. False would silence it.
+    const unknownNature = npsRows.some((row) => row.natureOfEmployment === undefined);
+    if (!unknownNature) {
+      manual.employerNpsGovernment = npsRows.every(
+        (row) => row.natureOfEmployment === 'CGOV' || row.natureOfEmployment === 'SGOV',
+      );
+    }
   }
   if (nps !== undefined) deductionsOld['80ccd_1'] = nps;
   const savings80C = positive(answers.savings80C);

@@ -51,15 +51,17 @@ export function checkSalary(answers: ManualAnswers): SectionIssue[] {
 
   const npsRows = salaryRows.filter((row) => (row.employerNps ?? 0) > 0);
   if (npsRows.length > 0) {
-    const government = npsRows.every(
+    const government = npsRows.filter(
       (row) => row.natureOfEmployment === 'CGOV' || row.natureOfEmployment === 'SGOV',
     );
-    const privateSector = npsRows.every(
+    // ITR-1 hides the employer type, so a missing nature is unknown, not private; only a known
+    // government and a known non-government mix is refused.
+    const privateSector = npsRows.filter(
       (row) => row.natureOfEmployment !== undefined
         && row.natureOfEmployment !== 'CGOV'
         && row.natureOfEmployment !== 'SGOV',
     );
-    if (!government && !privateSector) {
+    if (government.length > 0 && privateSector.length > 0) {
       const first = salaryRows.findIndex((row) => (row.employerNps ?? 0) > 0);
       issues.push({
         fieldId: `salaryRows.${first}.natureOfEmployment`,

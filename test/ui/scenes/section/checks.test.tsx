@@ -201,4 +201,34 @@ describe('section Continue checks', () => {
 
     expect(onNext).toHaveBeenCalledTimes(1);
   });
+
+  it('lets Continue pass on ITR-1 when employer NPS has no employer type to ask for', () => {
+    const onNext = vi.fn();
+    const values: ManualAnswers = {
+      pan: 'ABCPE1234F',
+      salaryRows: [{
+        employerName: 'Employer 1',
+        grossSalary: 1_200_000_00,
+        tds: 0,
+        exemptions: 0,
+        retirementExemptions: 0,
+        employerNps: 100_00,
+      }],
+      basicPlusDa: 6_000_000_00,
+    };
+    const { container } = render(
+      <Section
+        spec={loadSection('salary')}
+        values={values}
+        form="ITR-1"
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('salary', values)}
+      />,
+    );
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
 });
