@@ -718,6 +718,17 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   const regime: Regime = session.chosenRegime ?? session.result?.recommended.regime ?? 'new';
 
+  // Same guard as the ledger: a record saved before the totals were read back has
+  // no `paid` block, and the rail must refuse loudly, never blank the app.
+  const rail = useMemo(() => {
+    if (!session.result) return { taxPaise: 0, error: null as string | null };
+    try {
+      return { taxPaise: toIslandVM(session.result, regime).taxPaise, error: null };
+    } catch (error) {
+      return { taxPaise: 0, error: (error as Error).message };
+    }
+  }, [session.result, regime]);
+
   const ledger = useMemo(() => {
     if (!session.result) return { chapters: [] as ReviewLedgerVM[], error: null as string | null };
     try {
@@ -729,6 +740,8 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   async function apply(outcome: FilingOutcome) {
     if (outcome.status === 'committed') {
+      // A fresh compile always carries the read-back totals; a record that does
+      // not would already have been refused by the rail memo below.
       const nextTax = toIslandVM(outcome.result, regime).taxPaise;
       setTaxChange(lastTax.current === null ? null : nextTax - lastTax.current);
       lastTax.current = nextTax;
@@ -1372,7 +1385,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         {session.result ? (
           <ContextRail
             regime={regime}
-            taxPaise={toIslandVM(session.result, regime).taxPaise}
+            taxPaise={rail.taxPaise}
             regimeLabel={copy(regime === 'old' ? 'island.regime.old' : 'island.regime.new')}
             onSwap={() => go('regimeCompare')}
           />

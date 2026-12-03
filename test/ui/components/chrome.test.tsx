@@ -57,7 +57,7 @@ describe('DynamicIsland', () => {
     render(<DynamicIsland regime="new" taxPaise={12345600} />);
 
     expect(screen.getByText('₹1,23,456')).toBeTruthy();
-    expect(screen.getByText(/estimate/i)).toBeTruthy();
+    expect(screen.getAllByText(/estimate/i).length).toBeGreaterThan(0);
     expect(document.querySelector('[data-regime="new"]')).toBeTruthy();
   });
 

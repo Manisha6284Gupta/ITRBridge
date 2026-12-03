@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import type { Form16Summary, IdentityFrag } from '../../../src/modules/types';
+import { copy } from '../../../src/ui/session/copy';
+import { toReviewLedger, toReviewSummary } from '../../../src/ui/session/ledger';
 import {
   applySeals,
   toGuideVM,
@@ -71,10 +73,59 @@ describe('toIslandVM', () => {
     const oldSide = toIslandVM(result, 'old');
     const newSide = toIslandVM(result, 'new');
 
-    expect(oldSide.taxPaise).toBe(result.forms.old.totals.total);
+    expect(oldSide.taxPaise).toBe(result.forms.old.paid?.taxAndInterest);
     expect(oldSide.totalIncomePaise).toBe(result.forms.old.totals.taxableTotal);
-    expect(newSide.taxPaise).toBe(result.forms.new.totals.total);
+    expect(newSide.totalIncomePaise).toBe(result.forms.new.totals.taxableTotal);
     expect(newSide.form).toBe(result.forms.new.form);
+  });
+
+  it('carries the form total, so the rail cannot clash with the header estimate', async () => {
+    const rail = toIslandVM(result, 'new');
+
+    // P1.1-02: the rail figure is the written form's tax-and-interest — the same
+    // figure the header shows — never the pre-fee engine total. A missing
+    // read-back is a loud refusal, not a fallback.
+    expect(rail.taxPaise).toBe(result.forms.new.paid?.taxAndInterest);
+
+    // A late filing (the P1.1 shape): the 234F fee makes the written total and
+    // the engine's pre-fee total genuinely different, and rail still equals
+    // the header figure, not the engine one.
+    const late = await compilePipeline(
+      {
+        form16: [summary],
+        manualIdentity: identity,
+        verification: { fatherName: 'K SHARMA', capacity: 'S', place: 'PUNE' },
+        today: '2026-12-01',
+      },
+      ALL_PLUGINS,
+    );
+    const lateRail = toIslandVM(late, 'new');
+    const lateLedger = toReviewLedger(late, 'new');
+    const header = toReviewSummary(late, 'new', lateLedger);
+    expect(late.forms.new.paid?.taxAndInterest).toBeGreaterThan(late.forms.new.totals.total);
+    expect(lateRail.taxPaise).toBe(header.tax);
+    expect(lateRail.taxPaise).not.toBe(late.forms.new.totals.total);
+  });
+
+  it('refuses a compiled side with no paid totals instead of inventing an estimate', () => {
+    const broken = {
+      ...result,
+      forms: { ...result.forms, new: { ...result.forms.new, paid: undefined } },
+    };
+    expect(() => toIslandVM(broken, 'new')).toThrow(/totals were never read/i);
+  });
+
+  it('keeps the refusal typed and plain so a stale record fails loudly, not blank', () => {
+    const broken = {
+      ...result,
+      forms: { ...result.forms, old: { ...result.forms.old, paid: undefined } },
+    };
+    expect(() => toIslandVM(broken, 'old')).toThrow(Error);
+    expect(() => toIslandVM(broken, 'old')).toThrow(/written form/);
+  });
+
+  it('labels the rail figure with interest and fees, so the two estimates agree', () => {
+    expect(copy('island.tax.label')).toMatch(/interest/i);
   });
 });
 

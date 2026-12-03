@@ -52,6 +52,14 @@ export function Review({
   const ordered = orderChapters(form, chapters);
   const marked = useRef(false);
   const figures = summary ?? ZERO_SUMMARY;
+  // P1.1-01: an 80TTA/80TTB claim is old-regime only. When the shown regime is
+  // new, the review says so beside the person's own answer line — with the
+  // amount — so the claim can no longer look counted in this return. The shown
+  // regime is the one the runner displays: chosen, else recommended, else new.
+  const shownRegime = session.chosenRegime ?? session.result?.recommended.regime ?? 'new';
+  const savingsInterest = (session.answers as Record<string, unknown>).savingsInterest;
+  const showTttaNote =
+    shownRegime === 'new' && typeof savingsInterest === 'number' && savingsInterest > 0;
 
   useEffect(() => {
     if (marked.current || session.confirmed.reviewed) return;
@@ -168,6 +176,13 @@ export function Review({
                 {copy('review.taxChange', { amount: formatRupees(Math.abs(taxChangePaise)) })}
               </p>
             )}
+            {showTttaNote ? (
+              <p className="review__change" data-note="80tta">
+                {copy('review.savings80ttaNote', {
+                  amount: formatRupees(savingsInterest as number),
+                })}
+              </p>
+            ) : null}
             {paused.length === 0 ? null : (
               <section className="review__paused">
                 <h2 className="review__paused-title">{copy('review.paused')}</h2>

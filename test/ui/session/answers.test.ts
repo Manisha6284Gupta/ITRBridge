@@ -432,6 +432,22 @@ describe('a full manual answer set', () => {
     expect(root.ITR1_IncomeDeductions.DeductUndChapVIA.Section80C).toBe(150_000);
   });
 
+  // P1.1-01: the 80TTA/80TTB claim maps to the old return only; the new return
+  // keeps the schema-correct zero. The explanation lives in the UI (field help
+  // and the review note), never in a changed figure.
+  it('keeps an 80TTA claim out of the new return, at zero, not counted', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(answers({ savingsInterest: 800_000 }), TODAY),
+      ALL_PLUGINS,
+    );
+
+    const oldRoot = (result.forms.old.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
+    const newRoot = (result.forms.new.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
+    expect(oldRoot.ITR1_IncomeDeductions.DeductUndChapVIA.Section80TTA).toBe(8_000);
+    expect(newRoot.ITR1_IncomeDeductions.UsrDeductUndChapVIA.Section80TTA).toBe(0);
+    expect(newRoot.ITR1_IncomeDeductions.DeductUndChapVIA.Section80TTA).toBe(0);
+  });
+
   it('compiles to a return that passes L2 on both sides', async () => {
     const result = await compilePipeline(buildManualInputs(answers(), TODAY), ALL_PLUGINS);
 

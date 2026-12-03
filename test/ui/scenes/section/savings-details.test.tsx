@@ -120,4 +120,20 @@ describe('the savings gates', () => {
 
     expect(onNext).toHaveBeenCalled();
   });
+
+  // P1.1-01: the interest amount is an 80TTA/80TTB claim, and the new regime
+  // allows no such deduction — the field itself must say so, loudly, at entry.
+  it('warns at the interest field that the new regime deducts none of it', () => {
+    render(
+      <Section
+        spec={loadSection('savings')}
+        values={{ savingsHasInterest: 'yes' }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    const help = field('savingsInterest').querySelector('.section__help')?.textContent ?? '';
+    expect(help).toMatch(/new regime/i);
+  });
 });

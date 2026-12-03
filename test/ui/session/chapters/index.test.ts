@@ -4,7 +4,11 @@ import { UNAUDITED_234I } from '../../../../src/core/explain';
 import { readTotals } from '../../../../src/core/readTotals';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
 import { buildManualInputs } from '../../../../src/ui/session/answers';
+import { tax as taxChapter } from '../../../../src/ui/session/chapters/tax';
+import type { Chapter } from '../../../../src/ui/session/chapters/context';
+import { copy } from '../../../../src/ui/session/copy';
 import { toReviewLedger } from '../../../../src/ui/session/ledger';
+import type { FormKey } from '../../../../src/ui/scenes/_contract';
 import type { ReviewRow } from '../../../../src/ui/session/vm';
 import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
 
@@ -169,6 +173,18 @@ describe('the ledger chapters', () => {
     expect(byId(oneRows, 'tax.refundOrPayable')?.paise).toBe(totalsOne.refundOrPayable);
     expect(byId(oneRows, 'tax.refundOrPayable')?.explanation?.ruleId).toBe('refundOrPayable');
 
+    // P1.1-03: interest (234A/B/C) and the fees (234F/234I) are separate schema
+    // fields; the ledger reads each one separately, never one "Interest" sum.
+    // A timely filing carries no fees, so the fee rows are absent, not zero.
+    const intrst = root(one).ITR1_TaxComputation.IntrstPay;
+    expect(intrst.LateFilingFee234F).toBe(0);
+    expect(byId(oneRows, 'tax.fee234f')).toBeUndefined();
+    expect(byId(oneRows, 'tax.fee234i')).toBeUndefined();
+    const abc =
+      intrst.IntrstPayUs234A + intrst.IntrstPayUs234B + intrst.IntrstPayUs234C;
+    if (abc > 0) expect(byId(oneRows, 'tax.interest234abc')?.paise).toBe(abc * 100);
+    else expect(byId(oneRows, 'tax.interest234abc')).toBeUndefined();
+
     const twoRows = chapter(two, 'taxes');
     const totalsTwo = readTotals('ITR-2', root(two));
     expect(byId(twoRows, 'tax.beforeRebate')?.paise).toBe(
@@ -195,5 +211,99 @@ describe('the ledger chapters', () => {
     // ITR-1 has no share sale here? It does; but no business or loss chapters exist at all.
     expect(heads).not.toContain('businessPresumptive');
     expect(heads).not.toContain('lossoffset');
+  });
+});
+
+// P1.1-03: the fee rows. Synthetic form roots cover the four forms' shapes —
+// interest parts, a late fee, a revised-return fee — without a full compile.
+describe('the tax chapter fee rows', () => {
+  const totals = {
+    totalPaid: 0,
+    taxAndInterest: 50_000_000,
+    refundOrPayable: 0,
+    tds: 0,
+    tcs: 0,
+    advance: 0,
+    selfAssessment: 0,
+  };
+  const ctx = { totals, refFor: () => undefined };
+
+  const readTax = (form: FormKey, root: Record<string, any>): ReviewRow[] =>
+    taxChapter.read(root, form, ctx as Parameters<Chapter['read']>[2]);
+
+  const itr1 = {
+    ITR1_TaxComputation: {
+      TotalTaxPayable: 0,
+      Rebate87A: 48_300,
+      EducationCess: 0,
+      IntrstPay: { IntrstPayUs234A: 0, IntrstPayUs234B: 0, IntrstPayUs234C: 0, LateFilingFee234F: 5_000, FeeFurnish234I: 0 },
+    },
+  };
+  const itr2 = {
+    PartB_TTI: {
+      ComputationOfTaxLiability: {
+        TaxPayableOnTI: { TaxPayableOnTotInc: 1_000 },
+        Rebate87A: 0,
+        EducationCess: 100,
+        IntrstPay: { IntrstPayUs234A: 30, IntrstPayUs234B: 0, IntrstPayUs234C: 20, LateFilingFee234F: 5_000, FeeFurnish234I: 1_000, TotalIntrstPay: 6_050 },
+      },
+    },
+  };
+  const itr4 = {
+    TaxComputation: {
+      TotalTaxPayable: 0,
+      Rebate87A: 0,
+      EducationCess: 0,
+      IntrstPay: { IntrstPayUs234A: 0, IntrstPayUs234B: 0, IntrstPayUs234C: 0, LateFilingFee234F: 1_000, FeeFurnish234I: 0 },
+    },
+  };
+  // ITR-3 keeps the tax stations inside TaxPayableOnTI (schema-verified); the
+  // fee paths are the same as ITR-2's.
+  const itr3 = {
+    PartB_TTI: {
+      ComputationOfTaxLiability: {
+        TaxPayableOnTI: { TaxPayableOnTotInc: 1_000, Rebate87A: 0, EducationCess: 100 },
+        IntrstPay: { IntrstPayUs234A: 0, IntrstPayUs234B: 0, IntrstPayUs234C: 0, LateFilingFee234F: 5_000, FeeFurnish234I: 0 },
+      },
+    },
+  };
+
+  it('shows the 234F late fee as its own row on every form', () => {
+    for (const [form, root, fee] of [
+      ['ITR-1', itr1, 5_000],
+      ['ITR-2', itr2, 5_000],
+      ['ITR-3', itr3, 5_000],
+      ['ITR-4', itr4, 1_000],
+    ] as const) {
+      const rows = readTax(form, root);
+      expect(byId(rows, 'tax.fee234f')?.paise).toBe(fee * 100);
+      expect(byId(rows, 'tax.fee234f')?.labelKey).toBe('ledger.lateFilingFee234f');
+      expect(copy('ledger.lateFilingFee234f')).toMatch(/late filing fee/i);
+    }
+  });
+
+  it('labels the revised-return fee and the interest parts separately', () => {
+    const rows = readTax('ITR-2', itr2);
+    expect(byId(rows, 'tax.fee234i')?.paise).toBe(1_000 * 100);
+    expect(copy('ledger.revisedReturnFee234i')).toMatch(/revised return fee/i);
+    expect(byId(rows, 'tax.interest234abc')?.paise).toBe(50 * 100);
+    expect(copy('ledger.interestOnTax')).toMatch(/interest/i);
+    // The old single "Interest" total row is gone: the aggregate is never shown.
+    expect(byId(rows, 'tax.interest')).toBeUndefined();
+  });
+
+  it('writes no fee rows when the fees are zero', () => {
+    const timely = {
+      ITR1_TaxComputation: {
+        TotalTaxPayable: 1_000,
+        Rebate87A: 0,
+        EducationCess: 50,
+        IntrstPay: { IntrstPayUs234A: 0, IntrstPayUs234B: 0, IntrstPayUs234C: 0, LateFilingFee234F: 0, FeeFurnish234I: 0 },
+      },
+    };
+    const rows = readTax('ITR-1', timely);
+    expect(byId(rows, 'tax.fee234f')).toBeUndefined();
+    expect(byId(rows, 'tax.fee234i')).toBeUndefined();
+    expect(byId(rows, 'tax.interest234abc')).toBeUndefined();
   });
 });

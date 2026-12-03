@@ -351,9 +351,24 @@ describe('runner — the chrome', () => {
     expect(rail).toBeTruthy();
     expect(container.querySelector('.dynamic-island')).toBeNull();
     expect(container.querySelector('.spine__summary')).toBeNull();
-    expect(rail?.textContent).toContain(formatRupees(real.forms.old.totals.total));
+    expect(rail?.textContent).toContain(formatRupees(real.forms.old.paid?.taxAndInterest ?? 0));
     expect(rail?.textContent).toContain('AY 2026-27');
     expect(rail?.textContent).toContain('Old regime');
+  });
+
+  it('keeps the app up when a stored return predates the totals read-back', async () => {
+    // A record saved before `paid` existed has no read-back totals; the rail must
+    // refuse the figure loudly, never blank the whole app during render.
+    const stale = {
+      ...real,
+      forms: { ...real.forms, old: { ...real.forms.old, paid: undefined } },
+    } as typeof real;
+    await saveSession({ door: 'papers', result: stale, chosenRegime: 'old' });
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    const rail = container.querySelector('.context-rail');
+    expect(rail).toBeTruthy();
+    expect(rail?.textContent).toContain('AY 2026-27');
   });
 
   it('refreshes details progress when a prefilled IFSC is found', async () => {

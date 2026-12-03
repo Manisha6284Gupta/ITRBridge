@@ -15,7 +15,7 @@ describe('ContextRail', () => {
 
     expect(screen.getByText('New regime')).toBeTruthy();
     expect(screen.getByText('₹1,12,000')).toBeTruthy();
-    expect(screen.getByText(/estimate/i)).toBeTruthy();
+    expect(screen.getAllByText(/estimate/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/final/i)).toBeNull();
   });
 

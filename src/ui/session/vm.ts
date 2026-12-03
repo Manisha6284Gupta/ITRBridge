@@ -67,10 +67,18 @@ export interface ReviewLedgerVM {
 
 export function toIslandVM(result: PipelineResult, regime: Regime): IslandVM {
   const side = result.forms[regime];
+  // P1.1-02: the rail must show the same written-form total the header shows
+  // (tax + interest + fees), never the engine's pre-fee total beside it.
+  // A compiled side without a read-back cannot be estimated — refuse loudly.
+  if (!side.paid) {
+    throw new Error(
+      'Island estimate: the return totals were never read back from the written form.',
+    );
+  }
   return {
     regime,
     form: side.form,
-    taxPaise: side.totals.total,
+    taxPaise: side.paid.taxAndInterest,
     totalIncomePaise: side.totals.taxableTotal,
   };
 }

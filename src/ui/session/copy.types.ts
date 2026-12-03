@@ -689,6 +689,7 @@ export type CopyKey =
   | "ledger.incomeFromSalary"
   | "ledger.interest"
   | "ledger.interestOnTax"
+  | "ledger.lateFilingFee234f"
   | "ledger.municipalTaxes"
   | "ledger.otherIncome"
   | "ledger.professionalTax"
@@ -696,6 +697,7 @@ export type CopyKey =
   | "ledger.rebate87a"
   | "ledger.refundOrPayable"
   | "ledger.rent"
+  | "ledger.revisedReturnFee234i"
   | "ledger.savingsInterest"
   | "ledger.sec80c"
   | "ledger.sec80ccd1"
@@ -1080,6 +1082,7 @@ export type CopyKey =
   | "review.paused"
   | "review.pausedNote"
   | "review.regimeIntro"
+  | "review.savings80ttaNote"
   | "review.source.broker"
   | "review.source.edited"
   | "review.source.form16"
@@ -2074,6 +2077,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "ledger.incomeFromSalary",
   "ledger.interest",
   "ledger.interestOnTax",
+  "ledger.lateFilingFee234f",
   "ledger.municipalTaxes",
   "ledger.otherIncome",
   "ledger.professionalTax",
@@ -2081,6 +2085,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "ledger.rebate87a",
   "ledger.refundOrPayable",
   "ledger.rent",
+  "ledger.revisedReturnFee234i",
   "ledger.savingsInterest",
   "ledger.sec80c",
   "ledger.sec80ccd1",
@@ -2465,6 +2470,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "review.paused",
   "review.pausedNote",
   "review.regimeIntro",
+  "review.savings80ttaNote",
   "review.source.broker",
   "review.source.edited",
   "review.source.form16",

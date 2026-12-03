@@ -137,7 +137,28 @@ describe('review — the dashboard', () => {
     );
     expect(container.querySelectorAll('.review__kpi')).toHaveLength(5);
     expect(container.querySelector('.income-mix__svg')).toBeTruthy();
-    expect(screen.getByText(/estimated total tax/i)).toBeTruthy();
+    expect(screen.getByText(/estimated tax \+ interest & fees/i)).toBeTruthy();
+  });
+
+  // P1.1-01: an 80TTA/80TTB claim is old-regime only. The review must say so,
+  // with the amount, whenever the *shown* regime is new — chosen or merely
+  // recommended (the audit scenario: first review lands before any choice).
+  it('explains an 80TTA claim on the new-regime review and stays quiet on old', async () => {
+    const props = { form: 'ITR-1' as const, chapters: [chapter('salary', [row()])], onEdit: vi.fn() };
+    await saveSession({ chosenRegime: null, answers: { savingsInterest: 800_000 } });
+    const { rerender } = render(<Review {...props} />);
+    const note = screen.getByText(/not allowed under the new regime/i);
+    expect(note.textContent).toContain('8,000');
+
+    await saveSession({ chosenRegime: 'old' });
+    rerender(<Review {...props} />);
+    expect(screen.queryByText(/not allowed under the new regime/i)).toBeNull();
+  });
+
+  it('stays quiet on the new-regime review when no savings interest was claimed', async () => {
+    await saveSession({ chosenRegime: null });
+    render(<Review form="ITR-1" chapters={[chapter('salary', [row()])]} onEdit={vi.fn()} />);
+    expect(screen.queryByText(/not allowed under the new regime/i)).toBeNull();
   });
 
   it('switches between overview, computation, credits and regime', () => {
@@ -151,7 +172,7 @@ describe('review — the dashboard', () => {
       />,
     );
     fireEvent.click(screen.getByRole('tab', { name: /tax computation/i }));
-    expect(screen.getByText(/total tax and interest/i)).toBeTruthy();
+    expect(screen.getByText(/total tax, interest & fees/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: /tax credits/i }));
     expect(screen.getByText(/everything already paid/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: /regime analyser/i }));
