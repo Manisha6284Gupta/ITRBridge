@@ -172,6 +172,17 @@ function ccd1Cap(income: NormalizedIncome, engineAllowed?: number): number {
   return bpOf(gti, CAP_80CCD_1_GTI_BP);
 }
 
+/**
+ * The eligible s.80TTA/80TTB deduction for a savings-interest claim: the claim
+ * capped by the age band (non-senior ₹10,000; 60+ ₹50,000). One owner for the
+ * rule — the manual-input boundary calls it before the engine sees the claim,
+ * and the form writer derives the same figure inside `normalizeDeductions`.
+ */
+export function eligible80TtaTtb(claim: number, age: 18 | 60 | 80): number {
+  const capped = Math.min(claim, age >= 60 ? CAP_80TTB : CAP_80TTA);
+  return Math.max(0, capped);
+}
+
 export function normalizeDeductions(
   income: NormalizedIncome,
   regime: DeductionRegime,
@@ -342,10 +353,10 @@ export function normalizeDeductions(
       }
       if (age >= 60) {
         claims.Section80TTB = ttaTtb;
-        allowed.Section80TTB = Math.min(ttaTtb, CAP_80TTB);
+        allowed.Section80TTB = eligible80TtaTtb(ttaTtb, age);
       } else {
         claims.Section80TTA = ttaTtb;
-        allowed.Section80TTA = Math.min(ttaTtb, CAP_80TTA);
+        allowed.Section80TTA = eligible80TtaTtb(ttaTtb, age);
       }
     }
     if ((income.deductionsOld['other'] ?? 0) > 0) {

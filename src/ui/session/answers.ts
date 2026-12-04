@@ -7,7 +7,8 @@ import type {
   Form16Summary,
   HousePropertyFrag,
 } from '../../modules/types';
-import { eligible80G } from '../../core/deductions';
+import { ageFromDob } from '../../core/age';
+import { eligible80G, eligible80TtaTtb } from '../../core/deductions';
 import { normalizeHra } from '../../core/hra';
 import { sectionIssues } from './checks';
 import type { SectionId } from './sections';
@@ -16,6 +17,7 @@ import { BUSINESS_NATURES } from './businessNatures';
 import type { DocumentSlots } from './record';
 import { lookupSecurity } from './securities';
 import { stateCode } from './states';
+import { PREVIOUS_YEAR_END } from '../../modules/engine/constants';
 
 /**
  * What the user typed. Money is integer paise; nothing here is inferred, and an unanswered
@@ -944,7 +946,15 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   const savings80Ccd1b = positive(answers.savings80Ccd1b);
   if (savings80Ccd1b !== undefined) deductionsOld['80ccd_1b'] = savings80Ccd1b;
   const savingsInterest = positive(answers.savingsInterest);
-  if (savingsInterest !== undefined) deductionsOld['80tta_ttb'] = savingsInterest;
+  if (savingsInterest !== undefined && answers.dob !== undefined) {
+    // P2.1-FIX-01: the engine sees the eligible amount, not the raw answer — the
+    // form writer caps the same claim by age, and the raw figure breaks the totals
+    // tie. Age band at the previous-year end, the same band the engine slabs use.
+    deductionsOld['80tta_ttb'] = eligible80TtaTtb(
+      savingsInterest,
+      ageFromDob(answers.dob, PREVIOUS_YEAR_END),
+    );
+  }
 
   firstIssue('savings', answers);
   const detail: DeductionsFrag = {};

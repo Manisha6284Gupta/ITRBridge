@@ -349,6 +349,31 @@ describe('buildManualInputs', () => {
     });
   });
 
+  // P2.1-FIX-01: the engine sees the eligible amount, not the raw answer — the
+  // form writer caps the same claim by age, and the raw figure breaks the totals tie.
+  it('caps a non-senior savings-interest claim at the 80TTA limit', () => {
+    const inputs = buildManualInputs(
+      answers({ dob: '1988-02-14', savingsInterest: 1_200_000 }),
+      TODAY,
+    );
+    expect(inputs.manual?.deductionsOld?.['80tta_ttb']).toBe(1_000_000);
+  });
+
+  it('caps at the 80TTB limit by the engine age band, not the filing date', () => {
+    const claim = { savingsInterest: 6_000_000 };
+    // 60 exactly on the previous-year end (2026-03-31): the ₹50,000 80TTB cap.
+    expect(
+      buildManualInputs(answers({ dob: '1966-03-31', ...claim }), TODAY)
+        .manual?.deductionsOld?.['80tta_ttb'],
+    ).toBe(5_000_000);
+    // Turns 60 the day after the year ends: 59 for AY 2026-27, so ₹10,000 —
+    // even though the filing date 2026-07-01 would call this person 60.
+    expect(
+      buildManualInputs(answers({ dob: '1966-04-01', ...claim }), TODAY)
+        .manual?.deductionsOld?.['80tta_ttb'],
+    ).toBe(1_000_000);
+  });
+
   it('maps the property count and pins today', () => {
     const inputs = buildManualInputs(answers({ houseProperties: 2 }), TODAY);
     expect(inputs.hpCount).toBe(2);
@@ -491,6 +516,106 @@ describe('a full manual answer set', () => {
     expect(() =>
       buildManualInputs(answers({ savings80DdbAmount: 4_000_000 }), TODAY),
     ).toThrow(/80DDB/);
+  });
+
+  // P2.1-FIX-01 regression: the complete first-run saved answers must compile on
+  // both regimes with the 80TTA claim capped before the engine. Before the fix
+  // this failed with: "ITR-2.TotalIncome: s.288A-rounded 209650000 paise does
+  // not tie to the engine's 209450000 paise." The answers are inlined because
+  // the saved-answer file lives under status/, which git does not track; the
+  // commit must be green on a fresh clone.
+  it('compiles the saved P2.1 answers on both ITR-2 sides with New recommended', async () => {
+    // The complete first-run answers of status/audit-e2e/P2.1
+    // (itrbridge-answers-refused.json), verbatim.
+    const savedAnswers: ManualAnswers = {
+      houseProperties: 0,
+      pan: 'EFGPS7890K',
+      revised: 'no',
+      firstName: 'Karan',
+      lastName: 'Singh',
+      dob: '1988-02-14',
+      fatherName: 'Jasbir Singh',
+      email: 'karan.singh@example.com',
+      mobile: '9876543214',
+      residenceNo: '9 Palm Grove',
+      localityOrArea: 'Indiranagar',
+      cityOrTownOrDistrict: 'Bengaluru',
+      state: 'Karnataka',
+      pinCode: '560038',
+      bankRows: [{
+        accountType: 'SB',
+        bankName: 'HDFC BANK',
+        accountNumber: '12345678901',
+        accountConfirmed: true,
+        ifsc: 'HDFC0000001',
+      }],
+      capacity: 'S',
+      place: 'Bengaluru',
+      salaryRows: [{
+        employerName: 'Nimbus Tech Pvt Ltd',
+        grossSalary: 200_000_000,
+        tds: 20_000_000,
+        employerTan: 'MUMA12345B',
+        salary17_1: 200_000_000,
+        basicSalary: 100_000_000,
+        perquisites17_2: 0,
+        profits17_3: 0,
+        exemptions: 0,
+        retirementExemptions: 0,
+        professionalTax: 250_000,
+        entertainmentAllowance: 0,
+        employerNps: 0,
+        employerAddress: 'Nimbus House',
+        employerCity: 'Bengaluru',
+        employerState: 'Karnataka',
+        natureOfEmployment: 'OTH',
+      }],
+      hraReceived: 'no',
+      basicPlusDa: 100_000_000,
+      otherRows: [{ kind: 'savings', amount: 1_200_000 }],
+      shareSales: [
+        {
+          name: 'Infosys Limited',
+          qty: '100',
+          buyValue: 10_000_000,
+          sellValue: 15_000_000,
+          charges: 100_000,
+          buyDate: '2025-10-01',
+          sellDate: '2026-02-01',
+        },
+        {
+          name: 'Reliance Industries Limited',
+          qty: '100',
+          buyValue: 20_000_000,
+          sellValue: 30_000_000,
+          charges: 200_000,
+          buyDate: '2023-05-01',
+          sellDate: '2026-02-01',
+        },
+      ],
+      savingsHasInvestments: 'no',
+      savingsHasInterest: 'yes',
+      savingsInterest: 1_200_000,
+      savingsHas80D: 'no',
+      savingsHas80DDB: 'no',
+      savingsHas80E: 'no',
+      savingsHasDisability: 'no',
+      savingsHasDonations: 'no',
+    };
+    const inputs = buildManualInputs(savedAnswers, '2026-07-15');
+    const result = await compilePipeline(inputs, ALL_PLUGINS);
+
+    expect(result.forms.old.form).toBe('ITR-2');
+    expect(result.forms.new.form).toBe('ITR-2');
+    expect(result.forms.old.runs.L1.pass).toBe(true);
+    expect(result.forms.old.runs.L2.pass).toBe(true);
+    expect(result.forms.old.runs.L3.pass).toBe(true);
+    expect(result.forms.new.runs.L1.pass).toBe(true);
+    expect(result.forms.new.runs.L2.pass).toBe(true);
+    expect(result.forms.new.runs.L3.pass).toBe(true);
+    expect(result.forms.old.totals.taxableTotal).toBe(209_650_000);
+    expect(result.forms.new.totals.taxableTotal).toBe(208_400_000);
+    expect(result.recommended.regime).toBe('new');
   });
 });
 

@@ -1,6 +1,6 @@
 // Task 15: deduction caps — engine-supported keys, both regimes, age split.
 import { describe, expect, it } from 'vitest';
-import { normalizeDeductions } from '../../src/core/deductions';
+import { eligible80TtaTtb, normalizeDeductions } from '../../src/core/deductions';
 import type { NormalizedIncome } from '../../src/modules/types';
 import { EngineError } from '../../src/modules/engine/errors';
 
@@ -47,6 +47,16 @@ describe('normalizeDeductions', () => {
     const result = normalizeDeductions(income(), 'old', 60);
     expect(result.allowed.Section80TTA).toBe(0);
     expect(result.allowed.Section80TTB).toBe(1_200_000);
+  });
+
+  it('derives the same eligible 80TTA/80TTB amount the manual boundary caps to', () => {
+    // The one owner of the rule: the boundary (buildManualInputs) and the form
+    // writer must derive the same figure from the same age band.
+    expect(eligible80TtaTtb(1_200_000, 18)).toBe(1_000_000); // P2.1: ₹12,000 → ₹10,000
+    expect(eligible80TtaTtb(6_000_000, 60)).toBe(5_000_000);
+    expect(eligible80TtaTtb(800_000, 60)).toBe(800_000);
+    expect(eligible80TtaTtb(800_000, 18)).toBe(800_000);
+    expect(eligible80TtaTtb(0, 60)).toBe(0);
   });
 
   it('keeps only employer NPS on the new side', () => {
