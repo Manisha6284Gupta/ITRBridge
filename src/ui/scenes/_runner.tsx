@@ -429,6 +429,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   function go(next: SceneId): void {
     moved.current = true;
     if (next !== 'documents') setDocumentKind(null);
+    // A refused build leaves no result in the record. A screen that means nothing without
+    // one returns to the refusal, where its reasons are still on the page.
+    if (NEEDS_RESULT.includes(next) && getSession().result === null) next = 'manualReview';
     setScene(next);
     void saveSession({ screen: next });
   }

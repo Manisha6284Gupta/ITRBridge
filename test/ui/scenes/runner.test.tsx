@@ -1164,6 +1164,70 @@ describe('runner — the sections are the manual journey', () => {
     expect(screen.getByText('Form 16: the assessment year is not 2025-26.')).toBeTruthy();
   });
 
+  it('keeps a refused build on the refusal screen when the rail opens Your tax', async () => {
+    const reason =
+      'ITR-2.TotalIncome: s.288A-rounded 209650000 paise does not tie to the engine total.';
+    const run = vi.fn().mockResolvedValue({
+      status: 'error',
+      code: 'manual_review_needed',
+      reasons: [reason],
+      warnings: [],
+    } satisfies FilingOutcome);
+    const { container } = render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await finishDetails();
+    await walkTo(/tax already paid/i);
+    await clickContinue();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
+
+    // The audit path: after a refusal the Your tax point still reads as active in the rail, and
+    // opening it must return to the refusal, never paint a filing summary from a null result.
+    fireEvent.click((await screen.findAllByRole('button', { name: /your tax/i }))[0]);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
+    expect(container.querySelector('.verdict')).toBeNull();
+    expect(container.querySelector('.review__kpi')).toBeNull();
+    expect(screen.getByText(reason)).toBeTruthy();
+  });
+
+  it('keeps the normal review behind Your tax when a return exists', async () => {
+    const run = vi.fn().mockResolvedValue(committed());
+    const { container } = render(<Runner run={run} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await finishDetails();
+    await walkTo(/tax already paid/i);
+    await clickContinue();
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('review'),
+    );
+
+    // The same rail path with a compiled return: the verdict and its reasons stay.
+    fireEvent.click((await screen.findAllByRole('button', { name: /your tax/i }))[0]);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('review'),
+    );
+    expect(container.querySelector('.verdict__line')?.textContent).toContain(real.forms.new.form);
+    expect(container.querySelector('.verdict__why')).toBeTruthy();
+    expect(container.querySelector('.verdict__none')).toBeNull();
+  });
+
   it('shows a plain sentence and Reload for a worker failure, never the raw URL', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const raw =
