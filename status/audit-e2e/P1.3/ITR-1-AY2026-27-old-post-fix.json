@@ -1,0 +1,206 @@
+{
+  "ITR": {
+    "ITR1": {
+      "CreationInfo": {
+        "SWVersionNo": "1.0",
+        "SWCreatedBy": "SW00000000",
+        "JSONCreatedBy": "SW00000000",
+        "JSONCreationDate": "2026-07-15",
+        "IntermediaryCity": "Delhi",
+        "Digest": "-"
+      },
+      "Form_ITR1": {
+        "FormName": "ITR-1",
+        "Description": "ITR-1",
+        "AssessmentYear": "2026",
+        "SchemaVer": "Ver1.0",
+        "FormVer": "Ver1.0"
+      },
+      "PersonalInfo": {
+        "AssesseeName": {
+          "FirstName": "Anil",
+          "SurNameOrOrgName": "Mehta"
+        },
+        "PAN": "CDEPM9012H",
+        "Address": {
+          "ResidenceNo": "7 Hill View",
+          "LocalityOrArea": "Andheri West",
+          "CityOrTownOrDistrict": "Mumbai",
+          "StateCode": "19",
+          "CountryCode": "91",
+          "PinCode": 400058,
+          "CountryCodeMobile": 91,
+          "MobileNo": 9876543212,
+          "EmailAddress": "anil.mehta@example.com"
+        },
+        "SecondaryAdd": "N",
+        "DOB": "1985-08-20",
+        "EmployerCategory": "OTH"
+      },
+      "FilingStatus": {
+        "ReturnFileSec": 11,
+        "OptOutNewTaxRegime": "Y",
+        "AsseseeRepFlg": "N",
+        "ItrFilingDueDate": "2026-07-31"
+      },
+      "ITR1_IncomeDeductions": {
+        "GrossSalary": 1500000,
+        "Salary": 1500000,
+        "NetSalary": 1500000,
+        "DeductionUs16": 52500,
+        "DeductionUs16ia": 50000,
+        "ProfessionalTaxUs16iii": 2500,
+        "IncomeFromSal": 1447500,
+        "PropertyDetails": [
+          {
+            "HPSNo": 1,
+            "AddressDetailWithZipCode": {
+              "AddrDetail": "7 Hill View",
+              "CityOrTownOrDistrict": "Mumbai",
+              "StateCode": "19",
+              "CountryCode": "91"
+            },
+            "PropertyOwner": "SE",
+            "PropCoOwnedFlg": "NO",
+            "AsseseeShareProperty": 100,
+            "ifLetOut": "S",
+            "Rentdetails": {
+              "AnnualLetableValue": 0,
+              "RentNotRealized": 0,
+              "LocalTaxes": 0,
+              "TotalUnrealizedAndTax": 0,
+              "BalanceALV": 0,
+              "AnnualOfPropOwned": 0,
+              "ThirtyPercentOfBalance": 0,
+              "IntOnBorwCap": 200000,
+              "TotalDeduct": 200000,
+              "ArrearsUnrealizedRentRcvd": 0,
+              "IncomeOfHP": -200000,
+              "Section24B": {
+                "Section24BDtls": [
+                  {
+                    "LoanTknFrom": "B",
+                    "BankOrInstnName": "HDFC Bank",
+                    "LoanAccNoOfBankOrInstnRefNo": "HL123456",
+                    "DateofLoan": "2020-06-01",
+                    "TotalLoanAmt": 4000000,
+                    "LoanOutstndngAmt": 3000000,
+                    "InterestUs24B": 200000
+                  }
+                ],
+                "TotalInterestUs24B": 200000
+              }
+            }
+          }
+        ],
+        "TotalIncomeChargeableUnHP": -200000,
+        "IncomeOthSrc": 6000,
+        "OthersInc": {
+          "OthersIncDtlsOthSrc": [
+            {
+              "OthSrcNatureDesc": "SAV",
+              "OthSrcOthAmount": 6000
+            }
+          ]
+        },
+        "GrossTotIncome": 1253500,
+        "GrossTotIncomeIncLTCG112A": 1253500,
+        "UsrDeductUndChapVIA": {
+          "Section80C": 150000,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 0,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80G": 0,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 6000,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 156000
+        },
+        "DeductUndChapVIA": {
+          "Section80C": 150000,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 0,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80EEA": 0,
+          "Section80EEB": 0,
+          "Section80G": 0,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 6000,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 156000
+        },
+        "TotalIncome": 1097500
+      },
+      "ITR1_TaxComputation": {
+        "TotalTaxPayable": 141750,
+        "Rebate87A": 0,
+        "TaxPayableOnRebate": 141750,
+        "EducationCess": 5670,
+        "GrossTaxLiability": 147420,
+        "Section89": 0,
+        "NetTaxLiability": 147420,
+        "TotalIntrstPay": 13340,
+        "IntrstPay": {
+          "IntrstPayUs234A": 0,
+          "IntrstPayUs234B": 5900,
+          "IntrstPayUs234C": 7440,
+          "LateFilingFee234F": 0
+        },
+        "TotTaxPlusIntrstPay": 160760
+      },
+      "TaxPaid": {
+        "TaxesPaid": {
+          "AdvanceTax": 0,
+          "TDS": 0,
+          "TCS": 0,
+          "SelfAssessmentTax": 0,
+          "TotalTaxesPaid": 0
+        },
+        "BalTaxPayable": 160760
+      },
+      "Refund": {
+        "RefundDue": 0,
+        "BankAccountDtls": {
+          "AddtnlBankDetails": [
+            {
+              "IFSCCode": "HDFC0000001",
+              "BankName": "HDFC BANK",
+              "BankAccountNo": "12345678901",
+              "AccountType": "SB",
+              "UseForRefund": "true"
+            }
+          ]
+        }
+      },
+      "Verification": {
+        "Declaration": {
+          "AssesseeVerName": "Anil Mehta",
+          "FatherName": "Suresh Mehta",
+          "AssesseeVerPAN": "CDEPM9012H"
+        },
+        "Capacity": "S",
+        "Place": "Mumbai"
+      }
+    }
+  }
+}

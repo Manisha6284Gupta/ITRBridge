@@ -1,0 +1,162 @@
+{
+  "ITR": {
+    "ITR1": {
+      "CreationInfo": {
+        "SWVersionNo": "1.0",
+        "SWCreatedBy": "SW00000000",
+        "JSONCreatedBy": "SW00000000",
+        "JSONCreationDate": "2026-07-15",
+        "IntermediaryCity": "Delhi",
+        "Digest": "-"
+      },
+      "Form_ITR1": {
+        "FormName": "ITR-1",
+        "Description": "ITR-1",
+        "AssessmentYear": "2026",
+        "SchemaVer": "Ver1.0",
+        "FormVer": "Ver1.0"
+      },
+      "PersonalInfo": {
+        "AssesseeName": {
+          "FirstName": "Priya",
+          "SurNameOrOrgName": "Nair"
+        },
+        "PAN": "DEFPN3456J",
+        "Address": {
+          "ResidenceNo": "21 Lake Lane",
+          "LocalityOrArea": "Hauz Khas",
+          "CityOrTownOrDistrict": "New Delhi",
+          "StateCode": "09",
+          "CountryCode": "91",
+          "PinCode": 110016,
+          "CountryCodeMobile": 91,
+          "MobileNo": 9876543213,
+          "EmailAddress": "priya.nair@example.com"
+        },
+        "SecondaryAdd": "N",
+        "DOB": "1992-11-05",
+        "EmployerCategory": "OTH"
+      },
+      "FilingStatus": {
+        "ReturnFileSec": 11,
+        "OptOutNewTaxRegime": "N",
+        "AsseseeRepFlg": "N",
+        "ItrFilingDueDate": "2026-07-31"
+      },
+      "ITR1_IncomeDeductions": {
+        "GrossSalary": 1800000,
+        "Salary": 1800000,
+        "NetSalary": 1800000,
+        "DeductionUs16": 75000,
+        "DeductionUs16ia": 75000,
+        "IncomeFromSal": 1725000,
+        "IncomeOthSrc": 7000,
+        "OthersInc": {
+          "OthersIncDtlsOthSrc": [
+            {
+              "OthSrcNatureDesc": "SAV",
+              "OthSrcOthAmount": 7000
+            }
+          ]
+        },
+        "GrossTotIncome": 1732000,
+        "GrossTotIncomeIncLTCG112A": 1732000,
+        "UsrDeductUndChapVIA": {
+          "Section80C": 0,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 0,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80G": 0,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 0,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 0
+        },
+        "DeductUndChapVIA": {
+          "Section80C": 0,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 0,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80EEA": 0,
+          "Section80EEB": 0,
+          "Section80G": 0,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 0,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 0
+        },
+        "TotalIncome": 1732000
+      },
+      "ITR1_TaxComputation": {
+        "TotalTaxPayable": 146400,
+        "Rebate87A": 0,
+        "TaxPayableOnRebate": 146400,
+        "EducationCess": 5856,
+        "GrossTaxLiability": 152256,
+        "Section89": 0,
+        "NetTaxLiability": 152256,
+        "TotalIntrstPay": 13770,
+        "IntrstPay": {
+          "IntrstPayUs234A": 0,
+          "IntrstPayUs234B": 6090,
+          "IntrstPayUs234C": 7680,
+          "LateFilingFee234F": 0
+        },
+        "TotTaxPlusIntrstPay": 166026
+      },
+      "TaxPaid": {
+        "TaxesPaid": {
+          "AdvanceTax": 0,
+          "TDS": 0,
+          "TCS": 0,
+          "SelfAssessmentTax": 0,
+          "TotalTaxesPaid": 0
+        },
+        "BalTaxPayable": 166026
+      },
+      "Refund": {
+        "RefundDue": 0,
+        "BankAccountDtls": {
+          "AddtnlBankDetails": [
+            {
+              "IFSCCode": "HDFC0000001",
+              "BankName": "HDFC BANK",
+              "BankAccountNo": "12345678901",
+              "AccountType": "SB",
+              "UseForRefund": "true"
+            }
+          ]
+        }
+      },
+      "Verification": {
+        "Declaration": {
+          "AssesseeVerName": "Priya Nair",
+          "FatherName": "Krishnan Nair",
+          "AssesseeVerPAN": "DEFPN3456J"
+        },
+        "Capacity": "S",
+        "Place": "New Delhi"
+      }
+    }
+  }
+}

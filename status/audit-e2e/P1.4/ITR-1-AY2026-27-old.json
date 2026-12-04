@@ -1,0 +1,218 @@
+{
+  "ITR": {
+    "ITR1": {
+      "CreationInfo": {
+        "SWVersionNo": "1.0",
+        "SWCreatedBy": "SW00000000",
+        "JSONCreatedBy": "SW00000000",
+        "JSONCreationDate": "2026-07-15",
+        "IntermediaryCity": "Delhi",
+        "Digest": "-"
+      },
+      "Form_ITR1": {
+        "FormName": "ITR-1",
+        "Description": "ITR-1",
+        "AssessmentYear": "2026",
+        "SchemaVer": "Ver1.0",
+        "FormVer": "Ver1.0"
+      },
+      "PersonalInfo": {
+        "AssesseeName": {
+          "FirstName": "Priya",
+          "SurNameOrOrgName": "Nair"
+        },
+        "PAN": "DEFPN3456J",
+        "Address": {
+          "ResidenceNo": "21 Lake Lane",
+          "LocalityOrArea": "Hauz Khas",
+          "CityOrTownOrDistrict": "New Delhi",
+          "StateCode": "09",
+          "CountryCode": "91",
+          "PinCode": 110016,
+          "CountryCodeMobile": 91,
+          "MobileNo": 9876543213,
+          "EmailAddress": "priya.nair@example.com"
+        },
+        "SecondaryAdd": "N",
+        "DOB": "1992-11-05",
+        "EmployerCategory": "OTH"
+      },
+      "FilingStatus": {
+        "ReturnFileSec": 11,
+        "OptOutNewTaxRegime": "Y",
+        "AsseseeRepFlg": "N",
+        "ItrFilingDueDate": "2026-07-31"
+      },
+      "ITR1_IncomeDeductions": {
+        "GrossSalary": 1800000,
+        "Salary": 1800000,
+        "AllwncExemptUs10": {
+          "AllwncExemptUs10Dtls": [
+            {
+              "SalNatureDesc": "10(13A)",
+              "SalOthAmount": 210000
+            }
+          ],
+          "TotalAllwncExemptUs10": 210000
+        },
+        "NetSalary": 1590000,
+        "DeductionUs16": 52500,
+        "DeductionUs16ia": 50000,
+        "ProfessionalTaxUs16iii": 2500,
+        "IncomeFromSal": 1537500,
+        "IncomeOthSrc": 7000,
+        "OthersInc": {
+          "OthersIncDtlsOthSrc": [
+            {
+              "OthSrcNatureDesc": "SAV",
+              "OthSrcOthAmount": 7000
+            }
+          ]
+        },
+        "GrossTotIncome": 1544500,
+        "GrossTotIncomeIncLTCG112A": 1544500,
+        "UsrDeductUndChapVIA": {
+          "Section80C": 150000,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 25000,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80G": 2000,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 7000,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 184000
+        },
+        "DeductUndChapVIA": {
+          "Section80C": 150000,
+          "Section80CCC": 0,
+          "Section80CCDEmployeeOrSE": 0,
+          "Section80CCD1B": 0,
+          "Section80CCDEmployer": 0,
+          "Section80D": 25000,
+          "Section80DD": 0,
+          "Section80DDB": 0,
+          "Section80E": 0,
+          "Section80EE": 0,
+          "Section80EEA": 0,
+          "Section80EEB": 0,
+          "Section80G": 2000,
+          "Section80GG": 0,
+          "Section80GGA": 0,
+          "Section80GGC": 0,
+          "Section80U": 0,
+          "Section80TTA": 7000,
+          "Section80TTB": 0,
+          "AnyOthSec80CCH": 0,
+          "TotalChapVIADeductions": 184000
+        },
+        "TotalIncome": 1360500
+      },
+      "ITR1_TaxComputation": {
+        "TotalTaxPayable": 220650,
+        "Rebate87A": 0,
+        "TaxPayableOnRebate": 220650,
+        "EducationCess": 8826,
+        "GrossTaxLiability": 229476,
+        "Section89": 0,
+        "NetTaxLiability": 229476,
+        "TotalIntrstPay": 20770,
+        "IntrstPay": {
+          "IntrstPayUs234A": 0,
+          "IntrstPayUs234B": 9180,
+          "IntrstPayUs234C": 11590,
+          "LateFilingFee234F": 0
+        },
+        "TotTaxPlusIntrstPay": 250246
+      },
+      "TaxPaid": {
+        "TaxesPaid": {
+          "AdvanceTax": 0,
+          "TDS": 0,
+          "TCS": 0,
+          "SelfAssessmentTax": 0,
+          "TotalTaxesPaid": 0
+        },
+        "BalTaxPayable": 250246
+      },
+      "Refund": {
+        "RefundDue": 0,
+        "BankAccountDtls": {
+          "AddtnlBankDetails": [
+            {
+              "IFSCCode": "HDFC0000001",
+              "BankName": "HDFC BANK",
+              "BankAccountNo": "12345678901",
+              "AccountType": "SB",
+              "UseForRefund": "true"
+            }
+          ]
+        }
+      },
+      "Schedule80G": {
+        "Don100Percent": {
+          "DoneeWithPan": [
+            {
+              "DoneeWithPanName": "Help Trust",
+              "DoneePAN": "ABCDE1234F",
+              "AddressDetail": {
+                "AddrDetail": "1 Charity Road",
+                "CityOrTownOrDistrict": "New Delhi",
+                "StateCode": "09",
+                "PinCode": 110001
+              },
+              "DonationAmtCash": 10000,
+              "DonationAmtOtherMode": 0,
+              "DonationAmt": 10000,
+              "EligibleDonationAmt": 2000
+            }
+          ],
+          "TotDon100PercentCash": 10000,
+          "TotDon100PercentOtherMode": 0,
+          "TotDon100Percent": 10000,
+          "TotEligibleDon100Percent": 2000
+        },
+        "TotalDonationsUs80GCash": 10000,
+        "TotalDonationsUs80GOtherMode": 0,
+        "TotalDonationsUs80G": 10000,
+        "TotalEligibleDonationsUs80G": 2000
+      },
+      "Schedule80D": {
+        "Sec80DSelfFamSrCtznHealth": {
+          "SeniorCitizenFlag": "N",
+          "HealthInsPremSlfFam": 25000,
+          "ParentsSeniorCitizenFlag": "N",
+          "EligibleAmountOfDedn": 25000
+        }
+      },
+      "ScheduleEA10_13A": {
+        "Placeofwork": "1",
+        "ActlHRARecv": 360000,
+        "ActlRentPaid": 300000,
+        "DtlsSalUsSec171": 900000,
+        "BasicSalary": 900000,
+        "ActlRentPaid10Per": 90000,
+        "Sal40Or50Per": 450000,
+        "EligbleExmpAllwncUs13A": 210000
+      },
+      "Verification": {
+        "Declaration": {
+          "AssesseeVerName": "Priya Nair",
+          "FatherName": "Krishnan Nair",
+          "AssesseeVerPAN": "DEFPN3456J"
+        },
+        "Capacity": "S",
+        "Place": "New Delhi"
+      }
+    }
+  }
+}
