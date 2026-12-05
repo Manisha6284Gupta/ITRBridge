@@ -5,6 +5,7 @@
   "steps": [
     "Download the offline utility for this form and assessment year from the income-tax portal and open it.",
     "Choose to import an existing return, and pick the JSON you downloaded here.",
+    "After importing into the CBDT utility, open Schedule Salary and check the gross figure matches before you proceed.",
     "Let the utility validate it; it will show any line it wants corrected before upload.",
     "Generate the upload file and submit it on the portal.",
     "Keep the acknowledgement once the portal issues it."

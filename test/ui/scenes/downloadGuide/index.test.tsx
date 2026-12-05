@@ -300,6 +300,16 @@ describe('the utility guide', () => {
     expect(screen.getByText(utilityGuide().title)).toBeTruthy();
   });
 
+  it('tells the filer to check Schedule Salary in the utility after import', async () => {
+    await saveSession({ result: result(), chosenRegime: 'new' });
+    const { container } = render(<DownloadGuide onDeleted={() => {}} />);
+
+    const steps = container.querySelector('.guide__utility-steps');
+    expect(steps?.textContent).toContain(
+      'After importing into the CBDT utility, open Schedule Salary and check the gross figure matches before you proceed.',
+    );
+  });
+
   it('offers no download link when something must be fixed', async () => {
     await saveSession({
       result: result({
