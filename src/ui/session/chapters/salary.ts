@@ -19,7 +19,11 @@ function read(root: unknown, form: FormKey): ReviewRow[] {
   const rows: ReviewRow[] = [];
 
   if (itr2Family(form)) {
-    const schedule = record(at(root, 'ScheduleS'), 'ScheduleS');
+    // ScheduleS is optional at the ITR-2/ITR-3 root, so a salary-less return whose all-zero
+    // ScheduleS was pruned has no block: the same case as the gross===0 no-salary read below.
+    const present = at(root, 'ScheduleS');
+    if (present === undefined || present === null) return [];
+    const schedule = record(present, 'ScheduleS');
     list(schedule, 'Salaries').forEach((employer, index) => {
       const name = text(employer, 'NameOfEmployer');
       if (name !== undefined) {
