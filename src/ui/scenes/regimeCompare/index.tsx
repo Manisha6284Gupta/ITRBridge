@@ -25,7 +25,7 @@ function readComparison(result: Parameters<typeof toReviewLedger>[0], regime: Re
       : 'IncomeDeductions';
   const gross = requiredAmount(
     root,
-    itr2Family ? 'PartB_TTI.GrossTotalIncome' : `${incomeBlock}.GrossTotIncomeIncLTCG112A`,
+    itr2Family ? 'PartB-TI.GrossTotalIncome' : `${incomeBlock}.GrossTotIncomeIncLTCG112A`,
   );
   const details = at(root, `${incomeBlock}.AllwncExemptUs10.AllwncExemptUs10Dtls`);
   const detailHra = Array.isArray(details)

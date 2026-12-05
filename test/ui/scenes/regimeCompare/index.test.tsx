@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline, type PipelineResult, type RegimeSide } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
-import { buildManualInputs } from '../../../../src/ui/session/answers';
+import { buildManualInputs, type ManualAnswers } from '../../../../src/ui/session/answers';
 import { RegimeCompare } from '../../../../src/ui/scenes/regimeCompare';
 import { clearSession, getSession, saveSession } from '../../../../src/ui/session/store';
 import type { Regime } from '../../../../src/ui/session/vm';
@@ -399,5 +399,106 @@ describe('regimeCompare — a compiled self-occupied loss (P1.3)', () => {
 
     // A timely date writes no 234F fee on either side.
     expect(container.textContent).not.toContain('Late filing fee');
+  });
+});
+
+// P2.1-FIX-03: a compiled ITR-2 (share sales) must render the regime comparison
+// instead of crashing with FormTotalsError. The reader asked the return for the
+// non-existent PartB_TTI.GrossTotalIncome; the schema writes it on PartB-TI.
+describe('regimeCompare — a compiled ITR-2 with share sales (P2.1)', () => {
+  // The complete first-run answers of status/audit-e2e/P2.1, same shape as the
+  // regression inlined in test/ui/session/answers.test.ts.
+  const savedAnswers: ManualAnswers = {
+    houseProperties: 0,
+    pan: 'EFGPS7890K',
+    revised: 'no',
+    firstName: 'Karan',
+    lastName: 'Singh',
+    dob: '1988-02-14',
+    fatherName: 'Jasbir Singh',
+    email: 'karan.singh@example.com',
+    mobile: '9876543214',
+    residenceNo: '9 Palm Grove',
+    localityOrArea: 'Indiranagar',
+    cityOrTownOrDistrict: 'Bengaluru',
+    state: 'Karnataka',
+    pinCode: '560038',
+    bankRows: [{
+      accountType: 'SB',
+      bankName: 'HDFC BANK',
+      accountNumber: '12345678901',
+      accountConfirmed: true,
+      ifsc: 'HDFC0000001',
+    }],
+    capacity: 'S',
+    place: 'Bengaluru',
+    salaryRows: [{
+      employerName: 'Nimbus Tech Pvt Ltd',
+      grossSalary: 200_000_000,
+      tds: 20_000_000,
+      employerTan: 'MUMA12345B',
+      salary17_1: 200_000_000,
+      basicSalary: 100_000_000,
+      perquisites17_2: 0,
+      profits17_3: 0,
+      exemptions: 0,
+      retirementExemptions: 0,
+      professionalTax: 250_000,
+      entertainmentAllowance: 0,
+      employerNps: 0,
+      employerAddress: 'Nimbus House',
+      employerCity: 'Bengaluru',
+      employerState: 'Karnataka',
+      natureOfEmployment: 'OTH',
+    }],
+    hraReceived: 'no',
+    basicPlusDa: 100_000_000,
+    otherRows: [{ kind: 'savings', amount: 1_200_000 }],
+    shareSales: [
+      {
+        name: 'Infosys Limited',
+        qty: '100',
+        buyValue: 10_000_000,
+        sellValue: 15_000_000,
+        charges: 100_000,
+        buyDate: '2025-10-01',
+        sellDate: '2026-02-01',
+      },
+      {
+        name: 'Reliance Industries Limited',
+        qty: '100',
+        buyValue: 20_000_000,
+        sellValue: 30_000_000,
+        charges: 200_000,
+        buyDate: '2023-05-01',
+        sellDate: '2026-02-01',
+      },
+    ],
+    savingsHasInvestments: 'no',
+    savingsHasInterest: 'yes',
+    savingsInterest: 1_200_000,
+    savingsHas80D: 'no',
+    savingsHas80DDB: 'no',
+    savingsHas80E: 'no',
+    savingsHasDisability: 'no',
+    savingsHasDonations: 'no',
+  };
+
+  it('renders both regimes from a return with share sales', async () => {
+    const compiled = await compilePipeline(
+      buildManualInputs(savedAnswers, '2026-07-15'),
+      ALL_PLUGINS,
+    );
+    expect(compiled.forms.old.form).toBe('ITR-2');
+
+    await saveSession({ result: compiled });
+    // The read runs synchronously during render: before the fix the render
+    // itself throws, and this test fails with the exact FormTotalsError
+    // sentence "Ledger: the form has no PartB_TTI.GrossTotalIncome."
+    const { container } = render(<RegimeCompare onNext={vi.fn()} />);
+
+    // After the fix both regime cards render.
+    expect(container.querySelector('[data-regime="old"]')).not.toBeNull();
+    expect(container.querySelector('[data-regime="new"]')).not.toBeNull();
   });
 });
