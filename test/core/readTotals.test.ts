@@ -50,4 +50,39 @@ describe('readTotals - read from the written form', () => {
     delete broken.ITR1_TaxComputation.TotTaxPlusIntrstPay;
     expect(() => readTotals('ITR-1', broken)).toThrow(/TotTaxPlusIntrstPay/);
   });
+
+  it('reads an absent optional BalTaxPayable as 0 (P2.2 zero-tax regression)', () => {
+    // The preserved P2.2 answers shape: the pruner removed the schema-optional
+    // BalTaxPayable because the writer computed exactly 0.
+    const itr2 = {
+      PartB_TTI: {
+        ComputationOfTaxLiability: { AggregateTaxInterestLiability: 0 },
+        TaxPaid: {
+          TaxesPaid: { AdvanceTax: 0, TDS: 0, TCS: 0, SelfAssessmentTax: 0, TotalTaxesPaid: 0 },
+        },
+        Refund: { RefundDue: 0 },
+      },
+    };
+
+    const totals = readTotals('ITR-2', itr2);
+    expect(totals.totalPaid).toBe(0);
+    expect(totals.taxAndInterest).toBe(0);
+    expect(totals.refundOrPayable).toBe(0);
+  });
+
+  it('reads a present BalTaxPayable as the payable side of refundOrPayable', () => {
+    const itr2 = {
+      PartB_TTI: {
+        ComputationOfTaxLiability: { AggregateTaxInterestLiability: 1200 },
+        TaxPaid: {
+          TaxesPaid: { AdvanceTax: 0, TDS: 0, TCS: 0, SelfAssessmentTax: 0, TotalTaxesPaid: 0 },
+          BalTaxPayable: 1200,
+        },
+        Refund: { RefundDue: 0 },
+      },
+    };
+
+    const totals = readTotals('ITR-2', itr2);
+    expect(totals.refundOrPayable).toBe(-120_000); // ₹1,200 payable
+  });
 });

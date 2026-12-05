@@ -119,7 +119,8 @@ export function readTotals(form: FormKey, root: AnyRec): FormTotals {
     taxAndInterest: paise(required(tax, paths.liability, `${paths.tax}.${paths.liability}`), `${paths.tax}.${paths.liability}`),
     refundOrPayable:
       paise(required(refund, 'RefundDue', `${paths.refund}.RefundDue`), `${paths.refund}.RefundDue`) -
-      paise(required(paid, 'BalTaxPayable', `${paths.paid}.BalTaxPayable`), `${paths.paid}.BalTaxPayable`),
+      // BalTaxPayable is optional in the ITR-2/ITR-3 TaxPaid schema (required: ["TaxesPaid"], default 0); the pruner only removes it when the writer computed exactly 0, so absent means 0.
+      ('BalTaxPayable' in paid ? paise(paid['BalTaxPayable'], `${paths.paid}.BalTaxPayable`) : 0),
     ...parts,
   };
 }
