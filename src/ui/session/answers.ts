@@ -113,6 +113,8 @@ export interface TdsRowAnswer {
 export interface OtherIncomeRowAnswer {
   kind?: 'savings' | 'fd' | 'dividend' | 'familyPension' | 'taxRefund' | 'other';
   amount?: number;
+  /** When a dividend actually arrived (ISO); the fallback for missing reader detail. */
+  receivedOn?: string;
 }
 
 /** One TCS row from a collector other than an employer. */
@@ -884,7 +886,12 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
     if (row.kind === 'dividend') dividend += amount;
     else if (row.kind === 'familyPension') familyPension += amount;
     else otherIncome += amount;
-    sourceRows.push({ nature: natureOf[row.kind], amount, source: 'manual' });
+    sourceRows.push({
+      nature: natureOf[row.kind],
+      amount,
+      source: 'manual',
+      ...(row.kind === 'dividend' && row.receivedOn !== undefined ? { receivedOn: row.receivedOn } : {}),
+    });
   }
   if (otherIncome > 0) manual.otherIncome = otherIncome;
   if (dividend > 0) manual.dividend = dividend;

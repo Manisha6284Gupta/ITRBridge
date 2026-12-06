@@ -95,3 +95,53 @@ describe('the other-income section', () => {
     expect(itr1.ITR1_IncomeDeductions.IncomeOthSrc).toBe(25_000);
   });
 });
+
+describe('the other-income dividend date (FIX-07 repair)', () => {
+  const openRow = () =>
+    fireEvent.click(document.querySelector('[data-field="otherRows"] .collapsible-card__toggle') as HTMLElement);
+
+  it('shows a labelled date on a dividend row only, with the fallback help text', () => {
+    render(
+      <Section
+        spec={loadSection('other')}
+        values={{ otherRows: [{ kind: 'dividend', amount: 40_000 }] }}
+        onChange={() => undefined}
+        onNext={() => undefined}
+      />,
+    );
+    openRow();
+    const received = document.querySelector('[data-field="receivedOn"] input') as HTMLInputElement;
+    expect(received).not.toBeNull();
+    const label = document.querySelector('label[data-field="receivedOn"] .section__label') as HTMLElement;
+    expect(label.textContent).toContain('Received on');
+    const help = document.querySelector('label[data-field="receivedOn"] .section__help') as HTMLElement;
+    expect(help.textContent).toMatch(/read from your papers/i);
+  });
+
+  it('hides the date on non-dividend rows', () => {
+    render(
+      <Section
+        spec={loadSection('other')}
+        values={{ otherRows: [{ kind: 'savings', amount: 5_000 }] }}
+        onChange={() => undefined}
+        onNext={() => undefined}
+      />,
+    );
+    openRow();
+    expect(document.querySelector('[data-field="receivedOn"]')).toBeNull();
+  });
+
+  it('keeps the typed date through the manual path and compiles clean', async () => {
+    const answers = { ...COMPLETE_ANSWERS, otherRows: [{ kind: 'dividend' as const, amount: 40_000_000, receivedOn: '2025-05-10' }] };
+    // The UI answer reaches the schedule rows with its date (the ITR-2/3 breakup
+    // writing itself is pinned in test/sections/otherSources/index.test.ts).
+    const inputs = buildManualInputs(answers, TODAY);
+    expect(inputs.otherSources?.rows).toEqual([
+      { nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-05-10' },
+    ]);
+
+    const result = await compilePipeline(inputs, ALL_PLUGINS);
+    expect(result.forms.new.runs.L1.pass).toBe(true);
+    expect(result.forms.new.runs.L2.pass).toBe(true);
+  });
+});

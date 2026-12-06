@@ -14,6 +14,7 @@ import { otherSources } from '../../../src/sections/otherSources';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const itr1Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'));
 const itr2Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-2_2026_Main_V1.2.json'), 'utf8'));
+const itr3Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8'));
 const itr4Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-4_2026_Main_V1.1.json'), 'utf8'));
 
 const zeroIncome = (): NormalizedIncome =>
@@ -36,7 +37,7 @@ const withOther = (fragment: OtherSourcesFrag): NormalizedIncome & { fragments: 
   fragments: { otherSources: fragment },
 });
 
-const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-4'): Record<string, any> => {
+const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4'): Record<string, any> => {
   const skeleton = buildSkeleton(schema as Record<string, unknown>, form) as Record<string, Record<string, Record<string, any>>>;
   return skeleton.ITR[form.replace('-', '')];
 };
@@ -156,5 +157,127 @@ describe('otherSources.map — ITR-2 family', () => {
       { regime: 'old' },
     );
     expect(result.leftovers.some((entry) => /source rows/i.test(entry))).toBe(true);
+  });
+});
+
+// FIX-07-REPAIR: dividends carry their real receipt dates through the rows, and
+// the writer fills DividendGross's 1a(i)/(ii)/(iii) components plus the Sl.No.10
+// five-bucket DateRange from those dates. ITR-2 buckets: Upto15Of6, Upto15Of9,
+// Up16Of9To15Of12, Up16Of12To15Of3, Up16Of3To31Of3 (verified by node against
+// data/cbdt/ITR-2_2026_Main_V1.2.json; ITR-3's second bucket is Up16Of6To15Of9).
+describe('otherSources.map — dividend components and quarterly breakup', () => {
+  it('writes 1a(i) = DividendOthThan22e = amount, 1a(ii)/1a(iii) = 0, from dated rows (ITR-2)', () => {
+    const dated: OtherSourcesFrag = {
+      rows: [
+        { nature: 'DIV', amount: 25_000_000, source: 'ais', receivedOn: '2025-05-10' },
+        { nature: 'DIV', amount: 15_000_000, source: 'ais', receivedOn: '2025-11-20' },
+      ],
+    };
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply('otherSources', 'ITR-2', withOther(dated), form, { regime: 'old' });
+    expect(result.leftovers).toEqual([]);
+    const horse = form.ScheduleOS.IncOthThanOwnRaceHorse;
+    expect(horse.DividendGross).toBe(toRupees(40_000_000));
+    expect(horse.DividendOthThan22e).toBe(toRupees(40_000_000));
+    expect(horse.Dividend22e).toBe(0);
+    expect(horse.Dividend22f).toBe(0);
+    expect(form.ScheduleOS.DividendIncUs115BBDA).toEqual({
+      DateRange: {
+        Upto15Of6: toRupees(25_000_000),
+        Upto15Of9: 0,
+        Up16Of9To15Of12: toRupees(15_000_000),
+        Up16Of12To15Of3: 0,
+        Up16Of3To31Of3: 0,
+      },
+    });
+    // 1a(iii) has no income: the DateRange block stays all-zero.
+    expect(form.ScheduleOS.DividendIncUs115BBDAaiii).toEqual({
+      DateRange: {
+        Upto15Of6: 0,
+        Upto15Of9: 0,
+        Up16Of9To15Of12: 0,
+        Up16Of12To15Of3: 0,
+        Up16Of3To31Of3: 0,
+      },
+    });
+  });
+
+  it('uses the ITR-3 DateRangeTypeOS bucket names (Up16Of6To15Of9)', () => {
+    const dated: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-07-05' }],
+    };
+    const form = formRoot(itr3Schema, 'ITR-3');
+    const result = registry.apply('otherSources', 'ITR-3', withOther(dated), form, { regime: 'old' });
+    expect(result.leftovers).toEqual([]);
+    expect(form.ScheduleOS.DividendIncUs115BBDA).toEqual({
+      DateRange: {
+        Upto15Of6: 0,
+        Up16Of6To15Of9: toRupees(40_000_000),
+        Up16Of9To15Of12: 0,
+        Up16Of12To15Of3: 0,
+        Up16Of3To31Of3: 0,
+      },
+    });
+    const horse = form.ScheduleOS.IncOthThanOwnRaceHorse;
+    expect(horse.DividendGross).toBe(toRupees(40_000_000));
+    expect(horse.DividendOthThan22e).toBe(toRupees(40_000_000));
+  });
+
+  it('keeps an undated dividend loud: the amount still lands, and a manual-review leftover names the quarters', () => {
+    const undated: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual' }],
+    };
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply('otherSources', 'ITR-2', withOther(undated), form, { regime: 'old' });
+    expect(result.leftovers.some((entry) => /dividend/i.test(entry) && /quarter/i.test(entry))).toBe(true);
+    const horse = form.ScheduleOS.IncOthThanOwnRaceHorse;
+    expect(horse.DividendGross).toBe(toRupees(40_000_000));
+    expect(horse.DividendOthThan22e).toBe(toRupees(40_000_000));
+    // No date, no invented quarter: the breakup stays short.
+    expect(form.ScheduleOS.DividendIncUs115BBDA.DateRange).toEqual({
+      Upto15Of6: 0,
+      Upto15Of9: 0,
+      Up16Of9To15Of12: 0,
+      Up16Of12To15Of3: 0,
+      Up16Of3To31Of3: 0,
+    });
+  });
+
+  it('treats a real date outside AY 2026-27 like an undated one: loud, no invented bucket', () => {
+    const stale: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2024-11-02' }],
+    };
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply('otherSources', 'ITR-2', withOther(stale), form, { regime: 'old' });
+    expect(result.leftovers.some((entry) => /quarter/i.test(entry))).toBe(true);
+    expect(form.ScheduleOS.DividendIncUs115BBDA.DateRange.Upto15Of6).toBe(0);
+    expect(form.ScheduleOS.IncOthThanOwnRaceHorse.DividendGross).toBe(toRupees(40_000_000));
+  });
+
+  it('leaves interest, pension, other income and lines 6/7/9 byte-identical when dates arrive', () => {
+    const mixed = (withDates: boolean): OtherSourcesFrag => ({
+      rows: [
+        { nature: 'SAV', amount: 5_000_000, source: 'ais' },
+        { nature: 'IFD', amount: 12_000_000, source: 'bank' },
+        { nature: 'DIV', amount: 3_000_000, source: 'ais', ...(withDates ? { receivedOn: '2025-05-10' as const } : {}) },
+        { nature: 'FAP', amount: 9_000_000, source: 'manual' },
+        { nature: 'OTH', amount: 1_000_000, source: 'manual' },
+      ],
+    });
+    const without = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(mixed(false)), without, { regime: 'old' });
+    const withDates = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply('otherSources', 'ITR-2', withOther(mixed(true)), withDates, { regime: 'old' });
+    // Only the dividend breakup may differ; every other written number must be untouched.
+    const horse = (f: Record<string, any>) => f.ScheduleOS.IncOthThanOwnRaceHorse;
+    const strip = (f: Record<string, any>) => {
+      const copy = structuredClone(f);
+      delete copy.ScheduleOS.DividendIncUs115BBDA;
+      return copy;
+    };
+    expect(strip(withDates)).toEqual(strip(without));
+    expect(withDates.ScheduleOS.DividendIncUs115BBDA.DateRange.Upto15Of6).toBe(toRupees(3_000_000));
+    // A mixed return whose dividend rows carry no dates stays loud too.
+    expect(result.leftovers).toEqual([]);
   });
 });

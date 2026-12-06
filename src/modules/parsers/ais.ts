@@ -59,6 +59,31 @@ const splitCsvLine = (line: string): string[] => {
   return cells;
 };
 
+/** An ISO date (or one a browser Date accepts) in a row record, if the field name says it is one. */
+const rowDate = (record: Record<string, unknown>): string | undefined => {
+  const dates: string[] = [];
+  for (const [key, value] of Object.entries(record)) {
+    if (!/date|payout|received/i.test(key)) continue;
+    if (typeof value !== 'string') continue;
+    const iso = asIsoDate(value.trim());
+    if (iso !== undefined) dates.push(iso);
+  }
+  if (dates.length === 0) return undefined;
+  // Several date-like keys (a from/to period plus a payout date) do not name one
+  // fact; a wrong pick would bucket the dividend into the wrong quarter, so the
+  // row stays undated and the loud manual-review path asks for the date.
+  return dates.length === 1 ? dates[0] : undefined;
+};
+
+/** A dd/mm/yyyy or yyyy-mm-dd cell as ISO; anything else is not a date. */
+const asIsoDate = (text: string): string | undefined => {
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (iso) return text;
+  const dmy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+  if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  return undefined;
+};
+
 export function aisFromCsv(text: string): AisResult {
   const warnings: string[] = [];
   const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '').map(splitCsvLine);
@@ -75,6 +100,7 @@ export function aisFromCsv(text: string): AisResult {
   if (!header) {
     return { rows: [], warnings: ['AIS CSV: description/value columns were not found - use manual entry.'] };
   }
+  const dateAt = csvDateColumn(lines);
   const rows: OtherSourcesRow[] = [];
   for (const cells of lines) {
     const description = (cells[header.description] ?? '').trim();
@@ -85,11 +111,20 @@ export function aisFromCsv(text: string): AisResult {
     if (!nature) continue;
     const amount = money(valueText);
     if (amount === undefined || amount === 0) continue;
-    rows.push({ nature, amount, description, source: 'ais' });
+    const receivedOn = dateAt >= 0 ? asIsoDate((cells[dateAt] ?? '').trim()) : undefined;
+    rows.push({ nature, amount, description, source: 'ais', ...(receivedOn !== undefined ? { receivedOn } : {}) });
   }
   if (rows.length === 0) warnings.push('AIS CSV: no income rows could be read - confirm manually.');
   return { rows, warnings };
 }
+
+/** A date column in the CSV header, if any. Real AIS exports rarely carry one. */
+const csvDateColumn = (lines: string[][]): number => {
+  // Only the header line (the one that carried description/value) qualifies;
+  // scanning data rows could mistake "date of deduction" prose for a column.
+  const lower = lines[0].map((cell) => cell.toLowerCase());
+  return lower.findIndex((cell) => /date/.test(cell));
+};
 
 const firstString = (record: Record<string, unknown>, pattern: RegExp): string | undefined => {
   for (const [key, value] of Object.entries(record)) {
@@ -124,7 +159,10 @@ export function aisFromJson(input: unknown): AisResult {
       const amount = money(String(rawValue));
       const nature = classifyOtherSource(description);
       if (nature && amount !== undefined && amount > 0) {
-        rows.push({ nature, amount, description, source: 'ais' });
+        // A genuine payout date travels with the row when the source carries one;
+        // no date is ever inferred or fabricated (FIX-07).
+        const receivedOn = rowDate(record);
+        rows.push({ nature, amount, description, source: 'ais', ...(receivedOn !== undefined ? { receivedOn } : {}) });
         return;
       }
     }

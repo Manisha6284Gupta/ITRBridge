@@ -40,6 +40,31 @@ describe('aisFromCsv', () => {
     expect(result.rows).toEqual([]);
     expect(result.warnings.some((warning) => /columns/i.test(warning))).toBe(true);
   });
+
+  it('reads a dividend payout date from a header date column (synthetic fixture)', () => {
+    // SYNTHETIC AIS-SHAPE FIXTURE (D26: no filled AIS sample exists).
+    const csv = [
+      'Information Description,Information Value,Date of Payout',
+      'Dividend from shares,"3,000",10/05/2025',
+      'Interest from savings bank,"5,000",',
+    ].join('\n');
+    const result = aisFromCsv(csv);
+    expect(result.rows).toEqual([
+      { nature: 'DIV', amount: 300_000, description: 'Dividend from shares', source: 'ais', receivedOn: '2025-05-10' },
+      { nature: 'SAV', amount: 500_000, description: 'Interest from savings bank', source: 'ais' },
+    ]);
+  });
+
+  it('never takes a date from a data-row cell — only the header names a date column', () => {
+    const csv = [
+      'Information Description,Information Value',
+      'Dividend from shares,"3,000",dated 10/05/2025',
+    ].join('\n');
+    const result = aisFromCsv(csv);
+    expect(result.rows).toEqual([
+      { nature: 'DIV', amount: 300_000, description: 'Dividend from shares', source: 'ais' },
+    ]);
+  });
 });
 
 describe('aisFromJson', () => {
@@ -57,5 +82,48 @@ describe('aisFromJson', () => {
     const result = aisFromJson({ hello: 'world' });
     expect(result.rows).toEqual([]);
     expect(result.warnings.some((warning) => /no income rows/i.test(warning))).toBe(true);
+  });
+
+  it('carries a genuine payout date from the row record when one exists (synthetic fixture)', () => {
+    // SYNTHETIC AIS-SHAPE FIXTURE — not a real AIS export (D26: no filled AIS
+    // sample exists). It mirrors the record layout the JSON reader walks:
+    // description/value plus a date field. Real AIS dividend rows carry a
+    // booking/payout date only when the reporting entity supplies one.
+    const result = aisFromJson([
+      {
+        description: 'Dividend from shares',
+        value: 3000,
+        dateOfPayout: '2025-05-10',
+      },
+    ]);
+    expect(result.rows).toEqual([
+      { nature: 'DIV', amount: 300_000, description: 'Dividend from shares', source: 'ais', receivedOn: '2025-05-10' },
+    ]);
+    // The reader's standing "confirm every row" warning stays; no date warning is added.
+    expect(result.warnings).toEqual(['AIS JSON: values were read from description/value fields - confirm every row.']);
+  });
+
+  it('keeps a dividend row without any date field, with no invented date and no warning', () => {
+    const result = aisFromJson([{ description: 'Dividend from shares', value: 3000 }]);
+    expect(result.rows).toEqual([
+      { nature: 'DIV', amount: 300_000, description: 'Dividend from shares', source: 'ais' },
+    ]);
+  });
+
+  it('refuses to pick one date when a record carries several (a period is not a payout date)', () => {
+    // fromDate/toDate describe a reporting period; seeding the range start as
+    // the receipt date would bucket the dividend into the wrong quarter.
+    const result = aisFromJson([
+      {
+        description: 'Dividend from shares',
+        value: 3000,
+        fromDate: '2025-04-01',
+        toDate: '2025-06-30',
+        dateOfPayout: '2025-05-10',
+      },
+    ]);
+    expect(result.rows).toEqual([
+      { nature: 'DIV', amount: 300_000, description: 'Dividend from shares', source: 'ais' },
+    ]);
   });
 });

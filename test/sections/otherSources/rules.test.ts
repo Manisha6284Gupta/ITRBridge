@@ -14,6 +14,7 @@ import { rules } from '../../../src/sections/otherSources/rules';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const itr1Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'));
 const itr2Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-2_2026_Main_V1.2.json'), 'utf8'));
+const itr3Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8'));
 
 const zeroIncome = (): NormalizedIncome =>
   assembleIncome({
@@ -35,7 +36,7 @@ const withOther = (fragment: OtherSourcesFrag): NormalizedIncome & { fragments: 
   fragments: { otherSources: fragment },
 });
 
-const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2'): Record<string, any> => {
+const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-3'): Record<string, any> => {
   const skeleton = buildSkeleton(schema as Record<string, unknown>, form) as Record<string, Record<string, Record<string, any>>>;
   return skeleton.ITR[form.replace('-', '')];
 };
@@ -88,5 +89,116 @@ describe('otherSources rules', () => {
     registry.apply('otherSources', 'ITR-2', withOther(frag), form, { regime: 'old' });
     form.ScheduleOS.IncOthThanOwnRaceHorse.OthersGross = 1_000;
     expect(rule.check({ ITR: { ITR2: form } })).toMatch(/line 2d/i);
+  });
+});
+
+// FIX-07-REPAIR: the Schedule OS dividend consistency checks, worded from the
+// CBDT ITR-2 Validation Rules AY 2026-27 V1.0 (verified in the STOP file, and
+// re-read from the official PDF this task): rule 190 (line 1 = 1a+1b+1c+1d+1e),
+// rule 218 (1a = 1ai+1aii+1aiii), rule 214 (Sl.No.10 breakup = 1a(i) - DTAA
+// - s.57 interest; the app writes neither, so breakup must equal 1a(i)), and
+// rules 219-223 (the sibling DateRange blocks agree with their Sl.No.10 rows,
+// all zero for the app). These are consistency checks between the return's own
+// figures; golden values stay the arbiter.
+describe('otherSources rules — dividend consistency (190/214/218/219-223)', () => {
+  const dated = (): OtherSourcesFrag => ({
+    rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-05-10' }],
+  });
+  const undated = (): OtherSourcesFrag => ({
+    rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual' }],
+  });
+
+  it('the actual P2.2 shape — DividendGross 40000 with zero supporting rows — fails rule 218', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(undated()), form, { regime: 'old' });
+    // Simulate the shipped P2.2 writer: only the gross was written, no components.
+    delete form.ScheduleOS.IncOthThanOwnRaceHorse.DividendOthThan22e;
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/1a\b/);
+  });
+
+  it('passes a consistent dividend: components add to 1a and the breakup equals 1a(i)', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply('otherSources', 'ITR-2', withOther(dated()), form, { regime: 'old' });
+    expect(result.leftovers).toEqual([]);
+    expect(rule.check({ ITR: { ITR2: form } })).toBeNull();
+  });
+
+  it("passes the app's own family-pension output: line 1 balances with the FamilyPension field", () => {
+    // The writer puts family pension inside line 1 and in its own horse-line
+    // field (beside the 1a-1e components); the check must accept that shape.
+    const pensioned: OtherSourcesFrag = {
+      rows: [
+        { nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-05-10' },
+        { nature: 'FAP', amount: 9_000_000, source: 'manual' },
+      ],
+    };
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply('otherSources', 'ITR-2', withOther(pensioned), form, { regime: 'old' });
+    expect(result.leftovers).toEqual([]);
+    expect(rule.check({ ITR: { ITR2: form } })).toBeNull();
+  });
+
+  it('flags a component that breaks rule 218', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dated()), form, { regime: 'old' });
+    form.ScheduleOS.IncOthThanOwnRaceHorse.Dividend22f = 1;
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/1a/);
+  });
+
+  it('flags line 1 when it no longer equals 1a+1b+1c+1d+1e (rule 190)', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dated()), form, { regime: 'old' });
+    form.ScheduleOS.IncOthThanOwnRaceHorse.GrossIncChrgblTaxAtAppRate += 100;
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/line 1/);
+  });
+
+  it('reports the shortfall in rupees a person can read', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(undated()), form, { regime: 'old' });
+    // 40,00,000 paise = ₹4,00,000, Indian-grouped.
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/₹4,00,000/);
+  });
+
+  it('reports the undated leftover in rupees too', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    const result = registry.apply('otherSources', 'ITR-2', withOther(undated()), form, { regime: 'old' });
+    expect(result.leftovers.some((entry) => /₹4,00,000/.test(entry))).toBe(true);
+  });
+
+  it('reports the rule-214 shortfall when the breakup does not cover 1a(i) (undated rows)', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(undated()), form, { regime: 'old' });
+    const finding = rule.check({ ITR: { ITR2: form } });
+    expect(finding).toMatch(/quarter/);
+  });
+
+  it('flags a sibling Sl.No.10 block that is not zero-consistent (rules 219-223)', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dated()), form, { regime: 'old' });
+    form.ScheduleOS.DividendDTAA.DateRange.Upto15Of6 = 500;
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/DTAA/);
+  });
+
+  it('passes the same dated dividend on ITR-3, including a family pension there', () => {
+    const form = formRoot(itr3Schema, 'ITR-3');
+    registry.apply('otherSources', 'ITR-3', withOther(dated()), form, { regime: 'old' });
+    expect(rule.check({ ITR: { ITR3: form } })).toBeNull();
+
+    const pensioned: OtherSourcesFrag = {
+      rows: [
+        { nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-05-10' },
+        { nature: 'FAP', amount: 9_000_000, source: 'manual' },
+      ],
+    };
+    const withPension = formRoot(itr3Schema, 'ITR-3');
+    registry.apply('otherSources', 'ITR-3', withOther(pensioned), withPension, { regime: 'old' });
+    expect(rule.check({ ITR: { ITR3: withPension } })).toBeNull();
+  });
+
+  it('keeps the ITR-3 undated dividend loud too', () => {
+    const form = formRoot(itr3Schema, 'ITR-3');
+    const result = registry.apply('otherSources', 'ITR-3', withOther(undated()), form, { regime: 'old' });
+    expect(result.leftovers.some((entry) => /quarter/i.test(entry))).toBe(true);
+    expect(rule.check({ ITR: { ITR3: form } })).toMatch(/quarter/);
   });
 });

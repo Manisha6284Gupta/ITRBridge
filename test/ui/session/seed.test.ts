@@ -349,7 +349,7 @@ function brokerRowToAnswer() {
   };
 }
 
-const aisSlot = (rows: Array<{ nature: string; amount: number }> = [
+const aisSlot = (rows: Array<{ nature: string; amount: number; receivedOn?: string }> = [
   { nature: 'SAV', amount: 1_250_000 },
   { nature: 'DIV', amount: 800_000 },
 ]) => ({
@@ -371,6 +371,15 @@ describe('seedFromAis', () => {
     const inputs = buildManualInputs(seeded.answers, '2026-03-31', documents);
     expect(inputs.manual?.otherIncome).toBe(1_250_000);
     expect(inputs.manual?.dividend).toBe(800_000);
+  });
+
+  it('carries an AIS payout date onto the dividend row (synthetic fixture)', () => {
+    // SYNTHETIC AIS-SHAPE FIXTURE (D26: no filled AIS sample exists).
+    const documents = aisSlot([{ nature: 'DIV', amount: 800_000, receivedOn: '2025-07-05' }]);
+    const seeded = seedFromAis(documents, {});
+    expect(seeded.answers.otherRows).toEqual([
+      { kind: 'dividend', amount: 800_000, receivedOn: '2025-07-05' },
+    ]);
   });
 
   it('keeps a row the classifier did not recognise, as other income', () => {

@@ -1184,6 +1184,8 @@
   "q.otherKind.taxRefund": "Interest on an income-tax refund",
   "q.otherKind.other": "Other income",
   "q.otherAmount": "Amount",
+  "q.receivedOn": "Received on",
+  "q.receivedOn.help": "Dates are read from your papers or AIS first. Type the date a dividend actually reached you when the papers do not carry it - it places the amount in the form's required quarter.",
   "section.paid.anotherAdvance": "advance tax payment",
   "section.paid.anotherSelfAssessment": "self-assessment payment",
   "section.paid.anotherTds": "deductor",

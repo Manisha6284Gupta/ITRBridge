@@ -26,7 +26,14 @@
             { "value": "other", "labelKey": "q.otherKind.other" }
           ]
         },
-        { "id": "amount", "labelKey": "q.otherAmount", "kind": "money", "required": true }
+        { "id": "amount", "labelKey": "q.otherAmount", "kind": "money", "required": true },
+        {
+          "id": "receivedOn",
+          "labelKey": "q.receivedOn",
+          "kind": "date",
+          "helpKey": "q.receivedOn.help",
+          "visibleWhen": { "field": "kind", "equals": "dividend" }
+        }
       ]
     }
   ]

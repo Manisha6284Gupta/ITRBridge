@@ -937,6 +937,8 @@ export type CopyKey =
   | "q.profitInLieu"
   | "q.propertyNumber"
   | "q.qty"
+  | "q.receivedOn"
+  | "q.receivedOn.help"
   | "q.relation"
   | "q.relation.brother"
   | "q.relation.daughter"
@@ -2326,6 +2328,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.profitInLieu",
   "q.propertyNumber",
   "q.qty",
+  "q.receivedOn",
+  "q.receivedOn.help",
   "q.relation",
   "q.relation.brother",
   "q.relation.daughter",

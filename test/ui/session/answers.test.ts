@@ -752,4 +752,21 @@ describe('other income kinds', () => {
       { nature: 'DIV', amount: 800_000, source: 'manual' },
     ]);
   });
+
+  it('carries the dividend receipt date through to the schedule rows', () => {
+    const inputs = buildManualInputs(
+      answers({
+        otherRows: [
+          { kind: 'dividend', amount: 800_000, receivedOn: '2025-05-10' },
+          { kind: 'savings', amount: 500_000 },
+        ],
+      }),
+      TODAY,
+    );
+
+    expect(inputs.otherSources?.rows).toEqual([
+      { nature: 'DIV', amount: 800_000, source: 'manual', receivedOn: '2025-05-10' },
+      { nature: 'SAV', amount: 500_000, source: 'manual' },
+    ]);
+  });
 });

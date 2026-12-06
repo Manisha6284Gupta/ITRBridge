@@ -615,7 +615,7 @@ export function seedFromAis(documents: DocumentSlots, answers: ManualAnswers): S
   if (slot === undefined) return { answers: next, sources, proposals, warnings };
 
   const rows: OtherIncomeRowAnswer[] = (answers.otherRows ?? []).map((row) => ({ ...row }));
-  const read = slot.rows as Array<{ nature: string; amount: number; description?: string }>;
+  const read = slot.rows as Array<{ nature: string; amount: number; description?: string; receivedOn?: string }>;
 
   for (const source of read) {
     const kind = OTHER_KIND[source.nature];
@@ -636,6 +636,10 @@ export function seedFromAis(documents: DocumentSlots, answers: ManualAnswers): S
     const row = { ...rows[index] };
     putRow(row, sources, proposals, `otherRows.${index}.kind`, 'kind', mapped, 'ais');
     putRow(row, sources, proposals, `otherRows.${index}.amount`, 'amount', source.amount, 'ais');
+    // Only dividend rows show and carry a receipt date (the Sl.No.10 quarterly breakup).
+    if (mapped === 'dividend' && source.receivedOn !== undefined) {
+      putRow(row, sources, proposals, `otherRows.${index}.receivedOn`, 'receivedOn', source.receivedOn, 'ais');
+    }
     rows[index] = row;
   }
 

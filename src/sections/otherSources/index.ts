@@ -12,6 +12,43 @@ type AnyRec = Record<string, any>;
 
 const itr2Family = (form: FormKey): boolean => form === 'ITR-2' || form === 'ITR-3';
 
+// Schedule OS Sl.No.10 receipt windows. ITR-2's DateRangeType and ITR-3's
+// DateRangeTypeOS differ in the second bucket (verified by node against
+// data/cbdt/ITR-2_2026_Main_V1.2.json and ITR-3_2026_Main_V1.1.json).
+const ITR2_QUARTER_KEYS = ['Upto15Of6', 'Upto15Of9', 'Up16Of9To15Of12', 'Up16Of12To15Of3', 'Up16Of3To31Of3'] as const;
+const ITR3_QUARTER_KEYS = ['Upto15Of6', 'Up16Of6To15Of9', 'Up16Of9To15Of12', 'Up16Of12To15Of3', 'Up16Of3To31Of3'] as const;
+
+/**
+ * The Schedule OS top-level DateRange fields. The first is Sl.No.10's 1a(i)
+ * breakup, written from real receipt dates; the rest are the rules 219-223
+ * siblings (DTAA, 115A, 115AC, 115ACA, 115AD, lottery, 89A), which the app
+ * writes at zero so they stay consistent with their zero Sl.No.10 rows.
+ */
+const OS_DATERANGE_FIELDS = [
+  'DividendIncUs115BBDA',
+  'DividendIncUs115BBDAaiii',
+  'DividendIncUs115A1ai',
+  'DividendIncUs115AC',
+  'DividendIncUs115ACA',
+  'DividendIncUs115AD1i',
+  'DividendDTAA',
+  'IncFrmLottery',
+  'NOT89A',
+] as const;
+
+/** Round on the running total so the buckets always sum to the schedule total (no ₹1 drift). */
+const writeQuarters = (range: AnyRec, keys: readonly string[], buckets: number[]): void => {
+  let cumulative = 0;
+  let written = 0;
+  buckets.forEach((amount, index) => {
+    cumulative += amount;
+    const rounded = toRupees(cumulative);
+    const value = rounded - written;
+    range[keys[index]] = value;
+    written = rounded;
+  });
+};
+
 export const otherSources: SectionPlugin = {
   id: 'otherSources',
   forms: ['ITR-1', 'ITR-2', 'ITR-3', 'ITR-4'],
@@ -40,7 +77,7 @@ export const otherSources: SectionPlugin = {
       return { sectionTotals, leftovers };
     }
 
-    const computed = normalizeOtherSources(fragment, ctx.regime);
+    const computed = normalizeOtherSources(fragment, ctx.regime, form);
     leftovers.push(...computed.warnings);
 
     if (itr2Family(form)) {
@@ -48,6 +85,11 @@ export const otherSources: SectionPlugin = {
       const horse = os.IncOthThanOwnRaceHorse;
       horse.GrossIncChrgblTaxAtAppRate = toRupees(computed.gross);
       horse.DividendGross = toRupees(computed.dividend);
+      // Ordinary domestic dividends are 1a(i); 1a(ii) [s.2(22)e] and 1a(iii) do not occur in v1
+      // (ITR-2 rule 218: 1a = 1ai + 1aii + 1aiii).
+      horse.DividendOthThan22e = toRupees(computed.dividend);
+      horse.Dividend22e = 0;
+      horse.Dividend22f = 0;
       horse.InterestGross = toRupees(computed.savings + computed.fd + computed.tax);
       horse.IntrstFrmSavingBank = toRupees(computed.savings);
       horse.IntrstFrmTermDeposit = toRupees(computed.fd);
@@ -62,6 +104,13 @@ export const otherSources: SectionPlugin = {
       // Line 7 is line 2 + line 6; v1 has no line 2, so it is the net normal income.
       os.TotOthSrcNoRaceHorse = toRupees(computed.net);
       os.IncChargeable = toRupees(computed.net);
+      // Sl.No.10: 1a(i) carries the real quarterly breakup; every sibling block
+      // (1a(iii), DTAA, 115A/AC/ACA/AD, lottery, 89A) stays zero-consistent.
+      const quarterKeys = form === 'ITR-3' ? ITR3_QUARTER_KEYS : ITR2_QUARTER_KEYS;
+      for (const field of OS_DATERANGE_FIELDS) {
+        const buckets = field === 'DividendIncUs115BBDA' ? computed.dividendQuarters : [0, 0, 0, 0, 0];
+        writeQuarters(os[field].DateRange, quarterKeys, buckets);
+      }
     } else {
       const block = form === 'ITR-1'
         ? (into as AnyRec).ITR1_IncomeDeductions

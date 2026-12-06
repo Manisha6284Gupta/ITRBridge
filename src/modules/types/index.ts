@@ -409,6 +409,12 @@ export interface OtherSourcesRow {
   nature: OtherSourcesNature;
   amount: number;
   description?: string;
+  /**
+   * The date the dividend actually reached the person (ISO), when a reader or
+   * the person supplied it. Only dividends need it: the Schedule OS Sl.No.10
+   * quarterly breakup is checked against the components from real dates.
+   */
+  receivedOn?: string;
   source: 'ais' | 'bank' | 'manual';
 }
 
