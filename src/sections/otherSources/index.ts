@@ -17,6 +17,10 @@ const itr2Family = (form: FormKey): boolean => form === 'ITR-2' || form === 'ITR
 // data/cbdt/ITR-2_2026_Main_V1.2.json and ITR-3_2026_Main_V1.1.json).
 const ITR2_QUARTER_KEYS = ['Upto15Of6', 'Upto15Of9', 'Up16Of9To15Of12', 'Up16Of12To15Of3', 'Up16Of3To31Of3'] as const;
 const ITR3_QUARTER_KEYS = ['Upto15Of6', 'Up16Of6To15Of9', 'Up16Of9To15Of12', 'Up16Of12To15Of3', 'Up16Of3To31Of3'] as const;
+// ITR-1 and ITR-4 rows use the same DateRangeType bucket names as ITR-2
+// (verified by node against data/cbdt/ITR-1_2026_Main_V1.1.json and
+// ITR-4_2026_Main_V1.1.json — five buckets, no Up16Of6To15Of9 variant).
+const ITR14_QUARTER_KEYS = ITR2_QUARTER_KEYS;
 
 /**
  * The Schedule OS top-level DateRange fields. The first is Sl.No.10's 1a(i)
@@ -119,7 +123,7 @@ export const otherSources: SectionPlugin = {
       block.DeductionUs57iia = toRupees(computed.familyPensionDeduction);
       const details = block.OthersInc.OthersIncDtlsOthSrc as AnyRec[];
       details.length = 0;
-      for (const row of computed.rows) {
+      for (const [index, row] of computed.rows.entries()) {
         const detail: AnyRec = { OthSrcNatureDesc: row.nature, OthSrcOthAmount: toRupees(row.amount) };
         if (row.nature === 'OTH' && row.description) {
           if (row.description.length > 125) {
@@ -127,6 +131,14 @@ export const otherSources: SectionPlugin = {
           } else {
             detail.OthSrcOthNatOfInc = row.description;
           }
+        }
+        // Rules 145/185 (ITR-1/ITR-4): each DIV row carries its own quarterly
+        // breakup, written from that row's real receipt date; a row without an
+        // in-year date keeps zero buckets and the loud normalizer warning.
+        const buckets = computed.rowQuarters[index];
+        if (buckets !== null) {
+          detail.DividendInc = { DateRange: {} };
+          writeQuarters(detail.DividendInc.DateRange, ITR14_QUARTER_KEYS, buckets);
         }
         details.push(detail);
       }

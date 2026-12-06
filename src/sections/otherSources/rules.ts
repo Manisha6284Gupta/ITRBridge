@@ -25,6 +25,21 @@ const sumRange = (block: AnyRec | undefined): number => {
   return Object.values(range).reduce((total: number, value) => total + (typeof value === 'number' ? value : 0), 0);
 };
 
+/** ITR-1 rule 145 / ITR-4 rule 185: each DIV row's quarterly breakup must equal the row amount. */
+const dividendRowFinding = (rows: AnyRec[], ruleNo: string): string | null => {
+  for (const [index, row] of rows.entries()) {
+    if (row.OthSrcNatureDesc !== 'DIV') continue;
+    const amount = row.OthSrcOthAmount ?? 0;
+    const breakup = sumRange(row.DividendInc);
+    if (breakup !== amount) {
+      return `Other sources: row ${index + 1} (dividend, ₹${amount.toLocaleString('en-IN')}) does not equal its quarterly breakup of dividend income (₹${breakup.toLocaleString('en-IN')}) - add the receipt date or quarter (manual review) (rule ${ruleNo}).`;
+    }
+  }
+  return null;
+};
+
+/** The s.57 dividend-interest cap rule number: ITR-2 rule 216, ITR-3 rule 529. */
+const s57RuleNo = (envelope: AnyRec): string => (envelope.ITR3 !== undefined ? '529' : '216');
 
 const totalConsistent: Rule = {
   id: 'otherSources.total-consistent',
@@ -101,6 +116,17 @@ const totalConsistent: Rule = {
           return `Other sources: ${sibling} carries an amount but no supporting Sl.No.10 row - remove it or use the full return.`;
         }
       }
+
+      // Rules 216 (ITR-2) / 529 (ITR-3): interest expenditure on dividend
+      // u/s 57(1) never exceeds 20% of the dividend income. The app writes no
+      // such expense, so the field stays absent — but an injected or future
+      // value must still be loud. Integer compare only (one fifth, no floats);
+      // the compiled form is rupee-denominated.
+      const intExp57 = horse.Deductions?.IntExp57 ?? 0;
+      const dividendGross = line1a;
+      if (intExp57 > 0 && 5 * intExp57 > dividendGross) {
+        return `Other sources: interest expenditure on dividend u/s 57(1) (₹${intExp57.toLocaleString('en-IN')}) is more than 20% of the dividend income (₹${dividendGross.toLocaleString('en-IN')}; the cap is ₹${Math.floor(dividendGross / 5).toLocaleString('en-IN')}) (rule ${s57RuleNo(envelope)}).`;
+      }
       return null;
     }
 
@@ -115,7 +141,9 @@ const totalConsistent: Rule = {
     if (block.IncomeOthSrc !== sum) {
       return `Other sources: IncomeOthSrc (₹${block.IncomeOthSrc.toLocaleString('en-IN')}) does not equal the detail rows (₹${sum.toLocaleString('en-IN')}).`;
     }
-    return null;
+    // Rules 145 (ITR-1) / 185 (ITR-4): the total of Dividend income equals the
+    // sum of the Quarterly breakup of Dividend Income — checked per DIV row.
+    return dividendRowFinding(rows, key === 'ITR4' ? '185' : '145');
   },
 };
 

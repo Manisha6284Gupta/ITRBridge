@@ -15,6 +15,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const itr1Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'));
 const itr2Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-2_2026_Main_V1.2.json'), 'utf8'));
 const itr3Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-3_2026_Main_V1.1.json'), 'utf8'));
+const itr4Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-4_2026_Main_V1.1.json'), 'utf8'));
 
 const zeroIncome = (): NormalizedIncome =>
   assembleIncome({
@@ -36,7 +37,7 @@ const withOther = (fragment: OtherSourcesFrag): NormalizedIncome & { fragments: 
   fragments: { otherSources: fragment },
 });
 
-const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-3'): Record<string, any> => {
+const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4'): Record<string, any> => {
   const skeleton = buildSkeleton(schema as Record<string, unknown>, form) as Record<string, Record<string, Record<string, any>>>;
   return skeleton.ITR[form.replace('-', '')];
 };
@@ -200,5 +201,142 @@ describe('otherSources rules — dividend consistency (190/214/218/219-223)', ()
     const result = registry.apply('otherSources', 'ITR-3', withOther(undated()), form, { regime: 'old' });
     expect(result.leftovers.some((entry) => /quarter/i.test(entry))).toBe(true);
     expect(rule.check({ ITR: { ITR3: form } })).toMatch(/quarter/);
+  });
+});
+
+// AUDIT-REMAINING-FIXES Scope A (ITR-1 rule 145, ITR-4 rule 185): the total of
+// Dividend income must equal the sum of the Quarterly breakup of Dividend Income.
+// On ITR-1/4 that breakup lives on each DIV detail row's own DividendInc.DateRange,
+// so the check compares each row against its own five buckets.
+describe('otherSources rules — ITR-1/4 per-row dividend breakup (rules 145/185)', () => {
+  it('passes the dated ITR-1 output: each row equals its own buckets', () => {
+    const dated: OtherSourcesFrag = {
+      rows: [
+        { nature: 'DIV', amount: 25_000_000, source: 'ais', receivedOn: '2025-05-10' },
+        { nature: 'DIV', amount: 15_000_000, source: 'ais', receivedOn: '2025-11-20' },
+      ],
+    };
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply('otherSources', 'ITR-1', withOther(dated), form, { regime: 'old' });
+    expect(rule.check({ ITR: { ITR1: form } })).toBeNull();
+  });
+
+  it('passes the dated ITR-4 output too (rule 185)', () => {
+    const dated: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-07-05' }],
+    };
+    const form = formRoot(itr4Schema, 'ITR-4');
+    registry.apply('otherSources', 'ITR-4', withOther(dated), form, { regime: 'old' });
+    expect(rule.check({ ITR: { ITR4: form } })).toBeNull();
+  });
+
+  it('fails a mutated ITR-1 breakup with a plain-English finding naming the row and rule 145', () => {
+    const dated: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-05-10' }],
+    };
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply('otherSources', 'ITR-1', withOther(dated), form, { regime: 'old' });
+    const rows = form.ITR1_IncomeDeductions.OthersInc.OthersIncDtlsOthSrc as Array<Record<string, any>>;
+    rows[0].DividendInc.DateRange.Upto15Of6 -= 5_000;
+    const finding = rule.check({ ITR: { ITR1: form } });
+    expect(String(finding)).toMatch(/rule 145/);
+    expect(String(finding)).toMatch(/quarterly breakup/i);
+    expect(String(finding)).toMatch(/row 1/);
+  });
+
+  it('fails an undated ITR-4 row (zero buckets) naming rule 185', () => {
+    const undated: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual' }],
+    };
+    const form = formRoot(itr4Schema, 'ITR-4');
+    registry.apply('otherSources', 'ITR-4', withOther(undated), form, { regime: 'old' });
+    const finding = rule.check({ ITR: { ITR4: form } });
+    expect(String(finding)).toMatch(/rule 185/);
+    expect(String(finding)).toMatch(/quarterly breakup/i);
+  });
+
+  it('preserves the existing IncomeOthSrc = sum(rows) check on ITR-1', () => {
+    const form = formRoot(itr1Schema, 'ITR-1');
+    registry.apply('otherSources', 'ITR-1', withOther(frag), form, { regime: 'old' });
+    form.ITR1_IncomeDeductions.IncomeOthSrc = 1;
+    expect(rule.check({ ITR: { ITR1: form } })).toMatch(/IncomeOthSrc|detail rows/i);
+  });
+});
+
+// AUDIT-REMAINING-FIXES Scope B (ITR-2 rule 216, ITR-3 rule 529): interest
+// expenditure on dividend u/s 57(1) can never exceed 20% of DividendGross.
+// The app never writes IntExp57, so a breach can only arrive injected — but the
+// cap must still be loud. Integer arithmetic only: 5 × IntExp57 ≤ DividendGross
+// compares paise to paise exactly (20% = one fifth).
+describe('otherSources rules — s.57 dividend-interest cap (rules 216/529)', () => {
+  const dividendOnly = (): OtherSourcesFrag => ({
+    rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-05-10' }],
+  });
+
+  it('passes when the app writes no s.57 interest expense (ITR-2)', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dividendOnly()), form, { regime: 'old' });
+    expect(rule.check({ ITR: { ITR2: form } })).toBeNull();
+  });
+
+  it('passes a zero expense with dividend present (ITR-2)', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dividendOnly()), form, { regime: 'old' });
+    form.ScheduleOS.IncOthThanOwnRaceHorse.Deductions.IntExp57 = 0;
+    expect(rule.check({ ITR: { ITR2: form } })).toBeNull();
+  });
+
+  it('fails an above-cap expense injected into ITR-2, naming rule 216', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dividendOnly()), form, { regime: 'old' });
+    // Dividend ₹4,00,000 → cap ₹80,000. ₹80,001 breaches. The compiled return is
+    // rupee-denominated, so the injection is in rupees.
+    form.ScheduleOS.IncOthThanOwnRaceHorse.Deductions.IntExp57 = 80_001;
+    const finding = rule.check({ ITR: { ITR2: form } });
+    expect(String(finding)).toMatch(/rule 216/);
+    expect(String(finding)).toMatch(/20%/);
+    expect(String(finding)).toMatch(/₹80,000/);
+  });
+
+  it('fails an above-cap expense injected into ITR-3, naming rule 529', () => {
+    const form = formRoot(itr3Schema, 'ITR-3');
+    registry.apply('otherSources', 'ITR-3', withOther(dividendOnly()), form, { regime: 'old' });
+    form.ScheduleOS.IncOthThanOwnRaceHorse.Deductions.IntExp57 = 80_001;
+    expect(String(rule.check({ ITR: { ITR3: form } }))).toMatch(/rule 529/);
+  });
+
+  it('accepts exactly 20% (integer boundary) on ITR-2', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dividendOnly()), form, { regime: 'old' });
+    form.ScheduleOS.IncOthThanOwnRaceHorse.Deductions.IntExp57 = 80_000; // exactly ₹80,000
+    expect(rule.check({ ITR: { ITR2: form } })).toBeNull();
+  });
+});
+
+// AUDIT-REMAINING-FIXES (ITR-2 audit row 220): the FIX-07 writer zero-fills the
+// 115AC sibling block; a nonzero DividendIncUs115AC block is refused loudly, while
+// OthersGross (line 2d special-rate income) stays unsupported too. This is loud
+// unsupported-limitation coverage, not new 115AC support.
+describe('otherSources rules — 115AC refusal stays loud (audit ITR-2 row 220 sibling)', () => {
+  const dated = (): OtherSourcesFrag => ({
+    rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-05-10' }],
+  });
+
+  it('refuses a nonzero DividendIncUs115AC block with the existing sibling finding', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dated()), form, { regime: 'old' });
+    // The writer zero-fills every sibling; a nonzero 115AC block (as the audit's
+    // injected test does) must fire the loud unsupported finding.
+    form.ScheduleOS.DividendIncUs115AC.DateRange.Upto15Of6 = 500;
+    const finding = rule.check({ ITR: { ITR2: form } });
+    expect(finding).toMatch(/DividendIncUs115AC/);
+    expect(finding).toMatch(/remove it or use the full return/);
+  });
+
+  it('still refuses OthersGross special-rate income beside it', () => {
+    const form = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('otherSources', 'ITR-2', withOther(dated()), form, { regime: 'old' });
+    form.ScheduleOS.IncOthThanOwnRaceHorse.OthersGross = 1_000;
+    expect(rule.check({ ITR: { ITR2: form } })).toMatch(/line 2d/);
   });
 });

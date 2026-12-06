@@ -11,6 +11,8 @@ import { toRupees } from '../../../src/modules/money/money';
 import type { Fragments, NormalizedIncome, OtherSourcesFrag } from '../../../src/modules/types';
 import { otherSources } from '../../../src/sections/otherSources';
 
+type AnyRec = Record<string, any>;
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const itr1Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-1_2026_Main_V1.1.json'), 'utf8'));
 const itr2Schema = JSON.parse(readFileSync(join(HERE, '../../../data/cbdt/ITR-2_2026_Main_V1.2.json'), 'utf8'));
@@ -41,12 +43,13 @@ const formRoot = (schema: object, form: 'ITR-1' | 'ITR-2' | 'ITR-3' | 'ITR-4'): 
   const skeleton = buildSkeleton(schema as Record<string, unknown>, form) as Record<string, Record<string, Record<string, any>>>;
   return skeleton.ITR[form.replace('-', '')];
 };
-
 const frag: OtherSourcesFrag = {
   rows: [
     { nature: 'SAV', amount: 5_000_000, source: 'ais' },
     { nature: 'IFD', amount: 12_000_000, source: 'bank' },
-    { nature: 'DIV', amount: 3_000_000, source: 'ais' },
+    // Dated now that ITR-1/4 rows carry their own quarterly breakup: an undated
+    // row would fire the loud manual-review leftover by design (rules 145/185).
+    { nature: 'DIV', amount: 3_000_000, source: 'ais', receivedOn: '2025-05-10' },
     { nature: 'FAP', amount: 9_000_000, source: 'manual' },
     { nature: 'OTH', amount: 1_000_000, source: 'manual' },
   ],
@@ -67,7 +70,19 @@ describe('otherSources.map — ITR-1 family', () => {
     expect(block.OthersInc.OthersIncDtlsOthSrc).toEqual([
       { OthSrcNatureDesc: 'SAV', OthSrcOthAmount: toRupees(5_000_000) },
       { OthSrcNatureDesc: 'IFD', OthSrcOthAmount: toRupees(12_000_000) },
-      { OthSrcNatureDesc: 'DIV', OthSrcOthAmount: toRupees(3_000_000) },
+      {
+        OthSrcNatureDesc: 'DIV',
+        OthSrcOthAmount: toRupees(3_000_000),
+        DividendInc: {
+          DateRange: {
+            Upto15Of6: toRupees(3_000_000),
+            Upto15Of9: 0,
+            Up16Of9To15Of12: 0,
+            Up16Of12To15Of3: 0,
+            Up16Of3To31Of3: 0,
+          },
+        },
+      },
       { OthSrcNatureDesc: 'FAP', OthSrcOthAmount: toRupees(9_000_000) },
       { OthSrcNatureDesc: 'OTH', OthSrcOthAmount: toRupees(1_000_000) },
     ]);
@@ -279,5 +294,155 @@ describe('otherSources.map — dividend components and quarterly breakup', () =>
     expect(withDates.ScheduleOS.DividendIncUs115BBDA.DateRange.Upto15Of6).toBe(toRupees(3_000_000));
     // A mixed return whose dividend rows carry no dates stays loud too.
     expect(result.leftovers).toEqual([]);
+  });
+});
+
+// AUDIT-REMAINING-FIXES (ITR-1 rule 145, ITR-4 rule 185): each DIV detail row on
+// ITR-1/ITR-4 now carries its own DividendInc five-bucket DateRange, written from
+// THAT row's real receivedOn date through the same quarter machinery the ITR-2/3
+// schedule uses (core/otherSources.ts dividendQuarters via CG.QUARTERS_AY26). Buckets
+// are ITR-2 DateRangeType names on both forms (verified by node against
+// data/cbdt/ITR-1_2026_Main_V1.1.json and ITR-4_2026_Main_V1.1.json).
+describe('otherSources.map — ITR-1/ITR-4 dividend quarterly breakup (rules 145/185)', () => {
+  it('writes each dated ITR-1 DIV row its own bucket from its own date', () => {
+    const dated: OtherSourcesFrag = {
+      rows: [
+        { nature: 'DIV', amount: 25_000_000, source: 'ais', receivedOn: '2025-05-10' },
+        { nature: 'DIV', amount: 15_000_000, source: 'ais', receivedOn: '2025-11-20' },
+      ],
+    };
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply('otherSources', 'ITR-1', withOther(dated), form, { regime: 'old' });
+    expect(result.leftovers).toEqual([]);
+    expect(form.ITR1_IncomeDeductions.IncomeOthSrc).toBe(toRupees(40_000_000));
+    expect(form.ITR1_IncomeDeductions.OthersInc.OthersIncDtlsOthSrc).toEqual([
+      {
+        OthSrcNatureDesc: 'DIV',
+        OthSrcOthAmount: toRupees(25_000_000),
+        DividendInc: {
+          DateRange: {
+            Upto15Of6: toRupees(25_000_000),
+            Upto15Of9: 0,
+            Up16Of9To15Of12: 0,
+            Up16Of12To15Of3: 0,
+            Up16Of3To31Of3: 0,
+          },
+        },
+      },
+      {
+        OthSrcNatureDesc: 'DIV',
+        OthSrcOthAmount: toRupees(15_000_000),
+        DividendInc: {
+          DateRange: {
+            Upto15Of6: 0,
+            Upto15Of9: 0,
+            Up16Of9To15Of12: toRupees(15_000_000),
+            Up16Of12To15Of3: 0,
+            Up16Of3To31Of3: 0,
+          },
+        },
+      },
+    ]);
+  });
+
+  it('writes the same per-row buckets on ITR-4 (rule 185)', () => {
+    const dated: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2025-07-05' }],
+    };
+    const form = formRoot(itr4Schema, 'ITR-4');
+    const result = registry.apply('otherSources', 'ITR-4', withOther(dated), form, { regime: 'old' });
+    expect(result.leftovers).toEqual([]);
+    expect(form.IncomeDeductions.OthersInc.OthersIncDtlsOthSrc).toEqual([
+      {
+        OthSrcNatureDesc: 'DIV',
+        OthSrcOthAmount: toRupees(40_000_000),
+        DividendInc: {
+          DateRange: {
+            Upto15Of6: 0,
+            Upto15Of9: toRupees(40_000_000),
+            Up16Of9To15Of12: 0,
+            Up16Of12To15Of3: 0,
+            Up16Of3To31Of3: 0,
+          },
+        },
+      },
+    ]);
+  });
+
+  it('keeps multiple DIV rows in separate buckets, one quarter each', () => {
+    const spread: OtherSourcesFrag = {
+      rows: [
+        { nature: 'DIV', amount: 10_000_000, source: 'ais', receivedOn: '2025-04-20' },
+        { nature: 'DIV', amount: 20_000_000, source: 'ais', receivedOn: '2025-08-10' },
+        { nature: 'DIV', amount: 30_000_000, source: 'ais', receivedOn: '2025-12-25' },
+        { nature: 'DIV', amount: 40_000_000, source: 'ais', receivedOn: '2026-03-20' },
+      ],
+    };
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply('otherSources', 'ITR-1', withOther(spread), form, { regime: 'old' });
+    expect(result.leftovers).toEqual([]);
+    const rows = form.ITR1_IncomeDeductions.OthersInc.OthersIncDtlsOthSrc as AnyRec[];
+    expect(rows.map((row) => row.DividendInc.DateRange)).toEqual([
+      { Upto15Of6: toRupees(10_000_000), Upto15Of9: 0, Up16Of9To15Of12: 0, Up16Of12To15Of3: 0, Up16Of3To31Of3: 0 },
+      { Upto15Of6: 0, Upto15Of9: toRupees(20_000_000), Up16Of9To15Of12: 0, Up16Of12To15Of3: 0, Up16Of3To31Of3: 0 },
+      { Upto15Of6: 0, Upto15Of9: 0, Up16Of9To15Of12: 0, Up16Of12To15Of3: toRupees(30_000_000), Up16Of3To31Of3: 0 },
+      { Upto15Of6: 0, Upto15Of9: 0, Up16Of9To15Of12: 0, Up16Of12To15Of3: 0, Up16Of3To31Of3: toRupees(40_000_000) },
+    ]);
+  });
+
+  it('treats an undated ITR-1 dividend as loud: zero buckets, the amount stays, a manual-review leftover fires', () => {
+    const undated: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual' }],
+    };
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply('otherSources', 'ITR-1', withOther(undated), form, { regime: 'old' });
+    expect(result.leftovers.some((entry) => /dividend/i.test(entry) && /quarter/i.test(entry))).toBe(true);
+    expect(form.ITR1_IncomeDeductions.OthersInc.OthersIncDtlsOthSrc).toEqual([
+      {
+        OthSrcNatureDesc: 'DIV',
+        OthSrcOthAmount: toRupees(40_000_000),
+        DividendInc: {
+          DateRange: {
+            Upto15Of6: 0,
+            Upto15Of9: 0,
+            Up16Of9To15Of12: 0,
+            Up16Of12To15Of3: 0,
+            Up16Of3To31Of3: 0,
+          },
+        },
+      },
+    ]);
+  });
+
+  it('treats an outside-AY date on ITR-4 like an undated one: loud, no invented bucket', () => {
+    const stale: OtherSourcesFrag = {
+      rows: [{ nature: 'DIV', amount: 40_000_000, source: 'manual', receivedOn: '2024-11-02' }],
+    };
+    const form = formRoot(itr4Schema, 'ITR-4');
+    const result = registry.apply('otherSources', 'ITR-4', withOther(stale), form, { regime: 'old' });
+    expect(result.leftovers.some((entry) => /quarter/i.test(entry))).toBe(true);
+    const row = (form.IncomeDeductions.OthersInc.OthersIncDtlsOthSrc as AnyRec[])[0];
+    expect(Object.values(row.DividendInc.DateRange).every((value) => value === 0)).toBe(true);
+    expect(row.OthSrcOthAmount).toBe(toRupees(40_000_000));
+  });
+
+  it('never writes DividendInc on a non-DIV row, and a dated DIV leaves the other rows byte-identical', () => {
+    const mixed: OtherSourcesFrag = {
+      rows: [
+        { nature: 'SAV', amount: 5_000_000, source: 'ais' },
+        { nature: 'DIV', amount: 3_000_000, source: 'ais', receivedOn: '2025-05-10' },
+        { nature: 'FAP', amount: 9_000_000, source: 'manual' },
+        { nature: 'OTH', amount: 1_000_000, source: 'manual' },
+      ],
+    };
+    const form = formRoot(itr1Schema, 'ITR-1');
+    const result = registry.apply('otherSources', 'ITR-1', withOther(mixed), form, { regime: 'old' });
+    expect(result.leftovers).toEqual([]);
+    const rows = form.ITR1_IncomeDeductions.OthersInc.OthersIncDtlsOthSrc as AnyRec[];
+    expect(rows.map((row) => row.OthSrcNatureDesc)).toEqual(['SAV', 'DIV', 'FAP', 'OTH']);
+    expect(rows[0]).toEqual({ OthSrcNatureDesc: 'SAV', OthSrcOthAmount: toRupees(5_000_000) });
+    expect(rows[2]).toEqual({ OthSrcNatureDesc: 'FAP', OthSrcOthAmount: toRupees(9_000_000) });
+    expect(rows[3]).toEqual({ OthSrcNatureDesc: 'OTH', OthSrcOthAmount: toRupees(1_000_000) });
+    expect(rows[1].DividendInc.DateRange.Upto15Of6).toBe(toRupees(3_000_000));
   });
 });

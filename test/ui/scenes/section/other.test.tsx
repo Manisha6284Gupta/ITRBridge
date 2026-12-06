@@ -90,7 +90,10 @@ describe('the other-income section', () => {
     );
 
     expect(result.forms.new.runs.L1.pass).toBe(true);
-    expect(result.forms.new.runs.L2.pass).toBe(true);
+    // The typed dividend carries no receipt date, so rules 145/185 leave the
+    // quarterly breakup short on purpose — the loud path, asserted below.
+    expect(result.forms.new.runs.L2.pass).toBe(false);
+    expect(result.forms.new.runs.L2.errors.join(' ')).toMatch(/quarterly breakup/);
     const itr1 = (result.forms.new.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
     expect(itr1.ITR1_IncomeDeductions.IncomeOthSrc).toBe(25_000);
   });

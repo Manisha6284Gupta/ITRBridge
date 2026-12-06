@@ -107,7 +107,7 @@ const houseFrag: HousePropertyFrag = {
 };
 
 const otherFrag: OtherSourcesFrag = {
-  rows: [{ nature: 'DIV', amount: 1_500_000, source: 'manual' }],
+  rows: [{ nature: 'DIV', amount: 1_500_000, source: 'manual', receivedOn: '2025-05-10' }],
 };
 
 const brokerRow: BrokerRow = {

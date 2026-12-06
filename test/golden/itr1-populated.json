@@ -129,7 +129,16 @@
           "OthersIncDtlsOthSrc": [
             {
               "OthSrcNatureDesc": "DIV",
-              "OthSrcOthAmount": 15000
+              "OthSrcOthAmount": 15000,
+              "DividendInc": {
+                "DateRange": {
+                  "Upto15Of6": 15000,
+                  "Upto15Of9": 0,
+                  "Up16Of9To15Of12": 0,
+                  "Up16Of12To15Of3": 0,
+                  "Up16Of3To31Of3": 0
+                }
+              }
             }
           ]
         },

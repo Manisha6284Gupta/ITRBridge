@@ -23,6 +23,11 @@ export interface OtherSourcesComputation {
   net: number;
   /** The Sl.No.10 quarterly dividend breakup from real receipt dates, in paise; undated rows stay out. */
   dividendQuarters: number[];
+  /**
+   * Each DIV row's own five-bucket split from its real receipt date (same windows),
+   * aligned with frag.rows; null for non-DIV rows, [] for a DIV row with no in-year date.
+   */
+  rowQuarters: Array<number[] | null>;
   warnings: string[];
 }
 
@@ -50,6 +55,7 @@ export function normalizeOtherSources(
   const totals: Record<OtherSourcesNature, number> = { SAV: 0, IFD: 0, TAX: 0, FAP: 0, DIV: 0, OTH: 0 };
   const seen = new Set<string>();
   const dividendQuarters = [0, 0, 0, 0, 0];
+  const rowQuarters: Array<number[] | null> = [];
   let undatedDividend = 0;
 
   frag.rows.forEach((row, index) => {
@@ -63,29 +69,35 @@ export function normalizeOtherSources(
     }
     seen.add(key);
     totals[row.nature] += row.amount;
-    // Only the ITR-2/3 schedule carries the Sl.No.10 quarterly breakup, so only
-    // there can a missing date make the return inconsistent.
-    if (form === 'ITR-2' || form === 'ITR-3') {
-      if (row.nature === 'DIV') {
-        if (row.receivedOn === undefined) {
-          undatedDividend += row.amount;
-          return;
-        }
-        const quarter = quarterOf(row.receivedOn);
-        if (quarter === undefined) {
-          // A real date outside AY 2026-27 is a fact we cannot place; the amount
-          // still reaches the schedule, but the breakup stays short and loud.
-          undatedDividend += row.amount;
-          return;
-        }
-        dividendQuarters[quarter] += row.amount;
-      }
+    if (row.nature !== 'DIV') {
+      rowQuarters.push(null);
+      return;
     }
+    // A dividend with no receipt date inside AY 2026-27 leaves the quarterly
+    // breakup short wherever the form carries one (Schedule OS Sl.No.10 on
+    // ITR-2/3, the per-row DividendInc.DateRange on ITR-1/4) — loud either way.
+    if (row.receivedOn === undefined) {
+      rowQuarters.push([0, 0, 0, 0, 0]);
+      undatedDividend += row.amount;
+      return;
+    }
+    const quarter = quarterOf(row.receivedOn);
+    if (quarter === undefined) {
+      // A real date outside AY 2026-27 is a fact we cannot place; the amount
+      // still reaches the return, but the breakup stays short and loud.
+      rowQuarters.push([0, 0, 0, 0, 0]);
+      undatedDividend += row.amount;
+      return;
+    }
+    const buckets = [0, 0, 0, 0, 0];
+    buckets[quarter] = row.amount;
+    rowQuarters.push(buckets);
+    dividendQuarters[quarter] += row.amount;
   });
 
   if (undatedDividend > 0) {
     warnings.push(
-      `Dividend of ₹${toRupees(undatedDividend).toLocaleString('en-IN')} has no receipt date within AY 2026-27, so the Sl.No.10 quarterly breakup falls short of the dividend total - add the receipt date or quarter (manual review).`,
+      `Dividend of ₹${toRupees(undatedDividend).toLocaleString('en-IN')} has no receipt date within AY 2026-27, so the quarterly breakup falls short of the dividend total - add the receipt date or quarter (manual review).`,
     );
   }
 
@@ -105,6 +117,7 @@ export function normalizeOtherSources(
     familyPensionDeduction,
     net: gross - familyPensionDeduction,
     dividendQuarters,
+    rowQuarters,
     warnings,
   };
 }
