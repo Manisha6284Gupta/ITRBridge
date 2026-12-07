@@ -166,6 +166,30 @@ describe('identity.map — regime declaration', () => {
     expect(result.leftovers.some((entry) => /Form10IEA/i.test(entry))).toBe(true);
   });
 
+  it('writes OptOldRegimeCurrAY on ITR-3 from the regime (old = Y, new = N)', () => {
+    const oldForm = formRoot(itr3Schema, 'ITR-3');
+    registry.apply('identity', 'ITR-3', withIdentity(), oldForm, { regime: 'old' });
+    expect(((oldForm.PartA_GEN1 as Record<string, any>).FilingStatus as Record<string, unknown>).OptOldRegimeCurrAY).toBe('Y');
+
+    const newForm = formRoot(itr3Schema, 'ITR-3');
+    registry.apply('identity', 'ITR-3', withIdentity(), newForm, { regime: 'new' });
+    expect(((newForm.PartA_GEN1 as Record<string, any>).FilingStatus as Record<string, unknown>).OptOldRegimeCurrAY).toBe('N');
+  });
+
+  it('does not write OptOldRegimeCurrAY on ITR-1, ITR-2 or ITR-4 (ITR-3-only field)', () => {
+    const itr1 = formRoot(itr1Schema, 'ITR-1');
+    registry.apply('identity', 'ITR-1', withIdentity(), itr1, { regime: 'old' });
+    expect(JSON.stringify(itr1)).not.toContain('OptOldRegimeCurrAY');
+
+    const itr2 = formRoot(itr2Schema, 'ITR-2');
+    registry.apply('identity', 'ITR-2', withIdentity(), itr2, { regime: 'old' });
+    expect(JSON.stringify(itr2)).not.toContain('OptOldRegimeCurrAY');
+
+    const itr4 = formRoot(itr4Schema, 'ITR-4');
+    registry.apply('identity', 'ITR-4', withIdentity(), itr4, { regime: 'old' });
+    expect(JSON.stringify(itr4)).not.toContain('OptOldRegimeCurrAY');
+  });
+
   it('writes a supplied IEA answer on ITR-3 instead of dropping it', () => {
     const itr3 = formRoot(itr3Schema, 'ITR-3');
     registry.apply(

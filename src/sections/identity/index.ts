@@ -54,6 +54,9 @@ export const identity: SectionPlugin = {
     if (form === 'ITR-1' || form === 'ITR-2') {
       filing.OptOutNewTaxRegime = ctx.regime === 'old' ? 'Y' : 'N';
     } else if (form === 'ITR-3' || form === 'ITR-4') {
+      if (form === 'ITR-3') {
+        filing.OptOldRegimeCurrAY = ctx.regime === 'old' ? 'Y' : 'N';
+      }
       const regime = (income.fragments as { regime?: RegimeFrag }).regime;
       if (regime?.form10IeaEarlierAYOldRegime !== undefined) {
         filing.Form10IEAEarlierAYOldRegime = regime.form10IeaEarlierAYOldRegime;
