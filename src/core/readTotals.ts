@@ -97,14 +97,21 @@ export function readTotals(form: FormKey, root: AnyRec): FormTotals {
   const refund = block(root, paths.refund);
 
   const totalPaid = paise(required(breakup, 'TotalTaxesPaid', `${paths.paid}.TaxesPaid.TotalTaxesPaid`), `${paths.paid}.TaxesPaid.TotalTaxesPaid`);
+  // ITR-3's TaxesPaid parts are schema-optional with default 0 (ITR-1/2/4
+  // require them), so the D45 pruner drops them from the compiled form when
+  // they are 0: absent on ITR-3 means 0. A present value is still checked,
+  // and the parts-vs-total sum check below still catches a non-zero total
+  // whose parts were dropped or invented.
+  const part = (key: 'TDS' | 'TCS' | 'AdvanceTax' | 'SelfAssessmentTax'): number => {
+    const path = `${paths.paid}.TaxesPaid.${key}`;
+    if (form === 'ITR-3' && !(key in breakup)) return 0;
+    return paise(required(breakup, key, path), path);
+  };
   const parts = {
-    tds: paise(required(breakup, 'TDS', `${paths.paid}.TaxesPaid.TDS`), `${paths.paid}.TaxesPaid.TDS`),
-    tcs: paise(required(breakup, 'TCS', `${paths.paid}.TaxesPaid.TCS`), `${paths.paid}.TaxesPaid.TCS`),
-    advance: paise(required(breakup, 'AdvanceTax', `${paths.paid}.TaxesPaid.AdvanceTax`), `${paths.paid}.TaxesPaid.AdvanceTax`),
-    selfAssessment: paise(
-      required(breakup, 'SelfAssessmentTax', `${paths.paid}.TaxesPaid.SelfAssessmentTax`),
-      `${paths.paid}.TaxesPaid.SelfAssessmentTax`,
-    ),
+    tds: part('TDS'),
+    tcs: part('TCS'),
+    advance: part('AdvanceTax'),
+    selfAssessment: part('SelfAssessmentTax'),
   };
   const sum = parts.tds + parts.tcs + parts.advance + parts.selfAssessment;
   if (sum !== totalPaid) {
