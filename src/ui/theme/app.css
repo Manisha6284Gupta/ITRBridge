@@ -6221,6 +6221,13 @@ button.section-steps__label {
   cursor: pointer;
 }
 
+/* On a phone the chips would run past the right edge and clip; wrap them onto the next line instead. */
+@media (max-width: 48rem) {
+  .section-steps__list {
+    flex-wrap: wrap;
+  }
+}
+
 .section-menu__progress {
   margin: -8px 0 0;
   color: var(--ledger-ink-2);

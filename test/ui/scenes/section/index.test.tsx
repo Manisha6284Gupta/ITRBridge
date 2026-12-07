@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Section } from '../../../../src/ui/scenes/section';
@@ -512,6 +514,18 @@ describe('section labels and formats', () => {
     ).toContain(copy('section.salary.title'));
     fireEvent.click(screen.getByRole('button', { name: new RegExp(copy('section.other.title')) }));
     expect(onOpen).toHaveBeenCalledWith('other');
+  });
+
+  it('wraps the section chips on a phone-width screen so no chip is clipped', () => {
+    // jsdom has no layout and does not apply media queries, so the honest check is the
+    // stylesheet contract (the same way the theme tests assert styles): at phone width
+    // the chip list must wrap instead of running past the right edge.
+    const css = readFileSync(join(process.cwd(), 'src/ui/theme/app.css'), 'utf8');
+    const phone = [...css.matchAll(/@media \(max-width: 48rem\) \{([\s\S]*?)\n\}/g)]
+      .map((match) => match[1])
+      .find((block) => block.includes('.section-steps__list')) ?? '';
+
+    expect(phone).toMatch(/\.section-steps__list\s*\{[^}]*flex-wrap:\s*wrap;/);
   });
 
   it('marks empty required fields and announces the error', () => {
