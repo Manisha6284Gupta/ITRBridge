@@ -1,7 +1,7 @@
 // Task 19: presumptive-business plugin (ITR-3/4). The engine owns the tax on
-// `presumptive.profit`; this plugin only fills the 44AD/44ADA working columns
-// and the Schedule BP current-year set-off block. The 44AE block stays cut
-// (the engine refuses 44AE: no oracle backing).
+// `presumptive.profit`; this plugin fills the 44AD/44ADA working columns, the
+// ITR-3 Schedule BP presumptive totals, and the Schedule BP current-year
+// set-off block. The 44AE block stays cut (the engine refuses 44AE).
 import { toRupees } from '../../modules/money/money';
 import { CASH_SHARE_MAX_BP, PRESUMPTIVE_CAPS, PRESUMPTIVE_MIN_BP } from '../../modules/engine/constants';
 import { EngineError } from '../../modules/engine/errors';
@@ -64,7 +64,7 @@ const assertFormLimits = (p: PresumptiveIncome): void => {
 };
 
 const write44AD = (block: AnyRec, p: PresumptiveIncome, itr3: boolean): boolean => {
-  const { sixPer, eightPer } = minimumSplit(p);
+  const { eightPer } = minimumSplit(p);
   const nonCash = p.turnover - p.cashShare;
   block[itr3 ? 'GrsTrnOverOrReceipt' : 'GrsTotalTrnOver'] = toRupees(p.turnover);
   block.GrsTrnOverBank = toRupees(nonCash);
@@ -72,13 +72,14 @@ const write44AD = (block: AnyRec, p: PresumptiveIncome, itr3: boolean): boolean 
   block.GrsTrnOverAnyOthMode = 0;
   block.TotPersumptiveInc44AD = toRupees(p.profit);
 
-  const atMinimum = p.profit * 10_000 === p.cashShare * PRESUMPTIVE_MIN_BP.ad44Cash
-    + nonCash * PRESUMPTIVE_MIN_BP.ad44Digital;
-  // The form columns are whole rupees; only write them when both shades are
-  // exact rupees, so the components always sum to the total.
-  const wholeRupees = Number.isInteger(sixPer) && Number.isInteger(eightPer)
-    && sixPer % 100 === 0 && eightPer % 100 === 0;
-  if (!atMinimum || !wholeRupees) return false;
+  // Founder policy: the 8% cash component stays at its statutory minimum and
+  // the remainder of the declared profit goes to the 6% component, so an
+  // above-minimum profit still splits exactly (760000/40000 for P3.1).
+  const sixPer = p.profit - eightPer;
+  const wholeRupees = Number.isInteger(eightPer) && eightPer % 100 === 0
+    && Number.isInteger(sixPer) && sixPer % 100 === 0;
+  const meetsDigitalMinimum = sixPer * 10_000 >= nonCash * PRESUMPTIVE_MIN_BP.ad44Digital;
+  if (!wholeRupees || !meetsDigitalMinimum) return false;
   block.PersumptiveInc44AD6Per = toRupees(sixPer);
   block.PersumptiveInc44AD8Per = toRupees(eightPer);
   return true;
@@ -90,6 +91,24 @@ const write44ADA = (block: AnyRec, p: PresumptiveIncome): void => {
   block.GrsTotalTrnOverInCash44ADA = toRupees(p.cashShare);
   block.GrsTrnOverAnyOthMode44ADA = 0;
   block.TotPersumptiveInc44ADA = toRupees(p.profit);
+};
+
+// ITR-3 Schedule BP chain for a presumptive-only business (all other BP inputs
+// stay zero, so each total below is the declared profit counted exactly once:
+// 35(i)/(ii) deemed profit, the A37 chargeable split via IncomeOtherThanRule,
+// and the top-level chargeable total the Part B-TI figure must agree with).
+const writeScheduleBP = (target: AnyRec, p: PresumptiveIncome): void => {
+  const rupees = toRupees(p.profit);
+  const scheduleBP = target.ITR3ScheduleBP;
+  const bp = scheduleBP.BusinessIncOthThanSpec;
+  bp.ProfBfrTaxPL = rupees;
+  bp.ProfitLossInclRefrdSec[p.section === '44AD' ? 'ProfitLossUs44AD' : 'ProfitLossUs44ADA'] = rupees;
+  const deemed = bp.DeemedProfitBusUs;
+  deemed[p.section === '44AD' ? 'Section44AD' : 'Section44ADA'] = rupees;
+  deemed.TotDeemedProfitBusUs = rupees;
+  bp.NetPLAftAdjBusOthThanSpec = rupees;
+  bp.IncomeOtherThanRule = rupees;
+  scheduleBP.IncChrgUnHdProftGain = rupees;
 };
 
 export const businessPresumptive: SectionPlugin = {
@@ -146,6 +165,9 @@ export const businessPresumptive: SectionPlugin = {
       setOff.LossSetOffOnBusLoss = 0;
       setOff.TotLossSetOffOnBus = 0;
       setOff.LossRemainSetOffOnBus = 0;
+      // No BP totals when the 44AD split could not be written whole: the
+      // split leftover below stays the loud signal instead of a tied chain.
+      if (splitWritten) writeScheduleBP(target, p);
     }
 
     if (p.section === '44AD' && !splitWritten) {

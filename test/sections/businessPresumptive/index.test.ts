@@ -6,10 +6,18 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assembleIncome } from '../../../src/core/income';
+import { compilePipeline } from '../../../src/core/orchestrator';
 import { registerPlugins } from '../../../src/core/registry';
 import { buildSkeleton } from '../../../src/core/skeleton';
+import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { toRupees } from '../../../src/modules/money/money';
-import type { Fragments, NormalizedIncome, PresumptiveIncome } from '../../../src/modules/types';
+import type {
+  Form16Summary,
+  Fragments,
+  IdentityFrag,
+  NormalizedIncome,
+  PresumptiveIncome,
+} from '../../../src/modules/types';
 import { businessPresumptive } from '../../../src/sections/businessPresumptive';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -61,6 +69,104 @@ const ADA44 = {
   profit: 2_500_000,
   businessName: 'Acme Software',
   businessNatureCode: '14001',
+};
+
+// P3.1 profile (rupees): turnover 80,00,000, cash 5,00,000, profit 8,00,000.
+const P31_AD = {
+  applicable: true,
+  section: '44AD' as const,
+  turnover: 800_000_000,
+  cashShare: 50_000_000,
+  profit: 80_000_000,
+  businessName: 'Rao Traders',
+  businessNatureCode: '09023',
+};
+
+// P3.2 profile (rupees): turnover 40,00,000, cash 0, profit 20,00,000.
+const P32_ADA = {
+  applicable: true,
+  section: '44ADA' as const,
+  turnover: 400_000_000,
+  cashShare: 0,
+  profit: 200_000_000,
+  businessName: 'Joshi Design Studio',
+  businessNatureCode: '16013',
+};
+
+const expectBpChain = (form: Record<string, any>, rupees: number, section: '44AD' | '44ADA'): void => {
+  const bp = form.ITR3ScheduleBP.BusinessIncOthThanSpec;
+  expect(bp.ProfBfrTaxPL).toBe(rupees);
+  expect(bp.ProfitLossInclRefrdSec.ProfitLossUs44AD).toBe(section === '44AD' ? rupees : 0);
+  expect(bp.ProfitLossInclRefrdSec.ProfitLossUs44ADA).toBe(section === '44ADA' ? rupees : 0);
+  expect(bp.DeemedProfitBusUs.Section44AD).toBe(section === '44AD' ? rupees : 0);
+  expect(bp.DeemedProfitBusUs.Section44ADA).toBe(section === '44ADA' ? rupees : 0);
+  expect(bp.DeemedProfitBusUs.TotDeemedProfitBusUs).toBe(rupees);
+  expect(bp.NetPLAftAdjBusOthThanSpec).toBe(rupees);
+  expect(bp.IncomeOtherThanRule).toBe(rupees);
+  expect(form.ITR3ScheduleBP.IncChrgUnHdProftGain).toBe(rupees);
+};
+
+const identityFrag = (): IdentityFrag => ({
+  pan: 'ABCPE1234F',
+  name: { first: 'RAVI', middle: 'K', last: 'SHARMA' },
+  dob: '1990-01-15',
+  mobile: '9876543210',
+  email: 'ravi@example.com',
+  address: {
+    residenceNo: '12',
+    localityOrArea: 'KOTHRUD',
+    cityOrTownOrDistrict: 'PUNE',
+    stateCode: '27',
+    countryCode: '91',
+    pinCode: '411038',
+  },
+  banks: [{
+    bankName: 'HDFC BANK',
+    accountNumber: '1234567890',
+    ifsc: 'HDFC0001234',
+    accountType: 'SB',
+    useForRefund: true,
+  }],
+});
+
+const salarySummary = (): Form16Summary => ({
+  employerName: 'ACME LTD',
+  employerTan: 'HYDD01619C',
+  pan: 'ABCPE1234F',
+  fy: '2025-26',
+  grossSalary: 120_000_000,
+  salary17_1: 120_000_000,
+  basicSalary: 120_000_000,
+  perquisites17_2: 0,
+  profits17_3: 0,
+  exemptTotal: 0,
+  exemptRetirement: 0,
+  stdDedCalculated: 5_000_000,
+  deductionsOld: {},
+  salaryByQuarter: [],
+  warnings: [],
+  tds: 5_000_000,
+  employerAddress: {
+    addrDetail: 'ACME HOUSE',
+    cityOrTownOrDistrict: 'HYDERABAD',
+    stateCode: '36',
+  },
+  natureOfEmployment: 'PE',
+});
+
+const cgRow = {
+  symbol: 'INFY',
+  segment: 'EQ_DELIVERY' as const,
+  qty: '10',
+  buy_value: '100000.00',
+  sell_value: '150000.00',
+  brokerage: '0.00',
+  taxes: '0.00',
+  pnl: '50000.00',
+  isin: 'INE009A01021',
+  // Short-term sale (Jan→Sep 2025) blocks ITR-4, so the gate selects ITR-3.
+  buyDate: '2025-01-01',
+  sellDate: '2025-09-10',
 };
 
 describe('businessPresumptive.map — ITR-4', () => {
@@ -174,7 +280,7 @@ describe('businessPresumptive.map — refusals and defaults', () => {
     expect(result.leftovers.some((entry) => /section/i.test(entry))).toBe(true);
   });
 
-  it('writes only the total when the declared profit exceeds the 6%/8% split', () => {
+  it('assigns the remainder above the minimums to the 6% component', () => {
     const form = formRoot('ITR-4');
     const result = registry.apply(
       'businessPresumptive',
@@ -184,10 +290,11 @@ describe('businessPresumptive.map — refusals and defaults', () => {
       { regime: 'new' },
     );
 
-    expect(form.ScheduleBP.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(toRupees(2_000_000));
-    expect(form.ScheduleBP.PersumptiveInc44AD.PersumptiveInc44AD6Per).toBe(0);
-    expect(form.ScheduleBP.PersumptiveInc44AD.PersumptiveInc44AD8Per).toBe(0);
-    expect(result.leftovers.some((entry) => /6%|8%|split/i.test(entry))).toBe(true);
+    // ₹800 cash minimum stays; the declared ₹20,000 remainder goes to 6%.
+    expect(form.ScheduleBP.PersumptiveInc44AD.PersumptiveInc44AD8Per).toBe(800);
+    expect(form.ScheduleBP.PersumptiveInc44AD.PersumptiveInc44AD6Per).toBe(19_200);
+    expect(form.ScheduleBP.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(20_000);
+    expect(result.leftovers.some((entry) => /split/i.test(entry))).toBe(false);
   });
 
   it('leaves the 6%/8% columns unwritten when the shades are not whole rupees', () => {
@@ -316,5 +423,101 @@ describe('businessPresumptive.map — refusals and defaults', () => {
     const result = registry.apply('businessPresumptive', 'ITR-4', income(), form, { regime: 'new' });
     expect(form.ScheduleBP).toEqual(fresh.ScheduleBP);
     expect(result.leftovers).toEqual([]);
+  });
+});
+
+describe('businessPresumptive.map — P3.1-07 P&L and Schedule BP chain (ITR-3)', () => {
+  it('P3.1-style 44AD: 760000 + 40000 = 800000, and the BP chain agrees once', () => {
+    const form = formRoot('ITR-3');
+    const result = registry.apply('businessPresumptive', 'ITR-3', income(P31_AD), form, { regime: 'new' });
+    const pl = form.PARTA_PL.PersumptiveInc44AD;
+
+    expect(pl.PersumptiveInc44AD6Per).toBe(760_000);
+    expect(pl.PersumptiveInc44AD8Per).toBe(40_000);
+    expect(pl.TotPersumptiveInc44AD).toBe(800_000);
+    expect(pl.PersumptiveInc44AD6Per + pl.PersumptiveInc44AD8Per).toBe(pl.TotPersumptiveInc44AD);
+    expectBpChain(form, 800_000, '44AD');
+    expect(result.sectionTotals).toEqual({ head: 'businessPresumptive', grossThisSection: 80_000_000 });
+    expect(result.leftovers.some((entry) => /split/i.test(entry))).toBe(false);
+  });
+
+  it('writes no BP chain when the 44AD split cannot be written in whole rupees (ITR-3)', () => {
+    const form = formRoot('ITR-3');
+    const result = registry.apply(
+      'businessPresumptive',
+      'ITR-3',
+      income({
+        applicable: true,
+        section: '44AD',
+        turnover: 101_525,
+        cashShare: 625,
+        profit: 6_104,
+        businessName: 'Rao Traders',
+        businessNatureCode: '09023',
+      }),
+      form,
+      { regime: 'new' },
+    );
+
+    expect(form.PARTA_PL.PersumptiveInc44AD.TotPersumptiveInc44AD).toBe(toRupees(6_104));
+    expect(form.PARTA_PL.PersumptiveInc44AD.PersumptiveInc44AD6Per).toBe(0);
+    expect(form.PARTA_PL.PersumptiveInc44AD.PersumptiveInc44AD8Per).toBe(0);
+    expectBpChain(form, 0, '44AD');
+    expect(result.leftovers.some((entry) => /split/i.test(entry))).toBe(true);
+  });
+
+  it('P3.2-style 44ADA: BP Section44ADA and the chargeable total equal the declared profit', () => {
+    const form = formRoot('ITR-3');
+    const result = registry.apply('businessPresumptive', 'ITR-3', income(P32_ADA), form, { regime: 'new' });
+
+    expect(form.PARTA_PL.PersumptiveInc44ADA.TotPersumptiveInc44ADA).toBe(2_000_000);
+    expectBpChain(form, 2_000_000, '44ADA');
+    expect(result.sectionTotals).toEqual({ head: 'businessPresumptive', grossThisSection: 200_000_000 });
+  });
+});
+
+describe('businessPresumptive — real pipeline (compilePipeline)', () => {
+  it('P3.1-style 44AD on ITR-3: BP totals agree with P&L and Part B-TI, counted once', async () => {
+    const result = await compilePipeline({
+      form16: [salarySummary()],
+      brokerRows: [cgRow],
+      manual: { presumptive: P31_AD },
+      manualIdentity: identityFrag(),
+      verification: { fatherName: 'K SHARMA', capacity: 'S', place: 'PUNE' },
+      regimeAnswer: { form10IeaEarlierAYOldRegime: 'N' },
+      today: '2026-07-01',
+    }, ALL_PLUGINS);
+
+    expect(result.forms.old.form).toBe('ITR-3');
+    const itr3 = (result.forms.old.json as any).ITR.ITR3;
+    const pl = itr3.PARTA_PL.PersumptiveInc44AD;
+    expect(pl.PersumptiveInc44AD6Per).toBe(760_000);
+    expect(pl.PersumptiveInc44AD8Per).toBe(40_000);
+    expect(pl.TotPersumptiveInc44AD).toBe(800_000);
+    expectBpChain(itr3, 800_000, '44AD');
+    expect(itr3['PartB-TI'].ProfBusGain.TotProfBusGain).toBe(800_000);
+    expect(itr3['PartB-TI'].ProfBusGain.ProfGainNoSpecBus).toBe(800_000);
+    expect(itr3.ITR3ScheduleBP.IncChrgUnHdProftGain)
+      .toBe(itr3['PartB-TI'].ProfBusGain.TotProfBusGain);
+  });
+
+  it('P3.2-style 44ADA on ITR-3: BP totals agree with P&L and Part B-TI, counted once', async () => {
+    const result = await compilePipeline({
+      form16: [salarySummary()],
+      brokerRows: [cgRow],
+      manual: { presumptive: P32_ADA },
+      manualIdentity: identityFrag(),
+      verification: { fatherName: 'K SHARMA', capacity: 'S', place: 'PUNE' },
+      regimeAnswer: { form10IeaEarlierAYOldRegime: 'Y' },
+      today: '2026-07-01',
+    }, ALL_PLUGINS);
+
+    expect(result.forms.old.form).toBe('ITR-3');
+    const itr3 = (result.forms.old.json as any).ITR.ITR3;
+    expect(itr3.PARTA_PL.PersumptiveInc44ADA.TotPersumptiveInc44ADA).toBe(2_000_000);
+    expectBpChain(itr3, 2_000_000, '44ADA');
+    expect(itr3['PartB-TI'].ProfBusGain.TotProfBusGain).toBe(2_000_000);
+    expect(itr3.ITR3ScheduleBP.IncChrgUnHdProftGain)
+      .toBe(itr3['PartB-TI'].ProfBusGain.TotProfBusGain);
   });
 });
