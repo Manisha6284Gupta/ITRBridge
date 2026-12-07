@@ -299,6 +299,36 @@ describe('the Ledger surface tokens and app primitives', () => {
     expect(current).toContain('font-weight: 600');
   });
 
+  it('shows the save words on a wide bar and keeps them screen-reader-only on a phone bar', () => {
+    // jsdom has no layout and does not apply media queries, so the honest check is the
+    // stylesheet contract: by default the save words are visible, and inside the phone
+    // media block they keep the exact screen-reader-only pattern (mark-only on a narrow bar).
+    const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
+    const phone = [...css.matchAll(/@media \(max-width: 48rem\) \{([\s\S]*?)\n\}/g)]
+      .map((match) => match[1])
+      .find((block) => block.includes('.app-header__save-text')) ?? '';
+    const phoneText = phone.match(/\.app-header__save-text\s*\{([^}]*)\}/)?.[1] ?? '';
+
+    for (const decl of [
+      'position: absolute;',
+      'width: 1px;',
+      'height: 1px;',
+      'padding: 0;',
+      'border: 0;',
+      'margin: -1px;',
+      'overflow: hidden;',
+      'clip: rect(0 0 0 0);',
+      'white-space: nowrap;',
+    ]) {
+      expect(phoneText, decl).toContain(decl);
+    }
+
+    const outsidePhone = css.replace(/@media \(max-width: 48rem\) \{[\s\S]*?\n\}/g, '');
+    const outside = outsidePhone.match(/\.app-header__save-text\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(outside).not.toContain('clip:');
+    expect(outside).not.toContain('width: 1px');
+  });
+
   it('wraps donation choices and stacks review figures on phones', () => {
     const css = readFileSync(file('src/ui/theme/app.css'), 'utf8');
     const phone = [...css.matchAll(/@media \(max-width: 48rem\) \{([\s\S]*?)\n\}/g)]

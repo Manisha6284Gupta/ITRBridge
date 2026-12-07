@@ -172,16 +172,18 @@ html[data-motion='reduced'] .app-header__save .icon {
 }
 
 /* The words stay in the markup for a screen reader; on a narrow bar the mark is enough to see. */
-.app-header__save-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  border: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+@media (max-width: 48rem) {
+  .app-header__save-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 .app-header__save[data-save='saved'] .icon,
