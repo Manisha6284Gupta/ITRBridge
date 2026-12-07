@@ -31,7 +31,8 @@ function readSchedules(root: unknown): ReviewRow[] {
           requiredAmount(entry, 'CostAcqWithoutIndx'),
         ),
       );
-      rows.push(row(`shares.112a.${index}.gain`, 'ledger.shareGain', requiredAmount(entry, 'Balance')));
+      const gain = requiredAmount(entry, 'Balance');
+      rows.push(row(`shares.112a.${index}.gain`, 'ledger.shareGain', gain));
     });
   }
 
@@ -45,6 +46,10 @@ function readSchedules(root: unknown): ReviewRow[] {
     });
   }
 
+  // The schedule's own total, so no gain bucket can be missed (the aggregate
+  // forms write their one total themselves).
+  const total = amount(at(root, 'ScheduleCGFor23'), 'SumOfCGIncm') ?? 0;
+  if (total !== 0) rows.push(row('shares.total.gain', 'ledger.totalCapitalGain', total));
   return rows;
 }
 

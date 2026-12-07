@@ -44,6 +44,7 @@ export type CopyKey =
   | "capProgress.full"
   | "capProgress.over"
   | "capProgress.used"
+  | "chapter.business"
   | "chapter.deductions"
   | "chapter.house"
   | "chapter.other"
@@ -675,6 +676,7 @@ export type CopyKey =
   | "landing.walls.title"
   | "ledger.acquired"
   | "ledger.advance"
+  | "ledger.businessIncome"
   | "ledger.cess"
   | "ledger.dividend"
   | "ledger.employer"
@@ -728,6 +730,7 @@ export type CopyKey =
   | "ledger.taxRefundInterest"
   | "ledger.tcs"
   | "ledger.tds"
+  | "ledger.totalCapitalGain"
   | "ledger.totalDeductions"
   | "ledger.totalPaid"
   | "ledger.totalTax"
@@ -1435,6 +1438,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "capProgress.full",
   "capProgress.over",
   "capProgress.used",
+  "chapter.business",
   "chapter.deductions",
   "chapter.house",
   "chapter.other",
@@ -2066,6 +2070,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "landing.walls.title",
   "ledger.acquired",
   "ledger.advance",
+  "ledger.businessIncome",
   "ledger.cess",
   "ledger.dividend",
   "ledger.employer",
@@ -2119,6 +2124,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "ledger.taxRefundInterest",
   "ledger.tcs",
   "ledger.tds",
+  "ledger.totalCapitalGain",
   "ledger.totalDeductions",
   "ledger.totalPaid",
   "ledger.totalTax",

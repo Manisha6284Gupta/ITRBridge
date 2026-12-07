@@ -171,3 +171,129 @@ describe('toReviewLedger — the self-occupied loss (P1.3)', () => {
     }
   });
 });
+
+// P3.1-04: the Summary gross KPI and income mix must count every income head,
+// business included, once. The P3.1 profile's shape in paise: no salary,
+// 44AD business profit 8,00,000, other income 10,000, STCG share gain 49,000.
+describe('toReviewSummary — business income (P3.1-04)', () => {
+  const TIMELY = '2026-07-15';
+
+  const shareSale = (buyValue: number, sellValue: number, charges: number, buyDate: string) => ({
+    name: 'Infosys Limited',
+    qty: '100',
+    buyDate,
+    sellDate: '2026-01-20',
+    buyValue,
+    sellValue,
+    charges,
+  });
+
+  const p31 = async () =>
+    compilePipeline(
+      buildManualInputs(
+        {
+          ...COMPLETE_ANSWERS,
+          salaryRows: [],
+          otherIncome: 1_000_000,
+          shareSales: [shareSale(10_000_000, 15_000_000, 100_000, '2025-09-01')],
+          businessKind: '44AD' as const,
+          businessName: 'Rao Traders',
+          businessNature: '09023',
+          businessTurnover: 800_000_000,
+          businessCash: 50_000_000,
+          businessProfit: 80_000_000,
+          tenIea: 'N' as const,
+        },
+        TIMELY,
+      ),
+      ALL_PLUGINS,
+    );
+
+  const chapterRows = (ledger: ReturnType<typeof toReviewLedger>, head: string) =>
+    ledger.find((entry) => entry.head === head)?.rows ?? [];
+
+  it('counts business once in the gross KPI and gives the mix its own segment', async () => {
+    const result = await p31();
+    expect(result.forms.new.form).toBe('ITR-3');
+    const ledger = toReviewLedger(result, 'new');
+    const summary = toReviewSummary(result, 'new', ledger);
+
+    expect(chapterRows(ledger, 'businessPresumptive').find((entry) => entry.id === 'business.total')?.paise).toBe(80_000_000);
+    expect(chapterRows(ledger, 'otherSources').reduce((sum, entry) => sum + (entry.paise ?? 0), 0)).toBe(1_000_000);
+    expect(chapterRows(ledger, 'capGains').find((entry) => entry.id === 'shares.total.gain')?.paise).toBe(4_900_000);
+
+    // Every head once: 8,00,000 business + 49,000 shares + 10,000 other.
+    expect(summary.gross).toBe(85_900_000);
+    expect(summary.taxable).toBe(result.forms.new.totals.taxableTotal);
+  });
+
+  // P3.2-PF04: the same shared path with 44ADA on the old regime.
+  it('counts profession income once in the gross KPI (P3.2-PF04 path)', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(
+        {
+          ...COMPLETE_ANSWERS,
+          salaryRows: [],
+          otherIncome: 2_800_000,
+          shareSales: [shareSale(20_000_000, 25_100_000, 0, '2025-04-01')],
+          businessKind: '44ADA' as const,
+          businessName: 'Joshi Design Studio',
+          businessNature: '16013',
+          businessTurnover: 400_000_000,
+          businessCash: 0,
+          businessProfit: 200_000_000,
+          tenIea: 'Y' as const,
+        },
+        TIMELY,
+      ),
+      ALL_PLUGINS,
+    );
+    expect(result.forms.old.form).toBe('ITR-3');
+    const ledger = toReviewLedger(result, 'old');
+    const summary = toReviewSummary(result, 'old', ledger);
+
+    expect(chapterRows(ledger, 'businessPresumptive').find((entry) => entry.id === 'business.total')?.paise).toBe(200_000_000);
+    // 20,00,000 profession + 51,000 shares + 28,000 other.
+    expect(summary.gross).toBe(207_900_000);
+    expect(summary.taxable).toBe(result.forms.old.totals.taxableTotal);
+  });
+
+  it('leaves a no-business return gross unchanged and shows no business chapter', async () => {
+    const result = await compiled();
+    const ledger = toReviewLedger(result, 'new');
+
+    expect(ledger.some((entry) => entry.head === 'businessPresumptive')).toBe(false);
+    expect(toReviewSummary(result, 'new', ledger).gross).toBe(120_000_000);
+  });
+
+  // The pure presumptive-business form: ITR-4 keeps the business head total in
+  // its income block, and the aggregate 112A node still feeds the share total.
+  it('reads ITR-4 business from the written head total', async () => {
+    const result = await compilePipeline(
+      buildManualInputs(
+        {
+          ...COMPLETE_ANSWERS,
+          salaryRows: [],
+          otherIncome: 1_000_000,
+          shareSales: [shareSale(10_000_000, 15_000_000, 100_000, '2024-01-01')],
+          businessKind: '44AD' as const,
+          businessName: 'Rao Traders',
+          businessNature: '09023',
+          businessTurnover: 800_000_000,
+          businessCash: 50_000_000,
+          businessProfit: 80_000_000,
+          tenIea: 'N' as const,
+        },
+        TIMELY,
+      ),
+      ALL_PLUGINS,
+    );
+    expect(result.forms.new.form).toBe('ITR-4');
+    const ledger = toReviewLedger(result, 'new');
+    const summary = toReviewSummary(result, 'new', ledger);
+
+    expect(chapterRows(ledger, 'businessPresumptive').find((entry) => entry.id === 'business.total')?.paise).toBe(80_000_000);
+    // 8,00,000 business + 49,000 shares + 10,000 other.
+    expect(summary.gross).toBe(85_900_000);
+  });
+});

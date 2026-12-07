@@ -158,6 +158,25 @@ describe('review — the dashboard', () => {
     expect(screen.getByText(/estimated tax \+ interest & fees/i)).toBeTruthy();
   });
 
+  // P3.1-04: business income is its own slice of the income mix, not folded
+  // into another head and not left out.
+  it('shows a business segment in the income mix', () => {
+    const { container } = render(
+      <Review
+        form="ITR-3"
+        chapters={[
+          chapter('businessPresumptive', [
+            row({ id: 'business.total', labelKey: 'ledger.businessIncome', paise: 80_000_000 }),
+          ]),
+        ]}
+        summary={{ gross: 85_900_000, deductions: 0, taxable: 85_900_000, tax: 0, paid: 0, refundOrPayable: 0 }}
+        onEdit={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-segment="business"]')).toBeTruthy();
+    expect(container.querySelector('.income-mix__legend')?.textContent).toContain('₹8,00,000');
+  });
+
   // P1.1-01: an 80TTA/80TTB claim is old-regime only. The review must say so,
   // with the amount, whenever the *shown* regime is new — chosen or merely
   // recommended (the audit scenario: first review lands before any choice).

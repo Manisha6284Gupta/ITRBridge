@@ -114,6 +114,7 @@ export function Review({
     { id: 'house', label: copy('chapter.house'), valuePaise: valueOf(ordered.find((entry) => entry.head === 'houseProperty') ?? { head: '', chapter: '', rows: [] }, 'house.total') },
     { id: 'other', label: copy('chapter.other'), valuePaise: ordered.find((entry) => entry.head === 'otherSources')?.rows.reduce((sum, row) => sum + (row.paise ?? 0), 0) ?? 0 },
     { id: 'shares', label: copy('chapter.shares'), valuePaise: valueOf(ordered.find((entry) => entry.head === 'capGains') ?? { head: '', chapter: '', rows: [] }, 'shares.total.gain') },
+    { id: 'business', label: copy('chapter.business'), valuePaise: valueOf(ordered.find((entry) => entry.head === 'businessPresumptive') ?? { head: '', chapter: '', rows: [] }, 'business.total') },
   ];
 
   return (

@@ -28,7 +28,7 @@ export function toReviewSummary(
     ?.rows.filter((row) => row.id !== 'other.familyPensionDeduction')
     .reduce((sum, row) => sum + (row.paise ?? 0), 0) ?? 0;
   return {
-    gross: value('salary.gross') + value('house.total') + other + value('shares.total.gain'),
+    gross: value('salary.gross') + value('house.total') + other + value('shares.total.gain') + value('business.total'),
     deductions: value('deductions.total'),
     taxable: result.forms[regime].totals.taxableTotal,
     tax: value('tax.total'),
