@@ -10,6 +10,7 @@
       "kind": "rows",
       "groupKey": "section.paid.group.tds",
       "rowTitleKey": "section.paid.anotherTds",
+      "startEmpty": true,
       "helpKey": "section.paid.tdsHelp",
       "fields": [
         { "id": "deductorName", "labelKey": "q.deductorName", "kind": "text", "required": true },
@@ -63,6 +64,7 @@
       "kind": "rows",
       "groupKey": "section.paid.group.tcs",
       "rowTitleKey": "section.paid.anotherTcs",
+      "startEmpty": true,
       "helpKey": "section.paid.tcsHelp",
       "fields": [
         { "id": "collectorName", "labelKey": "q.collectorName", "kind": "text", "required": true },
@@ -96,6 +98,7 @@
       "kind": "rows",
       "groupKey": "section.paid.group.advance",
       "rowTitleKey": "section.paid.anotherAdvance",
+      "startEmpty": true,
       "rowRequired": ["amount", "bsrCode", "serial", "date"],
       "fields": [
         { "id": "amount", "labelKey": "q.advanceTax", "kind": "money" },
@@ -110,6 +113,7 @@
       "kind": "rows",
       "groupKey": "section.paid.group.self",
       "rowTitleKey": "section.paid.anotherSelfAssessment",
+      "startEmpty": true,
       "rowRequired": ["amount", "bsrCode", "serial", "date"],
       "fields": [
         { "id": "amount", "labelKey": "q.selfAssessmentTax", "kind": "money" },

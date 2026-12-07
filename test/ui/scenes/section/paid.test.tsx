@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Section } from '../../../../src/ui/scenes/section';
 import { copy } from '../../../../src/ui/session/copy';
@@ -24,6 +24,25 @@ describe('the paid section', () => {
     expect(container.querySelector('[data-field="tcs"]')).toBeNull();
     expect(container.querySelector('[data-field="tdsRows"]')).not.toBeNull();
     expect(container.querySelector('[data-field="tcsRows"]')).not.toBeNull();
+  });
+
+  it('opens empty with Add buttons instead of placeholder rows', () => {
+    const { container } = render(
+      <Section spec={loadSection('paid')} values={{}} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+
+    const groups: Array<[string, RegExp]> = [
+      ['tdsRows', /add deductor/i],
+      ['tcsRows', /add collector/i],
+      ['advanceRows', /add advance tax payment/i],
+      ['selfAssessmentRows', /add self-assessment payment/i],
+    ];
+    for (const [fieldId, addName] of groups) {
+      const fieldset = container.querySelector(`[data-field="${fieldId}"]`);
+      expect(fieldset, fieldId).not.toBeNull();
+      expect(fieldset?.querySelector('.collapsible-card'), fieldId).toBeNull();
+      expect(within(fieldset as HTMLElement).getByRole('button', { name: addName }), fieldId).toBeTruthy();
+    }
   });
 
   it('adds a TDS row with every field the writer needs', () => {

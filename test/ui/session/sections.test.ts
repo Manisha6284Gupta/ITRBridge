@@ -158,6 +158,13 @@ describe('the nine sections', () => {
     ).toBe('properties');
   });
 
+  it('starts every tax-paid row group empty so no placeholder row opens', () => {
+    const fields = loadSection('paid').fields;
+    for (const id of ['tdsRows', 'tcsRows', 'advanceRows', 'selfAssessmentRows']) {
+      expect(fields.find((field) => field.id === id)?.startEmpty, id).toBe(true);
+    }
+  });
+
   it('loads the known formats and rejects an unknown one', () => {
     expect(loadSection('details').fields.find((field) => field.id === 'mobile')?.format).toBe('mobile');
     expect(loadSection('details').fields.find((field) => field.id === 'pinCode')?.format).toBe('pin');
