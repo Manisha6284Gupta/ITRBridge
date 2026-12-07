@@ -1321,6 +1321,7 @@ export type CopyKey =
   | "shell.chapters"
   | "shell.estimate.hidden"
   | "shell.locked"
+  | "shell.lockedNote"
   | "shell.position"
   | "shell.ready"
   | "shell.save.confirm"
@@ -2715,6 +2716,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "shell.chapters",
   "shell.estimate.hidden",
   "shell.locked",
+  "shell.lockedNote",
   "shell.position",
   "shell.ready",
   "shell.save.confirm",

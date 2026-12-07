@@ -68,6 +68,7 @@ export function Resume({ saved, readiness, rows = [], onContinue, onStartNew }: 
                     total: ready.open,
                   })}
                 </p>
+                <p className="resume__body">{copy('shell.lockedNote')}</p>
                 <div className="resume__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                   <span className="resume__bar-fill" style={{ width: `${percent}%` }} />
                 </div>

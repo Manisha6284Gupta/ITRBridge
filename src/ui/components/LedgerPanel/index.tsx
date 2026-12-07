@@ -114,6 +114,7 @@ export function LedgerPanel({
         <p className="ledger-panel__step">
           {copy('shell.chapters', { chapter: chapterIndex + 1, total: chapters.length })}
         </p>
+        <p className="ledger-panel__ring-cap">{copy('shell.lockedNote')}</p>
       </div>
 
       <div

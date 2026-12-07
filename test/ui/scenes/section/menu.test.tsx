@@ -49,7 +49,7 @@ describe('SectionMenu', () => {
     expect(onNext).toHaveBeenCalled();
   });
 
-  it('says how many of the open answers are done', () => {
+  it('says how many of the open answers are ready', () => {
     render(
       <SectionMenu
         point="income"
@@ -66,6 +66,6 @@ describe('SectionMenu', () => {
         onNext={vi.fn()}
       />,
     );
-    expect(screen.getByText('1 of 2 done')).toBeTruthy();
+    expect(screen.getByText('1 of 2 ready')).toBeTruthy();
   });
 });

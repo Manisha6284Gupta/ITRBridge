@@ -32,9 +32,10 @@ describe('resume — the two-column return layout', () => {
     expect(screen.getByText(/questions are answered/i)).toBeTruthy();
   });
 
-  it('shows the progress label with percent and ready count', () => {
+  it('shows the progress label with the shared ready count and locked note', () => {
     render(<Resume {...props} />);
-    expect(screen.getByText(/25% complete \(1 of 4 ready\)/i)).toBeTruthy();
+    expect(screen.getByText(/1 of 4 ready/i)).toBeTruthy();
+    expect(screen.getByText('Locked steps are not counted.')).toBeTruthy();
   });
 
   it('renders a primary card, aContinue CTA and the new-return link', () => {
