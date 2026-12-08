@@ -16,6 +16,8 @@ export interface AboutYouProps {
   questionsUnsure?: number;
   detailsDone?: number;
   detailsTotal?: number;
+  /** The active refusal's sentence: it replaces the Continue hint while the refusal is active. */
+  stoppedHint?: string;
   onQuestionsContinue: () => void;
   onContinue: () => void;
   onExit: () => void;
@@ -34,6 +36,7 @@ export function AboutYou({
   questionsUnsure = 0,
   detailsDone = 0,
   detailsTotal = 5,
+  stoppedHint,
   onQuestionsContinue,
   onContinue,
   onExit,
@@ -140,7 +143,9 @@ export function AboutYou({
           {copy('action.continue')}
         </button>
       </div>
-      <p className="about-overview__hint">{copy(complete ? 'about.continue.ready' : 'about.continue.missing')}</p>
+      <p className="about-overview__hint">
+        {stoppedHint ?? copy(complete ? 'about.continue.ready' : 'about.continue.missing')}
+      </p>
     </section>
   );
 }

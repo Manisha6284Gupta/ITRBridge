@@ -1041,6 +1041,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       questionsUnsure={questionProgress.unsure}
       detailsDone={detailsProgress.done}
       detailsTotal={detailsProgress.total}
+      stoppedHint={
+        bothIncomeStopped(session.facts) && stopSentence !== null
+          ? copy(stopSentence.key)
+          : undefined
+      }
       onQuestionsContinue={() => void finishQuestions()}
       onContinue={() => void advanceAboutYou()}
       onExit={exitAboutYou}

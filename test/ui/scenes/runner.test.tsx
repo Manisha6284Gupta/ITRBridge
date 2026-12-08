@@ -1761,6 +1761,27 @@ describe('runner — the stop and paused rules', () => {
     expect(screen.queryByRole('heading', { name: /what you earned/i })).toBeNull();
   });
 
+  it('shows the both-income refusal on the About you hub instead of the missing-groups hint (UI-22)', async () => {
+    // A reloaded record where both groups are filled but the derived both-income stop is active:
+    // the hub hint must point at the refusal, never ask to complete the already complete groups.
+    await saveSession({
+      door: 'empty',
+      screen: 'facts',
+      sectionId: null,
+      facts: { ...EMPTY_FACTS, business: true, professional: true, salary: true },
+      factAnswers: ['business', 'professional', 'salary', 'house', 'shares', 'carriedLoss'],
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+      answers: { ...COMPLETE },
+    });
+    render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(document.querySelector('.about-overview__hint')).toBeTruthy());
+    const hint = document.querySelector('.about-overview__hint') as HTMLElement;
+    expect(hint.textContent).toMatch(/cannot build a return with both 44AD and 44ADA/i);
+    expect(hint.textContent).not.toMatch(/complete both groups/i);
+    expect((document.querySelector('.about-overview__next') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('sends a saved download screen back to facts when a stop is ticked', () => {
     const emptyFacts = { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] };
     const session = {

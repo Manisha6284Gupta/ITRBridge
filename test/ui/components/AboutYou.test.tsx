@@ -110,4 +110,53 @@ describe('About you groups', () => {
     fireEvent.click(container.querySelector('.about-overview__next') as HTMLButtonElement);
     expect(props.onContinue).toHaveBeenCalled();
   });
+
+  it('shows the active refusal instead of the missing-groups hint (UI-22)', () => {
+    const { rerender } = render(
+      <AboutYou
+        {...props}
+        view="overview"
+        onViewChange={vi.fn()}
+        questionsComplete={false}
+        detailsComplete
+        questionsAnswered={4}
+        questionsTotal={4}
+        detailsDone={6}
+        detailsTotal={6}
+      />,
+    );
+    expect(screen.getByText('Complete both groups to continue.')).toBeTruthy();
+
+    rerender(
+      <AboutYou
+        {...props}
+        view="overview"
+        onViewChange={vi.fn()}
+        questionsComplete={false}
+        detailsComplete
+        questionsAnswered={4}
+        questionsTotal={4}
+        detailsDone={6}
+        detailsTotal={6}
+        stoppedHint="You have both business and professional income. Nothing was built."
+      />,
+    );
+    expect(
+      screen.getByText('You have both business and professional income. Nothing was built.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('Complete both groups to continue.')).toBeNull();
+  });
+
+  it('keeps the ready hint when both groups are complete and nothing is refused (UI-22)', () => {
+    render(
+      <AboutYou
+        {...props}
+        view="overview"
+        onViewChange={vi.fn()}
+        questionsComplete
+        detailsComplete
+      />,
+    );
+    expect(screen.getByText('Both groups are complete.')).toBeTruthy();
+  });
 });
