@@ -46,6 +46,8 @@ async function answerFacts(page: Page): Promise<void> {
     .locator('[data-fact="income"]')
     .getByRole('radio', { name: 'Professional', exact: true })
     .click();
+  // UI-18: Professional asks about salary or pension next; answer No here.
+  await page.locator('[data-fact="income"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="house"]').getByRole('button', { name: 'None', exact: true }).click();
   await page.locator('[data-fact="shares"]').getByRole('button', { name: 'No', exact: true }).click();
   await page.locator('[data-fact="carriedLoss"]').getByRole('button', { name: 'No', exact: true }).click();

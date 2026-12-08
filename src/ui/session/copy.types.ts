@@ -74,7 +74,9 @@ export type CopyKey =
   | "facts.answer.house.one"
   | "facts.answer.house.two"
   | "facts.answer.income.business"
+  | "facts.answer.income.businessSalary"
   | "facts.answer.income.professional"
+  | "facts.answer.income.professionalSalary"
   | "facts.answer.income.retired"
   | "facts.answer.income.salary"
   | "facts.answer.income.unsure"
@@ -99,6 +101,7 @@ export type CopyKey =
   | "facts.house.two"
   | "facts.huf"
   | "facts.income"
+  | "facts.income.alsoSalary"
   | "facts.income.business"
   | "facts.income.example.business"
   | "facts.income.example.professional"
@@ -146,6 +149,7 @@ export type CopyKey =
   | "facts.stops.subtitle"
   | "facts.subtitle"
   | "facts.title"
+  | "facts.unlock.businessSalaryYes"
   | "facts.unlock.businessYes"
   | "facts.unlock.houseNone"
   | "facts.unlock.houseSome"
@@ -153,6 +157,7 @@ export type CopyKey =
   | "facts.unlock.incomeSalary"
   | "facts.unlock.lossNo"
   | "facts.unlock.lossYes"
+  | "facts.unlock.professionalSalaryYes"
   | "facts.unlock.professionalYes"
   | "facts.unlock.sharesNo"
   | "facts.unlock.sharesYes"
@@ -1469,7 +1474,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.answer.house.one",
   "facts.answer.house.two",
   "facts.answer.income.business",
+  "facts.answer.income.businessSalary",
   "facts.answer.income.professional",
+  "facts.answer.income.professionalSalary",
   "facts.answer.income.retired",
   "facts.answer.income.salary",
   "facts.answer.income.unsure",
@@ -1494,6 +1501,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.house.two",
   "facts.huf",
   "facts.income",
+  "facts.income.alsoSalary",
   "facts.income.business",
   "facts.income.example.business",
   "facts.income.example.professional",
@@ -1541,6 +1549,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.stops.subtitle",
   "facts.subtitle",
   "facts.title",
+  "facts.unlock.businessSalaryYes",
   "facts.unlock.businessYes",
   "facts.unlock.houseNone",
   "facts.unlock.houseSome",
@@ -1548,6 +1557,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.unlock.incomeSalary",
   "facts.unlock.lossNo",
   "facts.unlock.lossYes",
+  "facts.unlock.professionalSalaryYes",
   "facts.unlock.professionalYes",
   "facts.unlock.sharesNo",
   "facts.unlock.sharesYes",

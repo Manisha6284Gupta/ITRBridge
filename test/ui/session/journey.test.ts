@@ -234,6 +234,16 @@ describe('section plan and states', () => {
     expect(await openedWith({ business: false, professional: false, salary: false }, 'salary')).toBe('locked');
   });
 
+  it('opens both Salary and Business when both facts are true (UI-18)', async () => {
+    expect(await openedWith({ business: true, salary: true }, 'salary')).toBe('open');
+    expect(await openedWith({ business: true, salary: true }, 'business')).toBe('open');
+    expect(await openedWith({ professional: true, salary: true }, 'salary')).toBe('open');
+    expect(await openedWith({ professional: true, salary: true }, 'business')).toBe('open');
+    // Business without salary: Salary stays locked, Business stays open.
+    expect(await openedWith({ business: true, salary: false }, 'salary')).toBe('locked');
+    expect(await openedWith({ business: true, salary: false }, 'business')).toBe('open');
+  });
+
   it('opens Business for both Business and Professional, and locks it otherwise', async () => {
     expect(await openedWith({}, 'business')).toBe('locked');
     expect(await openedWith({ business: true }, 'business')).toBe('open');

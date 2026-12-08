@@ -101,6 +101,44 @@ describe('session flags', () => {
     expect(reloaded.factAnswers).toEqual(['business']);
   });
 
+  it('persists the salary follow-up answer for a business record (UI-18)', async () => {
+    await saveSession({
+      facts: { business: true, professional: false, salary: true, house: 0, shares: false, carriedLoss: false, stops: [] },
+      factAnswers: ['business', 'professional', 'salary', 'house'],
+    });
+
+    const reloaded = await loadSession();
+    expect(reloaded.factAnswers).toEqual(['business', 'professional', 'salary', 'house']);
+    expect(reloaded.facts).toMatchObject({ business: true, salary: true });
+  });
+
+  it('does not invent a salary follow-up for an older business record (UI-18)', async () => {
+    // A record saved before the follow-up existed: its answers survive, and the
+    // follow-up stays unanswered so the income question reopens instead of
+    // silently treating salary as decided.
+    await saveSession({
+      facts: { business: true, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      factAnswers: ['business', 'professional', 'house', 'shares', 'carriedLoss'],
+      confirmed: { ...emptySession().confirmed, factsAnswered: true },
+    });
+
+    const reloaded = await loadSession();
+    expect(reloaded.factAnswers).toEqual(['business', 'professional', 'house', 'shares', 'carriedLoss']);
+    expect(reloaded.facts).toMatchObject({ business: true, salary: false });
+  });
+
+  it('does not infer the salary follow-up when an old record has no factAnswers list (UI-18)', async () => {
+    await saveSession({
+      facts: { business: true, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      factAnswers: [],
+      confirmed: { ...emptySession().confirmed, factsAnswered: true },
+    });
+
+    const reloaded = await loadSession();
+    expect(reloaded.factAnswers).not.toContain('salary');
+    expect(reloaded.factAnswers).toEqual(['business', 'professional', 'house', 'shares', 'carriedLoss']);
+  });
+
   it('persists the section and menu point, not an index', async () => {
     await saveSession({ sectionId: 'salary', sectionPoint: 'income' });
     const reloaded = await loadSession();

@@ -61,10 +61,22 @@ function incomeState(facts: FilingFacts): IncomeChoice['value'] | null {
   return 'retired';
 }
 
-function questionAnswered(question: FactQuestion, answered: Set<string>): boolean {
-  return question.kind === 'income'
-    ? answered.has('business') && answered.has('professional')
-    : answered.has(question.field);
+/** Business or Professional also needs the salary follow-up; the other choices do not. */
+function needsSalaryFollowup(facts: FilingFacts): boolean {
+  return facts.business === true || facts.professional === true;
+}
+
+/** The income question is answered only when the follow-up is too, where one is asked. */
+function incomeAnswered(facts: FilingFacts, answered: ReadonlySet<string>): boolean {
+  return (
+    answered.has('business') &&
+    answered.has('professional') &&
+    (!needsSalaryFollowup(facts) || answered.has('salary'))
+  );
+}
+
+function questionAnswered(question: FactQuestion, answered: Set<string>, facts: FilingFacts): boolean {
+  return question.kind === 'income' ? incomeAnswered(facts, answered) : answered.has(question.field);
 }
 
 function questionUnsure(question: FactQuestion, facts: FilingFacts): boolean {
@@ -85,9 +97,11 @@ export function factsProgress(
       ? 0
       : asked.filter((question) =>
           answeredFacts === undefined
-            ? true
+            ? // No answer list: the record itself is the answer, except that a Business or
+              // Professional record without the follow-up marker is not complete (UI-18).
+              question.kind !== 'income' || !needsSalaryFollowup(facts)
             : question.kind === 'income'
-              ? answeredFacts.includes('business') && answeredFacts.includes('professional')
+              ? incomeAnswered(facts, new Set(answeredFacts))
               : answeredFacts.includes(question.field),
         ).length;
   return {
@@ -208,7 +222,12 @@ const STOP_ICONS: Record<string, string> = {
 /** The sentence a settled card shows, from the answer itself. */
 function answerKey(question: FactQuestion, facts: FilingFacts): CopyKey {
   if (question.kind === 'income') {
-    return `facts.answer.income.${incomeState(facts) ?? 'unsure'}` as CopyKey;
+    const state = incomeState(facts);
+    // Business or Professional plus salary gets its own sentence (UI-18).
+    if ((state === 'business' || state === 'professional') && facts.salary === true) {
+      return `facts.answer.income.${state}Salary` as CopyKey;
+    }
+    return `facts.answer.income.${state ?? 'unsure'}` as CopyKey;
   }
   if (question.field === 'house') {
     const suffix = facts.house === 0 ? 'none' : facts.house === 1 ? 'one' : facts.house === 2 ? 'two' : 'more';
@@ -226,20 +245,26 @@ function unlockTextKey(question: FactQuestion, facts: FilingFacts): CopyKey {
     if (state === null) return 'facts.unlock.unsure';
     if (state === 'retired') return 'facts.unlock.incomeRetired';
     if (state === 'salary') return 'facts.unlock.incomeSalary';
+    if (facts.salary === true) {
+      return state === 'professional' ? 'facts.unlock.professionalSalaryYes' : 'facts.unlock.businessSalaryYes';
+    }
     return state === 'professional' ? 'facts.unlock.professionalYes' : 'facts.unlock.businessYes';
   }
   return unlockKey(question.field, facts);
 }
 
-/** The three facts one income choice writes. */
+/**
+ * The facts one income choice writes. Business and Professional leave `salary` out on
+ * purpose: the follow-up question settles it, so an earlier salary answer is preserved
+ * (never forced to false) until the person answers (UI-18).
+ */
 function incomePatch(
   value: IncomeChoice['value'],
-): Pick<FilingFacts, 'business' | 'professional' | 'salary'> {
-  return {
-    business: value === 'business',
-    professional: value === 'professional',
-    salary: value === 'salary',
-  };
+): Pick<FilingFacts, 'business' | 'professional'> & { salary?: boolean } {
+  if (value === 'business' || value === 'professional') {
+    return { business: value === 'business', professional: value === 'professional' };
+  }
+  return { business: false, professional: false, salary: value === 'salary' };
 }
 
 export function Facts({
@@ -276,26 +301,38 @@ export function Facts({
       if (reaskIncome && question.kind === 'income') continue;
       const included =
         answeredFacts === undefined
-          ? true
+          ? !(question.kind === 'income' && needsSalaryFollowup(facts))
           : question.kind === 'income'
-            ? answeredFacts.includes('business') && answeredFacts.includes('professional')
+            ? incomeAnswered(facts, new Set(answeredFacts))
             : answeredFacts.includes(question.field);
       if (!included) continue;
       initial.add(question.field);
-      if (question.kind === 'income') initial.add('professional');
+      if (question.kind === 'income') {
+        initial.add('professional');
+        if (needsSalaryFollowup(facts)) initial.add('salary');
+      }
     }
     return initial;
   });
-  const [editing, setEditing] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    if (facts === null || reaskIncome) return initial;
+    // A Business/Professional record whose salary follow-up was never answered reopens
+    // with its primary choice still showing, so only the follow-up is missing (UI-18).
+    if (needsSalaryFollowup(facts) && !incomeAnswered(facts, new Set(answeredFacts ?? []))) {
+      initial.add('business');
+    }
+    return initial;
+  });
   const pendingFocus = useRef<string | null>(null);
   const selected = STOP_IDS.filter((id) => current.stops.includes(id));
   const selectedLabels = STOPS.filter((stop) => current.stops.includes(stop.id)).map((stop) =>
     copy(stop.labelKey),
   );
   const unsure = QUESTIONS.filter((question) => questionUnsure(question, current)).length;
-  const answeredCount = QUESTIONS.filter((question) => questionAnswered(question, answered)).length;
+  const answeredCount = QUESTIONS.filter((question) => questionAnswered(question, answered, current)).length;
   const complete = answeredCount === QUESTIONS.length && unsure === 0;
-  const firstOpen = QUESTIONS.findIndex((question) => !questionAnswered(question, answered));
+  const firstOpen = QUESTIONS.findIndex((question) => !questionAnswered(question, answered, current));
 
   useEffect(() => {
     latest.current = facts ?? BASE;
@@ -310,10 +347,14 @@ export function Facts({
   }, [answeredCount, unsure]);
 
   // The answered card's control is removed with the choices, so focus lands there on the next render.
+  // A Business/Professional pick instead lands on the salary follow-up that just appeared (UI-18).
   useEffect(() => {
     const id = pendingFocus.current;
     if (id === null) return;
-    const button = document.querySelector<HTMLButtonElement>(`[data-fact="${id}"] .facts__change`);
+    const button =
+      id === 'alsoSalary'
+        ? document.querySelector<HTMLButtonElement>('[data-fact="income"] .facts__also-salary .facts__choice')
+        : document.querySelector<HTMLButtonElement>(`[data-fact="${id}"] .facts__change`);
     if (button === null) return;
     pendingFocus.current = null;
     button.focus();
@@ -329,12 +370,36 @@ export function Facts({
     latest.current = next;
     const question = QUESTIONS.find((entry) => entry.field === field);
     if (question !== undefined) {
-      pendingFocus.current = question.kind === 'income' ? 'income' : question.field;
       const nextAnswered = new Set(answered);
-      nextAnswered.add(field);
-      if (question.kind === 'income') nextAnswered.add('professional');
       const nextEditing = new Set(editing);
-      nextEditing.delete(field);
+      if (question.kind === 'income') {
+        nextAnswered.add('business');
+        nextAnswered.add('professional');
+        // A primary income choice carries business/professional; the follow-up carries
+        // only salary. That difference is what tells the two apart here.
+        const isPrimary = 'business' in patch || 'professional' in patch;
+        if (isPrimary && patch.salary === undefined) {
+          // A Business/Professional primary choice: keep the card open for the salary
+          // follow-up, and keep any earlier salary fact until the person answers (UI-18).
+          nextAnswered.delete('salary');
+          nextEditing.add(question.field);
+          pendingFocus.current = 'alsoSalary';
+        } else if (isPrimary) {
+          // A Salary/Retired primary choice: settled, and no follow-up marker applies.
+          nextAnswered.delete('salary');
+          nextEditing.delete(question.field);
+          pendingFocus.current = 'income';
+        } else {
+          // The salary follow-up itself: settled, with its answer recorded.
+          nextAnswered.add('salary');
+          nextEditing.delete(question.field);
+          pendingFocus.current = 'income';
+        }
+      } else {
+        pendingFocus.current = question.field;
+        nextAnswered.add(field);
+        nextEditing.delete(field);
+      }
       setAnswered(nextAnswered);
       setEditing(nextEditing);
       onChange(next, [...nextAnswered]);
@@ -361,7 +426,7 @@ export function Facts({
       )}
 
       {QUESTIONS.map((question, index) => {
-        const done = questionAnswered(question, answered);
+        const done = questionAnswered(question, answered, current);
         const chosen = done || editing.has(question.field);
         const active = !done && index === firstOpen;
         const cardId = question.kind === 'income' ? 'income' : question.field;
@@ -394,6 +459,7 @@ export function Facts({
                   if (question.kind === 'income') {
                     next.delete('business');
                     next.delete('professional');
+                    next.delete('salary');
                   } else {
                     next.delete(question.field);
                   }
@@ -424,6 +490,7 @@ export function Facts({
               <span>{copy(question.labelKey)}</span>
             </legend>
             {question.kind === 'income' ? (
+              <>
               <ul className="facts__checklist facts__income-list" aria-label={copy('facts.income')}>
                 {INCOME.map((choice) => {
                   const checked = selectedIncome === choice.value;
@@ -459,6 +526,42 @@ export function Facts({
                   );
                 })}
               </ul>
+              {selectedIncome === 'business' || selectedIncome === 'professional' ? (
+                <div className="facts__also-salary">
+                  <span className="facts__also-salary-label" id="facts-also-salary-label">
+                    {copy('facts.income.alsoSalary')}
+                  </span>
+                  <div className="facts__choices" role="group" aria-labelledby="facts-also-salary-label">
+                    {TRUTH.map(([value, key]) => {
+                      const active = answered.has('salary') && current.salary === truth(value);
+                      return (
+                        <button
+                          type="button"
+                          className="facts__choice"
+                          key={value}
+                          aria-pressed={active}
+                          data-selected={active ? 'true' : 'false'}
+                          onClick={() => set({ salary: value === 'yes' }, question.field)}
+                        >
+                          {copy(key)}
+                          {active ? (
+                            <motion.span
+                              className="facts__choice-check"
+                              aria-hidden="true"
+                              initial={motionPrefs.reduced ? false : { opacity: 0, scale: 0.7 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ duration: motionPrefs.reduced ? 0 : DURATION.fast }}
+                            >
+                              <Icon name="check" />
+                            </motion.span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+              </>
             ) : (
               <div className="facts__choices">
                 {question.kind === 'yesNo'

@@ -101,6 +101,15 @@ const pastFacts = async (
       name: answers.business === 'yes' ? /^business$/i : /^salary or pension$/i,
     }),
   );
+  if (answers.business === 'yes') {
+    // UI-18: Business now asks about salary or pension as a separate follow-up.
+    // This helper keeps its business-only meaning by answering No.
+    fireEvent.click(
+      within(document.querySelector('[data-fact="income"]') as HTMLElement).getByRole('button', {
+        name: /^no$/i,
+      }),
+    );
+  }
   answer('house', /^none$/i);
   answer('shares', /^no$/i);
   answer('carriedLoss', answers.carriedLoss === 'yes' ? /^yes$/i : /^no$/i);
@@ -846,6 +855,14 @@ describe('runner — the doors', () => {
     fireEvent.click(
       within(container.querySelector('[data-fact="income"]') as HTMLElement).getByRole('radio', {
         name: /^business$/i,
+      }),
+    );
+    // UI-18: Business alone is not complete until the salary follow-up is answered.
+    expect(container.querySelector('[data-fact="income"]')?.getAttribute('data-state')).toBe('open');
+    expect(container.querySelector('.about-group__status')?.textContent).toContain('3 of 4 questions answered');
+    fireEvent.click(
+      within(container.querySelector('[data-fact="income"]') as HTMLElement).getByRole('button', {
+        name: /^no$/i,
       }),
     );
     await waitFor(() =>

@@ -1071,6 +1071,17 @@ html[data-motion='reduced'] .ledger-panel__fold .icon {
   gap: 8px;
 }
 
+.facts__also-salary {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.facts__also-salary-label {
+  color: var(--ledger-ink-2);
+  font-size: var(--ledger-text-sm);
+}
+
 .facts__house-count {
   display: flex;
   flex-wrap: wrap;

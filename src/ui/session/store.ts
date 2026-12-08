@@ -9,7 +9,9 @@ import { SECTION_IDS, type SectionId } from './sections';
 
 export const STORAGE_WARNING = 'storage/idb-unavailable';
 
-const FACT_FIELDS = ['business', 'professional', 'house', 'shares', 'carriedLoss'] as const;
+// 'salary' is the Business/Professional salary follow-up marker (UI-18): it may only
+// enter factAnswers by being answered, never by inference from a stored facts object.
+const FACT_FIELDS = ['business', 'professional', 'salary', 'house', 'shares', 'carriedLoss'] as const;
 
 export type AnswerSource =
   | 'manual'
@@ -175,13 +177,17 @@ export async function loadSession(): Promise<SessionState> {
       )
     : merged.facts === null
       ? []
-      : FACT_FIELDS.filter((field) => Object.hasOwn(merged.facts as object, field));
+      : FACT_FIELDS.filter(
+          (field) => field !== 'salary' && Object.hasOwn(merged.facts as object, field),
+        );
   if (
     merged.factAnswers.length === 0 &&
     merged.confirmed.factsAnswered &&
     merged.facts !== null
   ) {
-    merged.factAnswers = FACT_FIELDS.filter((field) => Object.hasOwn(merged.facts as object, field));
+    merged.factAnswers = FACT_FIELDS.filter(
+      (field) => field !== 'salary' && Object.hasOwn(merged.facts as object, field),
+    );
   }
   // The old combined business/professional answer cannot say which income the person meant.
   // Re-ask both split questions rather than inventing a professional answer.
@@ -191,7 +197,10 @@ export async function loadSession(): Promise<SessionState> {
     merged.reaskIncome = true;
     merged.factAnswers = FACT_FIELDS.filter(
       (field) =>
-        field !== 'business' && field !== 'professional' && Object.hasOwn(merged.facts as object, field),
+        field !== 'business' &&
+        field !== 'professional' &&
+        field !== 'salary' &&
+        Object.hasOwn(merged.facts as object, field),
     );
   }
   // A record saved before the salary choice must not open Salary by accident.
