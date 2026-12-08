@@ -548,9 +548,17 @@ export interface DeductionsFrag {
 /**
  * Regime declaration facts that cannot be derived from the engine's selection.
  * ITR-4 requires `form10IeaEarlierAYOldRegime` (Y/N/NA); ITR-3's IEA fields are optional.
+ * When the earlier-year answer is No, ITR-4 also needs the current-year answer (TAX-11):
+ * the new-regime side derives it as N, the old-regime side writes these facts.
  */
 export interface RegimeFrag {
   form10IeaEarlierAYOldRegime?: 'Y' | 'N' | 'NA';
+  /** Current-year Form 10-IEA answer for opting into the old regime (ITR-4, A23 = No only). */
+  form10IeaCurrAYOldRegime?: 'Y' | 'N';
+  /** 15-digit acknowledgement number of this year's Form 10-IEA; required only when the answer above is Y. */
+  form10IeaCurrAckNumber?: string;
+  /** Date (YYYY-MM-DD) this year's Form 10-IEA was filed; required only when the answer above is Y. */
+  form10IeaCurrDate?: string;
 }
 
 /** Identity fields carried by prefill/manual input (Task 11; filled into ITR PersonalInfo by Task 13). */

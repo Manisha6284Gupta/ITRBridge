@@ -190,6 +190,159 @@ describe('identity.map — regime declaration', () => {
     expect(JSON.stringify(itr4)).not.toContain('OptOldRegimeCurrAY');
   });
 
+  // The skeleton pre-seeds every FilingStatus key, so absence is proven by removing the
+  // current-year keys first and checking the plugin does not bring them back.
+  const withoutCurrKeys = (form: Record<string, unknown>): Record<string, unknown> => {
+    const filing = form.FilingStatus as Record<string, unknown>;
+    delete filing.F10IEACurrAYOldRegime;
+    delete filing.F10IEAAckNoCurrAYOldTax;
+    delete filing.F10IEADateCurrAYOldTax;
+    return filing;
+  };
+
+  it('derives current-year B = N on the new-regime ITR-4 side when A23 is N, with no ack/date', () => {
+    const form = formRoot(itr4Schema, 'ITR-4');
+    withoutCurrKeys(form);
+    registry.apply(
+      'identity',
+      'ITR-4',
+      { ...zeroIncome(), fragments: { regime: { form10IeaEarlierAYOldRegime: 'N' } } },
+      form,
+      { regime: 'new' },
+    );
+    const filing = form.FilingStatus as Record<string, unknown>;
+    expect(filing.Form10IEAEarlierAYOldRegime).toBe('N');
+    expect(filing.F10IEACurrAYOldRegime).toBe('N');
+    expect(filing).not.toHaveProperty('F10IEAAckNoCurrAYOldTax');
+    expect(filing).not.toHaveProperty('F10IEADateCurrAYOldTax');
+  });
+
+  it('writes all three current-year fields on the old-regime ITR-4 side when B = Y', () => {
+    const form = formRoot(itr4Schema, 'ITR-4');
+    const result = registry.apply(
+      'identity',
+      'ITR-4',
+      {
+        ...zeroIncome(),
+        fragments: {
+          regime: {
+            form10IeaEarlierAYOldRegime: 'N',
+            form10IeaCurrAYOldRegime: 'Y',
+            form10IeaCurrAckNumber: '123456789012345',
+            form10IeaCurrDate: '2026-07-10',
+          },
+        },
+      },
+      form,
+      { regime: 'old' },
+    );
+    const filing = form.FilingStatus as Record<string, unknown>;
+    expect(filing.F10IEACurrAYOldRegime).toBe('Y');
+    expect(filing.F10IEAAckNoCurrAYOldTax).toBe(123456789012345);
+    expect(filing.F10IEADateCurrAYOldTax).toBe('2026-07-10');
+    expect(result.leftovers.some((entry) => /10IEA|10-IEA/i.test(entry))).toBe(false);
+  });
+
+  it('writes only B = N on the old-regime ITR-4 side when B = N, inventing no filing details', () => {
+    const form = formRoot(itr4Schema, 'ITR-4');
+    withoutCurrKeys(form);
+    registry.apply(
+      'identity',
+      'ITR-4',
+      {
+        ...zeroIncome(),
+        fragments: {
+          regime: {
+            form10IeaEarlierAYOldRegime: 'N',
+            form10IeaCurrAYOldRegime: 'N',
+            form10IeaCurrAckNumber: '123456789012345',
+            form10IeaCurrDate: '2026-07-10',
+          },
+        },
+      },
+      form,
+      { regime: 'old' },
+    );
+    const filing = form.FilingStatus as Record<string, unknown>;
+    expect(filing.F10IEACurrAYOldRegime).toBe('N');
+    expect(filing).not.toHaveProperty('F10IEAAckNoCurrAYOldTax');
+    expect(filing).not.toHaveProperty('F10IEADateCurrAYOldTax');
+  });
+
+  it('does not fabricate B when A23 is Y or NA', () => {
+    for (const earlier of ['Y', 'NA'] as const) {
+      for (const side of ['old', 'new'] as const) {
+        const form = formRoot(itr4Schema, 'ITR-4');
+        withoutCurrKeys(form);
+        registry.apply(
+          'identity',
+          'ITR-4',
+          {
+            ...zeroIncome(),
+            fragments: {
+              regime: {
+                form10IeaEarlierAYOldRegime: earlier,
+                form10IeaCurrAYOldRegime: 'Y',
+                form10IeaCurrAckNumber: '123456789012345',
+                form10IeaCurrDate: '2026-07-10',
+              },
+            },
+          },
+          form,
+          { regime: side },
+        );
+        const filing = form.FilingStatus as Record<string, unknown>;
+        expect(filing.Form10IEAEarlierAYOldRegime).toBe(earlier);
+        expect(filing).not.toHaveProperty('F10IEACurrAYOldRegime');
+        expect(filing).not.toHaveProperty('F10IEAAckNoCurrAYOldTax');
+        expect(filing).not.toHaveProperty('F10IEADateCurrAYOldTax');
+      }
+    }
+  });
+
+  it('leaves a loud leftover (never a default) when the old side has no current-year answer', () => {
+    const form = formRoot(itr4Schema, 'ITR-4');
+    withoutCurrKeys(form);
+    const result = registry.apply(
+      'identity',
+      'ITR-4',
+      { ...zeroIncome(), fragments: { regime: { form10IeaEarlierAYOldRegime: 'N' } } },
+      form,
+      { regime: 'old' },
+    );
+    const filing = form.FilingStatus as Record<string, unknown>;
+    expect(filing).not.toHaveProperty('F10IEACurrAYOldRegime');
+    expect(result.leftovers.some((entry) => /current/i.test(entry) && /10IEA|10-IEA/i.test(entry))).toBe(true);
+  });
+
+  it('refuses to write an invalid acknowledgement or date for B = Y', () => {
+    const form = formRoot(itr4Schema, 'ITR-4');
+    withoutCurrKeys(form);
+    const result = registry.apply(
+      'identity',
+      'ITR-4',
+      {
+        ...zeroIncome(),
+        fragments: {
+          regime: {
+            form10IeaEarlierAYOldRegime: 'N',
+            form10IeaCurrAYOldRegime: 'Y',
+            form10IeaCurrAckNumber: '12345',
+            form10IeaCurrDate: '10-07-2026',
+          },
+        },
+      },
+      form,
+      { regime: 'old' },
+    );
+    const filing = form.FilingStatus as Record<string, unknown>;
+    expect(filing.F10IEACurrAYOldRegime).toBe('Y');
+    expect(filing).not.toHaveProperty('F10IEAAckNoCurrAYOldTax');
+    expect(filing).not.toHaveProperty('F10IEADateCurrAYOldTax');
+    expect(result.leftovers.some((entry) => /acknowledgement/i.test(entry))).toBe(true);
+    expect(result.leftovers.some((entry) => /date/i.test(entry))).toBe(true);
+  });
+
   it('writes a supplied IEA answer on ITR-3 instead of dropping it', () => {
     const itr3 = formRoot(itr3Schema, 'ITR-3');
     registry.apply(

@@ -1020,6 +1020,9 @@ export type CopyKey =
   | "q.tenIea.na"
   | "q.tenIea.no"
   | "q.tenIea.yes"
+  | "q.tenIeaCurrAY"
+  | "q.tenIeaCurrAck"
+  | "q.tenIeaCurrDate"
   | "q.udid"
   | "rail.privacy"
   | "rail.switch"
@@ -2420,6 +2423,9 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.tenIea.na",
   "q.tenIea.no",
   "q.tenIea.yes",
+  "q.tenIeaCurrAY",
+  "q.tenIeaCurrAck",
+  "q.tenIeaCurrDate",
   "q.udid",
   "rail.privacy",
   "rail.switch",

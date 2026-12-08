@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
-import { buildManualInputs, trimHouseRows, type ManualAnswers, type ShareSaleAnswer } from '../../../src/ui/session/answers';
+import { buildManualInputs, clearCurrentYearTenIea, trimHouseRows, type ManualAnswers, type ShareSaleAnswer } from '../../../src/ui/session/answers';
 import { lookupSecurity } from '../../../src/ui/session/securities';
 import { withoutSeededPapers } from '../../../src/ui/session/documents';
 import type { BrokerRow, Form16Summary } from '../../../src/modules/types';
@@ -48,6 +48,44 @@ describe('buildManualInputs', () => {
     expect(buildManualInputs(answers({ tenIea: 'NA' }), TODAY).regimeAnswer).toEqual({
       form10IeaEarlierAYOldRegime: 'NA',
     });
+  });
+
+  it('maps the current-year 10-IEA facts only beside an earlier-year N', () => {
+    expect(buildManualInputs(answers({
+      tenIea: 'N',
+      tenIeaCurrAY: 'Y',
+      tenIeaCurrAck: '123456789012345',
+      tenIeaCurrDate: '2026-07-10',
+    }), TODAY).regimeAnswer).toEqual({
+      form10IeaEarlierAYOldRegime: 'N',
+      form10IeaCurrAYOldRegime: 'Y',
+      form10IeaCurrAckNumber: '123456789012345',
+      form10IeaCurrDate: '2026-07-10',
+    });
+    expect(buildManualInputs(answers({
+      tenIea: 'Y',
+      tenIeaCurrAY: 'Y',
+      tenIeaCurrAck: '123456789012345',
+      tenIeaCurrDate: '2026-07-10',
+    }), TODAY).regimeAnswer).toEqual({
+      form10IeaEarlierAYOldRegime: 'Y',
+    });
+  });
+
+  it('drops the current-year 10-IEA answers when the earlier-year answer leaves No', () => {
+    const filled: ManualAnswers = {
+      ...answers({ tenIea: 'N', tenIeaCurrAY: 'Y', tenIeaCurrAck: '123456789012345', tenIeaCurrDate: '2026-07-10' }),
+    };
+    expect(clearCurrentYearTenIea(filled)).toBe(filled);
+    for (const tenIea of ['Y', 'NA'] as const) {
+      const cleared = clearCurrentYearTenIea({ ...filled, tenIea });
+      expect(cleared.tenIea).toBe(tenIea);
+      expect(cleared.tenIeaCurrAY).toBeUndefined();
+      expect(cleared.tenIeaCurrAck).toBeUndefined();
+      expect(cleared.tenIeaCurrDate).toBeUndefined();
+    }
+    const bare = answers({ tenIea: 'Y' });
+    expect(clearCurrentYearTenIea(bare)).toBe(bare);
   });
 
   it('turns a typed salary into a manual certificate, never certificate data', () => {

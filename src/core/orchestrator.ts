@@ -421,16 +421,24 @@ function propertySchema(node: any, key: string, root: any): any {
  * enums, patterns). Drop optional nodes that are still byte-identical to the
  * skeleton. Required nodes stay and keep their plugin-written values.
  */
-export function pruneUnused(value: unknown, pristine: unknown, schemaNode: unknown, schema: object): unknown {
+export function pruneUnused(
+  value: unknown,
+  pristine: unknown,
+  schemaNode: unknown,
+  schema: object,
+  keepKeys?: ReadonlySet<string>,
+): unknown {
   if (!isRecord(value) || !isRecord(pristine)) return value;
   const required = requiredAt(schemaNode, schema);
   for (const key of Object.keys(pristine)) {
     if (!(key in value)) continue;
-    if (!required.has(key) && deepEqual(value[key], pristine[key])) {
+    // A deliberately written value that happens to equal the skeleton seed (an optional
+    // Y/N field written as 'N') is kept when the caller names it (TAX-11).
+    if (!required.has(key) && keepKeys?.has(key) !== true && deepEqual(value[key], pristine[key])) {
       delete value[key];
       continue;
     }
-    pruneUnused(value[key], pristine[key], propertySchema(schemaNode, key, schema), schema);
+    pruneUnused(value[key], pristine[key], propertySchema(schemaNode, key, schema), schema, keepKeys);
   }
   return value;
 }
@@ -914,11 +922,18 @@ export async function compilePipeline(
       }, root) as AnyRec;
       warnings.push(...finalOutcome[regime].warnings, ...taxes.assumptions);
 
+      // TAX-11: the ITR-4 current-year 10-IEA answer (B) is optional in the schema, so a
+      // written 'N' equals the skeleton seed and would be pruned; keep it exactly when the
+      // identity plugin writes it (new side always at A23 = N, old side only when collected).
+      const keepB = form === 'ITR-4'
+        && inputs.regimeAnswer?.form10IeaEarlierAYOldRegime === 'N'
+        && (regime === 'new' || inputs.regimeAnswer.form10IeaCurrAYOldRegime !== undefined);
       const pruned = pruneUnused(
         structuredClone(summarized),
         pristine,
         (SCHEMAS[form] as AnyRec).definitions?.[skeletonKey],
         SCHEMAS[form],
+        keepB ? new Set(['F10IEACurrAYOldRegime']) : undefined,
       );
       for (const key of leftOutSchedules(summarized, pruned as object, pristine)) dropped.add(key);
       const compiled = sanitizeForUtility({ ITR: { [skeletonKey]: pruned } });

@@ -54,6 +54,31 @@
         { "value": "N", "labelKey": "q.tenIea.no" },
         { "value": "NA", "labelKey": "q.tenIea.na" }
       ]
+    },
+    {
+      "id": "tenIeaCurrAY",
+      "labelKey": "q.tenIeaCurrAY",
+      "kind": "choice",
+      "visibleWhen": { "field": "tenIea", "equals": "N" },
+      "requiredWhen": { "field": "tenIea", "equals": "N" },
+      "options": [
+        { "value": "Y", "labelKey": "q.tenIea.yes" },
+        { "value": "N", "labelKey": "q.tenIea.no" }
+      ]
+    },
+    {
+      "id": "tenIeaCurrAck",
+      "labelKey": "q.tenIeaCurrAck",
+      "kind": "text",
+      "visibleWhen": { "field": "tenIeaCurrAY", "equals": "Y" },
+      "requiredWhen": { "field": "tenIeaCurrAY", "equals": "Y" }
+    },
+    {
+      "id": "tenIeaCurrDate",
+      "labelKey": "q.tenIeaCurrDate",
+      "kind": "date",
+      "visibleWhen": { "field": "tenIeaCurrAY", "equals": "Y" },
+      "requiredWhen": { "field": "tenIeaCurrAY", "equals": "Y" }
     }
   ]
 }

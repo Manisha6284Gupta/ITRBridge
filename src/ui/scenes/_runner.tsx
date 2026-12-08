@@ -10,6 +10,7 @@ import {
   bankRowsFromFlat,
   buildManualInputs,
   challanRowsFromFlat,
+  clearCurrentYearTenIea,
   otherRowsFromFlat,
   remapHouseReferences,
   salaryRowsFromFlat,
@@ -1296,6 +1297,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                     if (sources[key] !== undefined) sources[key] = 'edited';
                     let answers = { ...live, [id]: value } as ManualAnswers;
                     if (id === 'houseLoans') answers = syncHouseInterestTotals(answers);
+                    if (id === 'tenIea') answers = clearCurrentYearTenIea(answers);
                     if (sectionId === 'house' && Array.isArray(value)) {
                       answers = remapHouseReferences(live.house, value as ManualAnswers['house'], answers);
                     }

@@ -210,6 +210,12 @@ export interface ManualAnswers {
   /** ITR-3 is the only form whose declaration carries a date; other forms ignore this answer. */
   declarationDate?: string;
   tenIea?: 'Y' | 'N' | 'NA';
+  /** TAX-11: this year's Form 10-IEA answer, asked only when the earlier-year answer is No. */
+  tenIeaCurrAY?: 'Y' | 'N';
+  /** 15-digit acknowledgement number of this year's Form 10-IEA (only when tenIeaCurrAY is Y). */
+  tenIeaCurrAck?: string;
+  /** Date this year's Form 10-IEA was filed, YYYY-MM-DD (only when tenIeaCurrAY is Y). */
+  tenIeaCurrDate?: string;
   /** The employers; the old flat fields below stay readable as one row. */
   salaryRows?: SalaryRowAnswer[];
   employerName?: string;
@@ -367,6 +373,9 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   originalFiledDate: true,
   declarationDate: true,
   tenIea: true,
+  tenIeaCurrAY: true,
+  tenIeaCurrAck: true,
+  tenIeaCurrDate: true,
   salaryRows: true,
   employerName: true,
   employerTan: true,
@@ -565,6 +574,23 @@ export function syncHouseInterestTotals(answers: ManualAnswers): ManualAnswers {
         .reduce((sum, loan) => sum + (loan.interest ?? 0), 0),
     })),
   };
+}
+
+/**
+ * The current-year Form 10-IEA answers belong only beside an earlier-year No (TAX-11).
+ * When that answer changes away from No, drop them so their fields cannot stay required
+ * on screen for a question that is no longer asked.
+ */
+export function clearCurrentYearTenIea(answers: ManualAnswers): ManualAnswers {
+  if (answers.tenIea === 'N') return answers;
+  if (answers.tenIeaCurrAY === undefined && answers.tenIeaCurrAck === undefined && answers.tenIeaCurrDate === undefined) {
+    return answers;
+  }
+  const next = { ...answers };
+  delete next.tenIeaCurrAY;
+  delete next.tenIeaCurrAck;
+  delete next.tenIeaCurrDate;
+  return next;
 }
 
 /** The About count is the number of cards; drop rows and references beyond it. */
@@ -789,7 +815,22 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
   }
 
   if (answers.tenIea !== undefined) {
-    inputs.regimeAnswer = { form10IeaEarlierAYOldRegime: answers.tenIea };
+    inputs.regimeAnswer = {
+      form10IeaEarlierAYOldRegime: answers.tenIea,
+      // TAX-11: the current-year facts belong beside an earlier-year No only; anything
+      // typed for another answer is never carried into the return.
+      ...(answers.tenIea === 'N' && answers.tenIeaCurrAY !== undefined
+        ? {
+            form10IeaCurrAYOldRegime: answers.tenIeaCurrAY,
+            ...(answers.tenIeaCurrAY === 'Y' && answers.tenIeaCurrAck !== undefined
+              ? { form10IeaCurrAckNumber: answers.tenIeaCurrAck }
+              : {}),
+            ...(answers.tenIeaCurrAY === 'Y' && answers.tenIeaCurrDate !== undefined
+              ? { form10IeaCurrDate: answers.tenIeaCurrDate }
+              : {}),
+          }
+        : {}),
+    };
   }
 
   const salaryRows = salaryRowsFromFlat(answers);

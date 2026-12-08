@@ -385,10 +385,66 @@ describe('required answers cannot be skipped', () => {
     expect(onNext).not.toHaveBeenCalled();
     expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.tenIea'));
 
+    // An earlier-year No asks the separate current-year question (TAX-11).
     rerender(
       <Section
         spec={loadSection('business')}
         values={{ ...answers, tenIea: 'N' }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    clickContinue();
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.tenIeaCurrAY'));
+
+    rerender(
+      <Section
+        spec={loadSection('business')}
+        values={{ ...answers, tenIea: 'N', tenIeaCurrAY: 'N' }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    clickContinue();
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for the acknowledgement and date only when this year\'s Form 10-IEA is Yes', () => {
+    const onNext = vi.fn();
+    const base = {
+      businessKind: '44AD' as const,
+      businessName: 'Acme Traders',
+      businessNature: '09022',
+      businessTurnover: 100_000,
+      businessProfit: 8_000,
+      tenIea: 'N' as const,
+      tenIeaCurrAY: 'Y' as const,
+    };
+    const { rerender } = render(
+      <Section spec={loadSection('business')} values={base} onChange={vi.fn()} onNext={onNext} />,
+    );
+
+    clickContinue();
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.tenIeaCurrAck'));
+
+    rerender(
+      <Section
+        spec={loadSection('business')}
+        values={{ ...base, tenIeaCurrAck: '123456789012345' }}
+        onChange={vi.fn()}
+        onNext={onNext}
+      />,
+    );
+    clickContinue();
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByText(/please fill in/i).textContent).toContain(copy('q.tenIeaCurrDate'));
+
+    rerender(
+      <Section
+        spec={loadSection('business')}
+        values={{ ...base, tenIeaCurrAck: '123456789012345', tenIeaCurrDate: '2026-07-10' }}
         onChange={vi.fn()}
         onNext={onNext}
       />,

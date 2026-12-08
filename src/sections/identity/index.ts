@@ -11,6 +11,17 @@ type AnyRec = Record<string, any>;
 
 const itr2Family = (form: FormKey): boolean => form === 'ITR-2' || form === 'ITR-3';
 
+/** True only for a real calendar date in YYYY-MM-DD form (the schema's own pattern). */
+const isRealIsoDate = (value: string): boolean => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match === null) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime())
+    && date.getUTCFullYear() === Number.parseInt(match[1], 10)
+    && date.getUTCMonth() + 1 === Number.parseInt(match[2], 10)
+    && date.getUTCDate() === Number.parseInt(match[3], 10);
+};
+
 const personalInfo = (form: FormKey, into: AnyRec): AnyRec =>
   itr2Family(form) ? into.PartA_GEN1.PersonalInfo : into.PersonalInfo;
 
@@ -60,6 +71,31 @@ export const identity: SectionPlugin = {
       const regime = (income.fragments as { regime?: RegimeFrag }).regime;
       if (regime?.form10IeaEarlierAYOldRegime !== undefined) {
         filing.Form10IEAEarlierAYOldRegime = regime.form10IeaEarlierAYOldRegime;
+        // TAX-11: with A23 = No, rule 354 makes the current-year answer (B) mandatory on
+        // ITR-4. The new-regime side derives B = N; the old side needs the collected answer.
+        if (form === 'ITR-4' && regime.form10IeaEarlierAYOldRegime === 'N') {
+          if (ctx.regime === 'new') {
+            filing.F10IEACurrAYOldRegime = 'N';
+          } else if (regime.form10IeaCurrAYOldRegime === undefined) {
+            leftovers.push('regime: current-year Form 10-IEA answer (A23(B)) is missing for the old regime - not defaulted');
+          } else {
+            filing.F10IEACurrAYOldRegime = regime.form10IeaCurrAYOldRegime;
+            if (regime.form10IeaCurrAYOldRegime === 'Y') {
+              const ack = regime.form10IeaCurrAckNumber;
+              if (ack !== undefined && /^\d{15}$/.test(ack)) {
+                filing.F10IEAAckNoCurrAYOldTax = Number.parseInt(ack, 10);
+              } else {
+                leftovers.push('regime: current-year Form 10-IEA acknowledgement number must be 15 digits - not written');
+              }
+              const date = regime.form10IeaCurrDate;
+              if (date !== undefined && isRealIsoDate(date)) {
+                filing.F10IEADateCurrAYOldTax = date;
+              } else {
+                leftovers.push('regime: current-year Form 10-IEA filing date must be a real YYYY-MM-DD date - not written');
+              }
+            }
+          }
+        }
       } else if (form === 'ITR-4') {
         leftovers.push('regime: Form10IEAEarlierAYOldRegime is a required user answer - not defaulted');
       }
