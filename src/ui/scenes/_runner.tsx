@@ -85,7 +85,7 @@ import { DownloadGuide } from './downloadGuide';
 import { DropHero } from './dropHero';
 import { Documents } from './documents';
 import { Extraction } from './extraction';
-import { factsStop } from '../session/facts';
+import { BOTH_INCOME_STOP, factsStop } from '../session/facts';
 import { Facts, factsProgress } from './facts';
 import { proposalFor } from './facts/contract';
 import { FixThese } from './fixThese';
@@ -197,6 +197,13 @@ const EMPTY_FACTS: FilingFacts = {
   carriedLoss: false,
   stops: [],
 };
+
+/** Both income heads at once: the derived refusal that closes the About-you Continue. */
+function bothIncomeStopped(facts: FilingFacts | null): boolean {
+  if (facts === null) return false;
+  const stop = factsStop(facts);
+  return stop !== null && stop.stop === BOTH_INCOME_STOP;
+}
 
 function SaveStatus({ session }: { session: SessionState }) {
   const status = saveStatus(session);
@@ -578,7 +585,8 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
 
   async function advanceAboutYou(): Promise<void> {
     const now = getSession();
-    if (!questionsComplete || !sessionDetailsComplete(now)) return;
+    // Both heads is a refusal, not a question to move past: never open the sections from here.
+    if (bothIncomeStopped(now.facts) || !questionsComplete || !sessionDetailsComplete(now)) return;
     const house = (now.facts ?? { house: 0 }).house;
     const answers = trimHouseRows(now.answers as ManualAnswers, house);
     await saveSession({
@@ -919,7 +927,10 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
   const questionsComplete =
     session.confirmed.factsAnswered &&
     questionProgress.answered === questionProgress.total &&
-    questionProgress.unsure === 0;
+    questionProgress.unsure === 0 &&
+    // The stored flag can lag behind a changed answer (a reload between two saves), so the
+    // refusal is re-derived from the facts, never trusted from the record alone.
+    !bothIncomeStopped(session.facts);
   const detailsComplete = detailsAreComplete(detailsValues, aboutForm, true);
   const questionsPanel = (
     <Facts

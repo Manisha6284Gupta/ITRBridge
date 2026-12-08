@@ -5,11 +5,12 @@ import type { FilingFacts } from './record';
 export const BOTH_INCOME_STOP = 'bothIncome';
 
 /**
- * The answers that stop this filing here, each with the sentence §6.1 gives. The seven ticked
- * refusals come first: they cannot be decided from any document, and a refusal that arrives after
- * the work is the failure §6.1 exists to prevent. Business income and a carried-forward loss no
- * longer stop here: the business and losses screens ask for their figures. A business that keeps
- * account books is refused there, in plain words.
+ * The answers that stop this filing here, each with the sentence §6.1 gives. The derived
+ * both-income refusal is checked first: it comes from the two income answers alone, never from a
+ * ticked box. Then the seven ticked refusals: they cannot be decided from any document, and a
+ * refusal that arrives after the work is the failure §6.1 exists to prevent. A single business
+ * head and a carried-forward loss no longer stop here: the business and losses screens ask for
+ * their figures. A business that keeps account books is refused there, in plain words.
  *
  * Both business and professional income is refused here. The official ITR-4 form has a 44AD and a
  * 44ADA block, but this version's answers and engine carry one presumptive section, so building

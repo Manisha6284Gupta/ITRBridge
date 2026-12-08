@@ -843,7 +843,7 @@ export function Facts({
           </section>
         ))}
 
-      {complete ? null : <p className="facts__hint">{copy('facts.needAnswers')}</p>}
+      {complete || stopped ? null : <p className="facts__hint">{copy('facts.needAnswers')}</p>}
 
       {embedded ? null : (
         <div className="facts__actions">

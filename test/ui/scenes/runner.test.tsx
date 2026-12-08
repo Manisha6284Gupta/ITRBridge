@@ -1742,6 +1742,25 @@ describe('runner — the stop and paused rules', () => {
     expect(getSession().result).toBeNull();
   });
 
+  it('keeps the About you Continue closed for a restored both-income record with a stale answered flag (UI-20)', async () => {
+    // A reload between the facts save and the complete-flag save leaves factsAnswered true.
+    // The refusal is derived from the facts, so the saved flag must not open the sections.
+    await saveSession({
+      door: 'empty',
+      screen: 'facts',
+      sectionId: null,
+      facts: { ...EMPTY_FACTS, business: true, professional: true, salary: true },
+      factAnswers: ['business', 'professional', 'salary', 'house', 'shares', 'carriedLoss'],
+      confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details'] },
+      answers: { ...COMPLETE },
+    });
+    render(<Runner run={vi.fn()} />);
+
+    await waitFor(() => expect(document.querySelector('.about-overview__next')).toBeTruthy());
+    expect((document.querySelector('.about-overview__next') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('heading', { name: /what you earned/i })).toBeNull();
+  });
+
   it('sends a saved download screen back to facts when a stop is ticked', () => {
     const emptyFacts = { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] };
     const session = {
@@ -1837,11 +1856,11 @@ describe('runner — the mobile step list (UI-21)', () => {
     fireEvent.click(steps.querySelector('summary') as HTMLElement);
     expect(steps.open).toBe(true);
 
-    // A normal step: the list closes and the chosen point opens.
-    fireEvent.click(within(steps).getByRole('button', { name: /what you earned/i }));
+    // A normal step: the list closes and the chosen point opens (About you, not this page).
+    fireEvent.click(within(steps).getByRole('button', { name: /about you/i }));
     await waitFor(() => expect(steps.open).toBe(false));
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+      expect(screen.getByRole('heading', { level: 1, name: /about you/i })).toBeTruthy(),
     );
 
     // A locked step: the list closes too, and the lock note shows instead.
