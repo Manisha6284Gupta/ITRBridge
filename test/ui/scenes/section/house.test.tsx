@@ -500,4 +500,39 @@ describe('the house section', () => {
     const itr1 = (result.forms.old.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
     expect(itr1.ITR1_IncomeDeductions.PropertyDetails[0].Rentdetails.IntOnBorwCap).toBe(200_000);
   });
+
+  it('says the self-occupied interest counts in the Old regime only (UI-23)', () => {
+    const selfOccupied: HouseAnswer = {
+      ...letOut,
+      type: 'self_occupied',
+      rent: 0,
+      municipalTaxes: 0,
+      interestPaid: 2_500_000,
+      loanPurpose: 'buy',
+    };
+    const { container, rerender } = render(
+      <Section
+        spec={loadSection('house')}
+        values={{ house: [selfOccupied] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector('[data-insight="house"]')?.textContent).toBe(
+      'NAV ₹0; 30% standard deduction ₹0; self-occupied interest ₹25,000 of ₹2,00,000 (counts in the Old regime only).',
+    );
+
+    rerender(
+      <Section
+        spec={loadSection('house')}
+        values={{ house: [{ ...selfOccupied, interestPaid: 1_000_000, loanPurpose: undefined }] }}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    expect(container.querySelector('[data-insight="house"]')?.textContent).toBe(
+      'NAV ₹0; 30% standard deduction ₹0; self-occupied interest ₹10,000 (counts in the Old regime only). Loan purpose needs review before the cap can be shown.',
+    );
+  });
 });
