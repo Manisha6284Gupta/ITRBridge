@@ -8,7 +8,7 @@ import { copy } from '../../session/copy';
 import type { CopyKey } from '../../session/copy.types';
 import { likelyForm } from '../../session/form';
 import type { FilingFacts } from '../../session/record';
-import { factsStop, formHints, unlockKey, type FactsProps } from './contract';
+import { BOTH_INCOME_STOP, factsStop, formHints, unlockKey, type FactsProps } from './contract';
 
 /** The four questions and the refusal line, in `data/ui/facts.en.json`, in the order it gives. */
 export interface FactQuestion {
@@ -18,7 +18,7 @@ export interface FactQuestion {
 }
 
 export interface IncomeChoice {
-  value: 'professional' | 'business' | 'salary' | 'retired';
+  value: 'professional' | 'business' | 'both' | 'salary' | 'retired';
   labelKey: CopyKey;
 }
 
@@ -55,6 +55,7 @@ const INCOME: readonly IncomeChoice[] = FACTS.incomeChoices;
 /** The one choice the question shows; `null` means an older Not sure record. */
 function incomeState(facts: FilingFacts): IncomeChoice['value'] | null {
   if (facts.business === 'unsure' || facts.professional === 'unsure') return null;
+  if (facts.business === true && facts.professional === true) return 'both';
   if (facts.professional === true) return 'professional';
   if (facts.business === true) return 'business';
   if (facts.salary === true) return 'salary';
@@ -205,6 +206,7 @@ const QUESTION_ICONS: Record<FactQuestion['field'], string> = {
 const INCOME_ICONS: Record<IncomeChoice['value'], string> = {
   professional: 'payslip',
   business: 'ledger',
+  both: 'ledger',
   salary: 'person',
   retired: 'shield',
 };
@@ -224,7 +226,10 @@ function answerKey(question: FactQuestion, facts: FilingFacts): CopyKey {
   if (question.kind === 'income') {
     const state = incomeState(facts);
     // Business or Professional plus salary gets its own sentence (UI-18).
-    if ((state === 'business' || state === 'professional') && facts.salary === true) {
+    if (
+      (state === 'business' || state === 'professional' || state === 'both') &&
+      facts.salary === true
+    ) {
       return `facts.answer.income.${state}Salary` as CopyKey;
     }
     return `facts.answer.income.${state ?? 'unsure'}` as CopyKey;
@@ -245,6 +250,9 @@ function unlockTextKey(question: FactQuestion, facts: FilingFacts): CopyKey {
     if (state === null) return 'facts.unlock.unsure';
     if (state === 'retired') return 'facts.unlock.incomeRetired';
     if (state === 'salary') return 'facts.unlock.incomeSalary';
+    if (state === 'both') {
+      return facts.salary === true ? 'facts.unlock.bothSalaryYes' : 'facts.unlock.bothYes';
+    }
     if (facts.salary === true) {
       return state === 'professional' ? 'facts.unlock.professionalSalaryYes' : 'facts.unlock.businessSalaryYes';
     }
@@ -261,6 +269,7 @@ function unlockTextKey(question: FactQuestion, facts: FilingFacts): CopyKey {
 function incomePatch(
   value: IncomeChoice['value'],
 ): Pick<FilingFacts, 'business' | 'professional'> & { salary?: boolean } {
+  if (value === 'both') return { business: true, professional: true };
   if (value === 'business' || value === 'professional') {
     return { business: value === 'business', professional: value === 'professional' };
   }
@@ -331,7 +340,11 @@ export function Facts({
   );
   const unsure = QUESTIONS.filter((question) => questionUnsure(question, current)).length;
   const answeredCount = QUESTIONS.filter((question) => questionAnswered(question, answered, current)).length;
-  const complete = answeredCount === QUESTIONS.length && unsure === 0;
+  const stop = factsStop(current);
+  // Both heads at once is a refusal, not a question to move past: Continue stays closed
+  // while the derived stop is on, so no section or download can follow it.
+  const stopped = stop !== null && stop.stop === BOTH_INCOME_STOP;
+  const complete = answeredCount === QUESTIONS.length && unsure === 0 && !stopped;
   const firstOpen = QUESTIONS.findIndex((question) => !questionAnswered(question, answered, current));
 
   useEffect(() => {
@@ -361,7 +374,6 @@ export function Facts({
   }, [answered]);
 
   const motionPrefs = useMotionPrefs();
-  const stop = factsStop(current);
   const form = complete ? likelyForm(current, {}) : null;
   const estimateState = stop !== null ? 'refusal' : !complete ? 'waiting' : form === null ? 'unsure' : 'ready';
 
@@ -526,7 +538,7 @@ export function Facts({
                   );
                 })}
               </ul>
-              {selectedIncome === 'business' || selectedIncome === 'professional' ? (
+              {selectedIncome === 'business' || selectedIncome === 'professional' || selectedIncome === 'both' ? (
                 <div className="facts__also-salary">
                   <span className="facts__also-salary-label" id="facts-also-salary-label">
                     {copy('facts.income.alsoSalary')}

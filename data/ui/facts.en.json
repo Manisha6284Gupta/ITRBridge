@@ -8,6 +8,7 @@
   "incomeChoices": [
     { "value": "professional", "labelKey": "facts.income.professional" },
     { "value": "business", "labelKey": "facts.income.business" },
+    { "value": "both", "labelKey": "facts.income.both" },
     { "value": "salary", "labelKey": "facts.income.salary" },
     { "value": "retired", "labelKey": "facts.income.retired" }
   ],

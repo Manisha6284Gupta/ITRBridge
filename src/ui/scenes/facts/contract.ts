@@ -66,4 +66,4 @@ export function formHints(facts: FilingFacts): CopyKey[] {
 
 // The stop rule belongs to the session layer now: the journey map reads it too, and a scene
 // contract is the wrong direction for that import. The facts test keeps its old import here.
-export { factsStop } from '../../session/facts';
+export { BOTH_INCOME_STOP, factsStop } from '../../session/facts';

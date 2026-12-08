@@ -228,12 +228,18 @@ function MobileSteps({
   onSelect: (id: JourneyPointId) => void;
   onLocked: (id: JourneyPointId) => void;
 }) {
+  const steps = useRef<HTMLDetailsElement>(null);
   const index = Math.max(
     plan.points.findIndex((point) => point.id === current),
     0,
   );
+  // A chosen step closes the list first, so it cannot cover the screen it opens.
+  const choose = (act: () => void): void => {
+    if (steps.current !== null) steps.current.open = false;
+    act();
+  };
   return (
-    <details className="spine__steps">
+    <details className="spine__steps" ref={steps}>
       <summary>{copy('shell.steps', { step: index + 1, total: plan.points.length })}</summary>
       <ol className="spine__steps-list" aria-label={copy('runner.journey')}>
         {plan.points.map((point) => {
@@ -261,13 +267,13 @@ function MobileSteps({
           return (
             <li className="spine__steps-point" key={point.id} data-state={point.state}>
               {point.state === 'locked' ? (
-                <button type="button" onClick={() => onLocked(point.id)}>
+                <button type="button" onClick={() => choose(() => onLocked(point.id))}>
                   {label}
                 </button>
               ) : point.state === 'todo' ? (
                 <span>{label}</span>
               ) : (
-                <button type="button" onClick={() => onSelect(point.id)}>
+                <button type="button" onClick={() => choose(() => onSelect(point.id))}>
                   {label}
                 </button>
               )}

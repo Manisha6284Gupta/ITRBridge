@@ -7,6 +7,7 @@ import type { PipelineResult } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { formatRupees } from '../../../src/ui/components/MoneyFig/format';
 import { Runner, nextAfterRestore, openOn, sectionPlan } from '../../../src/ui/scenes/_runner';
+import { journeyPlan } from '../../../src/ui/session/journey';
 import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
 import { markSkipped, type FilingFacts } from '../../../src/ui/session/record';
@@ -1001,6 +1002,30 @@ describe('runner — the sections are the manual journey', () => {
         facts: { business: true, professional: false, salary: false, house: 0, shares: false, carriedLoss: true, stops: [] },
       }),
     ).toEqual(['details', 'salary', 'other', 'business', 'savings', 'paid', 'losses']);
+
+    // A profession alone still reaches the business screen, where 44ADA is asked.
+    expect(
+      sectionPlan({
+        ...emptySession(),
+        facts: { business: false, professional: true, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] },
+      }),
+    ).toContain('business');
+  });
+
+  it('stops the business section for both incomes, and leaves each single head as it was', () => {
+    const businessState = (patch: Partial<FilingFacts>): string | undefined =>
+      journeyPlan(
+        {
+          ...emptySession(),
+          facts: { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [], ...patch },
+        },
+        'facts',
+        null,
+      ).sections.find((section) => section.id === 'business')?.state;
+
+    expect(businessState({ business: true, professional: true })).toBe('stopped');
+    expect(businessState({ business: true })).not.toBe('stopped');
+    expect(businessState({ professional: true })).not.toBe('stopped');
   });
 
   it('compiles from the answers, not the raw Form 16', async () => {
@@ -1662,6 +1687,61 @@ describe('runner — the stop and paused rules', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it('sends a saved download screen back to facts when both incomes are chosen (UI-20)', () => {
+    const emptyFacts = { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] };
+    const session = {
+      ...emptySession(),
+      facts: { ...emptyFacts, business: true, professional: true, salary: true },
+      screen: 'downloadGuide' as const,
+    };
+    expect(openOn(session)).toBe('facts');
+    expect(nextAfterRestore('downloadGuide', session)).toBe('facts');
+    expect(nextAfterRestore('review', session)).toBe('facts');
+  });
+
+  it('stays on the facts and builds nothing when both incomes are chosen (UI-20)', async () => {
+    const run = vi.fn();
+    const { container } = render(<Runner run={run} />);
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await waitFor(() => expect(screen.getByRole('heading', { name: /about you/i })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /open questions/i }));
+
+    const income = within(document.querySelector('[data-fact="income"]') as HTMLElement);
+    fireEvent.click(income.getByRole('radio', { name: /^business and professional$/i }));
+    fireEvent.click(income.getByRole('button', { name: /^yes$/i }));
+    await waitFor(() =>
+      expect(getSession().facts).toMatchObject({ business: true, professional: true, salary: true }),
+    );
+    for (const [field, name] of [
+      ['house', /^none$/i],
+      ['shares', /^no$/i],
+      ['carriedLoss', /^no$/i],
+    ] as const) {
+      fireEvent.click(
+        within(document.querySelector(`[data-fact="${field}"]`) as HTMLElement).getByRole('button', { name }),
+      );
+    }
+    await waitFor(() => {
+      const save = document.querySelector('.about-group__actions .section__next') as HTMLButtonElement | null;
+      expect(save?.disabled).toBe(true);
+    });
+    // The refusal is persistent, not a one-frame message: it stays on the saved facts too.
+    await waitFor(() => expect(getSession().confirmed.factsAnswered).toBe(false));
+    expect(screen.getByText(/nothing was built/i)).toBeTruthy();
+    // Still on About you's questions group: the refusal never opened a section.
+    expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('section');
+    expect(container.querySelector('.about-questions')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /business/i })).toBeNull();
+    expect(
+      screen.getByText(
+        'You earn from business and from professional work, and you also receive a salary or pension.',
+      ),
+    ).toBeTruthy();
+    expect(run).not.toHaveBeenCalled();
+    expect(container.querySelector('.guide__download')).toBeNull();
+    expect(getSession().result).toBeNull();
+  });
+
   it('sends a saved download screen back to facts when a stop is ticked', () => {
     const emptyFacts = { business: false, professional: false, salary: false, house: 0, shares: false, carriedLoss: false, stops: [] };
     const session = {
@@ -1734,5 +1814,41 @@ describe('runner — the section walk', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /your salary/i })).toBeTruthy(),
     );
+  });
+});
+
+describe('runner — the mobile step list (UI-21)', () => {
+  it('closes the step list when a step is chosen, normal and locked alike', async () => {
+    vi.stubGlobal('innerWidth', 390);
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /fill step by step/i }));
+    await pastFacts();
+    await act(async () => {
+      await saveSession({ answers: { ...COMPLETE } });
+    });
+    await finishDetails();
+    fireEvent.click(document.querySelector('.about-overview__next') as HTMLButtonElement);
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+    );
+
+    const steps = container.querySelector('.spine__steps') as HTMLDetailsElement;
+    expect(steps).toBeTruthy();
+    fireEvent.click(steps.querySelector('summary') as HTMLElement);
+    expect(steps.open).toBe(true);
+
+    // A normal step: the list closes and the chosen point opens.
+    fireEvent.click(within(steps).getByRole('button', { name: /what you earned/i }));
+    await waitFor(() => expect(steps.open).toBe(false));
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: /what you earned/i })).toBeTruthy(),
+    );
+
+    // A locked step: the list closes too, and the lock note shows instead.
+    fireEvent.click(steps.querySelector('summary') as HTMLElement);
+    expect(steps.open).toBe(true);
+    fireEvent.click(within(steps).getByRole('button', { name: /your tax/i }));
+    await waitFor(() => expect(steps.open).toBe(false));
+    expect(container.querySelector('.spine__rail-note')).toBeTruthy();
   });
 });

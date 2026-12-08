@@ -102,7 +102,7 @@ describe('facts — the horizontal fact cards', () => {
     expect(screen.getByText(/3 of 4 answered · 1 to confirm/i)).toBeTruthy();
     const income = container.querySelector('[data-fact="income"]') as HTMLElement;
     expect(income.tagName).toBe('FIELDSET');
-    expect(within(income).getAllByRole('radio')).toHaveLength(4);
+    expect(within(income).getAllByRole('radio')).toHaveLength(5);
     expect(
       (screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -224,7 +224,7 @@ describe('facts — what is asked', () => {
     ).toEqual(['income', 'house', 'shares', 'carriedLoss']);
     const income = container.querySelector('[data-fact="income"]') as HTMLElement;
     expect(screen.getByRole('group', { name: /what do you earn from/i })).toBeTruthy();
-    for (const name of [/^professional$/i, /^business$/i, /^salary or pension$/i, /retired or no source of income/i]) {
+    for (const name of [/^professional$/i, /^business$/i, /^business and professional$/i, /^salary or pension$/i, /retired or no source of income/i]) {
       expect(within(income).getByRole('radio', { name })).toBeTruthy();
     }
     expect(screen.getByRole('group', { name: /rent out|home loan/i })).toBeTruthy();
@@ -401,18 +401,17 @@ describe('facts — what is asked', () => {
   });
 });
 
-describe('facts — the four income choices', () => {
+describe('facts — the five income choices', () => {
   const incomeCard = (container: HTMLElement) =>
     container.querySelector('[data-fact="income"]') as HTMLElement;
 
-  it('offers four choices with the professional and business examples', () => {
+  it('offers five choices with the professional and business examples', () => {
     const { container } = render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
     const income = incomeCard(container);
-    expect(within(income).getAllByRole('radio')).toHaveLength(4);
-    for (const name of [/^professional$/i, /^business$/i, /^salary or pension$/i, /retired or no source of income/i]) {
+    expect(within(income).getAllByRole('radio')).toHaveLength(5);
+    for (const name of [/^professional$/i, /^business$/i, /^business and professional$/i, /^salary or pension$/i, /retired or no source of income/i]) {
       expect(within(income).getByRole('radio', { name })).toBeTruthy();
     }
-    expect(within(income).queryByRole('radio', { name: /^both$/i })).toBeNull();
     expect(within(income).getByText(/consultant, architect/i)).toBeTruthy();
     expect(within(income).getByText(/shop, trading/i)).toBeTruthy();
   });
@@ -435,6 +434,7 @@ describe('facts — the four income choices', () => {
   const CHOICES: Array<[RegExp, Partial<FilingFacts>]> = [
     [/^professional$/i, { business: false, professional: true }],
     [/^business$/i, { business: true, professional: false }],
+    [/^business and professional$/i, { business: true, professional: true }],
     [/^salary or pension$/i, { business: false, professional: false, salary: true }],
     [/retired or no source of income/i, { business: false, professional: false, salary: false }],
   ];
@@ -686,6 +686,169 @@ describe('facts — business or professional plus salary or pension (UI-18)', ()
   });
 });
 
+describe('facts — business and professional together (UI-20)', () => {
+  const incomeCard = (container: HTMLElement) =>
+    container.querySelector('[data-fact="income"]') as HTMLElement;
+
+  function Harness(props: {
+    onChange?: (next: FilingFacts, answered?: string[]) => void;
+  }) {
+    const [facts, setFacts] = useState<FilingFacts | null>(null);
+    const [answeredFacts, setAnsweredFacts] = useState<string[]>([]);
+    return (
+      <Facts
+        facts={facts}
+        answeredFacts={answeredFacts}
+        onChange={(next, answered) => {
+          setFacts(next);
+          if (answered !== undefined) setAnsweredFacts(answered);
+          props.onChange?.(next, answered);
+        }}
+        onNext={vi.fn()}
+      />
+    );
+  }
+
+  const answerOtherThree = (container: HTMLElement): void => {
+    for (const [field, name] of [
+      ['house', /^none$/i],
+      ['shares', /^no$/i],
+      ['carriedLoss', /^no$/i],
+    ] as const) {
+      fireEvent.click(
+        within(container.querySelector(`[data-fact="${field}"]`) as HTMLElement).getByRole('button', {
+          name,
+        }),
+      );
+    }
+  };
+
+  it('writes both facts for the combined choice and asks the salary follow-up', () => {
+    const onChange = vi.fn();
+    const { container } = render(<Harness onChange={onChange} />);
+    answerOtherThree(container);
+    fireEvent.click(
+      within(incomeCard(container)).getByRole('radio', { name: /^business and professional$/i }),
+    );
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ business: true, professional: true }),
+      expect.arrayContaining(['business', 'professional']),
+    );
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.not.arrayContaining(['salary']),
+    );
+    expect(
+      within(incomeCard(container)).getByText(/do you also receive salary or pension/i),
+    ).toBeTruthy();
+    expect((screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('settles with a combined sentence and status when salary is also Yes', () => {
+    const onChange = vi.fn();
+    const { container } = render(<Harness onChange={onChange} />);
+    answerOtherThree(container);
+    fireEvent.click(
+      within(incomeCard(container)).getByRole('radio', { name: /^business and professional$/i }),
+    );
+    fireEvent.click(within(incomeCard(container)).getByRole('button', { name: /^yes$/i }));
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ business: true, professional: true, salary: true }),
+      expect.arrayContaining(['business', 'professional', 'salary']),
+    );
+    expect(
+      screen.getByText(
+        'You earn from business and from professional work, and you also receive a salary or pension.',
+      ),
+    ).toBeTruthy();
+    const income = incomeCard(container);
+    expect(within(income).getByText(/^business and professional$/i)).toBeTruthy();
+    expect(within(income).queryByText(/^professional$/i)).toBeNull();
+    expect(within(income).queryByText(/^business$/i)).toBeNull();
+    expect(
+      screen.getByText(
+        'You have both business and professional income. This version cannot build a return with both 44AD and 44ADA. Nothing was built.',
+      ),
+    ).toBeTruthy();
+    // The refusal is loud: the page Continue cannot move past it.
+    expect((screen.getByRole('button', { name: /^continue$/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByText(/we will prepare/i)).toBeNull();
+  });
+
+  it('settles with the combined sentence without salary when the follow-up is No', () => {
+    const { container } = render(<Harness />);
+    fireEvent.click(
+      within(incomeCard(container)).getByRole('radio', { name: /^business and professional$/i }),
+    );
+    fireEvent.click(within(incomeCard(container)).getByRole('button', { name: /^no$/i }));
+
+    expect(screen.getByText('You earn from business and from professional work.')).toBeTruthy();
+    expect(screen.getByText(/nothing was built/i)).toBeTruthy();
+  });
+
+  it('shows both incomes on a restored settled card, with the refusal sentence', () => {
+    const saved: FilingFacts = { ...empty, business: true, professional: true, salary: true };
+    const { container } = render(
+      <Facts
+        facts={saved}
+        answeredFacts={['business', 'professional', 'salary', 'house', 'shares', 'carriedLoss']}
+        onChange={vi.fn()}
+        onNext={vi.fn()}
+      />,
+    );
+    const income = incomeCard(container);
+    expect(income.getAttribute('data-state')).toBe('answered');
+    expect(
+      screen.getByText(
+        'You earn from business and from professional work, and you also receive a salary or pension.',
+      ),
+    ).toBeTruthy();
+    expect(within(income).getByText(/^business and professional$/i)).toBeTruthy();
+    expect(screen.getByText(/with both 44AD and 44ADA/i)).toBeTruthy();
+    expect(screen.getByText(/nothing was built/i)).toBeTruthy();
+  });
+
+  it('reopens the combined choice for a saved record whose salary follow-up was never answered', () => {
+    const saved: FilingFacts = { ...empty, business: true, professional: true, salary: false };
+    const answeredFacts = ['business', 'professional', 'house', 'shares', 'carriedLoss'];
+    const { container } = render(
+      <Facts facts={saved} answeredFacts={answeredFacts} onChange={vi.fn()} onNext={vi.fn()} />,
+    );
+
+    const income = incomeCard(container);
+    expect(income.getAttribute('data-state')).toBe('open');
+    expect(
+      within(income).getByRole('radio', { name: /^business and professional$/i }),
+    ).toHaveProperty('checked', true);
+    expect(within(income).getByText(/do you also receive salary or pension/i)).toBeTruthy();
+    expect(factsProgress(saved, false, answeredFacts)).toEqual({ answered: 3, total: 4, unsure: 0 });
+    expect(factsProgress(saved, false, [...answeredFacts, 'salary'])).toEqual({
+      answered: 4,
+      total: 4,
+      unsure: 0,
+    });
+  });
+
+  it('lets the person change from both back to a single head, which clears the stop', () => {
+    const onChange = vi.fn();
+    const { container } = render(<Harness onChange={onChange} />);
+    fireEvent.click(
+      within(incomeCard(container)).getByRole('radio', { name: /^business and professional$/i }),
+    );
+    fireEvent.click(within(incomeCard(container)).getByRole('button', { name: /^yes$/i }));
+    fireEvent.click(within(incomeCard(container)).getByRole('button', { name: /change/i }));
+    fireEvent.click(within(incomeCard(container)).getByRole('radio', { name: /^business$/i }));
+
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ business: true, professional: false, salary: true }),
+      expect.arrayContaining(['business', 'professional']),
+    );
+    expect(factsStop({ ...empty, business: true, professional: false })).toBeNull();
+  });
+});
+
 describe('facts — the special situations section', () => {
   it('shows the bold heading and the muted subtitle', () => {
     render(<Facts facts={null} onChange={vi.fn()} onNext={vi.fn()} />);
@@ -814,8 +977,21 @@ describe('formHints', () => {
 
   it('lets business income through to the business screen', () => {
     expect(factsStop({ ...empty, business: true })).toBeNull();
+    expect(factsStop({ ...empty, professional: true })).toBeNull();
     // "Not sure" refuses nothing: it is a reason to explain, not an answer.
     expect(factsStop({ ...empty, business: 'unsure' })).toBeNull();
+    expect(factsStop({ ...empty, professional: 'unsure' })).toBeNull();
+  });
+
+  it('stops on both incomes together, derived from the facts alone (UI-20)', () => {
+    const both = { ...empty, business: true, professional: true };
+    expect(factsStop(both)).toEqual({ key: 'facts.stop.bothIncome', stop: 'bothIncome' });
+    expect(factsStop({ ...both, salary: true })).toEqual({
+      key: 'facts.stop.bothIncome',
+      stop: 'bothIncome',
+    });
+    // Derived, not a ticked marker: the seven stop boxes stay empty and it still stops.
+    expect(factsStop(both)?.stop).not.toBe('crypto');
   });
 
   it('does not guess a form when the person is not sure', () => {

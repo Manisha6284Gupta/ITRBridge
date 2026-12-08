@@ -73,6 +73,8 @@ export type CopyKey =
   | "facts.answer.house.none"
   | "facts.answer.house.one"
   | "facts.answer.house.two"
+  | "facts.answer.income.both"
+  | "facts.answer.income.bothSalary"
   | "facts.answer.income.business"
   | "facts.answer.income.businessSalary"
   | "facts.answer.income.professional"
@@ -102,6 +104,7 @@ export type CopyKey =
   | "facts.huf"
   | "facts.income"
   | "facts.income.alsoSalary"
+  | "facts.income.both"
   | "facts.income.business"
   | "facts.income.example.business"
   | "facts.income.example.professional"
@@ -124,6 +127,7 @@ export type CopyKey =
   | "facts.row.status.no"
   | "facts.row.status.yes"
   | "facts.shares"
+  | "facts.stop.bothIncome"
   | "facts.stop.crypto"
   | "facts.stop.debtFund"
   | "facts.stop.farm"
@@ -149,6 +153,8 @@ export type CopyKey =
   | "facts.stops.subtitle"
   | "facts.subtitle"
   | "facts.title"
+  | "facts.unlock.bothSalaryYes"
+  | "facts.unlock.bothYes"
   | "facts.unlock.businessSalaryYes"
   | "facts.unlock.businessYes"
   | "facts.unlock.houseNone"
@@ -1476,6 +1482,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.answer.house.none",
   "facts.answer.house.one",
   "facts.answer.house.two",
+  "facts.answer.income.both",
+  "facts.answer.income.bothSalary",
   "facts.answer.income.business",
   "facts.answer.income.businessSalary",
   "facts.answer.income.professional",
@@ -1505,6 +1513,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.huf",
   "facts.income",
   "facts.income.alsoSalary",
+  "facts.income.both",
   "facts.income.business",
   "facts.income.example.business",
   "facts.income.example.professional",
@@ -1527,6 +1536,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.row.status.no",
   "facts.row.status.yes",
   "facts.shares",
+  "facts.stop.bothIncome",
   "facts.stop.crypto",
   "facts.stop.debtFund",
   "facts.stop.farm",
@@ -1552,6 +1562,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.stops.subtitle",
   "facts.subtitle",
   "facts.title",
+  "facts.unlock.bothSalaryYes",
+  "facts.unlock.bothYes",
   "facts.unlock.businessSalaryYes",
   "facts.unlock.businessYes",
   "facts.unlock.houseNone",

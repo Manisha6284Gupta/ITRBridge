@@ -5,7 +5,7 @@ import { bankRowsFromFlat, challanRowsFromFlat, salaryRowsFromFlat, type ManualA
 import { copy } from './copy';
 import type { CopyKey } from './copy.types';
 import { nextDocument } from './documents';
-import { factsStop } from './facts';
+import { BOTH_INCOME_STOP, factsStop } from './facts';
 import { ifscReady, validIfsc } from './ifsc';
 import { loadSection, SECTION_IDS, type SectionField, type SectionId } from './sections';
 import { sectionSummary } from './summaries';
@@ -377,6 +377,7 @@ function lockedByFacts(session: SessionState, id: SectionId): boolean {
 
 export function sectionStates(session: SessionState): JourneySection[] {
   const plan = sectionPlan(session);
+  const stop = session.facts === null ? null : factsStop(session.facts);
   return journeyData.sections.map((section) => {
     const hasAnswers = sectionHasAnswers(session, section.id);
     const alerted =
@@ -384,8 +385,13 @@ export function sectionStates(session: SessionState): JourneySection[] {
         section.sourcePrefixes.some((prefix) => alert.path.startsWith(prefix)),
       ) ?? false;
     let state: JourneySectionState;
+    // Both income heads: the Business screen's single 44AD/44ADA choice cannot carry them both,
+    // so it is stopped, never opened and silently narrowed to one.
+    if (stop !== null && stop.stop === BOTH_INCOME_STOP && section.id === 'business') {
+      state = 'stopped';
+    }
     // Nothing after About you opens before About you is finished, even if an answer already exists.
-    if (!aboutComplete(session) && section.id !== 'details') state = 'locked';
+    else if (!aboutComplete(session) && section.id !== 'details') state = 'locked';
     else if (lockedByFacts(session, section.id)) state = hasAnswers ? 'paused' : 'locked';
     else if (alerted) state = 'needsLook';
     else if (sectionComplete(session, section.id)) state = 'done';
