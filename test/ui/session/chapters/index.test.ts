@@ -72,12 +72,23 @@ let one: PipelineResult;
 let two: PipelineResult;
 
 beforeAll(async () => {
+  // The ANSWERS savings claims need their read rows: aggregate-only 80C/80D claims are blocked.
+  const documents = {
+    deductions: [{
+      name: 'proofs.pdf',
+      proofs: [
+        { section: '80C', amount: 25_000_000, identificationNo: 'ELSS-1', warnings: [], page: 1 },
+        { section: '80D', amount: 300_000, insurerName: 'Star Health', policyNo: 'P-100', warnings: [], page: 2 },
+      ],
+      warnings: [],
+    }],
+  };
   one = await compilePipeline(
-    buildManualInputs({ ...ANSWERS, shareSales: [smallSale] }, TODAY),
+    buildManualInputs({ ...ANSWERS, shareSales: [smallSale] }, TODAY, documents),
     ALL_PLUGINS,
   );
   two = await compilePipeline(
-    buildManualInputs({ ...ANSWERS, shareSales: [bigSale] }, TODAY),
+    buildManualInputs({ ...ANSWERS, shareSales: [bigSale] }, TODAY, documents),
     ALL_PLUGINS,
   );
   expect(one.forms.old.form).toBe('ITR-1');

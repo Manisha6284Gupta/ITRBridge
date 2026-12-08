@@ -435,6 +435,14 @@ export interface DeductionsFrag {
     parentsPremium?: number;
     parentsEligible?: number;
     parentsPreventive?: number;
+    /** Insurer rows read from certificates; each row's amount is paise and must tie to its tier premium. */
+    insurers?: Array<{
+      tier: 'selfFamily' | 'parents';
+      senior: boolean;
+      insurerName: string;
+      policyNo: string;
+      amount: number;
+    }>;
   };
   section80E?: Array<{
     lenderType: 'B' | 'I';

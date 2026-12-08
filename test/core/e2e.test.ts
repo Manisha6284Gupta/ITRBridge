@@ -158,6 +158,8 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
       brokerRows: [cgRow()],
       manualIdentity: identityFrag(),
       manual: { deductionsOld: { '80c': 10_000_000 } },
+      // The winning manual side carries rows that tie to its claim, so the return is not blocked.
+      deductionsDetail: { section80C: [{ identificationNo: 'ELSS-1', amount: 10_000_000 }] },
       verification,
       today: '2026-07-01',
     }, plugins);
@@ -230,6 +232,8 @@ describe('compilePipeline - ITR-1 salaried + 112A', () => {
     expect(itr1.ITR1_IncomeDeductions.IncomeOthSrc).toBe(20_000);
     expect(itr1.ITR1_IncomeDeductions.TotalIncomeChargeableUnHP).toBe(16_800);
     expect(itr1.ITR1_IncomeDeductions.UsrDeductUndChapVIA.Section80C).toBe(20_000);
+    expect(itr1.Schedule80C.Schedule80CDtls).toEqual([{ IdentificationNo: 'ELSS-1', Amount: 20_000 }]);
+    expect(itr1.Schedule80C.TotalAmt).toBe(20_000);
   });
 
   it('builds an ITR-1 with 80G details and passes L3', async () => {

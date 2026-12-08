@@ -59,6 +59,90 @@ describe('parseDeductionProof', () => {
     expect(proofs.map((proof) => proof.amount)).toEqual([2_500_000, 2_180_000, 5_000_000]);
   });
 
+  it('reads the policy number printed on an 80C receipt', () => {
+    const [proof] = parseDeductionProof([
+      line('Section 80C'),
+      line('Policy No: LIC-12345'),
+      line('Premium paid 25000.00'),
+    ]);
+
+    expect(proof.identificationNo).toBe('LIC-12345');
+    expect(proof.amount).toBe(2_500_000);
+  });
+
+  it('does not read a prose word as the identification number', () => {
+    const [proof] = parseDeductionProof([
+      line('Section 80C'),
+      line('Policy number is not shown'),
+      line('Premium paid 25000.00'),
+    ]);
+
+    expect(proof.identificationNo).toBeUndefined();
+  });
+
+  it('leaves the identification number absent when the receipt prints none', () => {
+    const [proof] = parseDeductionProof([
+      line('Section 80C'),
+      line('Premium paid 25000.00'),
+    ]);
+
+    expect(proof.section).toBe('80C');
+    expect(proof.identificationNo).toBeUndefined();
+  });
+
+  it('reads insurer name and policy number from an 80D certificate', () => {
+    const [proof] = parseDeductionProof([
+      line('Section 80D'),
+      line('Insurer Name: Star Health Insurance'),
+      line('Policy No: P-999'),
+      line('Total premium 21800.00'),
+    ]);
+
+    expect(proof.insurerName).toBe('Star Health Insurance');
+    expect(proof.policyNo).toBe('P-999');
+    expect(proof.amount).toBe(2_180_000);
+  });
+
+  it('leaves the policy number absent when the certificate does not print it', () => {
+    const [proof] = parseDeductionProof([
+      line('Section 80D'),
+      line('Insurer Name: Star Health Insurance'),
+      line('Total premium 21800.00'),
+    ]);
+
+    expect(proof.insurerName).toBe('Star Health Insurance');
+    expect(proof.policyNo).toBeUndefined();
+  });
+
+  it('never merges or sums receipts: each page keeps its own number and amount', () => {
+    const proofs = parseDeductionProof([
+      line('Section 80C', 1),
+      line('Policy No: LIC-1', 1),
+      line('Premium paid 25000.00', 1),
+      line('Section 80C', 2),
+      line('Policy No: LIC-2', 2),
+      line('Premium paid 50000.00', 2),
+    ]);
+
+    expect(proofs.map((proof) => proof.identificationNo)).toEqual(['LIC-1', 'LIC-2']);
+    expect(proofs.map((proof) => proof.amount)).toEqual([2_500_000, 5_000_000]);
+  });
+
+  it('reads no identifiers from a page that names two sections', () => {
+    const [proof] = parseDeductionProof([
+      line('Section 80C'),
+      line('Section 80D'),
+      line('Policy No: X-1'),
+      line('Insurer Name: Star Health Insurance'),
+      line('25000.00'),
+    ]);
+
+    expect(proof.section).toBe('unknown');
+    expect(proof.identificationNo).toBeUndefined();
+    expect(proof.policyNo).toBeUndefined();
+    expect(proof.insurerName).toBeUndefined();
+  });
+
   it('never merges two sections printed on one page; it names the clash', () => {
     const [proof] = parseDeductionProof([
       line('Section 80C'),

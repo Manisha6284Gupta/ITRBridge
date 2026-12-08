@@ -29,7 +29,22 @@ const income = (): NormalizedIncome & { fragments: Fragments } => ({
     capitalLossBf: 0,
     presumptive: { applicable: false, turnover: 0, profit: 0, cashShare: 0 },
   }),
-  fragments: {},
+  fragments: {
+    deductions: {
+      section80C: [{ identificationNo: 'ELSS-1', amount: 20_000_000 }],
+      section80D: {
+        seniorSelfFamily: 'N',
+        parentsSenior: 'N',
+        eligibleAmount: 3_000_000,
+        selfFamilyPremium: 1_500_000,
+        parentsPremium: 1_500_000,
+        insurers: [
+          { tier: 'selfFamily', senior: false, insurerName: 'Star Health', policyNo: 'P-100', amount: 1_500_000 },
+          { tier: 'parents', senior: false, insurerName: 'Star Health', policyNo: 'P-200', amount: 1_500_000 },
+        ],
+      },
+    },
+  },
 });
 
 const formRoot = (): Record<string, any> => {

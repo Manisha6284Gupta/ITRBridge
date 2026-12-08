@@ -11,6 +11,12 @@ import type { Line } from './form16';
 export interface ProofResult {
   section: '80C' | '80D' | '80CCD' | 'unknown';
   amount?: number;
+  /** The policy/document number printed on an 80C receipt; absent when the paper prints none. */
+  identificationNo?: string;
+  /** The insurer named on an 80D certificate; absent when the paper prints none. */
+  insurerName?: string;
+  /** The policy number printed on an 80D certificate; absent when the paper prints none. */
+  policyNo?: string;
   warnings: string[];
   /** The page the receipt was on. One receipt is one page. */
   page: number;
@@ -28,6 +34,14 @@ const SECTION: Array<{ match: RegExp; section: ProofResult['section'] }> = [
 ];
 
 const MONEY = /([\d,]+\.\d{2})/;
+
+/** A plainly labelled number: "Policy No: LIC-1", "Identification Number ABC". Never inferred. */
+const NUMBER_LABEL = /(?:identification|policy|document)\s*(?:no|number)\.?\s*[:\-]?\s*(\S+)/i;
+
+/** A plainly labelled insurer: "Insurer Name: Star Health". The colon/dash keeps prose out. */
+const INSURER_LABEL = /insurer(?:\s*name)?\s*[:\-]\s*(.+)$/i;
+
+const cleanValue = (value: string): string => value.trim().replace(/[.,;]+$/, '');
 
 const textOf = (line: Line): string => line.cells.map((cell) => cell.text).join(' ').trim();
 
@@ -81,16 +95,35 @@ export function parseDeductionProof(lines: Line[]): ProofResult[] {
       continue;
     }
 
+    // Identifiers are read only when the paper plainly labels them, and only for their own section.
+    // A captured word with no digit is prose ("Policy number is not shown"), never a number.
+    const labelledNumber = texts
+      .map((text) => NUMBER_LABEL.exec(text)?.[1])
+      .find((value) => value !== undefined && /\d/.test(value));
+    const labelledInsurer = texts
+      .map((text) => INSURER_LABEL.exec(text)?.[1])
+      .find((value) => value !== undefined);
+    const readFields: Pick<ProofResult, 'identificationNo' | 'insurerName' | 'policyNo'> =
+      section === '80C'
+        ? { ...(labelledNumber === undefined ? {} : { identificationNo: cleanValue(labelledNumber) }) }
+        : section === '80D'
+          ? {
+              ...(labelledInsurer === undefined ? {} : { insurerName: cleanValue(labelledInsurer) }),
+              ...(labelledNumber === undefined ? {} : { policyNo: cleanValue(labelledNumber) }),
+            }
+          : {};
+
     if (amount === undefined) {
       results.push({
         section,
+        ...readFields,
         warnings: ['This receipt names a section but carries no readable amount — type the figure.'],
         page,
       });
       continue;
     }
 
-    results.push({ section, amount, warnings: [], page });
+    results.push({ section, amount, ...readFields, warnings: [], page });
   }
 
   return results;

@@ -8,6 +8,7 @@ import type {
   HousePropertyFrag,
 } from '../../modules/types';
 import { ageFromDob } from '../../core/age';
+import type { ProofResult } from '../../modules/parsers/deductionProof';
 import { eligible80G, eligible80TtaTtb } from '../../core/deductions';
 import { normalizeHra } from '../../core/hra';
 import { sectionIssues } from './checks';
@@ -981,6 +982,45 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       ...(answers.savings80D === undefined ? {} : { selfFamilyPremium: d80 }),
       ...(answers.savings80DParents === undefined ? {} : { parentsPremium: d80Parents }),
     };
+  }
+
+  // Reader-first detail: rows are composed only from what the dropped papers printed. A proof
+  // without its printed number contributes nothing, and an insurer row is placed only where the
+  // person's own tier answers put it — never guessed.
+  const readProofs = (documents?.deductions ?? []).flatMap((slot) => slot.proofs) as unknown as ProofResult[];
+  const read80C = readProofs
+    .filter((proof) => proof.section === '80C' && proof.identificationNo && proof.amount !== undefined)
+    .map((proof) => ({ identificationNo: proof.identificationNo!, amount: proof.amount! }));
+  if (read80C.length > 0) detail.section80C = read80C;
+
+  if (detail.section80D) {
+    const selfAnswered = answers.savings80D !== undefined;
+    const parentsAnswered = answers.savings80DParents !== undefined;
+    const insurers: NonNullable<NonNullable<DeductionsFrag['section80D']>['insurers']> = [];
+    for (const proof of readProofs) {
+      if (
+        proof.section !== '80D' || proof.insurerName === undefined
+        || proof.policyNo === undefined || proof.amount === undefined
+      ) {
+        continue;
+      }
+      // Only a single answered tier places the row: with both answered the paper does not say
+      // which tier it belongs to, so composing nothing lets the writer block loudly instead.
+      let tier: 'selfFamily' | 'parents' | undefined;
+      if (selfAnswered && !parentsAnswered) tier = 'selfFamily';
+      else if (parentsAnswered && !selfAnswered) tier = 'parents';
+      if (tier === undefined) continue;
+      insurers.push({
+        tier,
+        senior: tier === 'selfFamily'
+          ? answers.savings80DSenior === 'Y'
+          : answers.savings80DParentsSenior === 'Y',
+        insurerName: proof.insurerName,
+        policyNo: proof.policyNo,
+        amount: proof.amount,
+      });
+    }
+    if (insurers.length > 0) detail.section80D.insurers = insurers;
   }
 
   if (answers.savings80DdbAmount !== undefined) {

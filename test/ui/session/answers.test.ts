@@ -3,6 +3,7 @@ import { compilePipeline } from '../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
 import { buildManualInputs, trimHouseRows, type ManualAnswers, type ShareSaleAnswer } from '../../../src/ui/session/answers';
 import { lookupSecurity } from '../../../src/ui/session/securities';
+import { withoutSeededPapers } from '../../../src/ui/session/documents';
 import type { BrokerRow, Form16Summary } from '../../../src/modules/types';
 
 const certificate = (inputs: ReturnType<typeof buildManualInputs>): Form16Summary =>
@@ -349,6 +350,87 @@ describe('buildManualInputs', () => {
     });
   });
 
+  it('composes 80C rows from read receipts that print a number', () => {
+    const inputs = buildManualInputs(answers({ savings80C: 5000000 }), TODAY, {
+      deductions: [{
+        name: 'lic.pdf',
+        proofs: [{ section: '80C', amount: 5000000, identificationNo: 'LIC-77', warnings: [], page: 1 }],
+        warnings: [],
+      }],
+    });
+
+    expect(inputs.deductionsDetail?.section80C).toEqual([{ identificationNo: 'LIC-77', amount: 5000000 }]);
+  });
+
+  it('keeps read deduction proofs through the seeded-papers strip, so rows compose at compile', () => {
+    const documents = {
+      form16: [{ name: 'form16.pdf', figures: 1, summary: { employerName: 'Acme' } }],
+      deductions: [{
+        name: 'lic.pdf',
+        proofs: [{ section: '80C', amount: 5000000, identificationNo: 'LIC-77', warnings: [], page: 1 }],
+        warnings: [],
+      }],
+    };
+    const inputs = buildManualInputs(
+      answers({ savings80C: 5000000 }),
+      TODAY,
+      withoutSeededPapers(documents),
+    );
+
+    expect(inputs.form16).toBeUndefined();
+    expect(inputs.deductionsDetail?.section80C).toEqual([{ identificationNo: 'LIC-77', amount: 5000000 }]);
+  });
+
+  it('composes no insurer row when both tiers are answered, because the paper names no tier', () => {
+    const inputs = buildManualInputs(
+      answers({ savings80D: 2000000, savings80DParents: 1000000 }),
+      TODAY,
+      {
+        deductions: [{
+          name: 'health.pdf',
+          proofs: [{
+            section: '80D', amount: 2000000, insurerName: 'Star Health', policyNo: 'P-5', warnings: [], page: 1,
+          }],
+          warnings: [],
+        }],
+      },
+    );
+
+    expect(inputs.deductionsDetail?.section80D?.insurers).toBeUndefined();
+  });
+
+  it('composes no 80C row from a receipt that prints no number', () => {
+    const inputs = buildManualInputs(answers({ savings80C: 5000000 }), TODAY, {
+      deductions: [{
+        name: 'lic.pdf',
+        proofs: [{ section: '80C', amount: 5000000, warnings: [], page: 1 }],
+        warnings: [],
+      }],
+    });
+
+    expect(inputs.deductionsDetail?.section80C).toBeUndefined();
+  });
+
+  it('composes 80D insurer rows onto the tier the answers name', () => {
+    const inputs = buildManualInputs(
+      answers({ savings80D: 2000000, savings80DSenior: 'N' }),
+      TODAY,
+      {
+        deductions: [{
+          name: 'health.pdf',
+          proofs: [{
+            section: '80D', amount: 2000000, insurerName: 'Star Health', policyNo: 'P-5', warnings: [], page: 1,
+          }],
+          warnings: [],
+        }],
+      },
+    );
+
+    expect(inputs.deductionsDetail?.section80D?.insurers).toEqual([
+      { tier: 'selfFamily', senior: false, insurerName: 'Star Health', policyNo: 'P-5', amount: 2000000 },
+    ]);
+  });
+
   // P2.1-FIX-01: the engine sees the eligible amount, not the raw answer — the
   // form writer caps the same claim by age, and the raw figure breaks the totals tie.
   it('caps a non-senior savings-interest claim at the 80TTA limit', () => {
@@ -447,14 +529,22 @@ describe('buildManualInputs', () => {
 describe('a full manual answer set', () => {
   it('caps 80C at ₹1,50,000 in the old regime', async () => {
     const result = await compilePipeline(
-      buildManualInputs(answers({ savings80C: 18000000 }), TODAY),
+      buildManualInputs(answers({ savings80C: 18000000 }), TODAY, {
+        deductions: [{
+          name: 'elss.pdf',
+          proofs: [{ section: '80C', amount: 18000000, identificationNo: 'ELSS-9', warnings: [], page: 1 }],
+          warnings: [],
+        }],
+      }),
       ALL_PLUGINS,
     );
 
     const root = (result.forms.old.json as { ITR: { ITR1: Record<string, any> } }).ITR.ITR1;
-    // The claim stays as typed; the allowed block carries the cap.
+    // The claim stays as typed; the allowed block carries the cap. The rows tie to the raw claim.
     expect(root.ITR1_IncomeDeductions.UsrDeductUndChapVIA.Section80C).toBe(180_000);
     expect(root.ITR1_IncomeDeductions.DeductUndChapVIA.Section80C).toBe(150_000);
+    expect(root.Schedule80C.Schedule80CDtls).toEqual([{ IdentificationNo: 'ELSS-9', Amount: 180_000 }]);
+    expect(root.Schedule80C.TotalAmt).toBe(180_000);
   });
 
   // P1.1-01: the 80TTA/80TTB claim maps to the old return only; the new return

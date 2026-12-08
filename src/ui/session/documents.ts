@@ -153,7 +153,11 @@ export function setDocumentKind(
   return { ...without, [to]: moved };
 }
 
-/** These papers now live in the answers; the raw slots must not be counted a second time. */
+/**
+ * These papers now live in the answers; the raw slots must not be counted a second time.
+ * Deduction proofs stay: their figures are already the answers, but the numbers printed on
+ * them are the only source of the 80C/80D detail rows, which answers.ts composes at compile.
+ */
 export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
   return {
     ...documents,
@@ -162,7 +166,6 @@ export function withoutSeededPapers(documents: DocumentSlots): DocumentSlots {
     broker: undefined,
     ais: undefined,
     '26as': undefined,
-    deductions: undefined,
     bankInterest: undefined,
     form12bb: undefined,
   };

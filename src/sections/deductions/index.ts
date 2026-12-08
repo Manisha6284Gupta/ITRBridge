@@ -3,12 +3,100 @@
 // unsupported sections are D32/D33: loud leftovers, never fabricated rows.
 import { CAP_80EE, CAP_80EEA, CAP_80EEB, CAP_80G_CASH, DEDUCTION_TIERS } from '../../modules/engine/constants';
 import { eligible80G, normalizeDeductions } from '../../core/deductions';
+import { PipelineError } from '../../core/pipelineError';
 import { toRupees } from '../../modules/money/money';
 import type { DeductionsFrag } from '../../modules/types';
 import type { FormKey, PluginContext, SectionPlugin } from '../_contract';
 import { rules } from './rules';
 
 type AnyRec = Record<string, any>;
+
+/**
+ * An old-regime 80C/80D claim whose required detail rows are missing or do not tie out.
+ * A PipelineError so the compile refuses into the manual-review scene with this reason,
+ * instead of writing a return the utility would reject.
+ */
+export class DeductionsError extends PipelineError {
+  constructor(message: string) {
+    super('manual_review_needed', [message]);
+    this.name = 'DeductionsError';
+  }
+}
+
+const inr = (paise: number): string => `₹${toRupees(paise).toLocaleString('en-IN')}`;
+
+/**
+ * The loud block for 80C/80D only: the raw user claim, the schedule total and the row sums must
+ * tie in paise (the capped allowed amount is a separate field and never part of the tie), and
+ * each 80D tier premium must be the sum of its insurer rows. Every other section keeps its
+ * existing leftover behaviour.
+ */
+const checkDetailBlock = (
+  details: DeductionsFrag | undefined,
+  claims: ReturnType<typeof normalizeDeductions>['claims'],
+): void => {
+  if (claims.Section80C > 0) {
+    const claim = claims.Section80C;
+    const rows = details?.section80C ?? [];
+    if (rows.length === 0) {
+      throw new DeductionsError(
+        `Section 80C is claimed (${inr(claim)}), but the Schedule 80C investment rows are missing - add the receipts or policy documents so the rows can be read, or correct the claim.`,
+      );
+    }
+    if (rows.some((row) => !row.identificationNo)) {
+      throw new DeductionsError(
+        `Section 80C is claimed (${inr(claim)}), but a Schedule 80C row has no readable identification number - add the receipt that shows the policy or document number, or correct the claim.`,
+      );
+    }
+    const total = rows.reduce((sum, row) => sum + row.amount, 0);
+    if (total !== claim) {
+      throw new DeductionsError(
+        `Section 80C is claimed (${inr(claim)}), but the Schedule 80C rows total ${inr(total)} - the claim, the schedule total and the row sums must be equal. Add or correct the receipts, or correct the claim.`,
+      );
+    }
+  }
+
+  if (claims.Section80D > 0) {
+    const claim = claims.Section80D;
+    const d = details?.section80D;
+    if (!d) {
+      throw new DeductionsError(
+        `Section 80D is claimed (${inr(claim)}), but the Schedule 80D tier details are missing - add the insurer certificate so the premium split can be read, or correct the claim.`,
+      );
+    }
+    const tiers = [
+      { tier: 'selfFamily' as const, label: 'self and family', senior: d.seniorSelfFamily === 'Y', premium: d.selfFamilyPremium },
+      { tier: 'parents' as const, label: 'parents', senior: d.parentsSenior === 'Y', premium: d.parentsPremium },
+    ];
+    for (const t of tiers) {
+      const rows = (d.insurers ?? []).filter((row) => row.tier === t.tier);
+      if (t.premium === undefined || t.premium <= 0) {
+        if (rows.length > 0) {
+          throw new DeductionsError(
+            `Section 80D is claimed (${inr(claim)}), but insurer rows for ${t.label} have no premium entered to tie to - correct the claim or the certificate.`,
+          );
+        }
+        continue;
+      }
+      if (rows.length === 0 || rows.some((row) => !row.insurerName || !row.policyNo)) {
+        throw new DeductionsError(
+          `Section 80D is claimed (${inr(claim)}), but the insurer name and policy number are missing for ${t.label} - add the insurer certificate so the rows can be read, or correct the claim.`,
+        );
+      }
+      if (rows.some((row) => row.senior !== t.senior)) {
+        throw new DeductionsError(
+          `Section 80D is claimed (${inr(claim)}), but an insurer row for ${t.label} sits on the wrong senior-citizen line - correct the certificate details or the claim.`,
+        );
+      }
+      const total = rows.reduce((sum, row) => sum + row.amount, 0);
+      if (total !== t.premium) {
+        throw new DeductionsError(
+          `Section 80D is claimed (${inr(claim)}), but the insurer rows for ${t.label} total ${inr(total)} while the premium entered is ${inr(t.premium)} - add or correct the insurer certificate, or correct the claim.`,
+        );
+      }
+    }
+  }
+};
 
 const itr2Family = (form: FormKey): boolean => form === 'ITR-2' || form === 'ITR-3';
 
@@ -99,8 +187,20 @@ const writeDetails = (
         `80D detail eligible amount (${d.eligibleAmount} paise) differs from the aggregate claim (${claims.Section80D} paise) - confirm.`,
       );
     }
-  } else if (claims.Section80D > 0) {
-    leftovers.push('80D is claimed but the tier detail is missing - the 80D schedule is not written.');
+    // Insurer rows go into the one HIDtls object for their tier and senior line; the block above
+    // has already refused any tier whose rows are missing or do not tie to the premium.
+    const writeInsurers = (tier: 'selfFamily' | 'parents', senior: boolean, key: string): void => {
+      const rows = (d.insurers ?? []).filter((row) => row.tier === tier && row.senior === senior);
+      if (rows.length === 0) return;
+      target[key].Sch80DInsDtls = rows.map((row) => ({
+        InsurerName: row.insurerName,
+        PolicyNo: row.policyNo,
+        HealthInsAmt: toRupees(row.amount),
+      }));
+      target[key].TotalPayments = toRupees(rows.reduce((sum, row) => sum + row.amount, 0));
+    };
+    writeInsurers('selfFamily', selfSenior, selfSenior ? 'Sec80DSelfFamSrCtznHIDtls' : 'Sec80DSelfFamHIDtls');
+    writeInsurers('parents', parentsSenior, parentsSenior ? 'Sec80DParentsSrCtznHIDtls' : 'Sec80DParentsHIDtls');
   }
 
   if (details.section80E) {
@@ -575,6 +675,7 @@ export const deductions: SectionPlugin = {
       }
     }
     if (ctx.regime === 'old') {
+      checkDetailBlock(details, computed.claims);
       writeDetails(formObject, form, details, computed.claims, leftovers);
     }
 
