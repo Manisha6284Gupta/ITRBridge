@@ -82,7 +82,7 @@ export function checkBusiness(
   if (turnover > cap) {
     issues.push({
       fieldId: 'businessTurnover',
-      message: 'The receipts you entered are above the 44AD/44ADA presumptive limit. That case needs the full business return, and this version does not build it yet. Nothing was built.',
+      message: `The receipts you entered (${formatRupees(turnover)}) are above the 44AD/44ADA presumptive limit (${formatRupees(cap)}). That case needs the full business return, and this version does not build it yet. Nothing was built.`,
     });
   }
   return issues;

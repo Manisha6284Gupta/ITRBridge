@@ -284,6 +284,23 @@ describe('business checks', () => {
     bad('business', base({ ...business, businessTurnover: 500_000_000_00, businessProfit: 40_000_000_00 }),
       'businessTurnover');
   });
+
+  it('names the entered receipts and the applicable cap when above the presumptive limit', () => {
+    const capMessage = (entered: string, limit: string) =>
+      `The receipts you entered (${entered}) are above the 44AD/44ADA presumptive limit (${limit}). That case needs the full business return, and this version does not build it yet. Nothing was built.`;
+    // 44AD, cash within the 5% share → ₹3 crore cap.
+    bad('business', base({ ...business, businessTurnover: 4_000_000_000, businessProfit: 2_400_000_00 }),
+      'businessTurnover', capMessage('₹4,00,00,000', '₹3,00,00,000'));
+    // 44AD, cash above the 5% share → ₹2 crore cap.
+    bad('business', base({
+      ...business, businessTurnover: 3_000_000_000, businessCash: 1_000_000_000, businessProfit: 2_000_000_00,
+    }), 'businessTurnover', capMessage('₹3,00,00,000', '₹2,00,00,000'));
+    // 44ADA, cash 0 → ₹75 lakh cap.
+    bad('business', base({
+      ...business, businessKind: '44ADA', businessNature: '14001', businessTurnover: 1_000_000_000,
+      businessProfit: 5_000_000_00,
+    }), 'businessTurnover', capMessage('₹1,00,00,000', '₹75,00,000'));
+  });
 });
 
 describe('loss checks', () => {
