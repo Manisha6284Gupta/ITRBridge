@@ -1931,6 +1931,37 @@ describe('runner — a refusal survives a reload (UI-13)', () => {
 
     await waitFor(() => expect(getSession().stopReasons).toEqual([]));
   });
+
+  it('keeps the engine refusal reasons after a reload, not just on the first screen', async () => {
+    // The real path: the build returns manual_review_needed, apply() saves it, then a reload
+    // starts the screen state empty and only the record can supply the reasons.
+    const reason = 'Section 80C: you claimed more than the cap.';
+    const run = vi.fn().mockResolvedValue({
+      status: 'error',
+      code: 'manual_review_needed',
+      reasons: [reason],
+      warnings: [],
+    } satisfies FilingOutcome);
+    await aboutDone();
+    const { container } = render(<Runner run={run} />);
+    await continueFromTaxPaid(container);
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
+    expect(screen.getByText(reason)).toBeTruthy();
+
+    cleanup(); // a reload: the screen state is gone, only the saved record remains
+    const reloaded = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+
+    await waitFor(() =>
+      expect(reloaded.container.querySelector('[data-view]')?.getAttribute('data-view')).toBe(
+        'manualReview',
+      ),
+    );
+    expect(screen.getByText(reason)).toBeTruthy();
+  });
 });
 
 describe('runner — the bank code is checked again after a reload (UI-13)', () => {

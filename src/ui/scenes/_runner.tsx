@@ -786,7 +786,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         setReasons(failed);
         setLoadFailed(true);
       } else {
-        await saveSession({ warnings: outcome.warnings });
+        await saveSession({ warnings: outcome.warnings, stopReasons: outcome.reasons });
         setReasons(outcome.reasons);
         setLoadFailed(false);
       }
