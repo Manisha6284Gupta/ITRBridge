@@ -1602,7 +1602,7 @@ html[data-motion='reduced'] .ledger-panel__fold .icon {
 }
 
 .date-field__pick:focus-visible {
-  outline: 2px solid var(--ledger-seal);
+  outline: 2px solid var(--ledger-seal-text);
   outline-offset: 1px;
 }
 
@@ -4574,7 +4574,7 @@ html[data-motion='reduced'] .section__bank-head > .icon {
 }
 
 .regime__card[data-selected='true'] {
-  outline: 2px solid var(--ledger-seal);
+  outline: 2px solid var(--ledger-seal-text);
   outline-offset: 2px;
 }
 
@@ -6141,7 +6141,7 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
 .journey-rail__point[aria-current='step'] .journey-rail__tab {
   background: var(--ledger-card);
   border-color: var(--ledger-hairline);
-  box-shadow: inset 0 -3px 0 var(--ledger-seal);
+  box-shadow: inset 0 -3px 0 var(--ledger-seal-text);
   color: var(--ledger-ink);
   font-weight: 600;
 }
