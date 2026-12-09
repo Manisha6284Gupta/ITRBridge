@@ -27,7 +27,7 @@ import { addedDocuments, nextDocument, readDocument, withoutSeededPapers } from 
 import { commitSlot } from '../session/docWorkspace';
 import type { DocumentRead } from '../session/documents';
 import { likelyForm } from '../session/form';
-import { ifscRevision, subscribeIfsc } from '../session/ifsc';
+import { ifscRevision, lookupIfsc, subscribeIfsc, validIfsc } from '../session/ifsc';
 import {
   seedFrom26as,
   seedFromAis,
@@ -401,6 +401,12 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     if (booted.current) return;
     booted.current = true;
     void loadSession().then((loaded) => {
+      // A reload empties the IFSC cache, so a stored bank code would read as incomplete until it
+      // is checked again. This is the same local directory check the bank card makes; an unknown
+      // code still leaves the row incomplete.
+      for (const row of bankRowsFromFlat(loaded.answers as ManualAnswers)) {
+        if (row.ifsc !== undefined && validIfsc(row.ifsc)) void lookupIfsc(row.ifsc);
+      }
       // F15: if the person has already answered before the read resolves, the read must not drag
       // them back to whatever the stored record says. `go` records every move they make.
       if (!moved.current) {
@@ -514,6 +520,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       answerSources: { ...now.answerSources, [path]: proposal.source },
       answerProposals: now.answerProposals.filter((entry) => entry.path !== path),
       result: null,
+      stopReasons: [],
       confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
     });
   }
@@ -544,6 +551,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         unknown
       >,
       result: null,
+      stopReasons: [],
       confirmed: {
         ...now.confirmed,
         reviewed: false,
@@ -773,8 +781,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       if (outcome.code === 'runner_failed') {
         console.error(outcome.reasons.join('\n'));
         setTaxChange(null);
-        await saveSession({ result: null, warnings: outcome.warnings });
-        setReasons([copy('stuck.loadFailed')]);
+        const failed = [copy('stuck.loadFailed')];
+        await saveSession({ result: null, warnings: outcome.warnings, stopReasons: failed });
+        setReasons(failed);
         setLoadFailed(true);
       } else {
         await saveSession({ warnings: outcome.warnings });
@@ -822,8 +831,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
         // in the console and offer Reload, which is the only thing that can fetch it again.
         console.error(error);
         setTaxChange(null);
-        await saveSession({ result: null });
-        setReasons([copy('stuck.loadFailed')]);
+        const failed = [copy('stuck.loadFailed')];
+        await saveSession({ result: null, stopReasons: failed });
+        setReasons(failed);
         setLoadFailed(true);
         go('manualReview');
         return;
@@ -834,8 +844,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       // donation with no address, a presumptive profit outside 44AD/44ADA. That is a reason the
       // person can act on, not a crash.
       setTaxChange(null);
-      await saveSession({ result: null });
-      setReasons([(error as Error).message]);
+      const reason = (error as Error).message;
+      await saveSession({ result: null, stopReasons: [reason] });
+      setReasons([reason]);
       go('manualReview');
     }
   }
@@ -861,7 +872,9 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
       ? [ledger.error]
       : stopSentence !== null
         ? [copy(stopSentence.key)]
-        : reasons;
+        : reasons.length > 0
+          ? reasons
+          : (session.stopReasons ?? []);
   const form = session.result?.forms[regime].form ?? 'ITR-1';
   const factsPlan = journeyPlan(session, 'facts', null);
   const factsProposal = proposalFor(session.documents, session.facts ?? EMPTY_FACTS);
@@ -953,6 +966,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           factAnswers: answered,
           answers: { ...answers, houseProperties: next.house },
           result: null,
+          stopReasons: [],
           confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
           ...(splitDone ? { reaskIncome: false } : {}),
         });
@@ -1001,6 +1015,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           answerSources: sources,
           answerProposals: now.answerProposals.filter((entry) => entry.path !== key),
           result: null,
+          stopReasons: [],
           confirmed: {
             ...now.confirmed,
             reviewed: false,
@@ -1176,6 +1191,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   // only clears a result the new paper has outdated.
                   void saveSession({
                     result: null,
+                    stopReasons: [],
                     confirmed: { ...session.confirmed, reviewed: false, downloaded: false },
                   });
                 }}
@@ -1328,6 +1344,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                       answerSources: sources,
                       answerProposals: now.answerProposals.filter((entry) => entry.path !== key),
                       result: null,
+                      stopReasons: [],
                       confirmed: { ...now.confirmed, reviewed: false, downloaded: false },
                     });
                   }}
@@ -1399,11 +1416,13 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           {view === 'manualReview' ? (
             <ManualReview
               reasons={shownReasons}
-              onBack={() =>
+              onBack={() => {
+                // Leaving the refusal drops its saved reasons, so a later visit cannot show them stale.
+                void saveSession({ stopReasons: [] });
                 go(
                   session.facts !== null && factsStop(session.facts) !== null ? 'facts' : 'section',
-                )
-              }
+                );
+              }}
               onRestart={() => void restart()}
               onReload={loadFailed ? () => window.location.reload() : undefined}
             />

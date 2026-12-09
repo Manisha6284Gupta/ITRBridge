@@ -12,7 +12,7 @@ import type { Story } from '../../../src/ui/scenes/_contract';
 import { loadStory } from '../../../src/ui/scenes/_manifest';
 import { markSkipped, type FilingFacts } from '../../../src/ui/session/record';
 import { buildManualInputs } from '../../../src/ui/session/answers';
-import { clearIfscCache, lookupIfsc } from '../../../src/ui/session/ifsc';
+import { cachedIfsc, clearIfscCache, lookupIfsc } from '../../../src/ui/session/ifsc';
 import type { FilingOutcome } from '../../../src/ui/session/runFiling';
 import { clearSession, emptySession, getSession, saveSession } from '../../../src/ui/session/store';
 
@@ -1890,5 +1890,85 @@ describe('runner — the mobile step list (UI-21)', () => {
     fireEvent.click(within(steps).getByRole('button', { name: /your tax/i }));
     await waitFor(() => expect(steps.open).toBe(false));
     expect(container.querySelector('.spine__rail-note')).toBeTruthy();
+  });
+});
+
+describe('runner — a refusal survives a reload (UI-13)', () => {
+  const REFUSAL = [
+    'Form 16: the assessment year is not 2025-26.',
+    'Only one employer certificate was read.',
+  ];
+
+  /** A refused build as the app stores it: no result, the reasons on the record. */
+  const refused = async (): Promise<void> => {
+    await saveSession({
+      door: 'empty',
+      screen: 'manualReview',
+      facts: EMPTY_FACTS,
+      answers: { ...COMPLETE },
+      stopReasons: REFUSAL,
+    });
+  };
+
+  it('lists the saved reasons after Resume', async () => {
+    await refused();
+    const { container } = render(<Runner run={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+
+    await waitFor(() =>
+      expect(container.querySelector('[data-view]')?.getAttribute('data-view')).toBe('manualReview'),
+    );
+    for (const reason of REFUSAL) expect(screen.getByText(reason)).toBeTruthy();
+  });
+
+  it('drops the saved reasons when the person goes back to the answers', async () => {
+    await refused();
+    render(<Runner run={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /back to my answers/i }));
+
+    await waitFor(() => expect(getSession().stopReasons).toEqual([]));
+  });
+});
+
+describe('runner — the bank code is checked again after a reload (UI-13)', () => {
+  const detailsSaved = {
+    door: 'empty' as const,
+    screen: 'facts' as const,
+    facts: EMPTY_FACTS,
+    confirmed: { ...emptySession().confirmed, factsAnswered: true, savedSections: ['details' as const] },
+  };
+
+  it('recovers About you completion once the stored IFSC is found again', async () => {
+    await saveSession({ ...detailsSaved, answers: { ...COMPLETE } });
+    clearIfscCache(); // a reload: the page session's cache is gone
+    const { container } = render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+
+    await waitFor(() => expect(screen.getByText('6 of 6 required details filled')).toBeTruthy());
+    expect(container.querySelector('.about-overview__next')?.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('keeps an unknown stored IFSC incomplete after the reload check', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 404 } as Response);
+    vi.stubGlobal('fetch', fetchMock);
+    await saveSession({
+      ...detailsSaved,
+      answers: { ...COMPLETE, bankRows: [{ ...COMPLETE.bankRows[0], ifsc: 'HDFC0000000' }] },
+    });
+    clearIfscCache(); // a reload: the page session's cache is gone
+    render(<Runner run={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: /resume filing/i }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://ifsc.razorpay.com/HDFC0000000',
+        expect.objectContaining({ signal: expect.anything() }),
+      ),
+    );
+    await waitFor(() => expect(cachedIfsc('HDFC0000000')).toEqual({ status: 'notFound' }));
+    expect(screen.getByText('5 of 6 required details filled')).toBeTruthy();
   });
 });

@@ -69,6 +69,8 @@ export interface SessionState {
   answers: Record<string, unknown>;
   fragments: Fragments | null;
   result: PipelineResult | null;
+  /** The refusal sentences behind a null result, so a reload still lists them. */
+  stopReasons: string[];
   idb: 'ok' | 'memory';
   warnings: string[];
 }
@@ -103,6 +105,7 @@ export function emptySession(): SessionState {
     answers: {},
     fragments: null,
     result: null,
+    stopReasons: [],
     idb: 'ok',
     warnings: [],
   };
@@ -169,6 +172,8 @@ export async function loadSession(): Promise<SessionState> {
   };
   merged.acknowledgedWarnings = merged.acknowledgedWarnings ?? [];
   merged.reaskIncome = merged.reaskIncome ?? false;
+  // A record written before the refusal reasons were kept has no such field.
+  merged.stopReasons = merged.stopReasons ?? [];
   const storedAnswers = (stored as Partial<SessionState>).factAnswers;
   merged.factAnswers = Array.isArray(storedAnswers)
     ? storedAnswers.filter(
@@ -237,6 +242,7 @@ export async function loadSession(): Promise<SessionState> {
     'sealedRows',
     'fragments',
     'result',
+    'stopReasons',
   ];
   for (const key of live) {
     if (!Object.is(current[key], started[key])) {

@@ -65,6 +65,13 @@ describe('session flags', () => {
     expect(reloaded.sectionPoint).toBeNull();
   });
 
+  it('loads an old record with no stop reasons as an empty list', async () => {
+    // A record written before the refusal reasons were kept has no such field.
+    await saveSession({ door: 'empty', stopReasons: undefined as never });
+    const reloaded = await loadSession();
+    expect(reloaded.stopReasons).toEqual([]);
+  });
+
   it('re-asks the split income questions when an old combined fact is loaded', async () => {
     await saveSession({
       facts: { business: false, house: 0, shares: false, carriedLoss: false, stops: [] } as never,
