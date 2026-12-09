@@ -1173,7 +1173,7 @@
   "q.lossFiledOn": "Date that year's return was filed",
   "section.business.kindHelp": "44AD is for a business; 44ADA is for a profession such as consulting, design or tuition. A business that keeps account books needs a different return.",
   "section.insight.salaryGross": "Gross salary check: {gross} entered; {parts} from 17(1) + 17(2) + 17(3).",
-  "section.insight.hra": "HRA least-of-three: actual {actual}, rent limit {rent}, salary limit {salary}. Exempt {exempt}.",
+  "section.insight.hra": "HRA least-of-three: actual {actual}, rent limit (rent paid minus 10% of basic+DA) {rent}, salary limit {salary}. Exempt {exempt}.",
   "section.insight.deductionCaps": "Deduction limits",
   "section.insight.80gCash": "80G cash donations: {used}. Only {cap} per donee can qualify.",
   "section.insight.house": "NAV {nav}; 30% standard deduction {standard}; self-occupied interest {interest} of {cap} (counts in the Old regime only).",

@@ -82,7 +82,9 @@ describe('salary.map — ITR-1 family', () => {
   it('fills the old-regime block and the employer TDS row', () => {
     const form = formRoot(itr1Schema, 'ITR-1');
     const result = registry.apply('salary', 'ITR-1', withForm16([summary()]), form, { regime: 'old' });
-    expect(result.leftovers).toEqual([]);
+    expect(result.leftovers).toEqual([
+      'HRA worksheet: rent paid (₹2,00,000) is more than the HRA you received (₹96,000) - the exemption cannot be more than the HRA you received.',
+    ]);
 
     const block = form.ITR1_IncomeDeductions;
     expect(block.GrossSalary).toBe(toRupees(120_000_000));
@@ -334,7 +336,9 @@ describe('salary.map — ITR-2 family', () => {
       form,
       { regime: 'old' },
     );
-    expect(result.leftovers).toEqual([]);
+    expect(result.leftovers).toEqual([
+      'HRA worksheet: rent paid (₹2,00,000) is more than the HRA you received (₹96,000) - the exemption cannot be more than the HRA you received.',
+    ]);
 
     const schedule = form.ScheduleS;
     expect(schedule.Salaries).toHaveLength(2);

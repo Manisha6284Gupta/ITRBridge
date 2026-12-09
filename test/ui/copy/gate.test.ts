@@ -175,6 +175,10 @@ describe('copy deck', () => {
     }
   });
 
+  it('spells out what the HRA rent limit means', () => {
+    expect(table['section.insight.hra']).toContain('rent paid minus 10% of basic+DA');
+  });
+
   it('keeps the generated types in sync with the deck', () => {
     const generated = readFileSync(TYPES_FILE, 'utf8').replace(/\r\n/g, '\n');
     expect(generated).toBe(renderCopyTypes(table));

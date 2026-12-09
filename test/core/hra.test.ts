@@ -36,6 +36,30 @@ describe('normalizeHra', () => {
     expect(result.warnings.some((warning) => /no rent/i.test(warning))).toBe(true);
   });
 
+  it('warns when rent paid is more than the HRA received, with both amounts, and keeps the least-of-three', () => {
+    const result = normalizeHra({ ...base, placeOfwork: '1' });
+    expect(result.exempt).toBe(24_000_000);
+    expect(result.warnings).toContain(
+      'HRA worksheet: rent paid (₹3,00,000) is more than the HRA you received (₹2,40,000) - the exemption cannot be more than the HRA you received.',
+    );
+  });
+
+  it('does not warn about rent above HRA when rent is equal or below it', () => {
+    const equal = normalizeHra({ ...base, placeOfwork: '1', rentPaid: 24_000_000 });
+    expect(equal.exempt).toBe(18_000_000);
+    expect(equal.warnings.some((warning) => /more than the HRA you received/.test(warning))).toBe(false);
+
+    const below = normalizeHra({ ...base, placeOfwork: '1', rentPaid: 10_000_000 });
+    expect(below.exempt).toBe(4_000_000);
+    expect(below.warnings.some((warning) => /more than the HRA you received/.test(warning))).toBe(false);
+  });
+
+  it('does not warn about rent above HRA when no HRA was received', () => {
+    const result = normalizeHra({ ...base, placeOfwork: '1', actualHra: 0 });
+    expect(result.exempt).toBe(0);
+    expect(result.warnings.some((warning) => /more than the HRA you received/.test(warning))).toBe(false);
+  });
+
   it('includes commission in the salary base and warns about the Rule 2A condition', () => {
     const r = normalizeHra({
       placeOfwork: '1', actualHra: 100_000, rentPaid: 200_000, basic: 100_000, da: 0, commission: 50_000,
