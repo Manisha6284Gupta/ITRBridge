@@ -30,29 +30,33 @@ const inr = (paise: number): string => `₹${toRupees(paise).toLocaleString('en-
  * tie in paise (the capped allowed amount is a separate field and never part of the tie), and
  * each 80D tier premium must be the sum of its insurer rows. Every other section keeps its
  * existing leftover behaviour.
+ *
+ * Every failed check is collected and thrown once, joined by newlines, so the manual-review
+ * screen can list all of them (UI-16). One failure keeps its exact old message.
  */
 const checkDetailBlock = (
   details: DeductionsFrag | undefined,
   claims: ReturnType<typeof normalizeDeductions>['claims'],
 ): void => {
+  const reasons: string[] = [];
   if (claims.Section80C > 0) {
     const claim = claims.Section80C;
     const rows = details?.section80C ?? [];
     if (rows.length === 0) {
-      throw new DeductionsError(
+      reasons.push(
         `Section 80C is claimed (${inr(claim)}), but the Schedule 80C investment rows are missing - add the receipts or policy documents so the rows can be read, or correct the claim.`,
       );
-    }
-    if (rows.some((row) => !row.identificationNo)) {
-      throw new DeductionsError(
+    } else if (rows.some((row) => !row.identificationNo)) {
+      reasons.push(
         `Section 80C is claimed (${inr(claim)}), but a Schedule 80C row has no readable identification number - add the receipt that shows the policy or document number, or correct the claim.`,
       );
-    }
-    const total = rows.reduce((sum, row) => sum + row.amount, 0);
-    if (total !== claim) {
-      throw new DeductionsError(
-        `Section 80C is claimed (${inr(claim)}), but the Schedule 80C rows total ${inr(total)} - the claim, the schedule total and the row sums must be equal. Add or correct the receipts, or correct the claim.`,
-      );
+    } else {
+      const total = rows.reduce((sum, row) => sum + row.amount, 0);
+      if (total !== claim) {
+        reasons.push(
+          `Section 80C is claimed (${inr(claim)}), but the Schedule 80C rows total ${inr(total)} - the claim, the schedule total and the row sums must be equal. Add or correct the receipts, or correct the claim.`,
+        );
+      }
     }
   }
 
@@ -60,42 +64,46 @@ const checkDetailBlock = (
     const claim = claims.Section80D;
     const d = details?.section80D;
     if (!d) {
-      throw new DeductionsError(
+      reasons.push(
         `Section 80D is claimed (${inr(claim)}), but the Schedule 80D tier details are missing - add the insurer certificate so the premium split can be read, or correct the claim.`,
       );
-    }
-    const tiers = [
-      { tier: 'selfFamily' as const, label: 'self and family', senior: d.seniorSelfFamily === 'Y', premium: d.selfFamilyPremium },
-      { tier: 'parents' as const, label: 'parents', senior: d.parentsSenior === 'Y', premium: d.parentsPremium },
-    ];
-    for (const t of tiers) {
-      const rows = (d.insurers ?? []).filter((row) => row.tier === t.tier);
-      if (t.premium === undefined || t.premium <= 0) {
-        if (rows.length > 0) {
-          throw new DeductionsError(
-            `Section 80D is claimed (${inr(claim)}), but insurer rows for ${t.label} have no premium entered to tie to - correct the claim or the certificate.`,
+    } else {
+      const tiers = [
+        { tier: 'selfFamily' as const, label: 'self and family', senior: d.seniorSelfFamily === 'Y', premium: d.selfFamilyPremium },
+        { tier: 'parents' as const, label: 'parents', senior: d.parentsSenior === 'Y', premium: d.parentsPremium },
+      ];
+      for (const t of tiers) {
+        const rows = (d.insurers ?? []).filter((row) => row.tier === t.tier);
+        if (t.premium === undefined || t.premium <= 0) {
+          if (rows.length > 0) {
+            reasons.push(
+              `Section 80D is claimed (${inr(claim)}), but insurer rows for ${t.label} have no premium entered to tie to - correct the claim or the certificate.`,
+            );
+          }
+          continue;
+        }
+        if (rows.length === 0 || rows.some((row) => !row.insurerName || !row.policyNo)) {
+          reasons.push(
+            `Section 80D is claimed (${inr(claim)}), but the insurer name and policy number are missing for ${t.label} - add the insurer certificate so the rows can be read, or correct the claim.`,
+          );
+          continue;
+        }
+        if (rows.some((row) => row.senior !== t.senior)) {
+          reasons.push(
+            `Section 80D is claimed (${inr(claim)}), but an insurer row for ${t.label} sits on the wrong senior-citizen line - correct the certificate details or the claim.`,
+          );
+          continue;
+        }
+        const total = rows.reduce((sum, row) => sum + row.amount, 0);
+        if (total !== t.premium) {
+          reasons.push(
+            `Section 80D is claimed (${inr(claim)}), but the insurer rows for ${t.label} total ${inr(total)} while the premium entered is ${inr(t.premium)} - add or correct the insurer certificate, or correct the claim.`,
           );
         }
-        continue;
-      }
-      if (rows.length === 0 || rows.some((row) => !row.insurerName || !row.policyNo)) {
-        throw new DeductionsError(
-          `Section 80D is claimed (${inr(claim)}), but the insurer name and policy number are missing for ${t.label} - add the insurer certificate so the rows can be read, or correct the claim.`,
-        );
-      }
-      if (rows.some((row) => row.senior !== t.senior)) {
-        throw new DeductionsError(
-          `Section 80D is claimed (${inr(claim)}), but an insurer row for ${t.label} sits on the wrong senior-citizen line - correct the certificate details or the claim.`,
-        );
-      }
-      const total = rows.reduce((sum, row) => sum + row.amount, 0);
-      if (total !== t.premium) {
-        throw new DeductionsError(
-          `Section 80D is claimed (${inr(claim)}), but the insurer rows for ${t.label} total ${inr(total)} while the premium entered is ${inr(t.premium)} - add or correct the insurer certificate, or correct the claim.`,
-        );
       }
     }
   }
+  if (reasons.length > 0) throw new DeductionsError(reasons.join('\n'));
 };
 
 const itr2Family = (form: FormKey): boolean => form === 'ITR-2' || form === 'ITR-3';

@@ -14,7 +14,9 @@ export async function compileFiling(request: FilingRequest): Promise<FilingReply
       return {
         seq: request.seq,
         status: 'error',
-        error: { code: error.code, reasons: error.reasons },
+        // A section may collect several sentences into one reason, newline-joined;
+        // the manual-review screen lists one reason per line.
+        error: { code: error.code, reasons: error.reasons.flatMap((reason) => reason.split('\n')) },
       };
     }
     return {

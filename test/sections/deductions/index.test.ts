@@ -759,3 +759,49 @@ describe('deductions.map — ITR-2 family', () => {
     expect(result.leftovers.some((entry) => /cash/i.test(entry))).toBe(true);
   });
 });
+
+describe('deductions.map — the 80C/80D refusal lists every reason', () => {
+  // UI-16: the manual-review screen promises every reason, so a missing 80D detail
+  // must not be lost behind an 80C one. The sentences themselves must not change.
+  const SENTENCE_80C =
+    'Section 80C is claimed (₹1,50,000), but the Schedule 80C investment rows are missing - add the receipts or policy documents so the rows can be read, or correct the claim.';
+  const SENTENCE_80D =
+    'Section 80D is claimed (₹25,000), but the Schedule 80D tier details are missing - add the insurer certificate so the premium split can be read, or correct the claim.';
+
+  const caught = (fn: () => unknown): DeductionsError | undefined => {
+    try {
+      fn();
+    } catch (error) {
+      return error as DeductionsError;
+    }
+    return undefined;
+  };
+
+  const applyOld = (deductionsOld: Record<string, number>): void => {
+    registry.apply(
+      'deductions',
+      'ITR-1',
+      { ...income(), deductionsOld, employerNps: 0, basicPlusDa: 0 },
+      formRoot(itr1Schema, 'ITR-1'),
+      { regime: 'old', age: 18 },
+    );
+  };
+
+  it('80C only: throws exactly the 80C sentence', () => {
+    const error = caught(() => applyOld({ '80c': 15_000_000 }));
+    expect(error).toBeInstanceOf(DeductionsError);
+    expect(error?.message).toBe(SENTENCE_80C);
+  });
+
+  it('80D only: throws exactly the 80D sentence', () => {
+    const error = caught(() => applyOld({ '80d': 2_500_000 }));
+    expect(error).toBeInstanceOf(DeductionsError);
+    expect(error?.message).toBe(SENTENCE_80D);
+  });
+
+  it('both missing: still throws, with both sentences, 80C first', () => {
+    const error = caught(() => applyOld({ '80c': 15_000_000, '80d': 2_500_000 }));
+    expect(error).toBeInstanceOf(DeductionsError);
+    expect(error?.message).toBe(`${SENTENCE_80C}\n${SENTENCE_80D}`);
+  });
+});
