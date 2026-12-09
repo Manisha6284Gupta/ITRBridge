@@ -37,18 +37,20 @@ describe('non-text state marks use the readable seal tint', () => {
   }
 });
 
-describe('the review tabs clear the sticky Continue on a phone', () => {
-  it('offsets the tab strip by the sticky bar height inside the phone block', () => {
-    // At 390 the first wrapped tab row lands behind the sticky Continue bar (70px
-    // tall). The strip is pushed clear of it inside the same phone block that
-    // stacks the review hero; the browser pass confirms the measured clearance.
+describe('the review tabs stay in view on a phone', () => {
+  it('pins the tab strip inside the phone block', () => {
+    // At 390 the wrapped tab strip would otherwise sit behind the sticky Continue
+    // bar. Pinning it to the top keeps every row visible and clickable while the
+    // review scrolls; the browser pass confirms the measured overlap.
     const blocks = [...css.matchAll(/@media \(max-width: 48rem\) \{([\s\S]*?)\n\}/g)]
       .map((match) => match[1])
       .filter((block) => /\.review__tabs\s*\{/.test(block));
 
-    expect(blocks, 'exactly one phone block offsets the review tabs').toHaveLength(1);
-    const offset = /\.review__tabs\s*\{[^}]*padding-top:\s*([\d.]+)rem/.exec(blocks[0])?.[1];
-    expect(offset, 'padding-top on .review__tabs').toBeDefined();
-    expect(Number(offset)).toBeGreaterThanOrEqual(4.5);
+    expect(blocks, 'exactly one phone block pins the review tabs').toHaveLength(1);
+    const tabs = /\.review__tabs\s*\{([^}]*)\}/.exec(blocks[0])?.[1] ?? '';
+    expect(tabs).toContain('position: sticky');
+    expect(tabs).toContain('top: 0');
+    expect(tabs).toContain('background: var(--ledger-bg)');
+    expect(tabs).toContain('z-index: 5');
   });
 });
