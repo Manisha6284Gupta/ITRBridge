@@ -25,6 +25,9 @@ describe('section insights', () => {
       percentLimit: 400_000,
       exempt: 300_000,
     });
+    expect(insight.hra?.warnings).toContain(
+      'HRA worksheet: rent paid (₹4,000) is more than the HRA you received (₹3,000) - the exemption cannot be more than the HRA you received.',
+    );
   });
 
   it('keeps deduction caps and the 80G cash limit in paise', () => {

@@ -5,7 +5,7 @@
 // The oracle takes the exemption as an input and never computes this, so the
 // worksheet is a cross-check only: it must never override Form 16's printed
 // 2(e) figure (D25). Integer paise, nearest-paise rounding.
-import { assertMoney } from '../modules/money/money';
+import { assertMoney, toRupees } from '../modules/money/money';
 import { HRA_METRO_BP, HRA_NON_METRO_BP, HRA_RENT_BASE_BP } from '../modules/engine/constants';
 import type { HraFrag } from '../modules/types';
 
@@ -36,6 +36,13 @@ export function normalizeHra(frag: HraFrag): HraComputation {
   }
   if (frag.rentPaid === 0 && frag.actualHra > 0) {
     warnings.push('HRA worksheet: HRA is claimed but no rent is entered - confirm the declaration.');
+  }
+  if (frag.actualHra > 0 && frag.rentPaid > frag.actualHra) {
+    const rent = `₹${toRupees(frag.rentPaid).toLocaleString('en-IN')}`;
+    const received = `₹${toRupees(frag.actualHra).toLocaleString('en-IN')}`;
+    warnings.push(
+      `HRA worksheet: rent paid (${rent}) is more than the HRA you received (${received}) - the exemption cannot be more than the HRA you received.`,
+    );
   }
   if (commission > 0) {
     warnings.push(
