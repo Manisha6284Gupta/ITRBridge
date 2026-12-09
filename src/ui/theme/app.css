@@ -5426,14 +5426,6 @@ html[data-motion='reduced'] .regime__bar {
     grid-template-columns: 1fr;
   }
 
-  /* Keep the tabs in view instead of letting the sticky Continue bar cover their first row. */
-  .review__tabs {
-    position: sticky;
-    top: 0;
-    background: var(--ledger-bg);
-    z-index: 5;
-  }
-
   .review__row {
     grid-template-columns: 1fr;
   }
