@@ -47,6 +47,14 @@ const assertFormLimits = (p: PresumptiveIncome): void => {
       `Presumptive cash receipts ${p.cashShare} paise exceed turnover ${p.turnover} paise.`,
     );
   }
+  // Income u/s 44AD/44ADA cannot exceed the receipts it is a percentage of
+  // (ITR-3 rules 102/103, ITR-4 rules 8/13). Equal is allowed.
+  if (p.profit > p.turnover) {
+    throw new EngineError(
+      'PRESUMPTIVE_PROFIT_OVER_TURNOVER',
+      `Presumptive profit ${toRupees(p.profit)} rupees cannot be more than turnover ${toRupees(p.turnover)} rupees.`,
+    );
+  }
   // Below the statutory floor the filer is not a valid presumptive filer; the
   // gate routes that return to ITR-3, so the plugin must refuse the block.
   const minProfitOk = p.section === '44AD'

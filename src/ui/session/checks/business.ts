@@ -44,6 +44,14 @@ export function checkBusiness(
       message: `Cash receipts (${formatRupees(cash)}) cannot be more than the money received in total (${formatRupees(turnover)}).`,
     });
   }
+  // Income u/s 44AD/44ADA is a percentage of receipts, so it cannot exceed them
+  // (ITR-3 rules 102/103, ITR-4 rules 8/13). Equal is allowed.
+  if (profit > turnover) {
+    issues.push({
+      fieldId: 'businessProfit',
+      message: `The profit you are declaring (${formatRupees(profit)}) cannot be more than the money received (${formatRupees(turnover)}).`,
+    });
+  }
   if (turnover === 0 && profit === 0) {
     issues.push({
       fieldId: 'businessTurnover',

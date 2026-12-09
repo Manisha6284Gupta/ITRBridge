@@ -10,6 +10,7 @@ import { compilePipeline } from '../../../src/core/orchestrator';
 import { registerPlugins } from '../../../src/core/registry';
 import { buildSkeleton } from '../../../src/core/skeleton';
 import { ALL_PLUGINS } from '../../../src/forms/plugins';
+import { EngineError } from '../../../src/modules/engine/errors';
 import { toRupees } from '../../../src/modules/money/money';
 import type {
   Form16Summary,
@@ -415,6 +416,37 @@ describe('businessPresumptive.map — refusals and defaults', () => {
         { regime: 'new' },
       ),
     ).toThrow(/cash receipts/i);
+  });
+
+  it('refuses profit above turnover with a typed error naming both amounts', () => {
+    const refuse = (income44: Partial<PresumptiveIncome>): EngineError | undefined => {
+      try {
+        registry.apply('businessPresumptive', 'ITR-3', income(income44), formRoot('ITR-3'), { regime: 'new' });
+      } catch (error) {
+        return error as EngineError;
+      }
+      return undefined;
+    };
+
+    // 44AD: ₹10,000 received, ₹11,000 declared profit.
+    const ad = refuse({ ...AD44, turnover: 1_000_000, cashShare: 0, profit: 1_100_000 });
+    expect(ad).toBeInstanceOf(EngineError);
+    expect(ad?.code).toBe('PRESUMPTIVE_PROFIT_OVER_TURNOVER');
+    expect(ad?.message).toMatch(/11,000|11000/);
+    expect(ad?.message).toMatch(/10,000|10000/);
+    // Equal is allowed.
+    expect(refuse({ ...AD44, turnover: 1_000_000, cashShare: 0, profit: 1_000_000 })).toBeUndefined();
+    // One paise above is refused.
+    expect(refuse({ ...AD44, turnover: 1_000_000, cashShare: 0, profit: 1_000_001 })?.code)
+      .toBe('PRESUMPTIVE_PROFIT_OVER_TURNOVER');
+
+    // 44ADA: the same maximum applies.
+    const ada = refuse({ ...ADA44, turnover: 1_000_000, cashShare: 0, profit: 1_100_000 });
+    expect(ada).toBeInstanceOf(EngineError);
+    expect(ada?.code).toBe('PRESUMPTIVE_PROFIT_OVER_TURNOVER');
+    expect(refuse({ ...ADA44, turnover: 1_000_000, cashShare: 0, profit: 1_000_000 })).toBeUndefined();
+    expect(refuse({ ...ADA44, turnover: 1_000_000, cashShare: 0, profit: 1_000_001 })?.code)
+      .toBe('PRESUMPTIVE_PROFIT_OVER_TURNOVER');
   });
 
   it('does nothing when presumptive income is absent', () => {

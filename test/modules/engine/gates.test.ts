@@ -293,6 +293,18 @@ describe('selectForm — business head', () => {
     expect(choice).toMatchObject({ reasons: ['lossCarriedForward'] });
   });
 
+  it('44AD: profit equal to turnover stays ITR-4; one paise above → ITR-3', () => {
+    const ad = { applicable: true, section: '44AD' as const, turnover: 1_000_000, profit: 1_000_000, cashShare: 0 };
+    expect(formOf(gate({ presumptive: ad }))).toBe('ITR-4');
+    expect(formOf(gate({ presumptive: { ...ad, profit: 1_000_001 } }))).toBe('ITR-3');
+  });
+
+  it('44ADA: profit equal to turnover stays ITR-4; one paise above → ITR-3', () => {
+    const ada = { applicable: true, section: '44ADA' as const, turnover: 1_000_000, profit: 1_000_000, cashShare: 0 };
+    expect(formOf(gate({ presumptive: ada }))).toBe('ITR-4');
+    expect(formOf(gate({ presumptive: { ...ada, profit: 1_000_001 } }))).toBe('ITR-3');
+  });
+
   it('44AD below the 6% digital minimum profit → ITR-3', () => {
     const digital = { applicable: true, section: '44AD' as const, turnover: 100_000_000, profit: 5_990_000, cashShare: 0 };
     expect(formOf(gate({ presumptive: digital }))).toBe('ITR-3');
