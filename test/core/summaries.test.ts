@@ -670,7 +670,10 @@ describe('applySummaries - tax rounding and per-form blocks', () => {
       agricultural: 0,
       bflLoss: 0,
       capitalLossBf: 0,
-      presumptive: { applicable: true, section: '44AD', turnover: 100_000_000, profit: 80_000_000, cashShare: 0 },
+      presumptive: {
+        applicable: true, section: '44AD', turnover: 100_000_000, profit: 80_000_000, cashShare: 0,
+        noBooksSundryDebtors: 1_000, noBooksSundryCreditors: 500, noBooksStockInTrade: 2_000, noBooksCashBalance: 250,
+      },
     });
     const { form } = compile({ form: 'ITR-3', income, fragments: {} });
     expect(form.PartA_GEN1.FilingStatus.IncFrmBusOrProf).toBe('Y');

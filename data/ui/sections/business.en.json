@@ -45,6 +45,40 @@
       "helpKey": "section.business.profitHelp"
     },
     {
+      "id": "noBooksSundryDebtors",
+      "labelKey": "q.noBooksSundryDebtors",
+      "kind": "money",
+      "groupKey": "section.business.noBooksGroup",
+      "helpKey": "section.business.noBooksHelp",
+      "appliesTo": ["ITR-3"],
+      "visibleWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] },
+      "requiredWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] }
+    },
+    {
+      "id": "noBooksSundryCreditors",
+      "labelKey": "q.noBooksSundryCreditors",
+      "kind": "money",
+      "appliesTo": ["ITR-3"],
+      "visibleWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] },
+      "requiredWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] }
+    },
+    {
+      "id": "noBooksStockInTrade",
+      "labelKey": "q.noBooksStockInTrade",
+      "kind": "money",
+      "appliesTo": ["ITR-3"],
+      "visibleWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] },
+      "requiredWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] }
+    },
+    {
+      "id": "noBooksCashBalance",
+      "labelKey": "q.noBooksCashBalance",
+      "kind": "money",
+      "appliesTo": ["ITR-3"],
+      "visibleWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] },
+      "requiredWhen": { "field": "businessKind", "equals": ["44AD", "44ADA"] }
+    },
+    {
       "id": "tenIea",
       "labelKey": "q.tenIea",
       "kind": "choice",

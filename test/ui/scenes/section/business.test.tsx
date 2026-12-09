@@ -14,6 +14,12 @@ const BUSINESS = {
   businessTurnover: 200_000_000,
   businessCash: 0,
   businessProfit: 16_000_000,
+  // The no-accounts balance sheet is required only on the ITR-3 path; these are
+  // hand-typed figures, not derived from turnover, cash or profit.
+  noBooksSundryDebtors: 1_000,
+  noBooksSundryCreditors: 500,
+  noBooksStockInTrade: 2_000,
+  noBooksCashBalance: 250,
   // ITR-4 asks for the Form 10-IEA answer; without it the form refuses.
   tenIea: 'N' as const,
 };

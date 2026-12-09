@@ -3,6 +3,7 @@
 // ITR-3 Schedule BP presumptive totals, and the Schedule BP current-year
 // set-off block. The 44AE block stays cut (the engine refuses 44AE).
 import { toRupees } from '../../modules/money/money';
+import { PipelineError } from '../../core/pipelineError';
 import { CASH_SHARE_MAX_BP, PRESUMPTIVE_CAPS, PRESUMPTIVE_MIN_BP } from '../../modules/engine/constants';
 import { EngineError } from '../../modules/engine/errors';
 import type { PresumptiveIncome } from '../../modules/types';
@@ -101,6 +102,33 @@ const write44ADA = (block: AnyRec, p: PresumptiveIncome): void => {
   block.TotPersumptiveInc44ADA = toRupees(p.profit);
 };
 
+// ITR-3 rule 283: when BP 35(i)/(ii) is greater than 0, balance-sheet
+// particulars for regular books or the no-accounts case are mandatory. The
+// balance-sheet reader does not exist yet, so the four no-accounts figures are
+// typed by hand; a blank figure refuses the return instead of writing a zero.
+const NO_BOOKS_FIELDS: Array<[
+  'noBooksSundryDebtors' | 'noBooksSundryCreditors' | 'noBooksStockInTrade' | 'noBooksCashBalance',
+  string,
+  string,
+]> = [
+  ['noBooksSundryDebtors', 'TotSundryDbtAmt', 'sundry debtors'],
+  ['noBooksSundryCreditors', 'TotSundryCrdAmt', 'sundry creditors'],
+  ['noBooksStockInTrade', 'TotStkInTradAmt', 'stock in trade'],
+  ['noBooksCashBalance', 'CashBalAmt', 'cash balance'],
+];
+
+const writeNoBooksBalanceSheet = (target: AnyRec, p: PresumptiveIncome): void => {
+  const missing = NO_BOOKS_FIELDS.filter(([key]) => p[key] === undefined).map(([, , label]) => label);
+  if (missing.length > 0) {
+    throw new PipelineError('manual_review_needed', [
+      `The no-accounts balance sheet is missing: ${missing.join(', ')}. The balance-sheet reader is not built yet, so enter all four figures in the business section (0 is a real answer). The return was not built.`,
+    ]);
+  }
+  for (const [key, jsonKey] of NO_BOOKS_FIELDS) {
+    target.PARTA_BS.NoBooksOfAccBS[jsonKey] = toRupees(p[key] as number);
+  }
+};
+
 // ITR-3 Schedule BP chain for a presumptive-only business (all other BP inputs
 // stay zero, so each total below is the declared profit counted exactly once:
 // 35(i)/(ii) deemed profit, the A37 chargeable split via IncomeOtherThanRule,
@@ -123,7 +151,7 @@ export const businessPresumptive: SectionPlugin = {
   id: 'businessPresumptive',
   forms: ['ITR-3', 'ITR-4'],
   schemaRef: {
-    'ITR-3': ['PARTA_PL', 'ITR3ScheduleBP', 'PartA_GEN2'],
+    'ITR-3': ['PARTA_PL', 'PARTA_BS', 'ITR3ScheduleBP', 'PartA_GEN2'],
     'ITR-4': ['ScheduleBP'],
   },
   map(form, income, into, _ctx) {
@@ -169,6 +197,7 @@ export const businessPresumptive: SectionPlugin = {
     }
 
     if (itr3) {
+      writeNoBooksBalanceSheet(target, p);
       const setOff = target.ITR3ScheduleBP.BusSetoffCurrYr;
       setOff.LossSetOffOnBusLoss = 0;
       setOff.TotLossSetOffOnBus = 0;
