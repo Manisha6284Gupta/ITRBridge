@@ -612,4 +612,46 @@ describe('businessPresumptive — real pipeline (compilePipeline)', () => {
     expect(itr3.ITR3ScheduleBP.IncChrgUnHdProftGain)
       .toBe(itr3['PartB-TI'].ProfBusGain.TotProfBusGain);
   });
+
+  const compileP31 = (presumptive: PresumptiveIncome) =>
+    compilePipeline({
+      form16: [salarySummary()],
+      brokerRows: [cgRow],
+      manual: { presumptive },
+      manualIdentity: identityFrag(),
+      verification: { fatherName: 'K SHARMA', capacity: 'S', place: 'PUNE' },
+      regimeAnswer: { form10IeaEarlierAYOldRegime: 'N' },
+      today: '2026-07-01',
+    }, ALL_PLUGINS);
+
+  it('keeps a typed zero in the compiled no-accounts balance sheet (D45)', async () => {
+    const result = await compileP31({ ...P31_AD, noBooksStockInTrade: 0 });
+
+    expect(result.forms.old.form).toBe('ITR-3');
+    const itr3 = (result.forms.old.json as any).ITR.ITR3;
+    expect(itr3.PARTA_BS.NoBooksOfAccBS).toEqual({
+      TotSundryDbtAmt: 1_000,
+      TotSundryCrdAmt: 500,
+      TotStkInTradAmt: 0,
+      CashBalAmt: 250,
+    });
+  });
+
+  it('keeps the no-accounts block when every figure is a typed zero', async () => {
+    const result = await compileP31({
+      ...P31_AD,
+      noBooksSundryDebtors: 0,
+      noBooksSundryCreditors: 0,
+      noBooksStockInTrade: 0,
+      noBooksCashBalance: 0,
+    });
+
+    const itr3 = (result.forms.old.json as any).ITR.ITR3;
+    expect(itr3.PARTA_BS.NoBooksOfAccBS).toEqual({
+      TotSundryDbtAmt: 0,
+      TotSundryCrdAmt: 0,
+      TotStkInTradAmt: 0,
+      CashBalAmt: 0,
+    });
+  });
 });
