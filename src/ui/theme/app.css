@@ -1159,6 +1159,17 @@ html[data-motion='reduced'] .ledger-panel__fold .icon {
   color: var(--ledger-seal-ink);
 }
 
+/* The hover lift is the only motion here; colour transitions stay. */
+@media (prefers-reduced-motion: reduce) {
+  .facts__choice {
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+}
+
+html[data-motion='reduced'] .facts__choice {
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
 .facts__select {
   min-width: 9rem;
   padding: 8px 10px;
@@ -2263,6 +2274,20 @@ html[data-motion='reduced'] .section__bank-head > .icon {
   color: var(--ledger-card);
   cursor: pointer;
   font: inherit;
+}
+
+/* On the accent fill --ledger-card is a surface, and in dark it turns into
+   near-black ink. The label is text, so dark uses the same light ink as the
+   other primary buttons; light keeps its current white. :where keeps this at
+   the base rule's weight, so the disabled and salary rules still win. */
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) .section__next {
+    color: var(--ledger-seal-ink);
+  }
+}
+
+:where(:root[data-theme='dark']) .section__next {
+  color: var(--ledger-seal-ink);
 }
 
 /* The salary screen: one compact column from the title to the footer. */

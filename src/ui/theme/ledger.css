@@ -255,6 +255,17 @@ h3 {
   background: var(--ledger-gold);
 }
 
+/* The thumb slide is motion; its colour fade is not. */
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle__thumb {
+    transition: background-color 0.18s ease;
+  }
+}
+
+html[data-motion='reduced'] .theme-toggle__thumb {
+  transition: background-color 0.18s ease;
+}
+
 .theme-toggle__icon {
   display: inline-flex;
   line-height: 1;
