@@ -633,9 +633,9 @@ export interface TdsTcsFrag {
     amount: number;
     /** TDS section code from Form 16A/user — required by the TDS schedules (D19). */
     tdsSection?: string;
-    /** Assessment-year code shown in the form (e.g. "2025" for 2025-26). */
+    /** Financial-year start of the year the tax was deducted (e.g. "2025" for 2025-26). */
     deductedYear?: string;
-    /** TCS collection-year code (e.g. "2025" for 2025-26). */
+    /** Financial-year start of the year the tax was collected (e.g. "2025" for 2025-26). */
     collectedYear?: string;
     source: 'prefill' | 'manual';
   }>;
