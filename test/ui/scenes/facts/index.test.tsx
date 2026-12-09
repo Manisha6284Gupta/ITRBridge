@@ -208,7 +208,9 @@ describe('facts — what is asked', () => {
         onNext={vi.fn()}
       />,
     );
-    expect(screen.getByText(/we will prepare ITR-3/i)).toBeTruthy();
+    // The business kind is asked later, so ITR-3 here is only a preliminary guess (UI-14).
+    expect(screen.getByText(/we expect ITR-3/i)).toBeTruthy();
+    expect(screen.getByText(/business details may change the final form/i)).toBeTruthy();
   });
 
   it('shows the refusal instead of naming a form', () => {

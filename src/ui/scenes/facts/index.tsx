@@ -778,7 +778,9 @@ export function Facts({
               ? copy('facts.estimate.waiting')
               : estimateState === 'unsure'
                 ? copy('facts.estimate.unsure')
-                : copy('facts.estimate', { form: form ?? '' })}
+                : copy(form === 'ITR-3' ? 'facts.estimate.preliminary' : 'facts.estimate', {
+                    form: form ?? '',
+                  })}
         </p>
       </section>
 

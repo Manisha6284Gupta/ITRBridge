@@ -90,6 +90,7 @@ export type CopyKey =
   | "facts.crypto"
   | "facts.debtFund"
   | "facts.estimate"
+  | "facts.estimate.preliminary"
   | "facts.estimate.unsure"
   | "facts.estimate.waiting"
   | "facts.farm"
@@ -1499,6 +1500,7 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "facts.crypto",
   "facts.debtFund",
   "facts.estimate",
+  "facts.estimate.preliminary",
   "facts.estimate.unsure",
   "facts.estimate.waiting",
   "facts.farm",

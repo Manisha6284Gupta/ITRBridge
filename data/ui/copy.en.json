@@ -80,6 +80,7 @@
   "facts.progress": "{count} of {total} answered",
   "facts.progressReview": "{count} of {total} answered · {unsure} to confirm",
   "facts.estimate": "Based on your answers, we will prepare {form}.",
+  "facts.estimate.preliminary": "Based on your answers so far, we expect {form}. Your business details may change the final form.",
   "facts.estimate.waiting": "Your ITR form will appear here after the four questions.",
   "facts.estimate.unsure": "Choose an answer for every Not sure item to see the form.",
   "facts.answer.carriedLoss.unsure": "You are not sure about a loss carried forward from an earlier year.",
