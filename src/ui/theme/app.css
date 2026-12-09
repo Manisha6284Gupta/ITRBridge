@@ -1668,6 +1668,13 @@ html[data-motion='reduced'] .ledger-panel__fold .icon {
   border-radius: var(--ledger-radius);
 }
 
+/* A grid fieldset drops the native legend notch, so the legend masks the top border itself. */
+.section__rows > .section__label {
+  justify-self: start;
+  padding-inline: 6px;
+  background: var(--ledger-bg);
+}
+
 .section__row {
   display: grid;
   gap: 10px;
