@@ -18,6 +18,34 @@ const need = (value: string | undefined, label: string, leftovers: string[]): st
   return value;
 };
 
+const YEAR_MIN = 2008;
+/** Highest DeductedYr each form's schema allows; ITR-1 alone accepts the current year. */
+const YEAR_MAX: Record<FormKey, number> = { 'ITR-1': 2025, 'ITR-2': 2024, 'ITR-3': 2024, 'ITR-4': 2024 };
+
+/**
+ * The paid screen stores the financial-year start ("2025" for 2025-26). ITR-2/3
+ * schemas want an integer, ITR-1/4 a string, and ITR-2/3/4 stop at 2024. A year
+ * the form cannot hold is left out of the row, loudly - never written invalid.
+ */
+const creditedYear = (
+  form: FormKey,
+  row: Row,
+  raw: string | undefined,
+  kind: 'deducted' | 'collected',
+  leftovers: string[],
+): string | number | undefined => {
+  if (!raw) return undefined;
+  const year = /^\d{4}$/.test(raw) ? parseInt(raw, 10) : NaN;
+  if (!Number.isInteger(year) || year < YEAR_MIN || year > YEAR_MAX[form]) {
+    const section = row.kind === 'tds' && row.tdsSection ? ` section ${row.tdsSection}` : '';
+    leftovers.push(
+      `TDS/TCS: ${row.kind === 'tds' ? 'TDS' : 'TCS'} row TAN ${row.deductorTan ?? 'unknown'}${section}: ${kind} year ${raw} cannot be written on ${form} (allowed ${YEAR_MIN}-${YEAR_MAX[form]}) - DeductedYr was left out; the credit is still claimed.`,
+    );
+    return undefined;
+  }
+  return form === 'ITR-2' || form === 'ITR-3' ? year : raw;
+};
+
 const validTan = (value: string | undefined, label: string, leftovers: string[]): string | null => {
   const tan = need(value, label, leftovers);
   if (tan === null) return null;
@@ -82,9 +110,10 @@ const writeTdsItr4 = (formKey: FormKey, row: Row, form: AnyRec, leftovers: strin
   if (!tan || !section || amount === null) return;
   const deducted = deductedOrClaimed(row, amount, section, leftovers);
   const gross = money(row.grossAmount, 'gross amount', leftovers, false);
+  const year = creditedYear(formKey, row, row.deductedYear, 'deducted', leftovers);
   form.TDSonOthThanSals.TDSonOthThanSalDtls.push({
     TANOfDeductor: tan,
-    ...(row.deductedYear ? { DeductedYr: row.deductedYear } : {}),
+    ...(year === undefined ? {} : { DeductedYr: year }),
     BroughtFwdTDSAmt: 0,
     TDSDeducted: toRupees(deducted),
     TDSSection: section,
@@ -106,11 +135,12 @@ const writeTdsItr23 = (formKey: FormKey, row: Row, form: AnyRec, leftovers: stri
   if (!tan || !section || amount === null) return;
   const deducted = deductedOrClaimed(row, amount, section, leftovers);
   const gross = money(row.grossAmount, 'gross amount', leftovers, false);
+  const year = creditedYear(formKey, row, row.deductedYear, 'deducted', leftovers);
   form.ScheduleTDS2.TDSOthThanSalaryDtls.push({
     TDSCreditName: 'S',
     TANOfDeductor: tan,
     TDSSection: section,
-    ...(row.deductedYear ? { DeductedYr: row.deductedYear } : {}),
+    ...(year === undefined ? {} : { DeductedYr: year }),
     ...(gross === null ? {} : { GrossAmount: toRupees(gross) }),
     TaxDeductCreditDtls: {
       TaxDeductedOwnHands: toRupees(deducted),
@@ -155,10 +185,11 @@ const writeTcs = (
       });
     }
   } else {
+    const year = creditedYear(form, row, row.collectedYear, 'collected', leftovers);
     formObject.ScheduleTCS.TCS.push({
       TCSCreditOwner: '1',
       EmployerOrDeductorOrCollectTAN: tan,
-      ...(row.collectedYear ? { DeductedYr: row.collectedYear } : {}),
+      ...(year === undefined ? {} : { DeductedYr: year }),
       BroughtFwdTDSAmt: 0,
       TCSCurrFYDtls: { TCSAmtCollOwnHand: toRupees(amount), TCSAmtCollSpouseOrOthrHand: 0 },
       TCSClaimedThisYearDtls: { TCSAmtCollOwnHand: toRupees(amount) },
