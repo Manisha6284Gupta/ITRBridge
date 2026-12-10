@@ -25,6 +25,8 @@ describe('the OCR assets', () => {
     const names = readdirSync(OCR_DIR);
     expect(names).toContain('eng.traineddata.gz');
     expect(names.some((name) => name.endsWith('.wasm'))).toBe(true);
+    // The worker script too: without it the browser build defaults to a CDN copy.
+    expect(names).toContain('tesseract.worker.min.js');
   });
 
   it('stay under the pinned cap, so a heavier build is a deliberate change', () => {

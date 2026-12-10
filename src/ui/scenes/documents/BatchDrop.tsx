@@ -154,7 +154,7 @@ export function BatchDrop({ onRead, onDone }: BatchDropProps) {
           type="file"
           multiple
           className="batch__input"
-          accept=".pdf,.json,.xls,.xlsx,.csv"
+          accept=".pdf,.json,.xls,.xlsx,.csv,.png,.jpg,.jpeg"
           disabled={busy}
           onChange={(event) => void take(event.target.files)}
         />

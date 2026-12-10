@@ -12,7 +12,8 @@ import type { ManualAnswers } from '../../../src/ui/session/answers';
  */
 describe('restrictByKind', () => {
   it('offers only what the kind can open, so the picker cannot take a wrong file', () => {
-    expect(restrictByKind('form16')).toEqual(['.pdf']);
+    // A Form 16 may arrive as a photo or scan, which the letter reader (OCR) opens.
+    expect(restrictByKind('form16')).toEqual(['.pdf', '.png', '.jpg', '.jpeg']);
     expect(restrictByKind('prefill')).toEqual(['.json']);
     expect(restrictByKind('broker')).toEqual(['.xls', '.xlsx']);
   });

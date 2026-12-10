@@ -24,7 +24,56 @@ export interface Line {
 /** How many rows below a label its value may sit (split label cells). */
 const MAX_DOWN = 4;
 
+/**
+ * Lines from scanned pages: render each wanted page and read it with the
+ * letter reader (OCR). Kept separate so the text-layer path below stays
+ * exactly as it was for digital PDFs. Coordinates come back in PDF points
+ * (the render scale is divided out), because the column tolerances in the
+ * parsers below are written in points.
+ */
+async function scannedPdfLines(buf: ArrayBuffer, wanted: readonly number[]): Promise<Line[]> {
+  const { imagesToLines, renderPdfPagesToImages, PDF_RENDER_SCALE } = await import('./ocr');
+  const images = await renderPdfPagesToImages(buf, wanted);
+  const lines: Line[] = [];
+  for (const [index, image] of images.entries()) {
+    const pageLines = await imagesToLines(image);
+    // The letter reader reports one page; the printed page number is restored here.
+    lines.push(
+      ...pageLines.map((line) => ({
+        page: wanted[index],
+        y: line.y / PDF_RENDER_SCALE,
+        cells: line.cells.map((cell) => ({ x: cell.x / PDF_RENDER_SCALE, text: cell.text })),
+      })),
+    );
+  }
+  return lines;
+}
+
+/** The warning every OCR read carries: a misread digit looks exactly like a true one. */
+export const OCR_CONFIRM_WARNING = 'Read by letter recognition (OCR) - confirm every figure.';
+
+/** What the lines were read by, so callers can ask for a human check on OCR reads. */
+export interface ReadLinesDetailed {
+  lines: Line[];
+  /** True when any line came from the letter reader instead of a text layer. */
+  viaOcr: boolean;
+}
+
 export async function readLines(buf: ArrayBuffer): Promise<Line[]> {
+  return (await readLinesDetailed(buf)).lines;
+}
+
+export async function readLinesDetailed(buf: ArrayBuffer): Promise<ReadLinesDetailed> {
+  // A standalone photo or scan never reaches the PDF reader: it goes straight
+  // to the letter reader, which returns the same Line shape as the text layer.
+  const { isImageBytes, imagesToLines } = await import('./ocr');
+  if (isImageBytes(buf)) return { lines: await imagesToLines(buf), viaOcr: true };
+
+  // pdf.js takes ownership of the buffer it is given (it may detach it), and a
+  // scanned copy is opened a second time to render its pages — so keep a copy
+  // for that before the text layer reads anything.
+  const bytesCopy = buf.slice(0);
+
   // The legacy build runs in Node (tests) and browsers alike; the main entry
   // assumes DOM globals at import time.
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
@@ -39,7 +88,8 @@ export async function readLines(buf: ArrayBuffer): Promise<Line[]> {
     ).href;
   }
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), useSystemFonts: true }).promise;
-  const lines: Line[] = [];
+  // Text-layer lines per page, top row first (PDF y grows upwards).
+  const digital: Line[][] = [];
   for (let pageNo = 1; pageNo <= doc.numPages; pageNo += 1) {
     const page = await doc.getPage(pageNo);
     const content = await page.getTextContent();
@@ -54,13 +104,34 @@ export async function readLines(buf: ArrayBuffer): Promise<Line[]> {
       const key = [...byY.keys()].find((known) => Math.abs(known - y) <= 3) ?? y;
       byY.set(key, [...(byY.get(key) ?? []), { x, text }]);
     }
+    const pageLines: Line[] = [];
     for (const [y, cells] of byY) {
       cells.sort((a, b) => a.x - b.x);
-      lines.push({ page: pageNo, y, cells });
+      pageLines.push({ page: pageNo, y, cells });
     }
+    pageLines.sort((a, b) => b.y - a.y);
+    digital.push(pageLines);
   }
-  lines.sort((a, b) => a.page - b.page || b.y - a.y);
-  return lines;
+
+  // A page with no text layer is a photographed/scanned page, even when its
+  // neighbours are digital. Read exactly those pages with the letter reader
+  // and merge them back in page order; a fully digital PDF never reaches this.
+  const wanted = digital.flatMap((pageLines, index) => (pageLines.length === 0 ? [index + 1] : []));
+  if (wanted.length === 0) {
+    return { lines: digital.flat(), viaOcr: false };
+  }
+  // If reading the scanned pages is impossible here (no canvas, the reader
+  // fails), the text-layer result stands exactly as before, so each parser
+  // refuses loudly as it always has.
+  const scanned = await scannedPdfLines(bytesCopy, wanted).catch(() => [] as Line[]);
+  if (scanned.length === 0) {
+    return { lines: digital.flat(), viaOcr: false };
+  }
+  const lines: Line[] = [];
+  for (const [index, pageLines] of digital.entries()) {
+    lines.push(...pageLines, ...scanned.filter((line) => line.page === index + 1));
+  }
+  return { lines, viaOcr: true };
 }
 
 const MONEY = /^\(?-?[\d,]+(?:\.\d{1,2})?\)?$/;
@@ -451,8 +522,8 @@ export function chapterVia(lines: Line[]): Form16Summary['deductionsOld'] {
  * against the form's own printed totals; drift is a warning, never silence.
  */
 export async function parseForm16(buf: ArrayBuffer): Promise<Form16Summary> {
-  const lines = await readLines(buf);
-  const warnings: string[] = [];
+  const { lines, viaOcr } = await readLinesDetailed(buf);
+  const warnings: string[] = viaOcr ? [OCR_CONFIRM_WARNING] : [];
 
   const section10Result = section10(lines, warnings);
   const partsA = partA(lines);

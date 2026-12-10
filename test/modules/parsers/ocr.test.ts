@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { wordsToLines, type OcrWord } from '../../../src/modules/parsers/ocr';
+import { isImageBytes, wordsToLines, type OcrWord } from '../../../src/modules/parsers/ocr';
 
 const word = (text: string, left: number, top: number, height = 20): OcrWord => ({
   text,
@@ -70,5 +70,22 @@ describe('wordsToLines', () => {
   it('drops blank words and returns nothing for an empty read', () => {
     expect(wordsToLines([])).toEqual([]);
     expect(wordsToLines([word('   ', 20, 100)])).toEqual([]);
+  });
+});
+
+describe('isImageBytes', () => {
+  const bytes = (head: number[]): ArrayBuffer => new Uint8Array(head).buffer as ArrayBuffer;
+
+  it('recognises the image signatures a photo or scan starts with', () => {
+    expect(isImageBytes(bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]))).toBe(true); // PNG
+    expect(isImageBytes(bytes([0xff, 0xd8, 0xff, 0xe0]))).toBe(true); // JPEG
+    expect(isImageBytes(bytes([0x47, 0x49, 0x46, 0x38, 0x39, 0x61]))).toBe(true); // GIF89a
+    expect(isImageBytes(bytes([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]))).toBe(true); // WebP
+  });
+
+  it('does not claim a PDF, a workbook or plain bytes', () => {
+    expect(isImageBytes(bytes([0x25, 0x50, 0x44, 0x46]))).toBe(false); // %PDF
+    expect(isImageBytes(bytes([0x50, 0x4b, 0x03, 0x04]))).toBe(false); // zip / xlsx
+    expect(isImageBytes(new ArrayBuffer(0))).toBe(false);
   });
 });

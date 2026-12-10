@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { parseForm16, readLines, chapterVia, section10, otherEmployerSalary, entertainmentAllowance16ii, type Line } from '../../../src/modules/parsers/form16';
 import type { Form16Summary } from '../../../src/modules/types';
+import { parse26as } from '../../../src/modules/parsers/statement26as';
+import { parseDeductionProof } from '../../../src/modules/parsers/deductionProof';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/form16');
 
@@ -221,4 +223,50 @@ describe('pdf.js worker configuration', () => {
     expect(pdfjs.GlobalWorkerOptions.workerSrc).toMatch(/pdf\.worker\.mjs/);
     vi.unstubAllGlobals();
   });
+});
+
+// The synthetic files in test/fixtures/ocr/ were drawn by a script (see its
+// README): black text on white, no text layer in the PDF. They prove the
+// letter reader (OCR) runs and its words reach the parsers.
+const OCR_FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/ocr');
+const loadOcr = (name: string): ArrayBuffer => {
+  const buf = readFileSync(join(OCR_FIXTURES, name));
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+};
+const textOf = (lines: Line[]): string => lines.map((l) => l.cells.map((c) => c.text).join(' ')).join('\n');
+
+describe('readLines — synthetic scanned and image input (letter reader / OCR)', () => {
+  it('reads a synthetic image-only PDF through OCR into the 26AS parser', async () => {
+    const lines = await readLines(loadOcr('synthetic-26as-scanned.pdf'));
+    expect(textOf(lines)).toContain('26AS');
+
+    const result = parse26as(lines);
+    expect(result.salaryTds).toHaveLength(1);
+    expect(result.salaryTds[0].tan).toBe('ABCD12345F');
+    expect(result.salaryTds[0].section).toBe('192');
+    expect(result.salaryTds[0].amount).toBe(10_000_00);
+  }, 60_000);
+
+  it('reads a synthetic standalone image through OCR into the deduction-proof parser', async () => {
+    const lines = await readLines(loadOcr('synthetic-deduction-receipt.png'));
+    expect(textOf(lines)).toContain('80C');
+
+    const proofs = parseDeductionProof(lines);
+    expect(proofs).toHaveLength(1);
+    expect(proofs[0].section).toBe('80C');
+    expect(proofs[0].amount).toBe(150_000_00);
+    expect(proofs[0].identificationNo).toBe('LIC-12345');
+  }, 60_000);
+
+  it('keeps the pages apart in a synthetic two-page scanned PDF', async () => {
+    const lines = await readLines(loadOcr('synthetic-two-receipts-scanned.pdf'));
+    const proofs = parseDeductionProof(lines);
+
+    // One worker per page, printed page numbers restored: page 1 is the 80C
+    // receipt, page 2 the 80D — never merged into one figure.
+    expect(proofs.map((proof) => [proof.page, proof.section, proof.amount])).toEqual([
+      [1, '80C', 100_000_00],
+      [2, '80D', 50_000_00],
+    ]);
+  }, 60_000);
 });

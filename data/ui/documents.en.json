@@ -3,7 +3,7 @@
     "id": "form16",
     "titleKey": "source.form16",
     "guide": "form16",
-    "accept": [".pdf"]
+    "accept": [".pdf", ".png", ".jpg", ".jpeg"]
   },
   {
     "id": "prefill",
@@ -21,30 +21,30 @@
     "id": "ais",
     "titleKey": "source.ais",
     "guide": "ais",
-    "accept": [".csv", ".json", ".pdf"]
+    "accept": [".csv", ".json", ".pdf", ".png", ".jpg", ".jpeg"]
   },
   {
     "id": "26as",
     "titleKey": "source.26as",
     "guide": "26as",
-    "accept": [".pdf"]
+    "accept": [".pdf", ".png", ".jpg", ".jpeg"]
   },
   {
     "id": "deductions",
     "titleKey": "source.deductions",
     "guide": "deductions",
-    "accept": [".pdf"]
+    "accept": [".pdf", ".png", ".jpg", ".jpeg"]
   },
   {
     "id": "bankInterest",
     "titleKey": "source.bank",
     "guide": "bankInterest",
-    "accept": [".pdf"]
+    "accept": [".pdf", ".png", ".jpg", ".jpeg"]
   },
   {
     "id": "form12bb",
     "titleKey": "source.form12bb",
     "guide": "form12bb",
-    "accept": [".pdf"]
+    "accept": [".pdf", ".png", ".jpg", ".jpeg"]
   }
 ]

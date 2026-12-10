@@ -258,16 +258,28 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
     const trimmed = text.trimStart();
 
     let result;
-    if (isPdf) {
-      const { readLines } = await import('../../modules/parsers/form16');
-      result = aisFromLines(await readLines(file.bytes));
+    // Lines by the letter reader carry a confirm warning (§ loud failure): a
+    // misread digit looks exactly like a true one.
+    const fromLines = async () => {
+      const { OCR_CONFIRM_WARNING, readLinesDetailed } = await import('../../modules/parsers/form16');
+      const detailed = await readLinesDetailed(file.bytes);
+      const read = aisFromLines(detailed.lines);
+      if (detailed.viaOcr && read.rows.length > 0) read.warnings.push(OCR_CONFIRM_WARNING);
+      return read;
+    };
+    // A photo of an AIS is read by the letter reader first: its bytes decoded as
+    // text are full of commas, so the CSV test below would claim it and read nothing.
+    const { isImageBytes } = await import('../../modules/parsers/ocr');
+    if (isImageBytes(file.bytes)) {
+      result = await fromLines();
+    } else if (isPdf) {
+      result = await fromLines();
     } else if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       result = aisFromJson(JSON.parse(text));
     } else if (text.includes(',')) {
       result = aisFromCsv(text);
     } else {
-      const { readLines } = await import('../../modules/parsers/form16');
-      result = aisFromLines(await readLines(file.bytes));
+      result = await fromLines();
     }
 
     // A zero-row read is a refusal, not a receipt: showing "Read 0 figures" for a successful read was
@@ -288,9 +300,11 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
   },
 
   '26as': async (file): Promise<DocumentRead> => {
-    const { readLines } = await import('../../modules/parsers/form16');
+    const { OCR_CONFIRM_WARNING, readLinesDetailed } = await import('../../modules/parsers/form16');
     const { parse26as } = await import('../../modules/parsers/statement26as');
-    const result = parse26as(await readLines(file.bytes));
+    const detailed = await readLinesDetailed(file.bytes);
+    const result = parse26as(detailed.lines);
+    if (detailed.viaOcr) result.warnings.push(OCR_CONFIRM_WARNING);
 
     // A 26AS with nothing placed is a refusal, not a receipt for nothing: a person whose tax paid is
     // visible on a paper must never be told "Read 0 figures" (see `figuresIn`).
@@ -316,9 +330,10 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
   },
 
   deductions: async (file): Promise<DocumentRead> => {
-    const { readLines } = await import('../../modules/parsers/form16');
+    const { OCR_CONFIRM_WARNING, readLinesDetailed } = await import('../../modules/parsers/form16');
     const { parseDeductionProof } = await import('../../modules/parsers/deductionProof');
-    const proofs = parseDeductionProof(await readLines(file.bytes));
+    const detailed = await readLinesDetailed(file.bytes);
+    const proofs = parseDeductionProof(detailed.lines);
 
     if (proofs.length === 0) {
       return {
@@ -330,14 +345,16 @@ export const READERS: Record<DocumentKind, (file: FilingFile) => Promise<Documen
 
     // Every receipt is kept, including one we could not place: it carries its own warning, and the
     // person is asked about it rather than the row being dropped.
+    const warnings = proofs.flatMap((proof) => proof.warnings);
+    if (detailed.viaOcr) warnings.push(OCR_CONFIRM_WARNING);
     return {
       ok: true,
       slot: {
         name: file.name,
         proofs,
-        warnings: proofs.flatMap((proof) => proof.warnings),
+        warnings,
       },
-      warnings: proofs.flatMap((proof) => proof.warnings),
+      warnings,
     };
   },
 

@@ -3,7 +3,7 @@
 // anchor; no filled public sample exists yet (D26), so values are read from
 // the printed amount column and anything unreadable is a warning, never a guess.
 import { toPaise } from '../money/money';
-import { readLines, type Line } from './form16';
+import { OCR_CONFIRM_WARNING, readLinesDetailed, type Line } from './form16';
 import { NormalizeError } from './io/errors';
 
 export interface Form12BBSummary {
@@ -65,7 +65,12 @@ export function form12bbFromLines(lines: Line[]): Form12BBSummary {
 
 export async function parseForm12bb(buf: ArrayBuffer): Promise<Form12BBSummary> {
   try {
-    return form12bbFromLines(await readLines(buf));
+    const detailed = await readLinesDetailed(buf);
+    const summary = form12bbFromLines(detailed.lines);
+    if (detailed.viaOcr && (summary.rentPaid !== undefined || summary.homeLoanInterest !== undefined)) {
+      summary.warnings.push(OCR_CONFIRM_WARNING);
+    }
+    return summary;
   } catch (error) {
     if (error instanceof NormalizeError) throw error;
     throw new NormalizeError('Form 12BB: the PDF could not be read.');

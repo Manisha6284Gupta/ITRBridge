@@ -3,7 +3,7 @@
 // always asks the user to confirm every row. Unmatched layouts fall back to
 // manual entry (no AI/OCR in v1 — D26).
 import { toPaise } from '../money/money';
-import { readLines, type Line } from './form16';
+import { OCR_CONFIRM_WARNING, readLinesDetailed, type Line } from './form16';
 import { NormalizeError } from './io/errors';
 import { classifyOtherSource } from './ais';
 import type { OtherSourcesRow } from '../types';
@@ -42,14 +42,17 @@ export function bankInterestFromLines(lines: Line[]): BankInterestResult {
   if (rows.length === 0) {
     warnings.push('Bank interest: no interest rows could be read - enter the amounts manually and confirm.');
   } else {
-    warnings.push('Bank interest: rows were read from the text layer - confirm every amount.');
+    warnings.push('Bank interest: rows were read - confirm every amount.');
   }
   return { rows, warnings };
 }
 
 export async function parseBankInterestPdf(buf: ArrayBuffer): Promise<BankInterestResult> {
   try {
-    return bankInterestFromLines(await readLines(buf));
+    const detailed = await readLinesDetailed(buf);
+    const result = bankInterestFromLines(detailed.lines);
+    if (detailed.viaOcr && result.rows.length > 0) result.warnings.push(OCR_CONFIRM_WARNING);
+    return result;
   } catch (error) {
     if (error instanceof NormalizeError) throw error;
     throw new NormalizeError('Bank interest: the PDF could not be read.');

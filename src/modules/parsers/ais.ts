@@ -4,7 +4,7 @@
 // description/value columns and keyword-classifies them, skips TDS/TCS rows,
 // and reports anything it cannot read. The user confirms every row.
 import { toPaise } from '../money/money';
-import { readLines, type Line } from './form16';
+import { OCR_CONFIRM_WARNING, readLinesDetailed, type Line } from './form16';
 import { NormalizeError } from './io/errors';
 import type { OtherSourcesNature, OtherSourcesRow } from '../types';
 
@@ -190,13 +190,16 @@ export function aisFromLines(lines: Line[]): AisResult {
     rows.push({ nature, amount, description: text, source: 'ais' });
   }
   if (rows.length === 0) warnings.push('AIS PDF: no income rows could be read - use manual entry.');
-  else warnings.push('AIS PDF: rows were read from the text layer - confirm every row.');
+  else warnings.push('AIS PDF: rows were read - confirm every row.');
   return { rows, warnings };
 }
 
 export async function parseAisPdf(buf: ArrayBuffer): Promise<AisResult> {
   try {
-    return aisFromLines(await readLines(buf));
+    const detailed = await readLinesDetailed(buf);
+    const result = aisFromLines(detailed.lines);
+    if (detailed.viaOcr && result.rows.length > 0) result.warnings.push(OCR_CONFIRM_WARNING);
+    return result;
   } catch (error) {
     if (error instanceof NormalizeError) throw error;
     throw new NormalizeError('AIS: the PDF could not be read.');
