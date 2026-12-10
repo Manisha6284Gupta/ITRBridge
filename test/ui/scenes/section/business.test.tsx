@@ -1,8 +1,17 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compilePipeline } from '../../../../src/core/orchestrator';
 import { ALL_PLUGINS } from '../../../../src/forms/plugins';
-import { buildManualInputs } from '../../../../src/ui/session/answers';
+import { Section } from '../../../../src/ui/scenes/section';
+import { buildManualInputs, type ManualAnswers } from '../../../../src/ui/session/answers';
+import { sectionIssues } from '../../../../src/ui/session/checks';
+import { likelyForm } from '../../../../src/ui/session/form';
+import type { FilingFacts } from '../../../../src/ui/session/record';
+import { loadSection } from '../../../../src/ui/session/sections';
 import { COMPLETE_ANSWERS } from '../../../fixtures/answers';
+
+afterEach(cleanup);
 
 const TODAY = '2026-07-01';
 
@@ -159,5 +168,86 @@ describe('the business section', () => {
     expect(() =>
       buildManualInputs({ ...COMPLETE_ANSWERS, businessKind: 'books' }, TODAY),
     ).toThrow(/account books/i);
+  });
+
+  // The browser case from the tax close-out: 44AD, profit equal to turnover,
+  // no losses and no special situations, so the engine chooses ITR-4. The
+  // ITR-3-only no-books fields must not appear, and must not block Continue.
+  const ITR4_VALUES: ManualAnswers = {
+    businessKind: '44AD',
+    businessName: 'Acme Traders',
+    businessNature: '09022',
+    businessTurnover: 200_000_000,
+    businessCash: 0,
+    businessProfit: 200_000_000,
+    tenIea: 'N',
+    tenIeaCurrAY: 'N',
+  };
+  const NO_BOOKS = [
+    'noBooksSundryDebtors',
+    'noBooksSundryCreditors',
+    'noBooksStockInTrade',
+    'noBooksCashBalance',
+  ];
+
+  it('hides the ITR-3-only no-books fields from a filer bound for ITR-4', () => {
+    const facts: FilingFacts = {
+      business: true,
+      professional: false,
+      salary: false,
+      house: 0,
+      shares: false,
+      carriedLoss: false,
+      stops: [],
+    };
+    const onNext = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('business')}
+        values={ITR4_VALUES}
+        form={likelyForm(facts, {}, ITR4_VALUES)}
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('business', ITR4_VALUES, facts)}
+      />,
+    );
+
+    for (const id of NO_BOOKS) {
+      expect(container.querySelector(`[data-field="${id}"]`)).toBeNull();
+      expect(document.getElementById(`section-${id}`)).toBeNull();
+    }
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+    expect(onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('still shows and requires the no-books fields for a carried-loss filer bound for ITR-3', () => {
+    const facts: FilingFacts = {
+      business: true,
+      professional: false,
+      salary: false,
+      house: 0,
+      shares: false,
+      carriedLoss: true,
+      stops: [],
+    };
+    const onNext = vi.fn();
+    const { container } = render(
+      <Section
+        spec={loadSection('business')}
+        values={ITR4_VALUES}
+        form={likelyForm(facts, {}, ITR4_VALUES)}
+        onChange={vi.fn()}
+        onNext={onNext}
+        checkIssues={() => sectionIssues('business', ITR4_VALUES, facts)}
+      />,
+    );
+
+    for (const id of NO_BOOKS) {
+      expect(container.querySelector(`[data-field="${id}"]`)).not.toBeNull();
+    }
+
+    fireEvent.click(container.querySelector('.section__next') as HTMLButtonElement);
+    expect(onNext).not.toHaveBeenCalled();
   });
 });
