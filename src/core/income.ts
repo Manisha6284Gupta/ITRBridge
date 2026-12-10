@@ -105,5 +105,11 @@ export function assembleIncome(
   for (const k of ['turnover', 'profit', 'cashShare']) {
     assertMoney((merged.presumptive as AnyRec)[k], `presumptive.${k}`);
   }
+  for (const k of [
+    'noBooksSundryDebtors', 'noBooksSundryCreditors', 'noBooksStockInTrade', 'noBooksCashBalance',
+  ]) {
+    const v = (merged.presumptive as AnyRec)[k];
+    if (v !== undefined) assertMoney(v, `presumptive.${k}`);
+  }
   return merged as unknown as NormalizedIncome;
 }

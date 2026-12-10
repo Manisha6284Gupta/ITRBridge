@@ -18,6 +18,14 @@ export interface PresumptiveIncome {
   businessName?: string;
   /** The official 5-digit nature-of-business code; the screen shows its description. */
   businessNatureCode?: string;
+  /**
+   * No-accounts balance-sheet particulars (ITR-3 PARTA_BS.NoBooksOfAccBS), paise.
+   * Manual fallback until a balance-sheet reader exists; a real zero is a real answer.
+   */
+  noBooksSundryDebtors?: number;
+  noBooksSundryCreditors?: number;
+  noBooksStockInTrade?: number;
+  noBooksCashBalance?: number;
 }
 
 export interface NormalizedIncome {

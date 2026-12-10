@@ -276,6 +276,29 @@ describe('business checks', () => {
     good('business', base({ ...business, businessCash: 100_00 }));
   });
 
+  it('refuses profit above turnover and names both amounts', () => {
+    // 44AD: ₹10,000 received, ₹11,000 declared profit.
+    bad('business', base({ ...business, businessTurnover: 1_000_000, businessProfit: 1_100_000 }),
+      'businessProfit',
+      'The profit you are declaring (₹11,000) cannot be more than the money received (₹10,000).');
+    // Equal is allowed.
+    good('business', base({ ...business, businessTurnover: 1_000_000, businessProfit: 1_000_000 }));
+    // 44ADA: the same maximum applies.
+    bad('business', base({
+      ...business, businessKind: '44ADA', businessNature: '14001',
+      businessTurnover: 1_000_000, businessProfit: 1_100_000,
+    }), 'businessProfit',
+    'The profit you are declaring (₹11,000) cannot be more than the money received (₹10,000).');
+    good('business', base({
+      ...business, businessKind: '44ADA', businessNature: '14001',
+      businessTurnover: 1_000_000, businessProfit: 1_000_000,
+    }));
+    // One paise above the turnover is refused.
+    bad('business', base({
+      ...business, businessTurnover: 1_000_000, businessProfit: 1_000_001,
+    }), 'businessProfit');
+  });
+
   it('checks the name, nature, profit floor and turnover cap', () => {
     bad('business', base({ ...business, businessName: '' }), 'businessName');
     bad('business', base({ ...business, businessNature: undefined }), 'businessNature');

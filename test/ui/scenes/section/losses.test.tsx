@@ -20,6 +20,10 @@ const BUSINESS = {
   businessTurnover: 200_000_000,
   businessCash: 0,
   businessProfit: 16_000_000,
+  noBooksSundryDebtors: 1_000,
+  noBooksSundryCreditors: 500,
+  noBooksStockInTrade: 2_000,
+  noBooksCashBalance: 250,
 };
 
 describe('the losses section', () => {

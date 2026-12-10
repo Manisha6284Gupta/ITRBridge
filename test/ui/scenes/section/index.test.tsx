@@ -376,6 +376,10 @@ describe('required answers cannot be skipped', () => {
       businessNature: '09022',
       businessTurnover: 100_000,
       businessProfit: 8_000,
+      noBooksSundryDebtors: 0,
+      noBooksSundryCreditors: 0,
+      noBooksStockInTrade: 0,
+      noBooksCashBalance: 0,
     };
     const { rerender } = render(
       <Section spec={loadSection('business')} values={answers} onChange={vi.fn()} onNext={onNext} />,
@@ -418,6 +422,10 @@ describe('required answers cannot be skipped', () => {
       businessNature: '09022',
       businessTurnover: 100_000,
       businessProfit: 8_000,
+      noBooksSundryDebtors: 0,
+      noBooksSundryCreditors: 0,
+      noBooksStockInTrade: 0,
+      noBooksCashBalance: 0,
       tenIea: 'N' as const,
       tenIeaCurrAY: 'Y' as const,
     };

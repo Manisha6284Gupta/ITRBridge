@@ -928,12 +928,24 @@ export async function compilePipeline(
       const keepB = form === 'ITR-4'
         && inputs.regimeAnswer?.form10IeaEarlierAYOldRegime === 'N'
         && (regime === 'new' || inputs.regimeAnswer.form10IeaCurrAYOldRegime !== undefined);
+      const keep = new Set<string>();
+      if (keepB) keep.add('F10IEACurrAYOldRegime');
+      // TAX-06: the no-accounts balance sheet is written by hand on an ITR-3
+      // presumptive return. A typed 0 equals the skeleton seed, so the block and
+      // every figure must survive D45; each name is unique in the ITR-3 schema.
+      if (form === 'ITR-3' && income.presumptive.section !== undefined) {
+        for (const key of [
+          'NoBooksOfAccBS', 'TotSundryDbtAmt', 'TotSundryCrdAmt', 'TotStkInTradAmt', 'CashBalAmt',
+        ]) {
+          keep.add(key);
+        }
+      }
       const pruned = pruneUnused(
         structuredClone(summarized),
         pristine,
         (SCHEMAS[form] as AnyRec).definitions?.[skeletonKey],
         SCHEMAS[form],
-        keepB ? new Set(['F10IEACurrAYOldRegime']) : undefined,
+        keep.size > 0 ? keep : undefined,
       );
       for (const key of leftOutSchedules(summarized, pruned as object, pristine)) dropped.add(key);
       const compiled = sanitizeForUtility({ ITR: { [skeletonKey]: pruned } });

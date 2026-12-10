@@ -329,6 +329,11 @@ export interface ManualAnswers {
   businessTurnover?: number;
   businessCash?: number;
   businessProfit?: number;
+  /** ITR-3 no-accounts balance sheet, typed by hand until the balance-sheet reader exists. */
+  noBooksSundryDebtors?: number;
+  noBooksSundryCreditors?: number;
+  noBooksStockInTrade?: number;
+  noBooksCashBalance?: number;
   /** One carried-forward loss from an earlier year. */
   losses?: LossAnswer[];
   /** One entry per property; the rows replace the count as the source of truth. */
@@ -460,6 +465,10 @@ const ANSWER_KEY_SET: Record<keyof ManualAnswers, true> = {
   businessTurnover: true,
   businessCash: true,
   businessProfit: true,
+  noBooksSundryDebtors: true,
+  noBooksSundryCreditors: true,
+  noBooksStockInTrade: true,
+  noBooksCashBalance: true,
   losses: true,
   house: true,
   houseCoOwners: true,
@@ -1160,6 +1169,10 @@ function mapHouseProperty(answers: ManualAnswers): HousePropertyFrag {
       cashShare: cash,
       businessName: name,
       businessNatureCode: nature.code,
+      noBooksSundryDebtors: answers.noBooksSundryDebtors,
+      noBooksSundryCreditors: answers.noBooksSundryCreditors,
+      noBooksStockInTrade: answers.noBooksStockInTrade,
+      noBooksCashBalance: answers.noBooksCashBalance,
     };
   }
 

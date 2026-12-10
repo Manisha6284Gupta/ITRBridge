@@ -156,7 +156,9 @@ export function selectForm(input: GateInput): FormChoice {
       : false;
   const within44AdaCap = p.turnover <= PRESUMPTIVE_CAPS.ada50l
     || (cashShareOk && p.turnover <= PRESUMPTIVE_CAPS.ada75l);
-  const presumptiveOk = p.applicable && minProfitOk
+  // Profit above turnover is refused (ITR-3 rules 102/103, ITR-4 rules 8/13),
+  // so ITR-4 is never chosen for a return the plugin will refuse.
+  const presumptiveOk = p.applicable && minProfitOk && p.profit <= p.turnover
     && ((p.section === '44AD' && p.turnover <= (cashShareOk ? PRESUMPTIVE_CAPS.ad3cr : PRESUMPTIVE_CAPS.ad2cr))
       || (p.section === '44ADA' && within44AdaCap));
 
