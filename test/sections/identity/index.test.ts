@@ -355,6 +355,38 @@ describe('identity.map — regime declaration', () => {
     expect((((itr3.PartA_GEN1 as Record<string, any>).FilingStatus as Record<string, unknown>).Form10IEAEarlierAYOldRegime)).toBe('N');
   });
 
+  // ITR-3 schema enum is Y/N only; "NA" (did not file for an earlier year) means No there.
+  it('maps NA to N on ITR-3 and keeps Y/N unchanged', () => {
+    for (const [stored, written] of [['NA', 'N'], ['Y', 'Y'], ['N', 'N']] as const) {
+      const itr3 = formRoot(itr3Schema, 'ITR-3');
+      registry.apply(
+        'identity',
+        'ITR-3',
+        { ...zeroIncome(), fragments: { regime: { form10IeaEarlierAYOldRegime: stored } } },
+        itr3,
+        { regime: 'new' },
+      );
+      const filing = ((itr3.PartA_GEN1 as Record<string, any>).FilingStatus as Record<string, unknown>);
+      expect(filing.Form10IEAEarlierAYOldRegime).toBe(written);
+    }
+  });
+
+  // ITR-4 schema enum is Y/N/NA, so NA stays NA there (and no current-year B follows it).
+  it('keeps the stored answer unchanged on ITR-4, including NA', () => {
+    for (const stored of ['NA', 'Y', 'N'] as const) {
+      const form = formRoot(itr4Schema, 'ITR-4');
+      registry.apply(
+        'identity',
+        'ITR-4',
+        { ...zeroIncome(), fragments: { regime: { form10IeaEarlierAYOldRegime: stored } } },
+        form,
+        { regime: 'new' },
+      );
+      const filing = form.FilingStatus as Record<string, unknown>;
+      expect(filing.Form10IEAEarlierAYOldRegime).toBe(stored);
+    }
+  });
+
 });
 
 describe('identity.map — revised return (D1)', () => {
