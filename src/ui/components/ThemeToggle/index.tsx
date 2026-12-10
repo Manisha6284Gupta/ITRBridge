@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { applyTheme, readStoredTheme, resolveTheme, storeTheme, type Theme } from '../../theme/theme';
 import { copy } from '../../session/copy';
 import { Icon } from '../Icon';
@@ -10,15 +10,32 @@ function initialTheme(): Theme {
   return resolveTheme(readStoredTheme(), prefersDark);
 }
 
+function subscribeTheme(onChange: () => void): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
+
+function themeSnapshot(): Theme {
+  return typeof document === 'undefined' ? 'light' : initialTheme();
+}
+
+const lightSnapshot = (): Theme => 'light';
+
 /**
- * A two-state switch, not a button that says what it does. `/` is server-rendered, so the first
- * render cannot touch `document`; reading it lazily keeps the client's first frame correct and
- * `suppressHydrationWarning` lets React patch the server's light-side markup quietly.
+ * A two-state switch, not a button that says what it does. `/` is server-rendered with the
+ * light side, so the hydration render must draw the same side or React throws hydration
+ * errors (the icon child cannot be patched). The store's server snapshot is `light`; after
+ * hydration it adopts the document theme, and a client-only render reads it straight away.
  */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(() =>
-    typeof document === 'undefined' ? 'light' : initialTheme(),
-  );
+  const documentTheme = useSyncExternalStore(subscribeTheme, themeSnapshot, lightSnapshot);
+  const [theme, setTheme] = useState<Theme>(documentTheme);
+
+  useEffect(() => {
+    setTheme(documentTheme);
+  }, [documentTheme]);
   const next: Theme = theme === 'dark' ? 'light' : 'dark';
   const label = copy('a11y.theme.toggle', { theme: next });
 
@@ -30,7 +47,6 @@ export function ThemeToggle() {
       aria-checked={theme === 'dark'}
       aria-label={label}
       title={label}
-      suppressHydrationWarning
       onClick={() => {
         applyTheme(document.documentElement, next);
         storeTheme(next);

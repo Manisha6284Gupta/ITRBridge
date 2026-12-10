@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { MOTION_QUERY } from './tokens';
 
 export interface MotionPrefs {
@@ -32,14 +32,20 @@ export function subscribeReducedMotion(listener: (reduced: boolean) => void): ()
   return () => query.removeEventListener('change', handle);
 }
 
+const subscribeMotion = (onChange: () => void): (() => void) =>
+  subscribeReducedMotion(() => onChange());
+
+const serverReduced = (): boolean => false;
+
 export function useMotionPrefs(): MotionPrefs {
-  const [reduced, setReduced] = useState<boolean>(readReducedMotion);
+  // `useSyncExternalStore` draws the server snapshot (`false`: the server has no
+  // `matchMedia`) for the hydration render, then the visitor's real preference —
+  // so a server-rendered page matches, and a client-only page never flashes motion on.
+  const reduced = useSyncExternalStore(subscribeMotion, readReducedMotion, serverReduced);
 
   useEffect(() => {
     applyMotionAttr(document.documentElement, reduced);
   }, [reduced]);
-
-  useEffect(() => subscribeReducedMotion(setReduced), []);
 
   return { reduced, ambient: !reduced };
 }
