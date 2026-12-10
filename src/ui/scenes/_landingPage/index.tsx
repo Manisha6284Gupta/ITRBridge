@@ -1,5 +1,5 @@
 import { motion, useScroll } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import pricing from '../../../../data/ui/pricing.en.json';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { useMotionPrefs } from '../../motion/reduced';
@@ -559,7 +559,13 @@ function useReveal(active: boolean): boolean {
   const [armed, setArmed] = useState(false);
 
   useEffect(() => {
-    if (!active) return;
+    // Disarm when motion turns off: after hydration adopts a reduced-motion
+    // visitor, the mount effect above already ran once with the server's
+    // full-motion values and armed the reveal.
+    if (!active) {
+      setArmed(false);
+      return;
+    }
     const blocks = [...document.querySelectorAll('.land-block')];
     const visible = (block: Element): boolean => block.getBoundingClientRect().top < window.innerHeight;
 
@@ -611,17 +617,26 @@ export function LandingRoot({ config = LANDING }: LandingRootProps) {
   const { reduced } = useMotionPrefs();
   const revealing = config.motion.reveal && !reduced;
   const pinned = config.motion.scrollStage && !reduced;
-  const [palette, setPalette] = useState(() => {
-    if (typeof document === 'undefined') return config.preset;
+  // Start on the server's preset palette so hydration matches; the saved
+  // palette is adopted once mounted (below).
+  const [palette, setPalette] = useState(config.preset);
+
+  useEffect(() => {
     const selected =
       document.documentElement.getAttribute('data-land-palette') ??
       globalThis.localStorage?.getItem('itrbridge-land-palette');
-    return selected !== null && selected !== undefined && config.palettes[selected]
-      ? selected
-      : config.preset;
-  });
+    if (selected !== null && selected !== undefined && config.palettes[selected]) setPalette(selected);
+  }, [config]);
+
+  // Skip the mount run: it still holds the preset and would overwrite the saved
+  // palette the adopt effect just read, one render before writing it back.
+  const paletteWritten = useRef(false);
 
   useEffect(() => {
+    if (!paletteWritten.current) {
+      paletteWritten.current = true;
+      return;
+    }
     document.documentElement.setAttribute('data-land-palette', palette);
     globalThis.localStorage?.setItem('itrbridge-land-palette', palette);
   }, [palette]);
@@ -637,7 +652,6 @@ export function LandingRoot({ config = LANDING }: LandingRootProps) {
       data-reveal={armed ? 'yes' : 'no'}
       data-land-palette={palette}
       style={themeStyle(theme)}
-      suppressHydrationWarning
     >
       <ScrollProgress reduced={reduced} />
       {config.blocks.map((id) => (

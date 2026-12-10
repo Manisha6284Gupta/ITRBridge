@@ -309,12 +309,14 @@ describe('ThemeToggle', () => {
     expect(() => renderToString(<ThemeToggle />)).not.toThrow();
   });
 
-  it('reads the page theme during its first render, not after an effect', async () => {
-    // A dark page whose button says "switch to dark" is a lie for one or more frames, and a
-    // click in that window appears to do nothing. Server markup must already name the opposite.
+  it('renders the light side for the server, so hydration can match it', async () => {
+    // `/` is server-rendered without a document, so its toggle is always the light side.
+    // Reading the document theme during the first client render made that render disagree
+    // with the server markup and React threw hydration errors; the client adopts the
+    // document theme once mounted instead (covered by the click tests above).
     document.documentElement.dataset.theme = 'dark';
     const { renderToString } = await import('react-dom/server');
 
-    expect(renderToString(<ThemeToggle />)).toMatch(/switch to light/i);
+    expect(renderToString(<ThemeToggle />)).toMatch(/switch to dark/i);
   });
 });

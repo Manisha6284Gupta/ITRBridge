@@ -223,15 +223,20 @@ describe('instant variants', () => {
 
 describe('reduced motion', () => {
   function stubMatchMedia(initial: boolean) {
+    let current = initial;
     const listeners = new Set<(event: { matches: boolean }) => void>();
     vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: initial,
+      // Like a real MediaQueryList, `matches` itself moves before listeners fire.
+      get matches() {
+        return current;
+      },
       media: query,
       addEventListener: (_: string, cb: (event: { matches: boolean }) => void) => listeners.add(cb),
       removeEventListener: (_: string, cb: (event: { matches: boolean }) => void) =>
         listeners.delete(cb),
     }));
     return (next: boolean) => {
+      current = next;
       for (const cb of listeners) cb({ matches: next });
     };
   }
