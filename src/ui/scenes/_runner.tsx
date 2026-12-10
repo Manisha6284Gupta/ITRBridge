@@ -310,7 +310,7 @@ function firstScreen(session: SessionState): SceneId {
 function sessionDetailsComplete(session: SessionState): boolean {
   return detailsAreComplete(
     { ...(session.answers as ManualAnswers), bankRows: bankRowsFromFlat(session.answers as ManualAnswers) },
-    likelyForm(session.facts, session.documents),
+    likelyForm(session.facts, session.documents, session.answers as ManualAnswers),
     true,
   );
 }
@@ -415,7 +415,11 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
           bankRows: bankRowsFromFlat(loaded.answers as ManualAnswers),
         };
         if (
-          detailsAreComplete(loadedDetails, likelyForm(loaded.facts, loaded.documents), true) &&
+          detailsAreComplete(
+            loadedDetails,
+            likelyForm(loaded.facts, loaded.documents, loaded.answers as ManualAnswers),
+            true,
+          ) &&
           (!loaded.confirmed.savedSections.includes('details') ||
             loaded.confirmed.skipped.includes('details'))
         ) {
@@ -935,7 +939,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
     ...(session.answers as ManualAnswers),
     bankRows: bankRowsFromFlat(session.answers as ManualAnswers),
   };
-  const aboutForm = likelyForm(session.facts, session.documents);
+  const aboutForm = likelyForm(session.facts, session.documents, session.answers as ManualAnswers);
   const detailsProgress = detailsCardProgress(detailsValues, aboutForm, true);
   const questionsComplete =
     session.confirmed.factsAnswered &&
@@ -1278,7 +1282,7 @@ export function Runner({ run = lazyRun, story = loadStory() }: RunnerProps) {
                   icon={journeySection?.icon}
                   whyKey={journeySection?.whyKey}
                   source={journeySection?.source}
-                  form={likelyForm(session.facts, session.documents)}
+                  form={likelyForm(session.facts, session.documents, session.answers as ManualAnswers)}
                   steps={
                     (point === 'income' || point === 'deductions') && pointData !== undefined
                       ? {
