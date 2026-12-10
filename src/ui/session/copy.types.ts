@@ -930,6 +930,10 @@ export type CopyKey =
   | "q.nature.psu"
   | "q.nature.sgov"
   | "q.natureOfEmployment"
+  | "q.noBooksCashBalance"
+  | "q.noBooksStockInTrade"
+  | "q.noBooksSundryCreditors"
+  | "q.noBooksSundryDebtors"
   | "q.nps"
   | "q.originalAckNumber"
   | "q.originalFiledDate"
@@ -1145,6 +1149,8 @@ export type CopyKey =
   | "section.badPin"
   | "section.badTan"
   | "section.business.kindHelp"
+  | "section.business.noBooksGroup"
+  | "section.business.noBooksHelp"
   | "section.business.profitHelp"
   | "section.business.title"
   | "section.business.turnoverHelp"
@@ -2340,6 +2346,10 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "q.nature.psu",
   "q.nature.sgov",
   "q.natureOfEmployment",
+  "q.noBooksCashBalance",
+  "q.noBooksStockInTrade",
+  "q.noBooksSundryCreditors",
+  "q.noBooksSundryDebtors",
   "q.nps",
   "q.originalAckNumber",
   "q.originalFiledDate",
@@ -2555,6 +2565,8 @@ export const COPY_KEYS: readonly CopyKey[] = [
   "section.badPin",
   "section.badTan",
   "section.business.kindHelp",
+  "section.business.noBooksGroup",
+  "section.business.noBooksHelp",
   "section.business.profitHelp",
   "section.business.title",
   "section.business.turnoverHelp",
