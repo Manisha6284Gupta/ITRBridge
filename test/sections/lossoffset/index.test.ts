@@ -292,4 +292,38 @@ describe('lossoffset — ITR-3 business buckets', () => {
     expect(form.ScheduleCFL.AdjTotBFLossInBFLA.LossSummaryDetail.BusLossOthThanSpecLossCF)
       .toBe(toRupees(2_000_000));
   });
+
+  it('writes only the schema-correct TotAllUs35cl4Setoff key in TotalBFLossSetOff', () => {
+    const form = formRoot('ITR-3');
+    const loss: LossFrag = {
+      cylaBuckets: [{ head: 'BusProfExclSpecProf', currentYear: 10_000_000 }],
+      bfla: [{ head: 'BusProfExclSpecProf', amount: 2_000_000 }],
+      cfl: [],
+    };
+    registry.apply('lossoffset', 'ITR-3', withLoss(loss, 0, 10_000_000), form, { regime: 'old' });
+
+    // Schema spelling is TotAllUs35cl4Setoff (small c, ITR-3_2026_Main_V1.1.json);
+    // the value stays 0 exactly as the writer set it before the fix.
+    expect(form.ScheduleBFLA.TotalBFLossSetOff.TotAllUs35cl4Setoff).toBe(0);
+    expect(form.ScheduleBFLA.TotalBFLossSetOff.TotBFLossSetoff).toBe(toRupees(2_000_000));
+    expect(Object.prototype.hasOwnProperty.call(
+      form.ScheduleBFLA.TotalBFLossSetOff,
+      'TotAllUs35Cl4Setoff',
+    )).toBe(false);
+  });
+
+  it('writes no BFLA set-off keys when there is no loss fragment', () => {
+    const form = formRoot('ITR-3');
+    const income = { ...zero(), fragments: {} as Fragments };
+    const result = registry.apply('lossoffset', 'ITR-3', income, form, { regime: 'old' });
+
+    expect(result.leftovers).toEqual([]);
+    // Early return: the writer must not add the wrong-case key or any set-off amount.
+    expect(Object.prototype.hasOwnProperty.call(
+      form.ScheduleBFLA.TotalBFLossSetOff,
+      'TotAllUs35Cl4Setoff',
+    )).toBe(false);
+    expect(form.ScheduleBFLA.TotalBFLossSetOff.TotBFLossSetoff).toBe(0);
+    expect(form.ScheduleBFLA.TotalBFLossSetOff.TotAllUs35cl4Setoff).toBe(0);
+  });
 });

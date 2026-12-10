@@ -213,7 +213,7 @@ export const lossoffset: SectionPlugin = {
     target.ScheduleBFLA.TotalBFLossSetOff.TotBFLossSetoff = bflaSetOffRupees;
     if (form === 'ITR-3') {
       target.ScheduleBFLA.TotalBFLossSetOff.TotUnabsorbedDeprSetoff = 0;
-      target.ScheduleBFLA.TotalBFLossSetOff.TotAllUs35Cl4Setoff = 0;
+      target.ScheduleBFLA.TotalBFLossSetOff.TotAllUs35cl4Setoff = 0;
     }
     target.ScheduleBFLA.IncomeOfCurrYrAftCYLABFLA = afterBflaRupees;
 
