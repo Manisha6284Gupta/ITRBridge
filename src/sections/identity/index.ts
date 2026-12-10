@@ -70,7 +70,12 @@ export const identity: SectionPlugin = {
       }
       const regime = (income.fragments as { regime?: RegimeFrag }).regime;
       if (regime?.form10IeaEarlierAYOldRegime !== undefined) {
-        filing.Form10IEAEarlierAYOldRegime = regime.form10IeaEarlierAYOldRegime;
+        // ITR-3 schema allows only Y/N; stored NA (no earlier-year filing) is No there.
+        // ITR-4 schema allows NA, so it stays as stored (and does not trigger B below).
+        filing.Form10IEAEarlierAYOldRegime =
+          form === 'ITR-3' && regime.form10IeaEarlierAYOldRegime === 'NA'
+            ? 'N'
+            : regime.form10IeaEarlierAYOldRegime;
         // TAX-11: with A23 = No, rule 354 makes the current-year answer (B) mandatory on
         // ITR-4. The new-regime side derives B = N; the old side needs the collected answer.
         if (form === 'ITR-4' && regime.form10IeaEarlierAYOldRegime === 'N') {
