@@ -39,6 +39,7 @@ import {
 } from './sourceReconciliation';
 import { buildSkeleton } from './skeleton';
 import { mapPrefill } from '../modules/parsers/prefill';
+import { toRupees } from '../modules/money/money';
 import { parseForm16 } from '../modules/parsers/form16';
 import { deriveTurnover } from '../modules/parsers/broker';
 import { computeBothRegimes } from '../modules/engine/compute';
@@ -559,6 +560,32 @@ export async function compilePipeline(
     }
 
     const creditRows = (inputs.tdsTcs ?? prefill.fragments.tdsTcs)?.rows ?? [];
+    // A salary credit is written to ScheduleTDS1/TDSonSalaries from a certificate alone (the
+    // row needs the income chargeable under salaries, which a credit row does not carry), so a
+    // credit with no certificate for its employer would vanish from taxes paid while the return
+    // still builds. Refuse instead of inventing that income. A row carrying neither TAN nor
+    // name is an aggregate comparison row only: it matches any certificate by total, and with
+    // no certificate it is unmatched like any other.
+    const cleanIdentity = (value: string | undefined): string =>
+      (value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const unmatchedSalaryCredits = creditRows.filter((row) => {
+      if (row.kind !== 'tds' || row.head !== 'salary' || row.amount === 0) return false;
+      const tan = cleanIdentity(row.deductorTan);
+      const name = cleanIdentity(row.deductorName);
+      if (tan === '' && name === '') return summaries.length === 0;
+      return !summaries.some((summary) => {
+        const certTan = cleanIdentity(summary.employerTan);
+        // The TAN is the employer's identity; when both sides carry one it decides, so a
+        // matching name cannot rescue a different TAN. Without both TANs, the cleaned name does.
+        if (tan !== '' && certTan !== '') return tan === certTan;
+        const certName = cleanIdentity(summary.employerName);
+        return name !== '' && certName !== '' && name === certName;
+      });
+    });
+    if (unmatchedSalaryCredits.length > 0) {
+      throw new PipelineError('manual_review_needed', unmatchedSalaryCredits.map((row) =>
+        `Salary tax deducted at source of ₹${toRupees(row.amount).toLocaleString('en-IN')} from ${row.deductorName?.trim() || 'an unknown deductor'} (TAN ${row.deductorTan?.trim() || 'unknown'}) has no matching Form 16 or manual employer certificate in this return. Upload the Form 16 for this employer, or confirm the employer and salary details on the salary section. The credit was not claimed and no return was built.`));
+    }
     const creditTotals = new Map<string, { path: string; source: SourceValue['source']; total: number }>();
     for (const row of creditRows) {
       const path = row.kind === 'tcs' ? 'tcs' : row.head === 'salary' ? 'tds.salary' : 'tds.other';
