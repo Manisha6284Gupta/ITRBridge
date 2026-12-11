@@ -121,6 +121,36 @@ describe('the Continue label in dark', () => {
   });
 });
 
+describe('the section-menu Continue label', () => {
+  // .section-menu__next fills with --ledger-seal and takes --ledger-bg as its
+  // text colour. That token is cream in light but near-black in dark, so the
+  // dark label needs the same light ink as the other primary buttons.
+  const base = rule(app, '.section-menu__next') ?? '';
+  const background = base.match(/background:\s*([^;]+);/)?.[1];
+  const baseText = base.match(/color:\s*([^;]+);/)?.[1];
+  const darkBlocks = [...app.matchAll(/@media \(prefers-color-scheme: dark\) \{/g)].map(
+    (match) => block(app.slice(match.index ?? 0), '@media'),
+  );
+  const systemOverride = darkBlocks
+    .map((body) => rule(body, ":where(:root:not([data-theme='light'])) .section-menu__next"))
+    .find((body) => body !== undefined);
+  const cases: Array<[string, string | undefined, boolean]> = [
+    ['the light theme', undefined, false],
+    ['the explicit dark toggle', rule(app, ":where(:root[data-theme='dark']) .section-menu__next"), true],
+    ['a system dark preference', systemOverride, true],
+  ];
+
+  for (const [label, override, dark] of cases) {
+    it(`stays at AA on the seal with ${label}`, () => {
+      const text = override?.match(/color:\s*([^;]+);/)?.[1] ?? baseText;
+      expect(text, 'a colour declaration for .section-menu__next').toBeDefined();
+      expect(background, 'a background declaration for .section-menu__next').toBeDefined();
+      const ratio = contrast(color(text as string, dark), color(background as string, dark));
+      expect(ratio, `${text} on ${background} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
 describe('reduced motion stops the transform transitions', () => {
   const cases: Array<[string, string, string]> = [
     ['app.css', '.facts__choice', app],

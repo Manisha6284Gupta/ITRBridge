@@ -5816,6 +5816,18 @@ html[data-motion='reduced'] .journey-line__stop[data-state='current'] {
   cursor: pointer;
 }
 
+/* On the seal fill --ledger-bg is cream in light but near-black in dark, so
+   the dark label uses the light ink on the seal, like .section__next. */
+@media (prefers-color-scheme: dark) {
+  :where(:root:not([data-theme='light'])) .section-menu__next {
+    color: var(--ledger-seal-ink);
+  }
+}
+
+:where(:root[data-theme='dark']) .section-menu__next {
+  color: var(--ledger-seal-ink);
+}
+
 .facts__unlock {
   color: var(--app-gold-text);
   font-size: var(--ledger-text-sm);
